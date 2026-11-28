@@ -173,7 +173,15 @@ var UICSUM=(function(){
     if(o.places){doc.seat=[o.places.coach?("rijtuig "+o.places.coach):"",(o.places.placeString||(o.places.placeNum||[]).join(", "))].filter(Boolean).join(" · ")}}
    else if(o.validFromDay!=null||o.validUntilDay!=null){var vf=add(iss,o.validFromDay||0,o.validFromTime),vu=add(vf,o.validUntilDay||0,o.validUntilTime!=null?o.validUntilTime:1439);doc.validFrom=vf;doc.validUntil=vu}
    if(k==="pass"&&o.passDescription)doc.product=o.passDescription;
-   out.docs.push(doc)})}
+   if(k==="customerCard"){doc.product=o.cardTypeDescr||doc.product||"";if(o.cardTypeDescr)card(out,o.cardTypeDescr)}
+   (o.tariffs||[]).forEach(function(tf){(tf.reductionCard||[]).forEach(function(c){card(out,cardName(c))})});
+   out.docs.push(doc)});
+  (((f.controlDetail||{}).identificationByCardReference)||[]).forEach(function(c){card(out,cardName(c))})}
+ /* abonnementen en kortingskaarten */
+ function card(out,n){n=String(n||"").replace(/\s+/g," ").trim();if(n&&out.cards.indexOf(n)<0)out.cards.push(n)}
+ function cardName(c){var n=c.cardName||c.cardTypeDescr||"",id=c.cardIdIA5||(c.cardIdNum!=null?String(c.cardIdNum):"");return n?n+(id&&id.length<=20?" ("+id+")":""):(id?(c.cardType!=null?"kaart "+c.cardType+" ":"kaart ")+id:"")}
+ var CARDRE=[/\d{1,3}\s*%\s*(KORTING|KORT\.?|REDUC\w*|RÉDUC\w*|RABATT|DISCOUNT)\b.*/i,/\b(BAHN\s*CARD|BC)\s*(25|50|100)\b.*/i,/\bTRAIN\s*\+.*|\bTRAIN\s*PLUS\b.*|\bTREIN\s*\+.*/i,/\b(DAL|ALTIJD|WEEKEND)\s*(VOORDEEL|VRIJ)\b.*/i,/\bRAILRUNNER\b.*/i,/\bKEY\s*CARD\b.*/i,/\bCARTE\s+(AVANTAGE|LIBERT\w*|JEUNE|SENIOR)\b.*/i,/\b(INTERRAIL|EURAIL)\b.*/i,/\b(KLASSE\s*KAART|NS\s*BUSINESS\s*CARD|NS\s*FLEX)\b.*/i,/\b(KORTINGSKAART|REDUCTIEKAART|CARTE DE R[ÉE]DUCTION|ERM[ÄA]SSIGUNG)\b.*/i];
+ function cardsFromText(rows,out){for(var r=9;r<Math.min(rows.length,16);r++){String(rows[r]||"").slice(0,52).split(/\s{2,}/).forEach(function(seg){seg=seg.replace(/\*+/g,"").trim();if(!seg)return;for(var i=0;i<CARDRE.length;i++){var m=seg.match(CARDRE[i]);if(m){card(out,m[0]);break}}})}}
  function fromBL(f,out){var nm=n0(f[28]||f[23]).replace("#",", ");if(nm){var p=nm.split(", ");out.travelers.push(p.length===2?p[1]+" "+p[0]:nm)}
   out.docs.push({kind:["Kaartje","Billet"],from:n0(f[15]).replace(/\+/g," "),to:n0(f[16]).replace(/\+/g," "),cls:/2/.test(f[14]||"")?2:/1/.test(f[14]||"")?1:"",product:n0(f[1]),
    validFromTxt:n0(f[31]),validUntilTxt:n0(f[32]),info:n0(f[21])})}
@@ -208,10 +216,11 @@ var UICSUM=(function(){
   if(tw&&doc.validFrom&&doc.validUntil&&doc.validFrom.getUTCDate()===doc.validUntil.getUTCDate()){var b0=doc.validFrom;doc.validFrom=new Date(Date.UTC(b0.getUTCFullYear(),b0.getUTCMonth(),b0.getUTCDate(),+tw[1],+tw[2]));doc.validUntil=new Date(Date.UTC(b0.getUTCFullYear(),b0.getUTCMonth(),b0.getUTCDate(),+tw[3],+tw[4]));doc.withTime=true}
   var pr=(R[13]||"").slice(52,72).replace(/\*/g," ").match(/([A-Z]{3}|€)\s*([\d]+[.,]\d{2})/);if(pr)doc.price=(pr[1]==="€"?"EUR":pr[1])+" "+pr[2].replace(",",".");
   if(doc.from||doc.to||doc.validFrom)out.docs.push(doc)}
- function sum(t,regName){var out={format:t.kind==="918.3"?"UIC 918.3 v"+t.version:t.kind==="SSB"?"ERA/UIC SSB v"+t.version:"UIC 918.9 ("+t.format+")",rics:t.rics,keyId:t.keyId,issuerCode:t.rics,issuerName:regName||RICS[t.rics]||RICS[("000"+t.rics).slice(-4)]||"",pnr:"",travelers:[],docs:[],layout:"",extra:[]};
+ function sum(t,regName){var out={format:t.kind==="918.3"?"UIC 918.3 v"+t.version:t.kind==="SSB"?"ERA/UIC SSB v"+t.version:"UIC 918.9 ("+t.format+")",rics:t.rics,keyId:t.keyId,issuerCode:t.rics,issuerName:regName||RICS[t.rics]||RICS[("000"+t.rics).slice(-4)]||"",pnr:"",travelers:[],cards:[],docs:[],layout:"",extra:[]};
   t.records.forEach(function(r){if(r.head){out.pnr=n0(r.head.pnr);out.lang=r.head.lang}if(r.ssb)fromSSB(r.ssb,out);
    if(r.fcb)fromFCB(r.fcb,out);else if(r.sblocks)fromBL(r.sblocks,out);else if(r.layout){out.layout=grid(r.layout);out._lay=r.layout}else if(r.err)out.extra.push((r.tag||r.format)+": "+r.err);else if(r.tag&&!/^U_/.test(r.tag)&&r.tag!=="SSB")out.extra.push(r.tag)});
-  if(out._lay&&!out.docs.length&&out._lay.standard==="RCT2")try{fromRCT2(out._lay,out)}catch(e){}delete out._lay;
+  if(out._lay&&!out.docs.length&&out._lay.standard==="RCT2")try{fromRCT2(out._lay,out)}catch(e){}
+  if(out._lay)try{cardsFromText(rows(out._lay),out)}catch(e){}delete out._lay;
   /* kaartnummer zoals op het kaartje: NMBS/NS zetten er "_0" achter */
   if((/^0*1088$|^0*1184$/.test(String(t.rics)))&&/^[A-Z0-9]{7}_\d$/.test(out.pnr))out.pnr=out.pnr.slice(0,7);
   if(!out.issuerName)out.issuerName=RICS[out.issuerCode]||"";return out}
@@ -224,13 +233,13 @@ UICSUM.sncf=function(by){function A(a,b){var t="";for(var i=a;i<b&&i<by.length;i
  function near(d,m){var n=new Date(),y=n.getUTCFullYear(),best=null;[y-1,y,y+1].forEach(function(Y){var x=new Date(Date.UTC(Y,m-1,d));if(!best||Math.abs(x-n)<Math.abs(best-n))best=x});return best}
  function day(dt){return new Date(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate(),23,59))}
  function cl(c){return c==="1"?1:c==="2"?2:""}
- var out={format:"SNCF",rics:"0087",issuerCode:"0087",issuerName:"SNCF",pnr:"",travelers:[],docs:[],layout:"",extra:[],nosig:true};
+ var out={format:"SNCF",rics:"0087",issuerCode:"0087",issuerName:"SNCF",pnr:"",travelers:[],cards:[],docs:[],layout:"",extra:[],nosig:true};
  /* 132 tekens (reiskaartje) of Carte Avantage */
  if(by.length>=131&&by.length<=140&&/^[ -~]+$/.test(A(0,by.length))&&A(20,21)==="2"){var tp=A(2,4);
   out.pnr=A(4,10).trim()+" / "+A(10,19);if(A(19,20)==="0")out.specimen=true;
   var nm=(A(91,110).trim()+" "+A(72,91).trim()).trim();if(nm&&!/^X+ X+$/.test(nm))out.travelers.push(nm);
   if(/^\d{2}\/\d{2}\/\d{4}$/.test(A(33,43))&&/^\d{2}\/\d{2}\/\d{4}$/.test(A(43,53))){var a=A(33,43).split("/"),b=A(43,53).split("/");
-   out.docs.push({kind:["Kortingskaart","Carte de réduction"],product:"Carte Avantage",cls:cl(A(110,111)),validFrom:new Date(Date.UTC(+a[2],a[1]-1,+a[0])),validUntil:new Date(Date.UTC(+b[2],b[1]-1,+b[0],23,59)),info:A(53,70).trim()});return out}
+   out.cards.push("Carte Avantage");out.docs.push({kind:["Kortingskaart","Carte de réduction"],product:"Carte Avantage",cls:cl(A(110,111)),validFrom:new Date(Date.UTC(+a[2],a[1]-1,+a[0])),validUntil:new Date(Date.UTC(+b[2],b[1]-1,+b[0],23,59)),info:A(53,70).trim()});return out}
   var dm=A(48,53).match(/^(\d{2})\/(\d{2})$/);if(!dm)return null;var d=near(+dm[1],+dm[2]);
   var NM={FRPNO:"Paris-Nord",FRPLY:"Paris-Gare de Lyon",FRPMO:"Paris-Montparnasse",FRPST:"Paris-Est",FRLLE:"Lille-Europe",FRLPD:"Lyon-Part-Dieu",BEBMI:"Bruxelles-Midi / Brussel-Zuid"};
   function stn(c){c=c.trim();return NM[c]?NM[c]+" ("+c+")":c}
