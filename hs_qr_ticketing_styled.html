@@ -215,6 +215,7 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
     <form class="card" id="tf" autocomplete="off">
      <div class="f">
       <div class="w"><label for="fn" class="il"><span class="nl">Naam reiziger</span><span class="fr">Nom du voyageur</span></label><input id="fn" required maxlength="40" placeholder="Anna de Vries"></div>
+      <div class="w"><label for="fb" class="il"><span class="nl">Geboortedatum (intern)</span><span class="fr">Date de naissance (interne)</span></label><input id="fb" type="date"><p class="hint il" id="fbh" style="margin:8px 0 0"></p></div>
       <div class="w route">
        <div><label for="ff" class="il"><span class="nl">Van</span><span class="fr">De</span></label><input id="ff" list="stl" required maxlength="40" placeholder="Assen"></div>
        <div class="sw"><button type="button" class="swb" id="swp" aria-label="Wissel / Inverser">⇄</button></div>
@@ -328,16 +329,19 @@ var HSUIC=(function(){
  /* FCB3 (uicRailTicketData v3) – alleen de gebruikte delen zijn uitgewerkt, de rest is X (mag niet voorkomen) */
  var CLASS=en(["notApplicable","first","second","tourist","comfort","premium","business","all","premiumFirst","standardFirst","premiumSecond","standardSecond"],true);
  var CODETABLE=en(["stationUIC","stationUICReservation","stationERA","localCarrierStationCodeTable","proprietaryIssuerStationCodeTable"],false);
+ var PAXTYPE=en(["adult","senior","child","youth","dog","bicycle","freeAddonPassenger","freeAddonChild"],true);
  var ISSUING=seq(true,[["securityProviderNum",int(1,32000),O],["securityProviderIA5",IA5,O],["issuerNum",int(1,32000),O],["issuerIA5",IA5,O],
   ["issuingYear",int(2016,2269)],["issuingDay",int(1,366)],["issuingTime",int(0,1439)],["issuerName",UTF8,O],["specimen",BOOL],["securePaperTicket",BOOL],["activated",BOOL],
   ["currency",ia5n(3,3),{def:"EUR"}],["currencyFract",int(1,3),{def:2}],["issuerPNR",IA5,O],["extension",X,O],["issuedOnTrainNum",UINT,O],["issuedOnTrainIA5",IA5,O],["issuedOnLine",UINT,O],["pointOfSale",X,O]]);
  var TRAVELER=seq(true,[["firstName",UTF8,O],["secondName",UTF8,O],["lastName",UTF8,O],["idCard",IA5,O],["passportId",IA5,O],["title",ia5n(1,3),O],["gender",X,O],["customerIdIA5",IA5,O],["customerIdNum",UINT,O],
-  ["yearOfBirth",int(1901,2155),O],["monthOfBirth",int(1,12),O],["dayOfBirth",int(1,31),O],["ticketHolder",BOOL],["passengerType",X,O],["passengerWithReducedMobility",BOOL,O],
+  ["yearOfBirth",int(1901,2155),O],["monthOfBirth",int(1,12),O],["dayOfBirth",int(1,31),O],["ticketHolder",BOOL],["passengerType",PAXTYPE,O],["passengerWithReducedMobility",BOOL,O],
   ["countryOfResidence",int(1,999),O],["countryOfPassport",int(1,999),O],["countryOfIdCard",int(1,999),O],["status",X,O]]);
  var TRAVELERDATA=seq(true,[["traveler",seqof(TRAVELER),O],["preferedLanguage",ia5n(2,2),O],["groupName",UTF8,O]]);
+ /* leeftijdscategorie (alleen de categorie gaat in het kaartje, niet de geboortedatum) */
+ var CATS={kind:"child",jong:"youth",volw:"adult","65":"senior"},CATR={child:"kind",youth:"jong",adult:"volw",senior:"65"};
  var CARDREF=seq(true,[["cardIssuerNum",int(1,32000),O],["cardIssuerIA5",IA5,O],["cardIdNum",UINT,O],["cardIdIA5",IA5,O],["cardName",UTF8,O],["cardType",UINT,O],
   ["leadingCardIdNum",UINT,O],["leadingCardIdIA5",IA5,O],["trailingCardIdNum",UINT,O],["trailingCardIdIA5",IA5,O]]);
- var TARIFF=seq(true,[["numberOfPassengers",int(1,200),{def:1}],["passengerType",X,O],["ageBelow",int(1,64),O],["ageAbove",int(1,128),O],["travelerid",seqof(int(1,254)),O],
+ var TARIFF=seq(true,[["numberOfPassengers",int(1,200),{def:1}],["passengerType",PAXTYPE,O],["ageBelow",int(1,64),O],["ageAbove",int(1,128),O],["travelerid",seqof(int(1,254)),O],
   ["restrictedToCountryOfResidence",BOOL],["restrictedToRouteSection",X,O],["seriesDataDetails",X,O],["tariffIdNum",UINT,O],["tariffIdIA5",IA5,O],["tariffDesc",UTF8,O],["reductionCard",seqof(CARDREF),O]]);
  var OPEN=seq(true,[["referenceNum",UINT,O],["referenceIA5",IA5,O],["productOwnerNum",int(1,32000),O],["productOwnerIA5",IA5,O],["productIdNum",int(0,65535),O],["productIdIA5",IA5,O],
   ["externalIssuerId",UINT,O],["issuerAutorizationId",UINT,O],["returnIncluded",BOOL],["stationCodeTable",CODETABLE,{def:"stationUIC"}],
@@ -376,8 +380,11 @@ var HSUIC=(function(){
   var trav=ymdToUTC(t.d),iss=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())),fromDay=Math.round((trav.getTime()-iss.getTime())/864e5);
   var open={referenceIA5:t.id,productOwnerIA5:"HS",returnIncluded:false,fromStationNameUTF8:t.f,toStationNameUTF8:t.t,validFromDay:fromDay,validUntilDay:0,validUntilTime:1439,classCode:t.c==1?"first":"second"};
   if(t.tr)open.infoText=t.tr;
+  var pt=CATS[t.cat]||"adult";trv.passengerType=pt;
   /* abonnement van HS/CFH als kortingskaart (100% of 40%) */
-  if(t.ab==="100"||t.ab==="40")open.tariffs=[{numberOfPassengers:1,restrictedToCountryOfResidence:false,tariffDesc:t.ab==="100"?"Vrij reizen":"Korting",reductionCard:[{cardIssuerIA5:"HS",cardName:"HS/CFH "+t.ab+"%"}]}];
+  var tf={numberOfPassengers:1,passengerType:pt,restrictedToCountryOfResidence:false,tariffDesc:{child:"Kind (4-11)",youth:"Jongere (12-25)",adult:"Volwassene (26-64)",senior:"65+"}[pt]};
+  if(t.ab==="100"||t.ab==="40")tf.reductionCard=[{cardIssuerIA5:"HS",cardName:"HS/CFH "+t.ab+"%"}];
+  open.tariffs=[tf];
   var fcb={issuingDetail:{securityProviderIA5:"HS",issuerIA5:"HS",issuingYear:now.getUTCFullYear(),issuingDay:doy(now),issuingTime:now.getUTCHours()*60+now.getUTCMinutes(),
     issuerName:"Hoggynesische Spoorwegen",specimen:false,securePaperTicket:false,activated:true,issuerPNR:t.id},
    travelerDetail:{traveler:[trv],preferedLanguage:t.lg==="fr"?"fr":"nl"},transportDocument:[{ticket:{openTicket:open}}]};
@@ -391,22 +398,22 @@ var HSUIC=(function(){
   if(!op)throw new Error("geen open ticket");var tr=((fc.travelerDetail||{}).traveler||[])[0]||{};
   var issD=new Date(Date.UTC(is.issuingYear,0,is.issuingDay)),dd=new Date(issD.getTime()+op.validFromDay*864e5);
   return{l1:l1,sig:sig,provider:l1.securityProviderIA5,keyId:l1.keyId,sigAlg:l1.level1SigningAlg,
-   t:{id:op.referenceIA5||is.issuerPNR||"",n:[tr.firstName,tr.lastName].filter(Boolean).join(" "),f:op.fromStationNameUTF8||"",t:op.toStationNameUTF8||"",d:iso(dd),tr:op.infoText||"",c:op.classCode==="first"?1:2,issuer:is.issuerName||is.issuerIA5||"",ab:abOf(op)}}}
+   t:{id:op.referenceIA5||is.issuerPNR||"",n:[tr.firstName,tr.lastName].filter(Boolean).join(" "),f:op.fromStationNameUTF8||"",t:op.toStationNameUTF8||"",d:iso(dd),tr:op.infoText||"",c:op.classCode==="first"?1:2,issuer:is.issuerName||is.issuerIA5||"",ab:abOf(op),cat:CATR[tr.passengerType||((op.tariffs||[])[0]||{}).passengerType]||""}}}
  function abOf(op){var r="";(op.tariffs||[]).forEach(function(tf){(tf.reductionCard||[]).forEach(function(c){var m=/(100|40)\s*%/.exec(c.cardName||"");if(m&&c.cardIssuerIA5==="HS")r=m[1]})});return r}
  /* ---------- Internationaal kaartje: UIC 918.3 v2 met U_HEAD + U_TLAY (RCT2), zoals NS en NMBS International ---------- */
  var RICS9183="9999";
  var TX={
-  nl:{title:"VERVOERBEWIJS",sub:"BILLET",pax:"01 VOLWASSENE",valid:"Geldig:",train:"TREIN",c1:"GELDIG IN ALLE TREINEN VAN HS OP DIT TRAJECT",c2:"ALLEEN GELDIG OP DE AANGEGEVEN DATUM",prod:"STANDAARD",nt:"NIET OVERDRAAGBAAR",disc:"KORTING HS",free:"VRIJ REIZEN",price:"Prijs"},
-  fr:{title:"BILLET",sub:"VERVOERBEWIJS",pax:"01 ADULTE",valid:"Valable:",train:"TRAIN",c1:"VALABLE DANS TOUS LES TRAINS CFH SUR CE TRAJET",c2:"VALABLE UNIQUEMENT A LA DATE INDIQUEE",prod:"STANDARD",nt:"NON CESSIBLE",disc:"RÉDUCTION CFH",free:"VOYAGE LIBRE",price:"Prix"},
-  en:{title:"TICKET",sub:"BILLET",pax:"01 ADULT",valid:"Valid:",train:"TRAIN",c1:"VALID ON ALL HS TRAINS ON THIS ROUTE",c2:"ONLY VALID ON THE DATE SHOWN",prod:"STANDARD",nt:"NOT TRANSFERABLE",disc:"DISCOUNT HS",free:"FREE TRAVEL",price:"Price"}};
+  nl:{title:"VERVOERBEWIJS",sub:"BILLET",pax:"01 VOLWASSENE",paxc:{kind:"01 KIND",jong:"01 JONGERE",volw:"01 VOLWASSENE","65":"01 SENIOR"},prodc:{kind:"STANDAARD KIND (4-11J)",jong:"STANDAARD JONGERE (12-25J)",volw:"STANDAARD VOLWASSENE (26-64J)","65":"STANDAARD SENIOR (65+)"},valid:"Geldig:",train:"TREIN",c1:"GELDIG IN ALLE TREINEN VAN HS OP DIT TRAJECT",c2:"ALLEEN GELDIG OP DE AANGEGEVEN DATUM",prod:"STANDAARD",nt:"NIET OVERDRAAGBAAR",disc:"KORTING HS",free:"VRIJ REIZEN",price:"Prijs"},
+  fr:{title:"BILLET",sub:"VERVOERBEWIJS",pax:"01 ADULTE",paxc:{kind:"01 ENFANT",jong:"01 JEUNE",volw:"01 ADULTE","65":"01 SENIOR"},prodc:{kind:"STANDARD ENFANT (4-11 ANS)",jong:"STANDARD JEUNE (12-25 ANS)",volw:"STANDARD ADULTE (26-64 ANS)","65":"STANDARD SENIOR (65+)"},valid:"Valable:",train:"TRAIN",c1:"VALABLE DANS TOUS LES TRAINS CFH SUR CE TRAJET",c2:"VALABLE UNIQUEMENT A LA DATE INDIQUEE",prod:"STANDARD",nt:"NON CESSIBLE",disc:"RÉDUCTION CFH",free:"VOYAGE LIBRE",price:"Prix"},
+  en:{title:"TICKET",sub:"BILLET",pax:"01 ADULT",paxc:{kind:"01 CHILD",jong:"01 YOUTH",volw:"01 ADULT","65":"01 SENIOR"},prodc:{kind:"STANDARD CHILD (4-11Y)",jong:"STANDARD YOUTH (12-25Y)",volw:"STANDARD ADULT (26-64Y)","65":"STANDARD SENIOR (65+)"},valid:"Valid:",train:"TRAIN",c1:"VALID ON ALL HS TRAINS ON THIS ROUTE",c2:"ONLY VALID ON THE DATE SHOWN",prod:"STANDARD",nt:"NOT TRANSFERABLE",disc:"DISCOUNT HS",free:"FREE TRAVEL",price:"Price"}};
  function up(x){return String(x||"").toUpperCase()}
  function cut(x,n){x=String(x||"");return x.length>n?x.slice(0,n):x}
  /* velden van de gedrukte layout: [regel, kolom, breedte, tekst] */
  function rct2(t,lang){var L=TX[lang]||TX.nl,d=t.d.split("-"),dd=d[2]+"."+d[1]+"."+d[0],nm=String(t.n||"").trim().split(/\s+/),name=up(nm.length>1?nm.slice(1).join(" ")+", "+nm[0]:nm[0]);if(name.length>20&&nm.length>1)name=up(nm.slice(1).join(" ")+", "+nm[0].charAt(0)+".");
-  var F=[[0,19,33,L.title],[0,52,20,cut(name,20)],[1,19,33,L.sub],[1,52,20,L.pax],[2,2,20,"CIV HS"],[3,2,40,L.valid+dd+" - "+dd],
+  var F=[[0,19,33,L.title],[0,52,20,cut(name,20)],[1,19,33,L.sub],[1,52,20,L.paxc[t.cat]||L.pax],[2,2,20,"CIV HS"],[3,2,40,L.valid+dd+" - "+dd],
    [6,14,18,cut(up(t.f),18)],[6,35,17,cut(up(t.t),17)],[6,68,2,t.c==1?"1":"2"],[7,14,5,"*****"],[7,35,5,"*****"]];
   if(t.tr)F.push([8,2,50,cut(L.train+" "+up(t.tr),50)]);
-  F.push([9,2,60,L.c1],[10,2,60,L.c2],[12,2,20,L.prod],[12,23,28,L.nt]);
+  F.push([9,2,60,L.c1],[10,2,60,L.c2],[11,2,40,L.prodc[t.cat]||L.prodc.volw],[12,2,28,L.nt]);
   if(t.ab==="100"||t.ab==="40")F.push([13,2,20,t.ab+"% "+L.disc]);
   if(t.ab==="100")F.push([13,23,28,L.free]);
   if(t.pr){var pr=String(t.pr);F.push([13,52,20,L.price+" EUR "+("****"+pr).slice(-Math.max(8,pr.length))])}
@@ -426,7 +433,7 @@ var HSUIC=(function(){
   return cat([rec("U_HEAD","01",head),rec("U_TLAY","01",cat(parts))])}
  /* #UT 02 + RICS + sleutel + handtekening (64 bytes r||s) + lengte + gecomprimeerde data (de handtekening geldt voor die data) */
  function frame9183(keyId,raw64,compressed){return cat([asc("#UT02"+RICS9183+pad(keyId,5)),raw64,asc(pad(compressed.length,4)),compressed])}
- return{buildLevel1:buildLevel1,records9183:records9183,frame9183:frame9183,rct2:rct2,RICS9183:RICS9183,level1Bytes:level1Bytes,frame:frame,read:read,derToRaw:derToRaw,rawToDer:rawToDer,KEYALG:KEYALG,SIGALG:SIGALG};
+ return{TX:TX,buildLevel1:buildLevel1,records9183:records9183,frame9183:frame9183,rct2:rct2,RICS9183:RICS9183,level1Bytes:level1Bytes,frame:frame,read:read,derToRaw:derToRaw,rawToDer:rawToDer,KEYALG:KEYALG,SIGALG:SIGALG};
 })();
 
 /* QR-codegenerator (in de pagina, geen externe server nodig).
@@ -1975,6 +1982,14 @@ function getPub(force){if(PUB&&PUB.num&&!force)return Promise.resolve(PUB);retur
 function errText(e){var w=e&&e.w;if(w==="nokv")return T("De Worker mist nog de KV-koppeling HS_KV.","Il manque la liaison KV HS_KV dans le Worker.");if(w==="token")return T("Je toegang is verlopen. Ontgrendel opnieuw.","Votre accès a expiré. Déverrouillez à nouveau.");return T("Kan de Worker nu niet bereiken. Probeer het later opnieuw.","Impossible de joindre le Worker. Réessayez plus tard.")}
 var CUR=null;
 /* soort code: QR (link + handtekening, buiten de app de foutpagina) of Aztec (UIC 918.9) */
+/* leeftijdscategorie op de reisdag: alleen de categorie gaat in het kaartje, de geboortedatum niet */
+var CATN={kind:["Kind (4-11)","Enfant (4-11)"],jong:["Jongere (12-25)","Jeune (12-25)"],volw:["Volwassene (26-64)","Adulte (26-64)"],"65":["65+","65+"]};
+function ageOn(b,d){var x=b.split("-").map(Number),y=d.split("-").map(Number),a=y[0]-x[0];if(y[1]<x[1]||(y[1]===x[1]&&y[2]<x[2]))a--;return a}
+function catFor(b,d){if(!b)return"volw";var a=ageOn(b,d||today());return a<12?"kind":a<26?"jong":a<65?"volw":"65"}
+function catTxt(c){var n=CATN[c]||CATN.volw;return T(n[0],n[1])}
+function catHint(){var b=$("fb").value,d=$("fd").value||today();if(!b){$("fbh").innerHTML=T("Leeg = volwassene. De geboortedatum komt niet op het kaartje, alleen de categorie.","Vide = adulte. La date de naissance n’apparaît pas sur le billet, seulement la catégorie.");return}
+ var a=ageOn(b,d);$("fbh").innerHTML=a<0?T("Deze geboortedatum ligt na de reisdatum.","Cette date de naissance est après la date du voyage."):T("Categorie: ","Catégorie : ")+'<b>'+catTxt(catFor(b,d))+'</b>'+(a<4?T(" · onder de 4 reist gratis mee"," · moins de 4 ans voyage gratuitement"):"")}
+$("fb").oninput=catHint;$("fd").addEventListener("input",catHint);setTimeout(catHint,0);
 var KIND=["az","int"].indexOf(ls("hs_tkind"))>=0?ls("hs_tkind"):"qr";
 var TLANG=ls("hs_tlang")||"nl",ABO="";
 document.querySelectorAll(".tlang button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.l===TLANG);b.onclick=function(){TLANG=b.dataset.l;ls("hs_tlang",TLANG);document.querySelectorAll(".tlang button").forEach(function(x){x.setAttribute("aria-pressed",x===b)})}});
@@ -1986,7 +2001,7 @@ function setKind(k){KIND=k;ls("hs_tkind",k);document.querySelectorAll(".fmt butt
 document.querySelectorAll(".fmt button").forEach(function(b){b.onclick=function(){setKind(b.dataset.k)}});setKind(KIND);
 function saveHist(e){var h=ls("hs_tickets2")||[];h.unshift(e);ls("hs_tickets2",h.slice(0,12));drawHist()}
 $("tf").onsubmit=function(e){e.preventDefault();var b=$("mkb");b.disabled=true;$("mke").className="msg ok";$("mke").innerHTML=T("Kaartje ondertekenen…","Signature du billet…");
- var f={n:$("fn").value.trim(),f:$("ff").value.trim(),t:$("ft").value.trim(),d:$("fd").value,tr:$("ftr").value.trim(),c:CL};if(ABO)f.ab=ABO;
+ var f={n:$("fn").value.trim(),f:$("ff").value.trim(),t:$("ft").value.trim(),d:$("fd").value,tr:$("ftr").value.trim(),c:CL};if(ABO)f.ab=ABO;var fb=$("fb").value;if(fb&&ageOn(fb,f.d||today())<0){b.disabled=false;$("mke").className="msg";$("mke").innerHTML=T("De geboortedatum ligt na de reisdatum.","La date de naissance est après la date du voyage.");return}f.cat=catFor(fb,f.d);
  var pr=$("fpr").value.trim().replace(",",".");if(KIND==="int"&&pr){if(!/^\d{1,5}(\.\d{1,2})?$/.test(pr)){b.disabled=false;$("mke").className="msg";$("mke").innerHTML=T("Vul de prijs in als getal, bijvoorbeeld 23,40.","Indiquez le prix en chiffres, par exemple 23,40.");return}f.pr=(+pr).toFixed(2)}
  var job=KIND==="int"
   ?fetch(API+"?t9183=1",{method:"POST",body:JSON.stringify({token:TOK,t:Object.assign({lg:TLANG},f)}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw{w:j.error};return{k:"int",b:j.b,t:Object.assign({id:j.id,lg:TLANG},f)}})
@@ -2006,7 +2021,7 @@ function layText(t){var R=[];for(var i=0;i<15;i++)R.push(new Array(73).join(" ")
  while(R.length&&!R[R.length-1].trim())R.pop();return R.map(function(l){return l.replace(/\s+$/,"")}).join("\n")}
 function ticketHTML(t){return'<div class="tkh"><span class="blk"></span><b class="il">'+T("Hoggynesische Spoorwegen","Chemin de Fer Hoggynesiéns")+'</b><span class="cl il">'+cls(t.c)+'</span></div>'+
  '<div class="tkr"><div class="rt"><span>'+esc(t.f)+'</span><i>→</i><span>'+esc(t.t)+'</span></div></div>'+
- '<div class="tkd"><div><small class="il">'+T("Reiziger","Voyageur")+'</small><span>'+esc(t.n)+'</span></div><div><small class="il">'+T("Datum","Date")+'</small><span>'+esc(fdate(t.d))+'</span></div><div><small class="il">'+T("Trein","Train")+'</small><span>'+(t.tr?esc(t.tr):"—")+'</span></div>'+(t.ab?'<div><small class="il">'+T("Abonnement","Abonnement")+'</small><span class="il">'+aboTxt(t.ab)+'</span></div>':'')+'</div>'}
+ '<div class="tkd"><div><small class="il">'+T("Reiziger","Voyageur")+'</small><span>'+esc(t.n)+'</span></div><div><small class="il">'+T("Datum","Date")+'</small><span>'+esc(fdate(t.d))+'</span></div><div><small class="il">'+T("Trein","Train")+'</small><span>'+(t.tr?esc(t.tr):"—")+'</span></div>'+(t.cat?'<div><small class="il">'+T("Categorie","Catégorie")+'</small><span class="il">'+catTxt(t.cat)+'</span></div>':'')+(t.ab?'<div><small class="il">'+T("Abonnement","Abonnement")+'</small><span class="il">'+aboTxt(t.ab)+'</span></div>':'')+'</div>'}
 function showTicket(x){if(x.k==="int"){$("tkout").innerHTML='<article class="tk tkint"><div class="empty"><p>…</p></div></article>';$("tka").hidden=false;CUR=x;$("shr").hidden=!(navigator.share);
   intPNG(x).then(function(b){if(CUR!==x)return;$("tkout").innerHTML='<article class="tk tkint"><img alt="'+esc(x.t.f+" → "+x.t.t)+'" src="'+URL.createObjectURL(b)+'"><div class="tkf"><span class="mono">'+esc(x.t.id)+'</span><span class="sig il">'+CHK+T("UIC 918.3 · internationaal","UIC 918.3 · international")+'</span></div></article>'});return}
  var c=codeImg(x);$("tkout").innerHTML='<article class="tk">'+ticketHTML(x.t)+'<div class="tkq"><img alt="'+(x.k==="az"?"Aztec":"QR")+'" src="'+c.toDataURL()+'"></div><div class="tkf"><span class="mono">'+esc(x.t.id)+'</span><span class="sig il">'+CHK+(x.k==="int"?T("UIC 918.3 · internationaal","UIC 918.3 · international"):x.k==="az"?T("UIC 918.9 · ondertekend","UIC 918.9 · signé"):T("QR · ondertekend","QR · signé"))+'</span></div>'+'</article>';$("tka").hidden=false;CUR=x;
@@ -2028,8 +2043,8 @@ function intPNG(x){return document.fonts.ready.then(function(){var t=x.t,lg=IL[t
  var lines=[];function add(txt,ind,gap){lines.push({t:txt,i:ind||0,g:gap||0})}
  if(t.ab){add(L2.ab,0,26);add(L2.abd[t.ab][0],14);add(L2.abd[t.ab][1],14)}
  add(L2.id+" "+t.id,0,t.ab?24:26);lines.push({rule:1,g:12});
- add(L2.pax,0,14);add(L2.nm+" "+t.n);add(L2.f+" "+t.f.toUpperCase());add(L2.t+" "+t.t.toUpperCase());if(t.tr)add(L2.tr+" "+t.tr);
- add(L2.prod,0,16);if(t.pr)add(("****"+t.pr).slice(-Math.max(8,String(t.pr).length))+" EUR");
+ add(HSUIC.TX[lg].paxc[t.cat]||L2.pax,0,14);add(L2.nm+" "+t.n);add(L2.f+" "+t.f.toUpperCase());add(L2.t+" "+t.t.toUpperCase());if(t.tr)add(L2.tr+" "+t.tr);
+ add(HSUIC.TX[lg].prodc[t.cat]||HSUIC.TX[lg].prodc.volw,0,16);if(t.pr)add(("****"+t.pr).slice(-Math.max(8,String(t.pr).length))+" EUR");
  var QS=230*S,X0=Math.round((W-QS)/2),y0=40*S,lh=19*S,H=y0+44*S+QS;lines.forEach(function(l){H+=(l.g||0)*S+(l.rule?2*S:lh)});H+=40*S;
  c.width=W;c.height=H;g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle="#111";g.textBaseline="alphabetic";
  var dt=new Date(t.d+"T12:00:00Z").toLocaleDateString(L2.loc,{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).replace(".","");
@@ -2120,7 +2135,7 @@ function beep(ok){try{var a=ACX||(ACX=new(window.AudioContext||window.webkitAudi
  try{navigator.vibrate&&navigator.vibrate(ok?60:[120,80,120])}catch(e){}}
 function result(kind,title,sub,t){var ic=kind==="ok"?CHK:kind==="bad"?XX:WW;
  $("sres").innerHTML='<div class="res '+kind+'" role="status"><div class="st"><div class="ic">'+ic+'</div><div><h2 class="il">'+title+'</h2><p>'+sub+'</p></div></div>'+
- (t?'<div class="rt">'+esc(t.f)+' <i>→</i> '+esc(t.t)+'</div><div class="tkd"><div><small class="il">'+T("Reiziger","Voyageur")+'</small><span>'+esc(t.n)+'</span></div><div><small class="il">'+T("Datum","Date")+'</small><span>'+esc(fdate(t.d))+'</span></div><div><small class="il">'+T("Klasse","Classe")+'</small><span class="il">'+cls(t.c)+'</span></div><div><small class="il">'+T("Trein","Train")+'</small><span>'+(t.tr?esc(t.tr):"—")+'</span></div><div><small>Ticket</small><span class="mono">'+esc(t.id)+'</span></div>'+(t.ab?'<div><small class="il">'+T("Abonnement","Abonnement")+'</small><span class="il">'+aboTxt(t.ab)+'</span></div>':'')+'</div>':'')+
+ (t?'<div class="rt">'+esc(t.f)+' <i>→</i> '+esc(t.t)+'</div><div class="tkd"><div><small class="il">'+T("Reiziger","Voyageur")+'</small><span>'+esc(t.n)+'</span></div><div><small class="il">'+T("Datum","Date")+'</small><span>'+esc(fdate(t.d))+'</span></div><div><small class="il">'+T("Klasse","Classe")+'</small><span class="il">'+cls(t.c)+'</span></div><div><small class="il">'+T("Trein","Train")+'</small><span>'+(t.tr?esc(t.tr):"—")+'</span></div><div><small>Ticket</small><span class="mono">'+esc(t.id)+'</span></div>'+(t.cat?'<div><small class="il">'+T("Categorie","Catégorie")+'</small><span class="il">'+catTxt(t.cat)+'</span></div>':'')+(t.ab?'<div><small class="il">'+T("Abonnement","Abonnement")+'</small><span class="il">'+aboTxt(t.ab)+'</span></div>':'')+'</div>':'')+
  '<div class="scanacts il"><button class="ghost" id="nxt">'+T("Volgende scannen","Scanner le suivant")+'</button></div></div>';
  $("nxt").onclick=function(){$("sres").innerHTML='<div class="res idle"><p>'+T("Klaar voor het volgende kaartje.","Prêt pour le billet suivant.")+'</p></div>';if(stream)scanning=true,loop()};
  beep(kind==="ok");if(innerWidth<820)$("sres").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})}
