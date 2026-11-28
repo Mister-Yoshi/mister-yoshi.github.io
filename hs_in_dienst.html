@@ -364,7 +364,7 @@ function cardPNG(D){const t=T[lang],L=lang==="fr"?"fr-BE":"nl-NL",live=!D.end,en
  [["#ff4136",0],["#4d7cff",44],["#a5a8ab",88]].forEach(a=>{g.fillStyle=a[1]===88?"#a5a8ab":a[0];g.beginPath();g.moveTo(P+a[1]+14,64);g.lineTo(P+a[1]+44,64);g.lineTo(P+a[1]+30,112);g.lineTo(P+a[1],112);g.fill()});
  g.fillStyle="#eef1f7";g.font=F(800,44);g.fillText(t.brand,P+150,104);const bwd=g.measureText(t.brand).width;g.fillStyle="#a6b2cf";g.font=F(500,26);g.fillText(t.sub,P+150+bwd+18,102);
  g.textAlign="right";g.fillStyle="#ffc917";g.font=F(700,28);g.fillText(t.card,W-P,100);g.textAlign="left";
- g.fillStyle="#eef1f7";g.font=F(800,64);g.fillText(D.nm,P,232);g.fillStyle="#a6b2cf";g.font=F(500,30);g.fillText(t.fn[D.fn]||"",P,280);
+ g.fillStyle="#eef1f7";g.font=F(800,64);g.fillText(D.nm,P,250);
  const day=new Date(D.t).toLocaleDateString(L,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
  g.fillStyle="#eef1f7";g.font=F(600,30);g.fillText(day.charAt(0).toUpperCase()+day.slice(1),P,344);
  g.fillStyle="#a6b2cf";g.font=F(500,28);g.fillText(f(t.since,{s:D.s0,t:hm(D.t)})+"  ·  "+(live?t.live:f(t.endt,{t:hm(end)})),P,390);
