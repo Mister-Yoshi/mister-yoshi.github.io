@@ -126,6 +126,7 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
  background:linear-gradient(var(--yel),var(--yel)) 0 0/34px 4px,linear-gradient(var(--yel),var(--yel)) 0 0/4px 34px,linear-gradient(var(--yel),var(--yel)) 100% 0/34px 4px,linear-gradient(var(--yel),var(--yel)) 100% 0/4px 34px,
  linear-gradient(var(--yel),var(--yel)) 0 100%/34px 4px,linear-gradient(var(--yel),var(--yel)) 0 100%/4px 34px,linear-gradient(var(--yel),var(--yel)) 100% 100%/34px 4px,linear-gradient(var(--yel),var(--yel)) 100% 100%/4px 34px;background-repeat:no-repeat}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:520px){.f2{grid-template-columns:1fr}}
+.tkint{padding:0;overflow:hidden;background:#fff}.tkint>img{display:block;width:100%;max-width:420px;margin:0 auto}.tkint .tkf{background:var(--card);padding:12px 18px}
 .lay{font:600 11px/1.45 "IBM Plex Mono",ui-monospace,monospace;white-space:pre;overflow-x:auto;background:#f7f8fb;color:#0a1330;border-radius:14px;padding:12px 14px;margin:12px 0 0}
 .abt{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:rgba(255,201,23,.16);color:var(--yel);border:1px solid rgba(255,201,23,.45);font-size:13px;font-weight:700}
 .mut{color:var(--dim);font-weight:400;font-size:.9em}
@@ -2006,7 +2007,9 @@ function layText(t){var R=[];for(var i=0;i<15;i++)R.push(new Array(73).join(" ")
 function ticketHTML(t){return'<div class="tkh"><span class="blk"></span><b class="il">'+T("Hoggynesische Spoorwegen","Chemin de Fer Hoggynesiéns")+'</b><span class="cl il">'+cls(t.c)+'</span></div>'+
  '<div class="tkr"><div class="rt"><span>'+esc(t.f)+'</span><i>→</i><span>'+esc(t.t)+'</span></div></div>'+
  '<div class="tkd"><div><small class="il">'+T("Reiziger","Voyageur")+'</small><span>'+esc(t.n)+'</span></div><div><small class="il">'+T("Datum","Date")+'</small><span>'+esc(fdate(t.d))+'</span></div><div><small class="il">'+T("Trein","Train")+'</small><span>'+(t.tr?esc(t.tr):"—")+'</span></div>'+(t.ab?'<div><small class="il">'+T("Abonnement","Abonnement")+'</small><span class="il">'+aboTxt(t.ab)+'</span></div>':'')+'</div>'}
-function showTicket(x){var c=codeImg(x);$("tkout").innerHTML='<article class="tk">'+ticketHTML(x.t)+'<div class="tkq"><img alt="'+(x.k==="az"?"Aztec":"QR")+'" src="'+c.toDataURL()+'"></div><div class="tkf"><span class="mono">'+esc(x.t.id)+'</span><span class="sig il">'+CHK+(x.k==="int"?T("UIC 918.3 · internationaal","UIC 918.3 · international"):x.k==="az"?T("UIC 918.9 · ondertekend","UIC 918.9 · signé"):T("QR · ondertekend","QR · signé"))+'</span></div>'+(x.k==="int"?'<pre class="lay" aria-label="RCT2">'+esc(layText(x.t))+'</pre>':'')+'</article>';$("tka").hidden=false;CUR=x;
+function showTicket(x){if(x.k==="int"){$("tkout").innerHTML='<article class="tk tkint"><div class="empty"><p>…</p></div></article>';$("tka").hidden=false;CUR=x;$("shr").hidden=!(navigator.share);
+  intPNG(x).then(function(b){if(CUR!==x)return;$("tkout").innerHTML='<article class="tk tkint"><img alt="'+esc(x.t.f+" → "+x.t.t)+'" src="'+URL.createObjectURL(b)+'"><div class="tkf"><span class="mono">'+esc(x.t.id)+'</span><span class="sig il">'+CHK+T("UIC 918.3 · internationaal","UIC 918.3 · international")+'</span></div></article>'});return}
+ var c=codeImg(x);$("tkout").innerHTML='<article class="tk">'+ticketHTML(x.t)+'<div class="tkq"><img alt="'+(x.k==="az"?"Aztec":"QR")+'" src="'+c.toDataURL()+'"></div><div class="tkf"><span class="mono">'+esc(x.t.id)+'</span><span class="sig il">'+CHK+(x.k==="int"?T("UIC 918.3 · internationaal","UIC 918.3 · international"):x.k==="az"?T("UIC 918.9 · ondertekend","UIC 918.9 · signé"):T("QR · ondertekend","QR · signé"))+'</span></div>'+'</article>';$("tka").hidden=false;CUR=x;
  $("shr").hidden=!(navigator.share);}
 (function(){var h=ls("hs_tickets2");if(h)return;h=[];(ls("hs_tickets_az")||[]).forEach(function(x){if(x.b)h.push({k:"az",b:x.b})});(ls("hs_tickets")||[]).forEach(function(x){if(x.p)h.push({k:"qr",p:x.p,s:x.s})});ls("hs_tickets2",h.slice(0,12))})();
 function histT(x){return x.k==="int"?x.t:x.k==="az"?HSUIC.read(ub64u(x.b)).t:dec(x.p)}
@@ -2015,16 +2018,25 @@ $("hl").onclick=function(e){var b=e.target.closest("[data-i]");if(!b)return;var 
 drawHist();
 
 /* Kaartje als afbeelding (delen of opslaan) */
-/* internationaal kaartje als afbeelding: gedrukte layout (zoals NS/NMBS International) in de taal van het kaartje */
-function intPNG(x){return document.fonts.ready.then(function(){var t=x.t,lg=t.lg||"nl",W=1000,H=1230,c=document.createElement("canvas");c.width=W;c.height=H;var g=c.getContext("2d");
- g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle="#0b3b8c";g.fillRect(0,0,W,96);
- [["#e8213f",0],["#4d82e0",34],["#9aa2ad",68]].forEach(function(a){g.fillStyle=a[0];g.beginPath();g.moveTo(40+a[1]+10,26);g.lineTo(40+a[1]+34,26);g.lineTo(40+a[1]+24,70);g.lineTo(40+a[1],70);g.fill()});
- g.fillStyle="#fff";g.font="700 30px Outfit, sans-serif";g.fillText({nl:"Hoggynesische Spoorwegen",fr:"Chemin de Fer Hoggynesiéns",en:"Hoggynesian Railways"}[lg],160,60);
- g.textAlign="right";g.font="600 20px Outfit, sans-serif";g.fillText({nl:"Internationaal kaartje",fr:"Billet international",en:"International ticket"}[lg],W-40,60);g.textAlign="left";
- g.strokeStyle="#c9d2e3";g.lineWidth=2;g.beginPath();g.roundRect(30,120,W-60,450,14);g.stroke();
- g.fillStyle="#0a1330";g.font="500 19.5px 'IBM Plex Mono', ui-monospace, monospace";layText(t).split("\n").forEach(function(l,i){g.fillText(l,50,160+i*28)});
- var q=codeImg(x),S=500;g.imageSmoothingEnabled=false;g.drawImage(q,(W-S)/2,610,S,S);
- g.fillStyle="#5b6b86";g.font="500 18px Outfit, sans-serif";g.textAlign="center";g.fillText(t.id+"  ·  UIC 918.3  ·  "+{nl:"Toon deze code bij controle",fr:"Présentez ce code au contrôle",en:"Show this code for inspection"}[lg],W/2,H-40);
+/* internationaal kaartje als afbeelding, in de stijl van NMBS/NS International (mobiel kaartje), in de taal van het kaartje */
+var IL={
+ nl:{cls:["1e kl","2e kl"],ab:"Korting/abonnement:",abd:{"100":["HS 100%","100% korting bij HS"],"40":["HS 40%","40% korting bij HS"]},id:"Ticket id:",pax:"01 VOLWASSENE",nm:"Naam:",f:"Van:",t:"Naar:",tr:"Trein:",prod:"STANDAARD (VOLWASSENE)",loc:"nl-NL",show:"Toon deze code bij controle"},
+ fr:{cls:["1re cl","2e cl"],ab:"Réduction/abonnement :",abd:{"100":["CFH 100 %","100 % de réduction CFH"],"40":["CFH 40 %","40 % de réduction CFH"]},id:"ID du billet :",pax:"01 ADULTE",nm:"Nom :",f:"De :",t:"À :",tr:"Train :",prod:"STANDARD (ADULTE)",loc:"fr-FR",show:"Présentez ce code au contrôle"},
+ en:{cls:["1st cl","2nd cl"],ab:"Discount/subscription:",abd:{"100":["HS 100%","100% discount on HS"],"40":["HS 40%","40% discount on HS"]},id:"Ticket id:",pax:"01 ADULT",nm:"Name:",f:"From:",t:"To:",tr:"Train:",prod:"STANDARD (ADULT)",loc:"en-GB",show:"Show this code for inspection"}};
+function intPNG(x){return document.fonts.ready.then(function(){var t=x.t,lg=IL[t.lg]?t.lg:"nl",L2=IL[lg],S=2,W=390*S,c=document.createElement("canvas"),g=c.getContext("2d");
+ var F=function(sz,wt){return(wt||700)+" "+(sz*S)+"px 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif"};
+ var lines=[];function add(txt,ind,gap){lines.push({t:txt,i:ind||0,g:gap||0})}
+ if(t.ab){add(L2.ab,0,26);add(L2.abd[t.ab][0],14);add(L2.abd[t.ab][1],14)}
+ add(L2.id+" "+t.id,0,t.ab?24:26);lines.push({rule:1,g:12});
+ add(L2.pax,0,14);add(L2.nm+" "+t.n);add(L2.f+" "+t.f.toUpperCase());add(L2.t+" "+t.t.toUpperCase());if(t.tr)add(L2.tr+" "+t.tr);
+ add(L2.prod,0,16);if(t.pr)add(("****"+t.pr).slice(-Math.max(8,String(t.pr).length))+" EUR");
+ var X0=90*S/2*0+46*S,QS=210*S,y0=40*S,lh=19*S,H=y0+44*S+QS;lines.forEach(function(l){H+=(l.g||0)*S+(l.rule?2*S:lh)});H+=40*S;
+ c.width=W;c.height=H;g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle="#111";g.textBaseline="alphabetic";
+ var dt=new Date(t.d+"T12:00:00Z").toLocaleDateString(L2.loc,{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).replace(".","");
+ g.font=F(15);g.fillText(dt,X0,y0);g.fillText(L2.cls[t.c==1?0:1],X0,y0+lh);g.textAlign="right";g.fillText("CIV HS",X0+QS,y0+lh);g.textAlign="left";
+ var q=codeImg(x);g.imageSmoothingEnabled=false;g.drawImage(q,X0,y0+lh+8*S,QS,QS);
+ var y=y0+lh+8*S+QS;lines.forEach(function(l){y+=(l.g||0)*S;if(l.rule){g.fillRect(X0,y,QS+6*S,1.5*S);y+=2*S;return}y+=lh;g.font=F(14);var tx=l.t;while(g.measureText(tx).width>QS+30*S-l.i*S&&tx.length>4)tx=tx.slice(0,-1);g.fillText(tx,X0+l.i*S,y)});
+ g.fillStyle="#777";g.font=F(10,500);g.fillText(L2.show+" · UIC 918.3",X0,H-16*S);
  return new Promise(function(res){c.toBlob(res,"image/png")})})}
 function ticketPNG(x){if(x.k==="int")return intPNG(x);return document.fonts.ready.then(function(){var W=720,H=1040,c=document.createElement("canvas");c.width=W;c.height=H;var g=c.getContext("2d");
  var gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,"#0f1a3f");gr.addColorStop(1,"#0b0f22");g.fillStyle=gr;g.beginPath();g.roundRect(0,0,W,H,36);g.fill();
