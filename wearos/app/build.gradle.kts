@@ -12,13 +12,25 @@ android {
         applicationId = "nl.hs.indienst"
         minSdk = 30
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
+    }
+    // Vaste sleutel, zodat updates over de bestaande app heen passen (en je dienst bewaard blijft).
+    // Sleutel en wachtwoord staan als geheimen in GitHub (WEAR_KEYSTORE_B64, WEAR_KEYSTORE_PASS); de build zet het bestand klaar.
+    val ksPass = System.getenv("WEAR_KEYSTORE_PASS") ?: ""
+    signingConfigs {
+        create("hs") {
+            storeFile = rootProject.file("hs-release.p12")
+            storeType = "pkcs12"
+            storePassword = ksPass
+            keyAlias = "hs"
+            keyPassword = ksPass
+        }
     }
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (ksPass.isNotEmpty()) signingConfigs.getByName("hs") else signingConfigs.getByName("debug")
         }
     }
     compileOptions {

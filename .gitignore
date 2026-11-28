@@ -2,3 +2,4 @@ wearos/.gradle/
 wearos/build/
 wearos/app/build/
 wearos/local.properties
+wearos/hs-release.p12

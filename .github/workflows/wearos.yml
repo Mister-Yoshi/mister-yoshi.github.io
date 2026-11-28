@@ -39,7 +39,16 @@ jobs:
               open('app/src/main/assets/stations.txt','w').write("\n".join(rows)+"\n")
           print('stations:',len(rows))
           PY
+      - name: Vaste sleutel klaarzetten (uit de GitHub-geheimen)
+        env:
+          WEAR_KEYSTORE_B64: ${{ secrets.WEAR_KEYSTORE_B64 }}
+          WEAR_KEYSTORE_PASS: ${{ secrets.WEAR_KEYSTORE_PASS }}
+        run: |
+          if [ -z "$WEAR_KEYSTORE_B64" ] || [ -z "$WEAR_KEYSTORE_PASS" ]; then echo "::error::Geheimen WEAR_KEYSTORE_B64 en/of WEAR_KEYSTORE_PASS ontbreken (Settings > Secrets and variables > Actions)"; exit 1; fi
+          echo "$WEAR_KEYSTORE_B64" | base64 -d > hs-release.p12
       - name: APK bouwen
+        env:
+          WEAR_KEYSTORE_PASS: ${{ secrets.WEAR_KEYSTORE_PASS }}
         run: gradle --no-daemon :app:assembleRelease
       - uses: actions/upload-artifact@v4
         with:
