@@ -155,7 +155,7 @@ var UICR=(function(){
 if(typeof module!=="undefined")module.exports=UICR;
 /* Samenvatting voor de scanner: één vorm voor FCB (918.3/918.9), DB-record 0080BL en de tekstlayout (U_TLAY) */
 var UICSUM=(function(){
- var RICS={"1080":"Deutsche Bahn","0080":"Deutsche Bahn","1184":"NS","1088":"NMBS / SNCB","1181":"ÖBB","1185":"SBB","1187":"SNCF","1154":"České dráhy","1155":"MÁV-START","1083":"Trenitalia","3018":"Thalys"};
+ var RICS={"1080":"Deutsche Bahn","0080":"Deutsche Bahn","1184":"NS","1084":"NS","1088":"NMBS / SNCB","1181":"ÖBB","1185":"SBB","1187":"SNCF","1154":"České dráhy","1155":"MÁV-START","1083":"Trenitalia","3018":"Thalys"};
  function n0(s){return String(s||"").replace(/\u0000/g,"").trim()}
  function day(y,d,min){return new Date(Date.UTC(y,0,d,0,min||0))}
  function add(dt,days,min){var x=new Date(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate()+(days||0)));if(min!=null)x=new Date(x.getTime()+min*6e4);return x}
@@ -201,8 +201,11 @@ var UICSUM=(function(){
   else if(dd&&!ds.length){doc.validFrom=new Date(Date.UTC(y0,+dd[2]-1,+dd[1]));doc.validUntil=new Date(Date.UTC(y0,+dd[2]-1,+dd[1],23,59))}
   var ret={from:tx(7,12,18),to:tx(7,34,17)};if(ret.from&&ret.to&&!/\d{3}/.test(ret.from))doc.ret=ret.from+" → "+ret.to;
   var nm=tx(0,52,19);if(nm&&!/\d/.test(nm)&&!out.travelers.length)out.travelers.push(nm);
-  doc.product=tx(1,52,19)||"";var ti=tx(1,18,33)||tx(0,18,33);if(ti&&ti.length>3&&!/^(billet|ticket|fahrkarte|vervoerbewijs)$/i.test(ti))doc.product=[ti,doc.product].filter(Boolean).join(" · ");
-  var tr=tx(8,0,72);if(tr)doc.info=tr;
+  doc.product=tx(1,52,19)||"";if(/^\d+$/.test(doc.product))doc.product="";var ti=tx(1,18,33)||tx(0,18,33);if(ti&&ti.length>3&&!/^(billet|ticket|fahrkarte|vervoerbewijs)$/i.test(ti))doc.product=[ti,doc.product].filter(Boolean).join(" · ");
+  var tr=tx(8,0,72);if(tr)doc.info=tr.replace(/%/g," – ");
+  /* tijdvak in de titel, zoals NS PrijsTijd ("09:00 - 12:00 uur") */
+  var tw=(ti||"").match(/(\d{1,2})[:.](\d{2})\s*-\s*(\d{1,2})[:.](\d{2})/);
+  if(tw&&doc.validFrom&&doc.validUntil&&doc.validFrom.getUTCDate()===doc.validUntil.getUTCDate()){var b0=doc.validFrom;doc.validFrom=new Date(Date.UTC(b0.getUTCFullYear(),b0.getUTCMonth(),b0.getUTCDate(),+tw[1],+tw[2]));doc.validUntil=new Date(Date.UTC(b0.getUTCFullYear(),b0.getUTCMonth(),b0.getUTCDate(),+tw[3],+tw[4]));doc.withTime=true}
   var pr=(R[13]||"").slice(52,72).replace(/\*/g," ").match(/([A-Z]{3}|€)\s*([\d]+[.,]\d{2})/);if(pr)doc.price=(pr[1]==="€"?"EUR":pr[1])+" "+pr[2].replace(",",".");
   if(doc.from||doc.to||doc.validFrom)out.docs.push(doc)}
  function sum(t,regName){var out={format:t.kind==="918.3"?"UIC 918.3 v"+t.version:t.kind==="SSB"?"ERA/UIC SSB v"+t.version:"UIC 918.9 ("+t.format+")",rics:t.rics,keyId:t.keyId,issuerCode:t.rics,issuerName:regName||RICS[t.rics]||RICS[("000"+t.rics).slice(-4)]||"",pnr:"",travelers:[],docs:[],layout:"",extra:[]};
