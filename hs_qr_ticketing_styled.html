@@ -2030,13 +2030,13 @@ function intPNG(x){return document.fonts.ready.then(function(){var t=x.t,lg=IL[t
  add(L2.id+" "+t.id,0,t.ab?24:26);lines.push({rule:1,g:12});
  add(L2.pax,0,14);add(L2.nm+" "+t.n);add(L2.f+" "+t.f.toUpperCase());add(L2.t+" "+t.t.toUpperCase());if(t.tr)add(L2.tr+" "+t.tr);
  add(L2.prod,0,16);if(t.pr)add(("****"+t.pr).slice(-Math.max(8,String(t.pr).length))+" EUR");
- var X0=90*S/2*0+46*S,QS=210*S,y0=40*S,lh=19*S,H=y0+44*S+QS;lines.forEach(function(l){H+=(l.g||0)*S+(l.rule?2*S:lh)});H+=40*S;
+ var QS=230*S,X0=Math.round((W-QS)/2),y0=40*S,lh=19*S,H=y0+44*S+QS;lines.forEach(function(l){H+=(l.g||0)*S+(l.rule?2*S:lh)});H+=40*S;
  c.width=W;c.height=H;g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle="#111";g.textBaseline="alphabetic";
  var dt=new Date(t.d+"T12:00:00Z").toLocaleDateString(L2.loc,{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).replace(".","");
  g.font=F(15);g.fillText(dt,X0,y0);g.fillText(L2.cls[t.c==1?0:1],X0,y0+lh);g.textAlign="right";g.fillText("CIV HS",X0+QS,y0+lh);g.textAlign="left";
  var q=codeImg(x);g.imageSmoothingEnabled=false;g.drawImage(q,X0,y0+lh+8*S,QS,QS);
- var y=y0+lh+8*S+QS;lines.forEach(function(l){y+=(l.g||0)*S;if(l.rule){g.fillRect(X0,y,QS+6*S,1.5*S);y+=2*S;return}y+=lh;g.font=F(14);var tx=l.t;while(g.measureText(tx).width>QS+30*S-l.i*S&&tx.length>4)tx=tx.slice(0,-1);g.fillText(tx,X0+l.i*S,y)});
- g.fillStyle="#777";g.font=F(10,500);g.fillText(L2.show+" · UIC 918.3",X0,H-16*S);
+ var y=y0+lh+8*S+QS;lines.forEach(function(l){y+=(l.g||0)*S;if(l.rule){g.fillRect(X0,y,QS,1.5*S);y+=2*S;return}y+=lh;g.font=F(14);var tx=l.t;while(g.measureText(tx).width>W-X0-12*S-l.i*S&&tx.length>4)tx=tx.slice(0,-1);g.fillText(tx,X0+l.i*S,y)});
+ g.fillStyle="#777";g.font=F(10,500);g.textAlign="center";g.fillText(L2.show+" · UIC 918.3",W/2,H-16*S);g.textAlign="left";
  return new Promise(function(res){c.toBlob(res,"image/png")})})}
 function ticketPNG(x){if(x.k==="int")return intPNG(x);return document.fonts.ready.then(function(){var W=720,H=1040,c=document.createElement("canvas");c.width=W;c.height=H;var g=c.getContext("2d");
  var gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,"#0f1a3f");gr.addColorStop(1,"#0b0f22");g.fillStyle=gr;g.beginPath();g.roundRect(0,0,W,H,36);g.fill();
