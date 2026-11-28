@@ -155,7 +155,7 @@ var UICR=(function(){
 if(typeof module!=="undefined")module.exports=UICR;
 /* Samenvatting voor de scanner: één vorm voor FCB (918.3/918.9), DB-record 0080BL en de tekstlayout (U_TLAY) */
 var UICSUM=(function(){
- var RICS={"1080":"Deutsche Bahn","0080":"Deutsche Bahn","1184":"NS","1084":"NS","1088":"NMBS / SNCB","1181":"ÖBB","1185":"SBB","1187":"SNCF","1154":"České dráhy","1155":"MÁV-START","1083":"Trenitalia","3018":"Thalys"};
+ var RICS={"1080":"Deutsche Bahn","0080":"Deutsche Bahn","1184":"NS","1084":"NS","9999":"HS","1088":"NMBS / SNCB","1181":"ÖBB","1185":"SBB","1187":"SNCF","1154":"České dráhy","1155":"MÁV-START","1083":"Trenitalia","3018":"Thalys"};
  function n0(s){return String(s||"").replace(/\u0000/g,"").trim()}
  function day(y,d,min){return new Date(Date.UTC(y,0,d,0,min||0))}
  function add(dt,days,min){var x=new Date(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate()+(days||0)));if(min!=null)x=new Date(x.getTime()+min*6e4);return x}
@@ -208,8 +208,8 @@ var UICSUM=(function(){
   if(dd&&tt){var dt=new Date(Date.UTC(y0,+dd[2]-1,+dd[1],+tt[1],+tt[2]));if(!isNaN(dt)){doc.date=dt;doc.time=true}}
   else if(dd&&!ds.length){doc.validFrom=new Date(Date.UTC(y0,+dd[2]-1,+dd[1]));doc.validUntil=new Date(Date.UTC(y0,+dd[2]-1,+dd[1],23,59))}
   var ret={from:tx(7,12,18),to:tx(7,34,17)};if(ret.from&&ret.to&&!/\d{3}/.test(ret.from))doc.ret=ret.from+" → "+ret.to;
-  var nm=tx(0,52,19);if(nm&&!/\d/.test(nm)&&!out.travelers.length)out.travelers.push(nm);
-  doc.product=tx(1,52,19)||"";if(/^\d+$/.test(doc.product))doc.product="";var ti=tx(1,18,33)||tx(0,18,33);if(ti&&ti.length>3&&!/^(billet|ticket|fahrkarte|vervoerbewijs)$/i.test(ti))doc.product=[ti,doc.product].filter(Boolean).join(" · ");
+  var nm=tx(0,52,20);if(nm&&!/\d/.test(nm)&&!out.travelers.length)out.travelers.push(nm);
+  doc.product=tx(1,52,20)||"";if(/^\d+$/.test(doc.product))doc.product="";var ti=tx(1,18,33)||tx(0,18,33);if(ti&&ti.length>3&&!/^(billet|ticket|fahrkarte|vervoerbewijs)$/i.test(ti))doc.product=[ti,doc.product].filter(Boolean).join(" · ");
   var tr=tx(8,0,72);if(tr)doc.info=tr.replace(/%/g," – ");
   /* tijdvak in de titel, zoals NS PrijsTijd ("09:00 - 12:00 uur") */
   var tw=(ti||"").match(/(\d{1,2})[:.](\d{2})\s*-\s*(\d{1,2})[:.](\d{2})/);
