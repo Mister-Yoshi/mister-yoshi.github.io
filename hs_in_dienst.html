@@ -196,6 +196,18 @@ select option{background:#0c1744}
 #uit{background:transparent;border-style:dashed}
 #sm{margin-bottom:6px}
 :focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.offp{margin-top:10px;padding:12px;border:1px solid var(--ln);border-radius:12px;background:rgba(0,0,0,.18)}
+.offp .gr{margin-top:8px}
+.lnk{background:none;border:0;color:var(--mu);font:inherit;text-decoration:underline;cursor:pointer;padding:8px 0 0}
+#lg li[data-i]{cursor:pointer;border-radius:10px}
+#lg li[data-i]:hover{background:rgba(255,255,255,.04)}
+.edw{position:fixed;inset:0;z-index:50;background:rgba(2,6,16,.66);display:grid;place-items:end center;padding:16px}
+.edw.hid{display:none}
+.ed{width:min(520px,100%);margin-bottom:max(8px,env(safe-area-inset-bottom));background:#0d1426!important;backdrop-filter:none!important;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.ed h3{margin:0 0 6px}
+.ed label{margin-top:12px}
+.btn.ghost{background:none;color:var(--tx);border:1px solid var(--ln);box-shadow:none}
+.btn.out.sure{background:var(--red);color:#fff}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 </head>
@@ -226,10 +238,16 @@ select option{background:#0c1744}
 <h2 id="h2"></h2>
 <div class="cnt"><button class="rd" id="mn" aria-label="-">−</button><b id="n">0</b><button class="rd" id="pl" aria-label="+">+</button></div>
 <div class="nb"><button type="button" class="btn alt2" id="bnb"></button><div id="nbi" class="gi"></div><ul id="nbl" class="nbl"></ul></div>
-<details class="man"><summary id="mans"></summary><label id="l5" for="s1"></label><input id="s1" autocomplete="off">
+<div id="offp" class="offp hid"><div class="gi" id="offi"></div><ul id="offl" class="nbl"></ul><div class="gr"><input id="offx" list="stl" autocomplete="off"><button type="button" class="gb" id="offok" aria-label="OK">✓</button></div><button type="button" class="lnk" id="offs"></button></div>
+<details class="man"><summary id="mans"></summary><label id="l5" for="s1"></label><input id="s1" autocomplete="off"><label id="l8" for="s2"></label><input id="s2" list="stl" autocomplete="off">
 <button class="btn alt" id="bov"></button></details>
 <button class="btn out pzb" id="bpz"></button>
-<h3 class="lgh" id="lgh"></h3><ul id="lg"></ul>
+<h3 class="lgh" id="lgh"></h3><p class="gi" id="lgt"></p><ul id="lg"></ul>
+<datalist id="stl"></datalist>
+<div class="edw hid" id="edw" role="dialog" aria-modal="true" aria-labelledby="edh"><div class="ed card"><h3 id="edh"></h3>
+<div class="r2"><div><label id="el1" for="et"></label><input id="et" type="time"></div><div id="edurw"><label id="el4" for="edur"></label><input id="edur" type="number" min="1" max="600" inputmode="numeric"></div></div>
+<div id="etrw"><label id="el2" for="etr"></label><input id="etr" autocomplete="off" maxlength="60"><label id="el3" for="eoff"></label><input id="eoff" list="stl" autocomplete="off" maxlength="60"></div>
+<button class="btn alt" id="esv"></button><div class="r2"><button class="btn out" id="edel"></button><button class="btn ghost" id="ecn"></button></div></div></div>
 </section>
 
 <section class="card hid" id="uit">
@@ -240,9 +258,9 @@ select option{background:#0c1744}
 <script>
 const T={
 nl:{brand:"HS",sub:"Hoggynesische Spoorwegen",off:"Niet in dienst",on:"In dienst",since:"Ingestapt {s} om {t}",h1:"Dienst starten",l1:"Personeelsnummer",l2:"Naam",l3:"Functie",l4:"Station ingestapt",l6:"Tijd ingestapt",l7:"Al gemaakte overstappen (optioneel)",bin:"In dienst melden",go:"In dienst!",bye:"Dienst afgesloten",
-fn:["Machinist","Conducteur","Stationsmedewerker","Overig"],err:"Vul alle velden in.",h2:"Overstappen",l5:"Nieuwe trein (optioneel, bijv. IC 2314)",bov:"Overgestapt op andere trein",bpz:"Pauze starten (grote overstap)",bpe:"Pauze beëindigen",pz:"Pauze",bout:"Uit dienst melden",none:"Nog geen overstappen",ovl:"Overstap",tot:"Totaal",hello:"{n} ({f}) · nr. {nr}",conf:"Tik nogmaals om uit dienst te melden",done:"Dienst afgesloten. Overstappen: {c} · werktijd {d}",ft:"Overstappen in deze dienst",mans:"Handmatig een trein invoeren",lgh:"Logboek",bnb:"📍 Treinen op mijn locatie",gps:"Locatie bepalen…",gno:"Locatie niet beschikbaar. Zet GPS aan en geef toestemming.",near:"Dichtstbij: {s} ({d})",ld:"Vertrektijden ophalen…",nod:"Geen vertrekkende treinen gevonden.",ner:"Geen live data van NS.",pick:"Tik op een trein om over te stappen",tr:"spoor",xx:"vervalt",at:"in {s}",home:"Hoofdmenu"},
+fn:["Machinist","Conducteur","Stationsmedewerker","Overig"],err:"Vul alle velden in.",h2:"Overstappen",l5:"Nieuwe trein (optioneel, bijv. IC 2314)",bov:"Overgestapt op andere trein",bpz:"Pauze starten (grote overstap)",bpe:"Pauze beëindigen",pz:"Pauze",bout:"Uit dienst melden",none:"Nog geen overstappen",ovl:"Overstap",tot:"Totaal",hello:"{n} ({f}) · nr. {nr}",conf:"Tik nogmaals om uit dienst te melden",done:"Dienst afgesloten. Overstappen: {c} · werktijd {d}",ft:"Overstappen in deze dienst",mans:"Handmatig een trein invoeren",lgh:"Logboek",bnb:"📍 Treinen op mijn locatie",gps:"Locatie bepalen…",gno:"Locatie niet beschikbaar. Zet GPS aan en geef toestemming.",near:"Dichtstbij: {s} ({d})",ld:"Vertrektijden ophalen…",nod:"Geen vertrekkende treinen gevonden.",ner:"Geen live data van NS.",pick:"Tik op een trein om over te stappen",tr:"spoor",xx:"vervalt",at:"in {s}",home:"Hoofdmenu",off:"uit: {s}",pickoff:"Waar stap je uit?",later:"Weet ik nog niet",ldst:"Haltes ophalen…",nost:"Haltes niet beschikbaar. Typ de halte of sla over.",l8:"Uitstaphalte (optioneel)",ed:"Overstap aanpassen",edp:"Pauze aanpassen",et:"Tijd",etr:"Trein",eoff:"Uitstaphalte",edur:"Duur (min)",sv:"Opslaan",del:"Verwijderen",sure:"Tik nogmaals om te verwijderen",cancel:"Annuleren",tap:"Tik op een regel om hem aan te passen"},
 fr:{brand:"CFH",sub:"Chemin de Fer Hoggynesiéns",off:"Pas en service",on:"En service",since:"Montée en gare de {s} à {t}",h1:"Prise de service",l1:"Numéro de personnel",l2:"Nom",l3:"Fonction",l4:"Gare de montée",l6:"Heure de montée",l7:"Changements déjà effectués (facultatif)",bin:"Prendre son service",go:"En service !",bye:"Service terminé",
-fn:["Conducteur de train","Chef de train","Employé de gare","Autre"],err:"Veuillez remplir tous les champs.",h2:"Changements de train",l5:"Nouveau train (facultatif, p. ex. IC 2314)",bov:"Changement de train effectué",bpz:"Démarrer la pause (longue correspondance)",bpe:"Terminer la pause",pz:"Pause",bout:"Fin de service",none:"Aucun changement de train",ovl:"Changement",tot:"Total",hello:"{n} ({f}) · n° {nr}",conf:"Touchez à nouveau pour terminer",done:"Service terminé. Changements de train : {c} · temps de travail {d}",ft:"Correspondances pendant ce service",mans:"Saisir un train manuellement",lgh:"Journal",bnb:"📍 Trains à ma position",gps:"Localisation en cours…",gno:"Position indisponible. Activez le GPS et autorisez l’accès.",near:"Gare la plus proche : {s} ({d})",ld:"Chargement des départs…",nod:"Aucun départ trouvé.",ner:"Pas de données en direct de NS.",pick:"Touchez un train pour changer",tr:"voie",xx:"supprimé",at:"à {s}",home:"Menu principal"}
+fn:["Conducteur de train","Chef de train","Employé de gare","Autre"],err:"Veuillez remplir tous les champs.",h2:"Changements de train",l5:"Nouveau train (facultatif, p. ex. IC 2314)",bov:"Changement de train effectué",bpz:"Démarrer la pause (longue correspondance)",bpe:"Terminer la pause",pz:"Pause",bout:"Fin de service",none:"Aucun changement de train",ovl:"Changement",tot:"Total",hello:"{n} ({f}) · n° {nr}",conf:"Touchez à nouveau pour terminer",done:"Service terminé. Changements de train : {c} · temps de travail {d}",ft:"Correspondances pendant ce service",mans:"Saisir un train manuellement",lgh:"Journal",bnb:"📍 Trains à ma position",gps:"Localisation en cours…",gno:"Position indisponible. Activez le GPS et autorisez l’accès.",near:"Gare la plus proche : {s} ({d})",ld:"Chargement des départs…",nod:"Aucun départ trouvé.",ner:"Pas de données en direct de NS.",pick:"Touchez un train pour changer",tr:"voie",xx:"supprimé",at:"à {s}",home:"Menu principal",off:"descente : {s}",pickoff:"Où descendez-vous ?",later:"Je ne sais pas encore",ldst:"Chargement des arrêts…",nost:"Arrêts indisponibles. Tapez la gare ou passez.",l8:"Gare de descente (facultatif)",ed:"Modifier le changement",edp:"Modifier la pause",et:"Heure",etr:"Train",eoff:"Gare de descente",edur:"Durée (min)",sv:"Enregistrer",del:"Supprimer",sure:"Touchez encore pour supprimer",cancel:"Annuler",tap:"Touchez une ligne pour la modifier"}
 };
 let cf=0,lang="nl",S={on:false,t:0,nr:"",nm:"",fn:0,s0:"",log:[]};
 const $=id=>document.getElementById(id);
@@ -250,13 +268,13 @@ try{const x=JSON.parse(localStorage.getItem("hsdienst")||"null");if(x){S=Object.
 function save(){try{localStorage.setItem("hsdienst",JSON.stringify({S,lang}))}catch(e){}}
 const f=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
 const hm=t=>new Date(t).toLocaleTimeString(lang==="fr"?"fr-BE":"nl-NL",{hour:"2-digit",minute:"2-digit"});
-const dur=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+const dur=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
 function render(){
 const t=T[lang];document.documentElement.lang=lang;document.title=t.brand+" – "+(lang==="fr"?"Service":"In dienst");
 $("brand").textContent=t.brand;$("sub").textContent=t.sub;
 $("bn").classList.toggle("on",lang==="nl");$("bf").classList.toggle("on",lang==="fr");
 ["h1","l1","l2","l3","l4","l6","l7","h2","l5"].forEach(k=>$(k).textContent=t[k]);
-$("bin").textContent=t.bin;$("bnb").textContent=t.bnb;$("mans").textContent=t.mans;$("lgh").textContent=t.lgh;$("bnb").disabled=!!S.p;$("hmb").setAttribute("aria-label",t.home);$("bov").textContent=t.bov;$("bpz").textContent=S.p?t.bpe:t.bpz;$("bov").disabled=$("pl").disabled=$("mn").disabled=!!S.p;$("bout").textContent=t.bout;
+$("bin").textContent=t.bin;$("l8").textContent=t.l8;$("offx").placeholder=lang==="fr"?"Autre gare…":"Andere halte…";$("offs").textContent=t.later;$("lgt").textContent=S.log.length?t.tap:"";$("esv").textContent=t.sv;$("ecn").textContent=t.cancel;$("el1").textContent=t.et;$("el2").textContent=t.etr;$("el3").textContent=t.eoff;$("el4").textContent=t.edur;if(!edDel)$("edel").textContent=t.del;$("bnb").textContent=t.bnb;$("mans").textContent=t.mans;$("lgh").textContent=t.lgh;$("bnb").disabled=!!S.p;$("hmb").setAttribute("aria-label",t.home);$("bov").textContent=t.bov;$("bpz").textContent=S.p?t.bpe:t.bpz;$("bov").disabled=$("pl").disabled=$("mn").disabled=!!S.p;$("bout").textContent=t.bout;
 const sel=$("fn"),cur=S.on?S.fn:sel.selectedIndex>=0?sel.selectedIndex:0;
 sel.innerHTML=t.fn.map((x,i)=>"<option value='"+i+"'>"+x+"</option>").join("");sel.value=cur;
 $("st").classList.toggle("on",S.on);$("st").classList.toggle("pz",!!S.p);$("rail").className="rail"+(S.on?(S.p?" pz":" go"):"");$("stt").textContent=S.on?(S.p?t.pz:t.on):t.off;
@@ -264,7 +282,7 @@ $("fm").classList.toggle("hid",S.on);$("ov").classList.toggle("hid",!S.on);$("ui
 $("stm").textContent=S.on?f(t.since,{t:hm(S.t),s:S.s0})+" · "+f(t.hello,{n:S.nm,f:t.fn[S.fn],nr:S.nr}):"";
 if(S.on){$("t0").value="";$("c0").value=""}else if(!$("t0").value){const d=new Date();$("t0").value=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 {const v=String(S.log.filter(e=>!e.pz).length),el=$("n");if(el.textContent!==v){el.textContent=v;el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump")}}
-$("lg").innerHTML=S.log.length?(()=>{let c=0;return S.log.map(e=>e.pz?"<li class='p'><i>⏸</i><span><b>"+t.pz+"</b><small>"+hm(e.t)+" · "+Math.max(1,Math.round(e.pz/60000))+" min</small></span></li>":"<li><i>"+(++c)+"</i><span><b>"+(e.s?e.s.replace(/</g,"&lt;"):t.ovl+" "+c)+"</b><small>"+hm(e.t)+(e.at?" · "+f(t.at,{s:e.at.replace(/</g,"&lt;")}):"")+"</small></span></li>").reverse().slice(0,40).join("")})():"<li><span class='mu'>"+t.none+"</span></li>";
+$("lg").innerHTML=S.log.length?(()=>{let c=0;return S.log.map((e,i)=>e.pz?"<li class='p' data-i='"+i+"'><i>⏸</i><span><b>"+t.pz+"</b><small>"+hm(e.t)+" · "+Math.max(1,Math.round(e.pz/60000))+" min</small></span></li>":"<li data-i='"+i+"'><i>"+(++c)+"</i><span><b>"+(e.s?esc(e.s):t.ovl+" "+c)+"</b><small>"+hm(e.t)+(e.at?" · "+f(t.at,{s:esc(e.at)}):"")+(e.off?" · "+f(t.off,{s:esc(e.off)}):"")+"</small></span></li>").reverse().slice(0,40).join("")})():"<li><span class='mu'>"+t.none+"</span></li>";
 tick()}
 function fx(rev,t,s){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const e=$("fx"),m=$("tm");e.classList.remove("show","rev");void e.offsetWidth;$("fxt").textContent=t;$("fxs").textContent=s;if(rev)e.classList.add("rev");e.classList.add("show");m.classList.remove("pop");void m.offsetWidth;m.classList.add("pop");clearTimeout(fx.h);fx.h=setTimeout(()=>e.classList.remove("show"),3400)}
 function tick(){if(document.hidden)return;const n=Date.now(),pt=(S.pt||0)+(S.p?n-S.p:0);$("tm").textContent=S.on?dur(n-S.t-pt):"00:00:00";$("pb").textContent=S.on&&S.p?T[lang].pz+" "+dur(n-S.p):""}
@@ -274,8 +292,9 @@ setInterval(tick,1000);document.addEventListener("visibilitychange",()=>{documen
 const API="https://hs-trein.mitchell-middelbosch.workers.dev/";
 const esc=x=>String(x==null?"":x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let STN=null,NB=[];
-function stns(){if(STN)return Promise.resolve(STN);try{const c=JSON.parse(localStorage.getItem("hsdienst_st")||"null");if(c&&Date.now()-c.t<7*864e5&&c.d.length&&c.d[0].la!=null){STN=c.d;return Promise.resolve(STN)}}catch(e){}
- return fetch(API+"?stations=1").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{STN=(j.stations||[]).filter(x=>x.la&&x.lo);try{localStorage.setItem("hsdienst_st",JSON.stringify({t:Date.now(),d:STN}))}catch(e){}return STN})}
+function fillDL(L){const d=$("stl");if(d&&!d.childElementCount)d.innerHTML=L.map(x=>"<option value='"+esc(x.n).replace(/'/g,"&#39;")+"'>").join("");return L}
+function stns(){if(STN)return Promise.resolve(fillDL(STN));try{const c=JSON.parse(localStorage.getItem("hsdienst_st")||"null");if(c&&Date.now()-c.t<7*864e5&&c.d.length&&c.d[0].la!=null){STN=c.d;return Promise.resolve(fillDL(STN))}}catch(e){}
+ return fetch(API+"?stations=1").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{STN=(j.stations||[]).filter(x=>x.la&&x.lo);try{localStorage.setItem("hsdienst_st",JSON.stringify({t:Date.now(),d:STN}))}catch(e){}return fillDL(STN)})}
 function km(a,b,c,d){const R=6371,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function dst(k){return k<1?Math.round(k*1000)+" m":k.toFixed(1).replace(".",",")+" km"}
 function here(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no();navigator.geolocation.getCurrentPosition(p=>ok(p.coords),no,{enableHighAccuracy:true,timeout:12000,maximumAge:30000})})}
@@ -289,13 +308,44 @@ $("bnb").onclick=()=>{const t=T[lang];$("nbl").innerHTML="";$("nbi").textContent
    $("nbl").innerHTML=NB.length?NB.map((d,i)=>{const p=d.product||{},l=Math.round((new Date(d.actualDateTime)-new Date(d.plannedDateTime))/6e4),tr=d.actualTrack||d.plannedTrack||"",st=d.stock&&d.stock.parts&&d.stock.parts.length?d.stock.parts.join(" + "):"";
     return "<li><button type='button' data-i='"+i+"'"+(d.cancelled?" disabled":"")+"><b class='nt'>"+hm(d.plannedDateTime)+(l>0?"<s>+"+l+"</s>":"")+"</b><span class='nd'><b>"+esc((p.categoryCode||"")+" "+(p.number||""))+"</b> → "+esc(d.direction)+(st?"<small>"+esc(st)+"</small>":"")+(d.cancelled?"<small class='x'>"+t.xx+"</small>":"")+"</span>"+(tr?"<span class='nk'>"+esc(tr)+"</span>":"")+"</button></li>"}).join(""):"<li class='mu'>"+t.nod+"</li>"})})
  .catch(e=>{$("nbi").textContent=e===1?t.ner:t.gno})};
-$("nbl").onclick=e=>{const b=e.target.closest("button[data-i]");if(!b||S.p)return;const d=NB[+b.dataset.i],p=d.product||{};
- S.log.push({t:Date.now(),s:((p.categoryCode||"")+" "+(p.number||"")).trim()+" → "+d.direction,at:d._st});$("nbl").innerHTML="";$("nbi").textContent="";save();render()};
+/* trein gekozen: overstap opslaan en daarna vragen waar je uitstapt */
+let OFF=-1;
+function offDone(name){if(OFF>=0&&S.log[OFF]){if(name)S.log[OFF].off=name;else delete S.log[OFF].off}OFF=-1;$("offp").classList.add("hid");$("offl").innerHTML="";$("offx").value="";save();render()}
+$("nbl").onclick=e=>{const b=e.target.closest("button[data-i]");if(!b||S.p)return;const d=NB[+b.dataset.i],p=d.product||{},t=T[lang];
+ S.log.push({t:Date.now(),s:((p.categoryCode||"")+" "+(p.number||"")).trim()+" → "+d.direction,at:d._st});OFF=S.log.length-1;$("nbl").innerHTML="";$("nbi").textContent="";save();render();
+ $("offp").classList.remove("hid");$("offi").textContent=t.pickoff+" · "+t.ldst;$("offl").innerHTML="";stns().catch(()=>{});
+ fetch(API+"?journey="+encodeURIComponent(p.number||"")).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+  const L=(j.stops||[]).filter(x=>!x.x),k=L.findIndex(x=>x.n===d._st),rest=(k>=0?L.slice(k+1):L).filter(x=>x.n!==d._st);if(!rest.length)throw 0;
+  $("offi").textContent=t.pickoff;
+  $("offl").innerHTML=rest.map(x=>{const tm=x.aa||x.pa;return"<li><button type='button' data-n='"+esc(x.n).replace(/'/g,"&#39;")+"'><b class='nt'>"+(tm?hm(tm):"")+"</b><span class='nd'><b>"+esc(x.n)+"</b></span>"+(x.atr||x.ptr?"<span class='nk'>"+esc(x.atr||x.ptr)+"</span>":"")+"</button></li>"}).join("")})
+ .catch(()=>{$("offi").textContent=t.pickoff+" · "+t.nost})};
+$("offl").onclick=e=>{const b=e.target.closest("button[data-n]");if(b)offDone(b.dataset.n)};
+$("offok").onclick=()=>offDone($("offx").value.trim());
+$("offx").onkeydown=e=>{if(e.key==="Enter")offDone($("offx").value.trim())};
+$("offs").onclick=()=>offDone("");
+/* overstap of pauze aanpassen */
+let ED=-1,edDel=0;
+function edOpen(i){const e=S.log[i];if(!e)return;const t=T[lang];ED=i;edDel=0;$("edel").classList.remove("sure");$("edel").textContent=t.del;
+ $("edh").textContent=e.pz?t.edp:t.ed;const d=new Date(e.t);$("et").value=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+ $("etrw").classList.toggle("hid",!!e.pz);$("edurw").classList.toggle("hid",!e.pz);$("etr").value=e.s||"";$("eoff").value=e.off||"";$("edur").value=e.pz?Math.max(1,Math.round(e.pz/60000)):"";
+ $("edw").classList.remove("hid");stns().catch(()=>{});setTimeout(()=>$(e.pz?"edur":"etr").focus(),50)}
+function edClose(){ED=-1;edDel=0;$("edw").classList.add("hid")}
+function recalc(){S.log.sort((a,b)=>a.t-b.t);S.pt=S.log.reduce((n,e)=>n+(e.pz||0),0)}
+$("lg").onclick=e=>{const li=e.target.closest("li[data-i]");if(li)edOpen(+li.dataset.i)};
+$("ecn").onclick=edClose;$("edw").onclick=e=>{if(e.target===$("edw"))edClose()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ED>=0)edClose()});
+$("esv").onclick=()=>{const e=S.log[ED];if(!e)return edClose();const v=$("et").value.split(":");
+ if(v.length===2){const d=new Date(e.t);d.setHours(+v[0],+v[1],0,0);if(d.getTime()>Date.now()+6e4)d.setDate(d.getDate()-1);if(d.getTime()<S.t)d.setDate(d.getDate()+1);if(d.getTime()>=S.t-6e4&&d.getTime()<=Date.now()+6e4)e.t=d.getTime()}
+ if(e.pz){const m=Math.round(+$("edur").value),mx=Math.max(1,Math.floor((Date.now()-e.t)/60000));if(m>0)e.pz=Math.min(m,mx)*60000}else{e.s=$("etr").value.trim();const o=$("eoff").value.trim();if(o)e.off=o;else delete e.off}
+ recalc();save();edClose();render()};
+$("edel").onclick=()=>{if(!edDel){edDel=1;$("edel").classList.add("sure");$("edel").textContent=T[lang].sure;setTimeout(()=>{if(edDel){edDel=0;$("edel").classList.remove("sure");$("edel").textContent=T[lang].del}},4000);return}
+ S.log.splice(ED,1);recalc();save();edClose();render()};
 $("bn").onclick=()=>{lang="nl";save();render()};$("bf").onclick=()=>{lang="fr";save();render()};
 $("bin").onclick=()=>{const nr=$("nr").value.trim(),nm=$("nm").value.trim(),s0=$("s0").value.trim();
 if(!nr||!nm||!s0||!$("t0").value){$("er").textContent=T[lang].err;return}
 $("er").textContent="";const tv=$("t0").value.split(":"),d=new Date();d.setHours(+tv[0],+tv[1],0,0);if(d>Date.now()+60000)d.setDate(d.getDate()-1);$("sm").textContent="";S={on:true,t:d.getTime(),nr,nm,fn:+$("fn").value,s0,log:Array.from({length:Math.min(99,Math.max(0,+$("c0").value||0))},()=>({t:d.getTime(),s:""})),p:0,pt:0};save();render();fx(0,T[lang].go,s0+" · "+hm(S.t))};
-$("bov").onclick=()=>{S.log.push({t:Date.now(),s:$("s1").value.trim()});$("s1").value="";save();render()};
+$("bov").onclick=()=>{const o=$("s2").value.trim(),e={t:Date.now(),s:$("s1").value.trim()};if(o)e.off=o;S.log.push(e);$("s1").value="";$("s2").value="";save();render()};
+$("s2").onfocus=()=>stns().catch(()=>{});
 $("pl").onclick=()=>{S.log.push({t:Date.now(),s:""});save();render()};
 $("mn").onclick=()=>{for(let i=S.log.length-1;i>=0;i--)if(!S.log[i].pz){S.log.splice(i,1);break}save();render()};
 $("bpz").onclick=()=>{if(S.p){const d=Date.now()-S.p;S.pt=(S.pt||0)+d;S.log.push({t:S.p,pz:d});S.p=0}else S.p=Date.now();save();render()};
