@@ -610,7 +610,7 @@ body:not(.only-nl):not(.only-fr) .cta strong .fr{font-size:.7em;opacity:.8}
  <footer class="mono">© 2026 Hoggynesische Spoorwegen · Chemin de fer Hoggynésiens · Protocol HS-X · <span class="nl" style="display:inline">Gemaakt met Gemini &amp; Claude</span></footer>
 </div></div>
 <dialog id="dm"><h3><span class="nl">HS-storingen beheren</span><span class="fr">Gérer les perturbations CFH</span></h3><div class="tg" id="tg"></div>
- <label class="mono">NL<input id="mn"></label><label class="mono">FR<input id="mf"></label><div class="ac"><button class="pr" id="sv">Opslaan</button><button id="rs">Herstel</button><button id="cl">Sluiten</button></div></dialog>
+ <label class="mono">NL<input id="mn"></label><label class="mono">FR<input id="mf"></label><p id="dme" class="mono" style="min-height:1.2em;margin:6px 0 0;font-size:12px;color:var(--dim)"></p><div class="ac"><button class="pr" id="sv">Opslaan</button><button id="rs">Herstel</button><button id="cl">Sluiten</button></div></dialog>
 <dialog id="jd" aria-labelledby="jdt"><div class="jdh"><div><b id="jdt"></b><span id="jds"></span></div><button id="jdx" aria-label="Sluiten">✕</button></div><div id="jdb"></div></dialog>
 <dialog id="tp"><h3 id="tt"></h3><p id="tb"></p><div class="ac"><button class="pr" id="tg2"></button><button id="tc"></button></div></dialog>
 <script>
@@ -747,10 +747,18 @@ var sel=cfg.type;
 $("tg").innerHTML=Object.keys(ST).map(function(k){return '<button data-k="'+k+'" style="--c:'+ST[k].c+'">'+ST[k].l+' / '+ST[k].lf+'</button>'}).join("");
 function marks(){document.querySelectorAll("#tg button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.k===sel)})}
 $("tg").onclick=function(e){if(e.target.dataset.k){sel=e.target.dataset.k;marks()}};
-function openStatus(){if(!unl){go("diensten");return}sel=cfg.type;$("mn").value=cfg.nl;$("mf").value=cfg.fr;marks();$("dm").showModal()}
+function openStatus(){if(!unl){go("diensten");return}$("dme").innerHTML="";sel=cfg.type;$("mn").value=cfg.nl;$("mf").value=cfg.fr;marks();$("dm").showModal()}
 
-$("sv").onclick=function(){cfg={type:sel,nl:$("mn").value.trim(),fr:$("mf").value.trim()};ls("hs_status3",cfg);applyStatus();$("dm").close()};
-$("rs").onclick=function(){cfg={type:"operationeel",nl:"",fr:""};ls("hs_status3",null);applyStatus();$("dm").close()};
+/* Status staat centraal in de Worker (KV): geldt voor iedereen, in elke browser. localStorage is alleen een snelle cache. */
+function stSet(st){if(!st||!ST[st.type])return;cfg={type:st.type,nl:st.nl||"",fr:st.fr||""};ls("hs_status3",cfg);applyStatus()}
+function hsLoad(){fetch(TRAIN_API+"?hsstatus=1",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(j.ok)stSet(j.status)}).catch(function(){})}
+function stSave(c){var e=$("dme"),b1=$("sv"),b2=$("rs");e.style.color="var(--dim)";e.innerHTML=T("Opslaan voor iedereen…","Enregistrement pour tous…");b1.disabled=b2.disabled=true;
+ fetch(TRAIN_API+"?hsstatus=1",{method:"POST",body:JSON.stringify({token:TOK,type:c.type,nl:c.nl,fr:c.fr})}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){
+  b1.disabled=b2.disabled=false;if(x.j&&x.j.ok){stSet(x.j.status);e.innerHTML="";$("dm").close();return}
+  e.style.color="#ff4136";e.innerHTML=x.s===401?T("Je Diensten-toegang is verlopen. Ontgrendel Diensten opnieuw.","Ton accès Services a expiré. Déverrouille à nouveau Services."):x.j&&x.j.error==="nokv"?T("De Worker mist de KV-koppeling HS_KV.","Il manque la liaison KV HS_KV au Worker."):T("Opslaan mislukt. Is de Worker bijgewerkt?","Échec de l’enregistrement. Le Worker est-il à jour ?")}).catch(function(){b1.disabled=b2.disabled=false;e.style.color="#ff4136";e.innerHTML=T("Geen verbinding met de Worker.","Pas de connexion au Worker.")})}
+$("sv").onclick=function(){stSave({type:sel,nl:$("mn").value.trim(),fr:$("mf").value.trim()})};
+$("rs").onclick=function(){stSave({type:"operationeel",nl:"",fr:""})};
+hsLoad();setInterval(function(){if(!document.hidden)hsLoad()},6e4);document.addEventListener("visibilitychange",function(){if(!document.hidden)hsLoad()});
 $("cl").onclick=function(){$("dm").close()};
 /* tip-dialoog */
 var tipUrl="";
