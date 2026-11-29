@@ -1,0 +1,74 @@
+name: OV-haltes index (OVapi)
+
+# Maakt elke nacht een kleine index "GTFS-halte-id -> TimingPointCode(s)" uit de
+# OVapi-dienstregeling (gtfs.ovapi.nl). De Worker gebruikt die om bij een halte
+# uit Transitous de live vertrektijden direct bij OVapi op te halen.
+# Resultaat: branch ov-data, map ov/ met 64 kleine JSON-bestanden.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/ov-haltes.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dienstregeling ophalen
+        run: |
+          curl -sfL -m 600 -A "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" \
+            "https://gtfs.ovapi.nl/nl/gtfs-nl.zip" -o /tmp/gtfs.zip
+          ls -lh /tmp/gtfs.zip
+      - name: Index maken
+        run: |
+          python3 - <<'PY'
+          import csv, io, json, os, zipfile
+          z = zipfile.ZipFile('/tmp/gtfs.zip')
+          f = io.TextIOWrapper(z.open('stops.txt'), encoding='utf-8-sig')
+          m, parent, n = {}, {}, 0
+          for r in csv.DictReader(f):
+              n += 1
+              sid, code, par = r.get('stop_id', ''), (r.get('stop_code') or '').strip(), (r.get('parent_station') or '').strip()
+              if not sid or not code.isdigit():
+                  continue
+              m.setdefault(sid, []).append(code)
+              if par:
+                  parent.setdefault(par, []).append(code)
+          for p, cs in parent.items():
+              m.setdefault(p, [])
+              for c in cs:
+                  if c not in m[p]:
+                      m[p].append(c)
+          def shard(k):
+              h = 0
+              for ch in k:
+                  h = (h + ord(ch)) % 64
+              return '%02d' % h
+          out = {}
+          for k, v in m.items():
+              out.setdefault(shard(k), {})[k] = v
+          os.makedirs('/tmp/out/ov', exist_ok=True)
+          for s in ['%02d' % i for i in range(64)]:
+              json.dump(out.get(s, {}), open('/tmp/out/ov/%s.json' % s, 'w'), separators=(',', ':'))
+          print('haltes in GTFS:', n, '· met TimingPointCode:', len(m), '· stations met kinderen:', len(parent))
+          if len(m) < 1000:
+              raise SystemExit('te weinig haltes, index niet bijgewerkt')
+          json.dump({'n': len(m)}, open('/tmp/out/ov/info.json', 'w'))
+          PY
+      - name: Steekproef bij OVapi
+        run: |
+          C=$(python3 -c "import json;d=json.load(open('/tmp/out/ov/00.json'));print(','.join([v[0] for v in list(d.values())[:5]]))")
+          echo "codes: $C"
+          curl -s -m 20 -A "HS-Startpagina/1.0" "http://v0.ovapi.nl/tpc/$C" | head -c 600 || true
+      - name: In branch ov-data zetten
+        run: |
+          cd /tmp/out && git init -q && git checkout -q -b ov-data
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add ov && git commit -qm "OV-haltes $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ov-data

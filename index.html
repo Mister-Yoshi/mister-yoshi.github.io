@@ -943,7 +943,7 @@ function jOpen(x){var nr=tnr(x),ty=(x.product&&x.product.categoryCode)||"",tr=x.
 document.addEventListener("click",function(e){var r=e.target.closest&&e.target.closest("#vstaat tr.rw");if(r&&VROWS[+r.dataset.k])jOpen(VROWS[+r.dataset.k])});
 document.addEventListener("keydown",function(e){if(e.key!=="Enter")return;var r=e.target.closest&&e.target.closest("#vstaat tr.rw");if(r&&VROWS[+r.dataset.k])jOpen(VROWS[+r.dataset.k])});
 $("jdx").onclick=function(){$("jd").close()};$("jd").addEventListener("click",function(e){if(e.target.id==="jd")$("jd").close()});
-/* ---------- Bus: live via Transitous (open data) ---------- */
+/* ---------- Bus/tram/metro: live via OVapi, reserve Transitous ---------- */
 var BV=[],BUSDEF=[{q:"Busstation Marsdijk Assen",n:"Busstation Marsdijk"},{q:"Noorderstaete Assen",n:"Noorderstaete"}],BUS=[],bdata=[];
 function busSave(){try{localStorage.setItem("hs_bus",JSON.stringify(BUS.map(function(b){return{id:b.id,n:b.n,a:b.a}})))}catch(e){}}
 function busInit(){try{BUS=JSON.parse(localStorage.getItem("hs_bus")||"[]")}catch(e){BUS=[]}
@@ -952,7 +952,7 @@ function busInit(){try{BUS=JSON.parse(localStorage.getItem("hs_bus")||"[]")}catc
  BUS.forEach(function(b,i){busDraw(i);if(b.id)busUp(i);else busFind(i,b.q||b.n)});
  setInterval(function(){BUS.forEach(function(b,i){if(b.id&&!b.edit)busUp(i)})},6e4)}
 function busFind(i,q){fetch(TRAIN_API+"?bushalte="+encodeURIComponent(q)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var x=(j.stops||[])[0];if(!x)throw 0;BUS[i]={id:x.id,n:x.n,a:x.a};busSave();busUp(i)}).catch(function(){bdata[i]={err:1};busDraw(i)})}
-function busUp(i){var b=BUS[i];fetch(TRAIN_API+"?bus="+encodeURIComponent(b.id)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){bdata[i]={deps:j.deps||[],t:Date.now()};busDraw(i)}).catch(function(){if(!bdata[i]||!bdata[i].deps){bdata[i]={err:1};busDraw(i)}})}
+function busUp(i){var b=BUS[i];fetch(TRAIN_API+"?bus="+encodeURIComponent(b.id)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){bdata[i]={deps:j.deps||[],t:Date.now(),src:j.src||""};busDraw(i)}).catch(function(){if(!bdata[i]||!bdata[i].deps){bdata[i]={err:1};busDraw(i)}})}
 function busDraw(i){var b=BUS[i],d=bdata[i]||{},R=8,el=$("bb"+i);if(!el||b.edit)return;
  var h='<div class="vh mono"><span class="bnm">'+esc(b.n)+(b.a&&b.n.indexOf(b.a)<0?' · '+esc(b.a):'')+'</span><button class="bset" data-i="'+i+'">'+T("Wijzig halte","Changer d’arrêt")+'</button></div>';
  h+='<table><thead><tr><th class="b1">'+T("Tijd","Heure")+'</th><th class="b2">+</th><th class="b3">'+T("Lijn","Ligne")+'</th><th>'+T("Richting","Direction")+'</th></tr></thead><tbody>';
@@ -961,8 +961,8 @@ function busDraw(i){var b=BUS[i],d=bdata[i]||{},R=8,el=$("bb"+i);if(!el||b.edit)
  var now=d.t,v=d.deps.filter(function(x){return new Date(x.at||x.pt).getTime()>now-3e4}).slice(0,R);BV[i]=v;
  for(var k=0;k<R;k++){var x=v[k];if(!x){h+='<tr><td class="b1"></td><td class="b2"></td><td class="b3"></td><td>'+(k===0?'<span class="n">'+T("Geen vertrekkende bussen","Aucun départ de bus")+'</span>':'')+'</td></tr>';continue}
   var l=x.pt&&x.at?Math.round((new Date(x.at)-new Date(x.pt))/6e4):0;
-  h+='<tr class="'+(x.t?"rw":"")+(x.x?" cx":"")+'"'+(x.t?' tabindex="0" data-b="'+i+'" data-k="'+k+'"':'')+'><td class="b1"><span class="t">'+hm(x.pt||x.at)+'</span></td><td class="b2"><span class="dl '+(x.x?"x":l>0?"":"ok")+'">'+(x.x?T("vervalt","supprimé"):l>0?"+"+l:(x.rt?"":"<i class=\"pl\">"+T("gepland","prévu")+"</i>"))+'</span></td><td class="b3"><span class="ln">'+esc(x.line)+'</span>'+(x.rit?'<span class="rn">'+esc(x.rit)+'</span>':'')+'</td><td><span class="d">'+esc(x.dir)+'</span>'+(x.op?'<span class="n">'+esc(x.op)+'</span>':'<span class="n"></span>')+'</td></tr>'}
- h+='</tbody></table><div class="ft mono">'+T("Bijgewerkt ","Mis à jour ")+hm(d.t)+' · <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> · '+T("ververst elke minuut","actualisé toutes les minutes")+'</div>';setH("bb"+i,h)}
+  h+='<tr class="'+(x.t?"rw":"")+(x.x?" cx":"")+'"'+(x.t?' tabindex="0" data-b="'+i+'" data-k="'+k+'"':'')+'><td class="b1"><span class="t">'+hm(x.pt||x.at)+'</span></td><td class="b2"><span class="dl '+(x.x?"x":l>0?"":"ok")+'">'+(x.x?T("vervalt","supprimé"):l>0?"+"+l:(x.rt?"":"<i class=\"pl\">"+T("gepland","prévu")+"</i>"))+'</span></td><td class="b3"><span class="ln">'+esc(x.line)+'</span>'+(x.m?'<span class="rn">'+({Metro:T("Metro","Métro"),Veer:T("Veer","Bateau")}[x.m]||esc(x.m))+'</span>':'')+(x.rit?'<span class="rn">'+esc(x.rit)+'</span>':'')+'</td><td><span class="d">'+esc(x.dir)+'</span>'+(x.op?'<span class="n">'+esc(x.op)+'</span>':'<span class="n"></span>')+'</td></tr>'}
+ h+='</tbody></table><div class="ft mono">'+T("Bijgewerkt ","Mis à jour ")+hm(d.t)+' · '+(d.src==="ovapi"?'<a href="https://ovapi.nl/" target="_blank" rel="noopener">OVapi</a>':'<a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a>')+' · '+T("ververst elke minuut","actualisé toutes les minutes")+'</div>';setH("bb"+i,h)}
 function busEdit(i){var b=BUS[i];b.edit=1;var el=$("bb"+i);el.dataset.h="";
  el.innerHTML='<div class="vh mono"><span>'+T("Kies een bushalte","Choisissez un arrêt de bus")+'</span><button class="bset" data-x="'+i+'">'+T("Annuleer","Annuler")+'</button></div><div class="bse"><input class="pin" id="bsi'+i+'" placeholder="'+both("Zoek halte, bijv. Assen Station","Chercher un arrêt, ex. Assen Station")+'" autocomplete="off" spellcheck="false"><div class="bsl" id="bsl'+i+'"></div></div>';
  var inp=$("bsi"+i),lst=$("bsl"+i),tm=0,res=[];inp.focus();
