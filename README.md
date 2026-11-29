@@ -30,7 +30,7 @@ Je wisselt van tabblad via de zijbalk (op de telefoon een balk onderin) of met d
   - meldingen van NS en het aantal verstoringen, met een link naar ns.nl/storingen
   - **"Dienst voorbij"**: na de laatste trein verschijnt een rustig scherm met de eerste trein van de ochtend
 - **Storingen en werkzaamheden van NS**: actuele storingen (rood) en werkzaamheden (oranje), met oorzaak, verwachte duur, extra reistijd en vervangend vervoer. Meldingen rond Assen staan bovenaan
-- **Live busborden** in dezelfde stijl als de vertrekstaat, standaard voor *Busstation Marsdijk* en *Noorderstaete* in Assen. Tik op een busrit voor de tussenhaltes en het ritnummer. Met **Wijzig halte** zoek en kies je zelf een andere bushalte (live tijden direct van [OVapi](https://ovapi.nl/), ook tram en metro; haltes zoeken en reserve via [Transitous](https://transitous.org/sources/))
+- **Live busborden** in dezelfde stijl als de vertrekstaat, standaard voor *Busstation Marsdijk* en *Noorderstaete* in Assen. Tik op een busrit voor de tussenhaltes en het ritnummer. Met **Wijzig halte** zoek en kies je zelf een andere bushalte (data via [Transitous](https://transitous.org/sources/), open data o.a. van OVapi/NDOV)
 - Bewust **zonder animaties**: vaste maten en vaste rijen, zodat er niets verspringt. Ververst elke minuut
 - Zijn er geen gegevens, dan staat er "Geen live data". De pagina toont nooit verzonnen vertrektijden
 
@@ -97,7 +97,7 @@ startpagina  →  Cloudflare Worker (met NS-sleutel als secret)  →  NS Reisinf
 - De Worker haalt de vertrektijden van Assen (`ASN`) op en vraagt per trein het materieel op
 - Voor de OBIS levert de Worker de rit met soort trein en eindstation (`?journey=`) en vertrektijden per station via UIC-code (`?uic=`)
 - Voor HS In dienst levert de Worker vertrektijden van elk station (`?station=CODE`) en stations met coördinaten
-- Voor de bus zoekt de Worker haltes (`?bushalte=…`) op bij Transitous. Vertrektijden (`?bus=…`) komen eerst direct van OVapi (v0.ovapi.nl); lukt dat niet, dan van Transitous. De koppeling halte → OVapi-haltecode staat in branch `ov-data`, die de GitHub Action *OV-haltes index* elke nacht maakt uit gtfs.ovapi.nl
+- Voor de bus zoekt de Worker haltes (`?bushalte=…`) en vertrektijden (`?bus=…`) op bij Transitous
 - Voor de kaart haalt de Worker de live treinposities op (`?vehicles=1`)
 - Voor de tussenhaltes vraagt de Worker de rit op (`?journey=<treinnummer>`)
 - Voor de storingen haalt de Worker de actieve meldingen op (`?disruptions=1`)
