@@ -206,6 +206,16 @@ select option{background:#0c1744}
 .ed{width:min(520px,100%);margin-bottom:max(8px,env(safe-area-inset-bottom));background:#0d1426!important;backdrop-filter:none!important;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .ed h3{margin:0 0 6px}
 .ed label{margin-top:12px}
+.wk{margin-top:16px}.wk:first-child{margin-top:4px}
+.wkh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid var(--ln);padding-bottom:6px}
+.wkh b{white-space:nowrap;font:700 13px/1.2 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.wkh small{color:var(--yel);font-weight:600;font-size:13px;text-align:right}
+.sh{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.sh b{font-weight:600;display:block}.sh small{display:block;color:var(--mu);font-size:13px;margin-top:2px}
+.sh .tw{font:700 18px "IBM Plex Mono",ui-monospace,monospace;color:var(--yel);text-align:right}
+.sh .ac{grid-column:1/-1;display:flex;gap:8px}
+.sh .ac button{flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1px solid var(--ln);background:none;color:var(--tx);font:600 13px inherit;font-family:inherit;cursor:pointer}
+.sh .ac button.sure{background:var(--red);border-color:var(--red);color:#fff}
 .shb{margin-top:12px}.shb.hid{display:none}
 .btn.ghost{background:none;color:var(--tx);border:1px solid var(--ln);box-shadow:none}
 .btn.out.sure{background:var(--red);color:#fff}
@@ -252,6 +262,7 @@ select option{background:#0c1744}
 <button class="btn alt" id="esv"></button><div class="r2"><button class="btn out" id="edel"></button><button class="btn ghost" id="ecn"></button></div></div></div>
 </section>
 
+<section class="card hid" id="gs"><h2 id="gsh"></h2><p class="gi" id="gsl"></p><div id="gsw"></div></section>
 <section class="card hid" id="uit">
 <button class="btn out" id="bout"></button>
 </section>
@@ -260,14 +271,14 @@ select option{background:#0c1744}
 <script>
 const T={
 nl:{brand:"HS",sub:"Hoggynesische Spoorwegen",off:"Niet in dienst",on:"In dienst",since:"Ingestapt {s} om {t}",h1:"Dienst starten",l1:"Personeelsnummer",l2:"Naam",l3:"Functie",l4:"Station ingestapt",l6:"Tijd ingestapt",l7:"Al gemaakte overstappen (optioneel)",bin:"In dienst melden",go:"In dienst!",bye:"Dienst afgesloten",
-fn:["Machinist","Conducteur","Stationsmedewerker","Overig"],err:"Vul alle velden in.",h2:"Overstappen",l5:"Nieuwe trein (optioneel, bijv. IC 2314)",bov:"Overgestapt op andere trein",bpz:"Pauze starten (grote overstap)",bpe:"Pauze beëindigen",pz:"Pauze",bout:"Uit dienst melden",none:"Nog geen overstappen",ovl:"Overstap",tot:"Totaal",hello:"{n} ({f}) · nr. {nr}",conf:"Tik nogmaals om uit dienst te melden",done:"Dienst afgesloten. Overstappen: {c} · werktijd {d}",ft:"Overstappen in deze dienst",mans:"Handmatig een trein invoeren",lgh:"Logboek",bnb:"📍 Treinen op mijn locatie",gps:"Locatie bepalen…",gno:"Locatie niet beschikbaar. Zet GPS aan en geef toestemming.",near:"Dichtstbij: {s} ({d})",ld:"Vertrektijden ophalen…",nod:"Geen vertrekkende treinen gevonden.",ner:"Geen live data van NS.",pick:"Tik op een trein om over te stappen",tr:"spoor",xx:"vervalt",at:"in {s}",home:"Hoofdmenu",off:"uit: {s}",pickoff:"Waar stap je uit?",later:"Weet ik nog niet",ldst:"Haltes ophalen…",nost:"Haltes niet beschikbaar. Typ de halte of sla over.",l8:"Uitstaphalte (optioneel)",ed:"Overstap aanpassen",edp:"Pauze aanpassen",et:"Tijd",etr:"Trein",eoff:"Uitstaphalte",edur:"Duur (min)",sv:"Opslaan",del:"Verwijderen",sure:"Tik nogmaals om te verwijderen",cancel:"Annuleren",tap:"Tik op een regel om hem aan te passen",shr:"Dienstkaart delen",shrl:"Laatste dienstkaart delen",card:"Dienstkaart",live:"Nog in dienst",endt:"Uit dienst {t}",wt:"Werktijd",ovs:"Overstappen",pzt:"Pauze",more:"+ {n} meer",fname:"dienstkaart"},
+fn:["Machinist","Conducteur","Stationsmedewerker","Overig"],err:"Vul alle velden in.",h2:"Overstappen",l5:"Nieuwe trein (optioneel, bijv. IC 2314)",bov:"Overgestapt op andere trein",bpz:"Pauze starten (grote overstap)",bpe:"Pauze beëindigen",pz:"Pauze",bout:"Uit dienst melden",none:"Nog geen overstappen",ovl:"Overstap",tot:"Totaal",hello:"{n} ({f}) · nr. {nr}",conf:"Tik nogmaals om uit dienst te melden",done:"Dienst afgesloten. Overstappen: {c} · werktijd {d}",ft:"Overstappen in deze dienst",mans:"Handmatig een trein invoeren",lgh:"Logboek",bnb:"📍 Treinen op mijn locatie",gps:"Locatie bepalen…",gno:"Locatie niet beschikbaar. Zet GPS aan en geef toestemming.",near:"Dichtstbij: {s} ({d})",ld:"Vertrektijden ophalen…",nod:"Geen vertrekkende treinen gevonden.",ner:"Geen live data van NS.",pick:"Tik op een trein om over te stappen",tr:"spoor",xx:"vervalt",at:"in {s}",home:"Hoofdmenu",off:"uit: {s}",pickoff:"Waar stap je uit?",later:"Weet ik nog niet",ldst:"Haltes ophalen…",nost:"Haltes niet beschikbaar. Typ de halte of sla over.",l8:"Uitstaphalte (optioneel)",ed:"Overstap aanpassen",edp:"Pauze aanpassen",et:"Tijd",etr:"Trein",eoff:"Uitstaphalte",edur:"Duur (min)",sv:"Opslaan",del:"Verwijderen",sure:"Tik nogmaals om te verwijderen",cancel:"Annuleren",tap:"Tik op een regel om hem aan te passen",shr:"Dienstkaart delen",shrl:"Laatste dienstkaart delen",card:"Dienstkaart",live:"Nog in dienst",endt:"Uit dienst {t}",wt:"Werktijd",ovs:"Overstappen",pzt:"Pauze",more:"+ {n} meer",fname:"dienstkaart",hist:"Dienstgeschiedenis",week:"Week {w}",tot:"{n} diensten · {t} gewerkt · {o} overstappen",tot1:"1 dienst · {t} gewerkt · {o} overstappen",hshare:"Delen",hdel:"Verwijderen",hsure:"Zeker?",hempty:"Nog geen afgeronde diensten.",hlocal:"Je diensten blijven alleen op dit toestel."},
 fr:{brand:"CFH",sub:"Chemin de Fer Hoggynesiéns",off:"Pas en service",on:"En service",since:"Montée en gare de {s} à {t}",h1:"Prise de service",l1:"Numéro de personnel",l2:"Nom",l3:"Fonction",l4:"Gare de montée",l6:"Heure de montée",l7:"Changements déjà effectués (facultatif)",bin:"Prendre son service",go:"En service !",bye:"Service terminé",
-fn:["Conducteur de train","Chef de train","Employé de gare","Autre"],err:"Veuillez remplir tous les champs.",h2:"Changements de train",l5:"Nouveau train (facultatif, p. ex. IC 2314)",bov:"Changement de train effectué",bpz:"Démarrer la pause (longue correspondance)",bpe:"Terminer la pause",pz:"Pause",bout:"Fin de service",none:"Aucun changement de train",ovl:"Changement",tot:"Total",hello:"{n} ({f}) · n° {nr}",conf:"Touchez à nouveau pour terminer",done:"Service terminé. Changements de train : {c} · temps de travail {d}",ft:"Correspondances pendant ce service",mans:"Saisir un train manuellement",lgh:"Journal",bnb:"📍 Trains à ma position",gps:"Localisation en cours…",gno:"Position indisponible. Activez le GPS et autorisez l’accès.",near:"Gare la plus proche : {s} ({d})",ld:"Chargement des départs…",nod:"Aucun départ trouvé.",ner:"Pas de données en direct de NS.",pick:"Touchez un train pour changer",tr:"voie",xx:"supprimé",at:"à {s}",home:"Menu principal",off:"descente : {s}",pickoff:"Où descendez-vous ?",later:"Je ne sais pas encore",ldst:"Chargement des arrêts…",nost:"Arrêts indisponibles. Tapez la gare ou passez.",l8:"Gare de descente (facultatif)",ed:"Modifier le changement",edp:"Modifier la pause",et:"Heure",etr:"Train",eoff:"Gare de descente",edur:"Durée (min)",sv:"Enregistrer",del:"Supprimer",sure:"Touchez encore pour supprimer",cancel:"Annuler",tap:"Touchez une ligne pour la modifier",shr:"Partager la fiche de service",shrl:"Partager la dernière fiche",card:"Fiche de service",live:"Toujours en service",endt:"Fin de service {t}",wt:"Temps de travail",ovs:"Changements",pzt:"Pause",more:"+ {n} de plus",fname:"fiche-service"}
+fn:["Conducteur de train","Chef de train","Employé de gare","Autre"],err:"Veuillez remplir tous les champs.",h2:"Changements de train",l5:"Nouveau train (facultatif, p. ex. IC 2314)",bov:"Changement de train effectué",bpz:"Démarrer la pause (longue correspondance)",bpe:"Terminer la pause",pz:"Pause",bout:"Fin de service",none:"Aucun changement de train",ovl:"Changement",tot:"Total",hello:"{n} ({f}) · n° {nr}",conf:"Touchez à nouveau pour terminer",done:"Service terminé. Changements de train : {c} · temps de travail {d}",ft:"Correspondances pendant ce service",mans:"Saisir un train manuellement",lgh:"Journal",bnb:"📍 Trains à ma position",gps:"Localisation en cours…",gno:"Position indisponible. Activez le GPS et autorisez l’accès.",near:"Gare la plus proche : {s} ({d})",ld:"Chargement des départs…",nod:"Aucun départ trouvé.",ner:"Pas de données en direct de NS.",pick:"Touchez un train pour changer",tr:"voie",xx:"supprimé",at:"à {s}",home:"Menu principal",off:"descente : {s}",pickoff:"Où descendez-vous ?",later:"Je ne sais pas encore",ldst:"Chargement des arrêts…",nost:"Arrêts indisponibles. Tapez la gare ou passez.",l8:"Gare de descente (facultatif)",ed:"Modifier le changement",edp:"Modifier la pause",et:"Heure",etr:"Train",eoff:"Gare de descente",edur:"Durée (min)",sv:"Enregistrer",del:"Supprimer",sure:"Touchez encore pour supprimer",cancel:"Annuler",tap:"Touchez une ligne pour la modifier",shr:"Partager la fiche de service",shrl:"Partager la dernière fiche",card:"Fiche de service",live:"Toujours en service",endt:"Fin de service {t}",wt:"Temps de travail",ovs:"Changements",pzt:"Pause",more:"+ {n} de plus",fname:"fiche-service",hist:"Historique des services",week:"Semaine {w}",tot:"{n} services · {t} de travail · {o} changements",tot1:"1 service · {t} de travail · {o} changements",hshare:"Partager",hdel:"Supprimer",hsure:"Sûr ?",hempty:"Aucun service terminé pour le moment.",hlocal:"Vos services restent uniquement sur cet appareil."}
 };
-let cf=0,lang="nl",S={on:false,t:0,nr:"",nm:"",fn:0,s0:"",log:[]},LAST=null;
+let cf=0,lang="nl",S={on:false,t:0,nr:"",nm:"",fn:0,s0:"",log:[]},LAST=null,HIST=[];
 const $=id=>document.getElementById(id);
-try{const x=JSON.parse(localStorage.getItem("hsdienst")||"null");if(x){S=Object.assign(S,x.S);lang=x.lang||"nl";LAST=x.last||null}}catch(e){}
-function save(){try{localStorage.setItem("hsdienst",JSON.stringify({S,lang,last:LAST}))}catch(e){}}
+try{const x=JSON.parse(localStorage.getItem("hsdienst")||"null");if(x){S=Object.assign(S,x.S);lang=x.lang||"nl";LAST=x.last||null}try{HIST=JSON.parse(localStorage.getItem("hsdienst_hist")||"[]")}catch(e){HIST=[]}if(!Array.isArray(HIST))HIST=[];if(LAST&&!HIST.some(h=>h.t===LAST.t))HIST.push(LAST);}catch(e){}
+function save(){try{localStorage.setItem("hsdienst",JSON.stringify({S,lang,last:LAST}))}catch(e){}try{localStorage.setItem("hsdienst_hist",JSON.stringify(HIST.slice(-200)))}catch(e){}}
 const f=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
 const hm=t=>new Date(t).toLocaleTimeString(lang==="fr"?"fr-BE":"nl-NL",{hour:"2-digit",minute:"2-digit"});
 const dur=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
@@ -280,7 +291,7 @@ $("bin").textContent=t.bin;$("l8").textContent=t.l8;$("shc").textContent="📤 "
 const sel=$("fn"),cur=S.on?S.fn:sel.selectedIndex>=0?sel.selectedIndex:0;
 sel.innerHTML=t.fn.map((x,i)=>"<option value='"+i+"'>"+x+"</option>").join("");sel.value=cur;
 $("st").classList.toggle("on",S.on);$("st").classList.toggle("pz",!!S.p);$("rail").className="rail"+(S.on?(S.p?" pz":" go"):"");$("stt").textContent=S.on?(S.p?t.pz:t.on):t.off;
-$("fm").classList.toggle("hid",S.on);$("ov").classList.toggle("hid",!S.on);$("uit").classList.toggle("hid",!S.on);
+$("fm").classList.toggle("hid",S.on);$("ov").classList.toggle("hid",!S.on);$("uit").classList.toggle("hid",!S.on);renderHist();
 $("stm").textContent=S.on?f(t.since,{t:hm(S.t),s:S.s0})+" · "+f(t.hello,{n:S.nm,f:t.fn[S.fn],nr:S.nr}):"";
 if(S.on){$("t0").value="";$("c0").value=""}else if(!$("t0").value){const d=new Date();$("t0").value=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 {const v=String(S.log.filter(e=>!e.pz).length),el=$("n");if(el.textContent!==v){el.textContent=v;el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump")}}
@@ -352,7 +363,7 @@ $("pl").onclick=()=>{S.log.push({t:Date.now(),s:""});save();render()};
 $("mn").onclick=()=>{for(let i=S.log.length-1;i>=0;i--)if(!S.log[i].pz){S.log.splice(i,1);break}save();render()};
 $("bpz").onclick=()=>{if(S.p){const d=Date.now()-S.p;S.pt=(S.pt||0)+d;S.log.push({t:S.p,pz:d});S.p=0}else S.p=Date.now();save();render()};
 $("bout").onclick=()=>{if(!cf){cf=1;$("bout").textContent=T[lang].conf;setTimeout(()=>{cf=0;render()},5000);return}cf=0;
-LAST={nm:S.nm,fn:S.fn,s0:S.s0,t:S.t,end:Date.now(),log:S.log.slice(),pt:(S.pt||0)+(S.p?Date.now()-S.p:0)};$("sm").textContent=(f(T[lang].done,{c:S.log.filter(e=>!e.pz).length,d:dur(Date.now()-S.t-(S.pt||0)-(S.p?Date.now()-S.p:0))}));S={on:false,t:0,nr:"",nm:"",fn:0,s0:"",log:[],p:0,pt:0};save();render();fx(1,T[lang].bye,$("sm").textContent)};
+LAST={nm:S.nm,fn:S.fn,s0:S.s0,t:S.t,end:Date.now(),log:S.log.slice(),pt:(S.pt||0)+(S.p?Date.now()-S.p:0)};HIST.push(LAST);$("sm").textContent=(f(T[lang].done,{c:S.log.filter(e=>!e.pz).length,d:dur(Date.now()-S.t-(S.pt||0)-(S.p?Date.now()-S.p:0))}));S={on:false,t:0,nr:"",nm:"",fn:0,s0:"",log:[],p:0,pt:0};save();render();fx(1,T[lang].bye,$("sm").textContent)};
 /* ---------- dienstkaart als PNG ---------- */
 function cardPNG(D){const t=T[lang],L=lang==="fr"?"fr-BE":"nl-NL",live=!D.end,end=D.end||Date.now(),W=1080,P=72;
  const items=D.log.slice().sort((a,b)=>a.t-b.t),MAX=18,show=items.slice(-MAX),hid=items.length-show.length;
@@ -388,6 +399,23 @@ function shareCard(D){const t=T[lang],nm=t.fname+"-"+new Date(D.t).toISOString()
  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>cardPNG(D)).then(b=>{const file=new File([b],nm,{type:"image/png"});
   if(navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file],title:t.card}).catch(()=>{});
   const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)})}
+/* ---------- dienstgeschiedenis (alleen op dit toestel) ---------- */
+let HDEL=-1;
+function isoWeek(ms){const d=new Date(ms);d.setHours(0,0,0,0);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const w1=new Date(d.getFullYear(),0,4);return[d.getFullYear(),1+Math.round(((d-w1)/864e5-3+(w1.getDay()+6)%7)/7)]}
+function hWork(h){return Math.max(0,(h.end||h.t)-h.t-(h.pt||0))}
+function hN(h){return(h.log||[]).filter(e=>!e.pz).length}
+function renderHist(){const t=T[lang],L=lang==="fr"?"fr-BE":"nl-NL",sec=$("gs");sec.classList.toggle("hid",S.on||!HIST.length);if(S.on||!HIST.length)return;
+ $("gsh").textContent=t.hist;$("gsl").textContent=t.hlocal;
+ const list=HIST.map((h,i)=>({h,i})).sort((a,b)=>b.h.t-a.h.t),wk=[];
+ list.forEach(x=>{const k=isoWeek(x.h.t).join("-"),g=wk.find(w=>w.k===k);g?g.it.push(x):wk.push({k,w:isoWeek(x.h.t)[1],it:[x]})});
+ $("gsw").innerHTML=wk.slice(0,12).map(g=>{const tw=g.it.reduce((n,x)=>n+hWork(x.h),0),to=g.it.reduce((n,x)=>n+hN(x.h),0);
+  return"<div class='wk'><div class='wkh'><b>"+f(t.week,{w:g.w})+"</b><small>"+f(g.it.length===1?t.tot1:t.tot,{n:g.it.length,t:dur(tw).slice(0,5),o:to})+"</small></div>"+
+  g.it.map(x=>{const h=x.h,day=new Date(h.t).toLocaleDateString(L,{weekday:"short",day:"numeric",month:"short"});
+   return"<div class='sh'><div><b>"+esc(day)+" · "+hm(h.t)+"–"+hm(h.end||h.t)+"</b><small>"+esc(h.s0||"")+" · "+hN(h)+" "+(hN(h)===1?(lang==="fr"?"changement":"overstap"):t.ovs.toLowerCase())+"</small></div><div class='tw'>"+dur(hWork(h)).slice(0,5)+"</div>"+
+   "<div class='ac'><button type='button' data-sh='"+x.i+"'>📤 "+t.hshare+"</button><button type='button' data-hd='"+x.i+"' class='"+(HDEL===x.i?"sure":"")+"'>"+(HDEL===x.i?t.hsure:t.hdel)+"</button></div></div>"}).join("")+"</div>"}).join("")}
+$("gsw").onclick=e=>{const a=e.target.closest("[data-sh]"),d=e.target.closest("[data-hd]");
+ if(a){const h=HIST[+a.dataset.sh];if(h)shareCard(h);return}
+ if(d){const i=+d.dataset.hd;if(HDEL===i){const h=HIST.splice(i,1)[0];if(LAST&&h&&LAST.t===h.t)LAST=null;HDEL=-1;save();render()}else{HDEL=i;renderHist();setTimeout(()=>{if(HDEL===i){HDEL=-1;renderHist()}},4000)}}};
 $("shc").onclick=()=>{if(S.on)shareCard({nm:S.nm,fn:S.fn,s0:S.s0,t:S.t,end:0,log:S.log,pt:(S.pt||0)+(S.p?Date.now()-S.p:0)})};
 $("shl").onclick=()=>{if(LAST)shareCard(LAST)};
 render();
