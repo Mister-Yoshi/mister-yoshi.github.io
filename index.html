@@ -545,6 +545,35 @@ dialog{border-radius:14px}
 #pfm{align-items:stretch;border:1px solid var(--line);box-shadow:none}
 #pfm:focus-within{box-shadow:none;border-color:var(--line)}
 .cta strong span{font-size:inherit;opacity:1}
+.bdr{grid-column:span 6;padding:22px 24px}
+@media(max-width:1000px){.bdr{grid-column:span 12}}
+.bdh{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.bdh>svg{width:34px;height:34px;flex:0 0 34px;fill:none;stroke:#9db7ff;stroke-width:1.5}
+.bdh h3{margin:0;font-size:20px;letter-spacing:-.01em}
+.bdh small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+.bdh small .fr,.bdh h3 .fr{font-size:1em}
+body:not(.only-nl):not(.only-fr) .bdh h3 .fr{font-size:.7em;opacity:.75}
+.bdk{margin-left:auto;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+.bdk .nl,.bdk .fr{display:inline}body.only-nl .bdk .fr,body.only-fr .bdk .nl{display:none}body:not(.only-nl):not(.only-fr) .bdk .fr{display:none}
+.bdl{display:grid;gap:2px}
+.bds{display:grid;grid-template-columns:118px 1fr;gap:4px 12px;padding:9px 0;border-top:1px solid var(--line)}
+.bds>b{font-size:14px;font-weight:700;padding-top:2px}
+.bde{display:flex;flex-direction:column;gap:5px;min-width:0}
+.bdi{display:grid;grid-template-columns:48px 18px 1fr;gap:0 6px;align-items:baseline;min-width:0}
+.bdi .t{font:600 15px "IBM Plex Mono",ui-monospace,monospace;color:var(--yel)}
+.bdi.ar .t{color:#9db7ff}
+.bdi .a{font-weight:700;opacity:.8}
+.bdi .d{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:14.5px}
+.bdi .m{grid-column:3;font-size:12px;opacity:.7}
+.bdi .m .nl,.bdi .m .fr,.bdi .d .nl,.bdi .d .fr,.bdm .nl,.bdm .fr{display:inline;font-size:inherit}
+body.only-nl .bdl .fr,body.only-fr .bdl .nl{display:none}
+body:not(.only-nl):not(.only-fr) .bdl .fr{display:none}
+.bdi .c{font:700 10px "IBM Plex Mono",monospace;padding:1px 5px;border-radius:4px;background:rgba(157,183,255,.18);color:#c9d7ff;margin-left:6px;vertical-align:1px}
+.bdi .x{color:#ff8a80;font-weight:700}
+.bdi .dl{color:#ff8a80;font-weight:700}
+.bdi .ch{background:var(--yel);color:#0a1232;padding:0 4px;border-radius:4px;font-weight:700}
+.bdm{margin:0;font-size:13px;opacity:.6}
+@media(max-width:420px){.bds{grid-template-columns:1fr}.bds>b{padding:0}}
 .cta.two{display:block}
 .cta .nx2{display:block;width:100%}
 .cta .nx2 span{opacity:1}
@@ -581,7 +610,7 @@ body:not(.only-nl):not(.only-fr) .cta strong .fr{font-size:.7em;opacity:.8}
   <div class="card clk"><svg class="aclk" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="96" class="fc"/><g id="ctk"></g><line id="hh" class="hh" y1="18" y2="-50"/><line id="hm" class="hm" y1="22" y2="-80"/><g id="hs" class="hs"><line y1="30" y2="-60"/><circle cy="-62" r="8"/></g><circle r="4" class="hub"/></svg><div class="t mono" id="t">--:--:--</div><small class="mono"><span class="nl">Hoggynesische tijd</span><span class="fr">Heure hoggynésienne</span></small></div>
   <div class="card stt"><div class="big"></div><div><b id="sl"></b><span id="sd"></span></div></div>
   <button class="card cta a" data-go="vertrek" id="nx"><b class="mono nt">--:--</b><span><small class="nxl mono"><span class="nl">Volgende trein&nbsp;·&nbsp;Assen</span><span class="fr">Prochain train&nbsp;·&nbsp;Assen</span></small><strong><span class="nl">Laden…</span><span class="fr">Chargement…</span></strong></span></button>
-  <button class="card cta b2" data-go="intl"><b class="pic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg></b><span><strong><span class="nl">Internationaal reizen</span><span class="fr">Voyager à l'étranger</span></strong><span><span class="nl">Eurostar, Ouigo, SNCF &amp; meer</span><span class="fr">Eurostar, Ouigo, SNCF et bien plus</span></span></span></button>
+  <section class="card bdr" id="bdr" aria-labelledby="bdrh"><div class="bdh"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><div><h3 id="bdrh"><span class="nl">Grensstations</span><span class="fr">Gares frontalières</span></h3><small class="mono"><span class="nl">Internationale treinen</span><span class="fr">Trains internationaux</span></small></div><button class="bdk" data-go="intl"><span class="nl">Kaartjes</span><span class="fr">Billets</span> →</button></div><div id="bdl" class="bdl"><p class="bdm"><span class="nl">Laden…</span><span class="fr">Chargement…</span></p></div></section>
  </div>
  <div class="sec mono"><span class="nl">Snelle links</span><span class="fr">Liens rapides</span></div><div class="grid" id="g-home"></div></section>
  <section class="panel" id="p-vertrek"><div class="ph"><h2><span class="nl">Vertrek <em>live</em></span><span class="fr">Départs <em>en direct</em></span></h2><p><span class="nl">Actuele treinen en bussen. Met 📍 GPS kies je het station waar je nu bent.</span><span class="fr">Trains et bus en temps réel. Avec 📍 GPS, choisissez la gare où vous êtes.</span></p></div><div id="bd"></div></section>
@@ -669,6 +698,17 @@ document.addEventListener("click",function(e){var a=e.target.closest("[data-tip]
 var TRAIN_API="https://hs-trein.mitchell-middelbosch.workers.dev/",tdata=null,tfetched=0;
 var hm=function(d){d=new Date(d);return("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)};
 var VST={c:"ASN",n:"Assen"},vstMsg="";try{var _v=JSON.parse(localStorage.getItem("hs_vst")||"null");if(_v&&_v.c)VST=_v}catch(e){}
+/* grensstations: internationale vertrekken (→) en aankomsten (←), via de Worker (?border) */
+var bdata=null,bErr=false,CTRY={D:"DE",B:"BE",F:"FR",GB:"GB",CH:"CH",A:"AT",L:"LU"};
+function bdUp(){fetch(TRAIN_API+"?border=1").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){bdata=j;bErr=false;bdDraw()}).catch(function(){bErr=true;bdDraw()})}
+function bdDraw(){var el=$("bdl");if(!el)return;if(!bdata){el.innerHTML='<p class="bdm">'+(bErr?T("Geen live data","Pas de données en direct"):T("Laden…","Chargement…"))+'</p>';return}
+ var now=Date.now(),live=function(x){return new Date(x.at||x.t).getTime()>now-3e4};
+ function row(x,ar){var dl=Math.max(0,Math.round((new Date(x.at)-new Date(x.t))/6e4)),c=CTRY[x.l]||x.l||"",nm=ar?x.from:x.to,op=x.op&&!/^ns$/i.test(x.op)?" · "+esc(x.op):"";
+  var tr=x.tr?(x.ch?'<span class="ch">'+esc(x.tr)+'</span>':esc(x.tr)):"–";
+  return '<div class="bdi'+(ar?" ar":"")+'"><span class="t">'+hm(x.t)+'</span><span class="a">'+(ar?"←":"→")+'</span><span class="d">'+(ar?T("uit ","de "):"")+esc(String(nm||""))+(c&&c!=="NL"?'<span class="c">'+esc(c)+'</span>':"")+'</span>'+
+  '<span class="m">'+esc((x.cat+" "+x.nr).trim())+op+" · "+T("spoor ","voie ")+tr+(ar?" · "+T("aankomst","arrivée"):"")+(x.cx?' · <span class="x">'+T("vervalt","supprimé")+'</span>':dl?' · <span class="dl">+'+dl+' min</span>':"")+'</span></div>'}
+ el.innerHTML=bdata.stations.map(function(s){var d=s.dep.filter(live).slice(0,2),a=s.arr.filter(live).slice(0,1);
+  return '<div class="bds"><b>'+esc(s.n)+'</b><div class="bde">'+(d.length||a.length?d.map(function(x){return row(x,0)}).join("")+a.map(function(x){return row(x,1)}).join(""):'<p class="bdm">'+T("Nu geen internationale treinen","Aucun train international pour le moment")+'</p>')+'</div></div>'}).join("")}
 function trainUp(){fetch(TRAIN_API+(VST.c!=="ASN"?"?station="+encodeURIComponent(VST.c):"")).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){tdata=j;tfetched=Date.now()}).catch(function(){tdata=null}).then(trainDraw)}
 function setH(id,html){var e=$(id);if(e&&e.dataset.h!==html){e.dataset.h=html;e.innerHTML=html}}
 function info(x){var dl=Math.max(0,Math.round((new Date(x.actualDateTime)-new Date(x.plannedDateTime))/6e4)),m=Math.round((new Date(x.actualDateTime)-Date.now())/6e4),tr=x.actualTrack||x.plannedTrack||"",o={dl:dl,tr:tr,chg:!!(x.plannedTrack&&x.actualTrack&&x.plannedTrack!==x.actualTrack),m:(x.messages||[])[0],
@@ -1066,7 +1106,7 @@ function vstGps(){if(!navigator.geolocation){vstMsg=T("GPS niet beschikbaar","GP
   .catch(function(){vstMsg=T("Stationslijst niet beschikbaar","Liste des gares indisponible");trainDraw()})},
  function(){vstMsg=T("Geen toestemming voor locatie","Accès à la position refusé");trainDraw()},{enableHighAccuracy:true,timeout:12000,maximumAge:60000})}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#vstaat [data-gps],#vstaat [data-asn]");if(!b)return;if(b.dataset.gps)vstGps();else vstSet({c:"ASN",n:"Assen"})});
-setInterval(tick,1000);trainUp();setInterval(trainUp,6e4);setInterval(function(){if(!$("p-vertrek").classList.contains("on"))trainDraw()},3e4);applyStatus();apply();stoDraw();nsAlert();stoUp(true);setInterval(function(){if(!document.hidden)stoUp(true)},12e4);weather();setInterval(weather,6e5);go(location.hash.slice(1)||"home");
+setInterval(tick,1000);trainUp();setInterval(trainUp,6e4);bdUp();setInterval(bdUp,6e4);setInterval(function(){if(!$("p-vertrek").classList.contains("on"))trainDraw()},3e4);applyStatus();apply();stoDraw();nsAlert();stoUp(true);setInterval(function(){if(!document.hidden)stoUp(true)},12e4);weather();setInterval(weather,6e5);go(location.hash.slice(1)||"home");
 
 if('serviceWorker'in navigator&&isSecureContext)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
