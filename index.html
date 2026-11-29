@@ -555,10 +555,15 @@ dialog{border-radius:14px}
 .cta .nxi strong{font-size:21px;margin:4px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cta .nxi .nxs{display:block;font-size:13px;opacity:.85}
 .cta .nxm{display:block;font-size:12.5px;letter-spacing:.02em;color:var(--yel);opacity:.95!important;margin:1px 0 3px;line-height:1.5}
+.cta .nxv{display:block;font-size:13px;opacity:.8!important;margin-bottom:2px}
+.cta .nxw{display:block;font-size:12.5px;line-height:1.35;margin:2px 0 4px;color:#cfe0ff;opacity:.95!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cta .nxw.w{color:#ffb4ad}
+.cta .nxc{font-style:normal;font-weight:700;font-size:inherit;color:#0a1232;background:var(--yel);padding:0 5px;border-radius:5px}
 .cta .nxm i{font-style:normal;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid rgba(255,201,23,.5);font-size:11px;white-space:nowrap}
-.cta .nxm i .nl,.cta .nxm i .fr{display:inline;font-size:inherit}
-body.only-nl .cta .nxm i .fr,body.only-fr .cta .nxm i .nl{display:none}
-body:not(.only-nl):not(.only-fr) .cta .nxm i .fr::before{content:" / "}
+.cta .nxm .nl,.cta .nxm .fr,.cta .nxv .nl,.cta .nxv .fr{display:inline;font-size:inherit}
+body.only-nl .cta .nxm .fr,body.only-fr .cta .nxm .nl,body.only-nl .cta .nxv .fr,body.only-fr .cta .nxv .nl{display:none}
+body:not(.only-nl):not(.only-fr) .cta .nxm .fr::before{content:" / "}
+body:not(.only-nl):not(.only-fr) .cta .nxv .fr{display:none}
 @media(max-width:420px){.cta .nxi .nt{font-size:34px}.cta .nxi strong{font-size:18px}.cta .nxg{gap:12px}.cta .nxi+.nxi{padding-left:12px}}
 body:not(.only-nl):not(.only-fr) .cta strong .fr{font-size:.7em;opacity:.8}
 @media(max-width:760px){#nv button .ky{display:none}#nv button[aria-current=page]{background:var(--krijt)}.aclk{width:150px}}
@@ -677,17 +682,25 @@ function firstTxt(f){if(!f)return T("De eerste trein is nog niet bekend.","Le pr
  return T("Eerste trein: "+hm(f.plannedDateTime)+" naar "+esc(f.direction)+", spoor "+tr+".","Premier train : "+hm(f.plannedDateTime)+" vers "+esc(f.direction)+", voie "+tr+".")}
 /* soort + treinnummer + materieel, bv. "IC 512 · ICNG + ICNG" */
 function nxMeta(n){var c=(n.product&&n.product.categoryCode)||"",nr=tnr(n),k=n.stock,m=k?((k.parts&&k.parts.length?(k.parts.every(function(x){return x===k.parts[0]})&&k.parts.length>1?k.parts.length+"× "+k.parts[0]:k.parts.join(" + ")):k.type)||""):"";
- var a=[(c+" "+nr).trim(),m].filter(Boolean).join(" · ");return a?'<span class="nxm mono">'+esc(a)+(k&&k.ingekort?' <i>'+T("kort","court")+'</i>':'')+'</span>':""}
+ var op=(n.product&&n.product.operatorName)||"",len=k&&k.lengte?T(k.lengte+(k.lengte>1?" bakken":" bak"),k.lengte+(k.lengte>1?" voitures":" voiture")):"";
+ var a=[/^ns\b/i.test(op)||!op?"":esc(op),esc((c+" "+nr).trim()),esc(m),len].filter(Boolean).join(" · ");return a?'<span class="nxm mono">'+a+(k&&k.ingekort?' <i>'+T("kort","court")+'</i>':'')+'</span>':""}
+/* via-stations en melding van NS */
+function nxVia(n){var rs=(n.routeStations||[]).map(function(r){return r.mediumName||r.name||""}).filter(Boolean).slice(0,3);
+ var h=rs.length?'<span class="nxv">'+T("via ","via ")+esc(rs.join(", "))+'</span>':"",mm=(n.messages||[])[0];
+ if(mm&&mm.message)h+='<span class="nxw'+(mm.style==="WARNING"?" w":"")+'">'+(mm.style==="WARNING"?"⚠ ":"ℹ ")+esc(mm.message)+'</span>';return h}
+/* spoor, met wijziging duidelijk */
+function nxTr(n,i,m,ex,exf){var tr=esc(i.tr||"–"),was=esc(n.plannedTrack||""),c=function(x){return i.chg?'<em class="nxc">'+x+'</em>':x};
+ return T(c("Spoor "+tr+(i.chg?" (was "+was+")":""))+" · "+(m<=0?"nu":"over "+m+" min")+(ex?" · "+ex:""),c("Voie "+tr+(i.chg?" (au lieu de "+was+")":""))+" · "+(m<=0?"maintenant":"dans "+m+" min")+(exf?" · "+exf:""))}
 /* twee volgende treinen naast elkaar op de startpagina */
 function nx2(a,b){function it(n){var i=info(n),m=Math.round((new Date(n.actualDateTime)-Date.now())/6e4),tr=esc(i.tr||"–"),ex=n.cancelled?"vervalt":i.dl?"+"+i.dl+" min":"",exf=n.cancelled?"supprimé":i.dl?"+"+i.dl+" min":"";
-  return '<span class="nxi"><b class="mono nt">'+hm(n.plannedDateTime)+'</b><strong>→ '+esc(n.direction)+'</strong>'+nxMeta(n)+'<span class="nxs">'+T("Spoor "+tr+" · "+(m<=0?"nu":"over "+m+" min")+(ex?" · "+ex:""),"Voie "+tr+" · "+(m<=0?"maintenant":"dans "+m+" min")+(exf?" · "+exf:""))+'</span></span>'}
+  return '<span class="nxi"><b class="mono nt">'+hm(n.plannedDateTime)+'</b><strong>→ '+esc(n.direction)+'</strong>'+nxMeta(n)+nxVia(n)+'<span class="nxs">'+nxTr(n,i,m,ex,exf)+'</span></span>'}
  return '<span class="nx2"><small class="nxl mono">'+T("Volgende treinen\u00a0·\u00a0"+esc(VST.n),"Prochains trains\u00a0·\u00a0"+esc(VST.n))+'</small><span class="nxg">'+it(a)+it(b)+'</span></span>'}
 function trainDraw(){var u=tdata&&tdata.payload.departures.filter(function(x){return new Date(x.actualDateTime).getTime()>Date.now()-3e4}),n=u&&u[0],ov=u&&over(u);
  var lb='<small class="nxl mono">'+T("Volgende trein\u00a0·\u00a0"+esc(VST.n),"Prochain train\u00a0·\u00a0"+esc(VST.n))+'</small>';
  setH("nx",ov?'<b class="mono nt">'+(ov.f?hm(ov.f.plannedDateTime):"--:--")+'</b><span>'+lb+'<strong>'+T("Dienst voorbij","Service terminé")+'</strong><span>'+(ov.f?T("Eerste trein → "+esc(ov.f.direction)+" · spoor "+esc(ov.f.actualTrack||ov.f.plannedTrack||"–"),"Premier train → "+esc(ov.f.direction)+" · voie "+esc(ov.f.actualTrack||ov.f.plannedTrack||"–")):T("Geen treinen meer vannacht.","Plus aucun train cette nuit."))+'</span></span>':!u?'<b class="mono nt">--:--</b><span>'+lb+'<strong>'+T("Geen live data","Pas de données en direct")+'</strong><span>'+T("De NS-gegevens konden niet worden geladen.","Impossible de charger les données NS.")+'</span></span>':!n?'<b class="mono nt">--:--</b><span>'+lb+'<strong>'+T("Geen treinen","Aucun train")+'</strong><span>'+T("Op dit moment vertrekt er niets.","Aucun départ pour le moment.")+'</span></span>':
   u[1]?nx2(u[0],u[1]):
   (function(i){var m=Math.round((new Date(n.actualDateTime)-Date.now())/6e4),tr=esc(i.tr||"–"),ex=n.cancelled?"vervalt":i.dl?"+"+i.dl+" min":"",exf=n.cancelled?"supprimé":i.dl?"+"+i.dl+" min":"";
-   return '<b class="mono nt">'+hm(n.plannedDateTime)+'</b><span>'+lb+'<strong>→ '+esc(n.direction)+'</strong>'+nxMeta(n)+'<span>'+T("Spoor "+tr+" · "+(m<=0?"nu":"over "+m+" min")+(ex?" · "+ex:""),"Voie "+tr+" · "+(m<=0?"maintenant":"dans "+m+" min")+(exf?" · "+exf:""))+'</span></span>'})(info(n)));
+   return '<b class="mono nt">'+hm(n.plannedDateTime)+'</b><span>'+lb+'<strong>→ '+esc(n.direction)+'</strong>'+nxMeta(n)+nxVia(n)+'<span>'+nxTr(n,i,m,ex,exf)+'</span></span>'})(info(n)));
  $("nx").classList.toggle("two",!!(u&&!ov&&u[1]));
  if(!$("vstaat"))return;var ROWS=8,h="";
  var head='<table><thead><tr><th class="c1">'+T("Tijd","Heure")+'</th><th class="c2">+</th><th class="c3">'+T("Naar","Destination")+'</th><th class="c4">'+T("Spoor","Voie")+'</th><th class="c5">'+T("Soort","Type")+'</th></tr></thead><tbody>';
