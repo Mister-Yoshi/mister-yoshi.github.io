@@ -143,3 +143,13 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **Pushmeldingen bij HS-storingen**: met *Meld storingen* in de statustegel op Start krijg je een melding zodra de HS-status verandert (in jouw taal). Op iPhone werkt dit alleen vanuit de app op het beginscherm. De Worker versleutelt en verstuurt de meldingen zelf (Web Push met VAPID; sleutels en abonnementen in KV `HS_KV`)
 - **Worker in de repo**: `worker/ns-worker.js` gaat bij elke push automatisch naar Cloudflare (`.github/workflows/worker.yml`). Eenmalig nodig: de geheimen `CF_API_TOKEN` (recht *Workers Scripts: Edit*) en `CF_ACCOUNT_ID`. Geheimen en koppelingen in Cloudflare (NS_KEY, DIENSTEN_CODE, HS_KV) blijven daarbij staan
 - **Gedeelde basis**: `hs.css` (merkkleuren en NL/FR-wissel) en `hs.js` (`T()`, `esc()`, `ls()`, `HS.lang()`, `HS.logo()`) worden gebruikt door de startpagina, HS Ticketing, HS Bijstand en In dienst
+
+## HS Chipkaart (Android-app)
+
+- Leest wegwerp-chipkaarten en papieren kaartjes met chip (MIFARE Ultralight / Ultralight C / EV1) via NFC: chipnummer, controlebytes, vergrendelde pagina’s, OTP-bits, tellers, handtekening en het hele geheugen als hex
+- Vergelijkt met de vorige uitlezing van dezelfde kaart en markeert gewijzigde pagina’s geel; uitlezingen blijven op de telefoon en zijn te delen als tekst
+- Gewone OV-chipkaarten (MIFARE Classic) zijn versleuteld: daarvan toont de app alleen chipnummer en soort; bankpassen en OV-pas (EMV) geven niets prijs
+- De indeling van de gegevens op wegwerpkaarten is niet openbaar, dus de app toont ruwe gegevens en geen reisproduct
+- Broncode in `chipkaart/`, gebouwd door `.github/workflows/chipkaart.yml` met dezelfde vaste HS-sleutel als de horloge-app; de APK staat in branch `chip-apk` (tegel *HS Chipkaart* in Diensten)
+- Een webpagina kan dit niet: Web NFC in Chrome leest alleen NDEF-tags
+
