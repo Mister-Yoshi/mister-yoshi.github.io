@@ -312,9 +312,9 @@ async function handle(req, env) {
       return out({ disruptions: list }, 200, 60);
     }
 
-    // Grensstations: internationale vertrekken en aankomsten (?border=1), 60 s in de cache
+    // Grensstations + Rotterdam Centraal: alleen NS International-treinen, vertrek en aankomst (?border=1), 60 s in de cache
     if (q.has("border")) {
-      const ck = new Request("https://hs-cache.local/border-v1");
+      const ck = new Request("https://hs-cache.local/border-v2");
       const cache = /** @type {any} */ (caches).default;
       const hit = await cache.match(ck);
       if (hit) return new Response(hit.body, { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "max-age=30" } });
@@ -337,24 +337,22 @@ async function handle(req, env) {
         await cache.put(sk, new Response(JSON.stringify(land), { headers: { "Cache-Control": "max-age=86400" } }));
       }
       const L = (n) => land.names[String(n || "").toLowerCase()] || "";
-      const BORDER = ["Roosendaal", "Breda", "Eygelshoven Markt", "Eijsden", "Coevorden", "Bad Nieuweschans", "Zevenaar"];
-      const FAST = /^(ICE|EC|ECD|EST|EUR|NJ|TGV|THA|ICD)$/i;
+      const BORDER = ["Rotterdam Centraal", "Breda", "Roosendaal", "Eygelshoven Markt", "Eijsden", "Coevorden", "Bad Nieuweschans", "Zevenaar"];
+      // Alleen NS International: vervoerder "NS Int(ernational)", of ICE / Eurostar (verkocht door NS International). Geen ICD, Arriva, NMBS, VIAS enz.
+      const NSI = (p) => /NS\s*Int/i.test(p.operatorName || "") || /^(ICE|EST|EUR|THA)$/i.test(p.categoryCode || "");
       const base = "https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/";
       const st = await Promise.all(BORDER.map(async (name) => {
         const code = land.codes[name.toLowerCase()] || "";
         /** @type {any} */ const o = { n: name, c: code, dep: [], arr: [] };
         if (!code) return o;
         const [d, a] = await Promise.all(["departures", "arrivals"].map((k) =>
-          fetch(base + k + "?station=" + code + "&maxJourneys=25", H).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+          fetch(base + k + "?station=" + code + "&maxJourneys=" + (code === "RTD" ? 100 : 40), H).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
         const prod = (x) => x.product || {};
         ((d && d.payload && d.payload.departures) || []).forEach((x) => {
-          const via = (x.routeStations || []).map((r) => r.mediumName || "");
-          const intl = (L(x.direction) && L(x.direction) !== "NL") || via.some((v) => L(v) && L(v) !== "NL") || FAST.test(prod(x).categoryCode || "");
-          if (intl && o.dep.length < 3) o.dep.push({ t: x.plannedDateTime, at: x.actualDateTime, to: x.direction, l: L(x.direction), tr: x.actualTrack || x.plannedTrack || "", ch: !!(x.plannedTrack && x.actualTrack && x.plannedTrack !== x.actualTrack), cat: prod(x).categoryCode || "", nr: prod(x).number || "", op: prod(x).operatorName || "", cx: !!x.cancelled });
+          if (NSI(prod(x)) && o.dep.length < 3) o.dep.push({ t: x.plannedDateTime, at: x.actualDateTime, to: x.direction, l: L(x.direction), tr: x.actualTrack || x.plannedTrack || "", ch: !!(x.plannedTrack && x.actualTrack && x.plannedTrack !== x.actualTrack), cat: prod(x).categoryCode || "", nr: prod(x).number || "", op: prod(x).operatorName || "", cx: !!x.cancelled });
         });
         ((a && a.payload && a.payload.arrivals) || []).forEach((x) => {
-          const intl = (L(x.origin) && L(x.origin) !== "NL") || FAST.test(prod(x).categoryCode || "");
-          if (intl && o.arr.length < 2) o.arr.push({ t: x.plannedDateTime, at: x.actualDateTime, from: x.origin, l: L(x.origin), tr: x.actualTrack || x.plannedTrack || "", cat: prod(x).categoryCode || "", nr: prod(x).number || "", op: prod(x).operatorName || "", cx: !!x.cancelled });
+          if (NSI(prod(x)) && o.arr.length < 2) o.arr.push({ t: x.plannedDateTime, at: x.actualDateTime, from: x.origin, l: L(x.origin), tr: x.actualTrack || x.plannedTrack || "", cat: prod(x).categoryCode || "", nr: prod(x).number || "", op: prod(x).operatorName || "", cx: !!x.cancelled });
         });
         return o;
       }));
