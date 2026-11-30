@@ -36,5 +36,5 @@ jobs:
           curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/hs-trein" \
             -H "Authorization: Bearer $CF_API_TOKEN" \
             -F "metadata=@/tmp/meta.json;type=application/json" \
-            -F "worker.js=@worker/ns-worker.js;type=application/javascript+module" -o /tmp/r.json
+            -F "worker.js=@worker/ns-worker.js;filename=worker.js;type=application/javascript+module" -o /tmp/r.json
           python3 -c "import json;j=json.load(open('/tmp/r.json'));print('success:',j.get('success'));[print('::error::',e.get('code'),e.get('message')) for e in j.get('errors',[])];exit(0 if j.get('success') else 1)"
