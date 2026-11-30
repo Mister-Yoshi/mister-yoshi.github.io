@@ -3,8 +3,3 @@ wearos/build/
 wearos/app/build/
 wearos/local.properties
 wearos/hs-release.p12
-chipkaart/.gradle/
-chipkaart/build/
-chipkaart/app/build/
-chipkaart/local.properties
-chipkaart/hs-release.p12
