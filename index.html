@@ -9,10 +9,12 @@
 <meta name="apple-mobile-web-app-title" content="HS/CFH">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Hoggynesische Spoorwegen</title>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{--red:#ff4136;--blue:#4d7cff;--grey:#a5a8ab;--yel:#ffc917;--bg:#060b18;--ink:#eef3fc;--dim:#9aaec8;--line:rgba(255,255,255,.09);--sc:#1fd38a;--mx:0;--my:0}
+:root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(255,255,255,.09);--sc:#1fd38a;--mx:0;--my:0}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{min-height:100vh;background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif;overflow-x:hidden}
@@ -569,6 +571,15 @@ body:not(.only-nl):not(.only-fr) .cta .nxv .fr{display:none}
 @media(max-width:420px){.cta .nxi .nt{font-size:34px}.cta .nxi strong{font-size:18px}.cta .nxg{gap:12px}.cta .nxi+.nxi{padding-left:12px}}
 body:not(.only-nl):not(.only-fr) .cta strong .fr{font-size:.7em;opacity:.8}
 @media(max-width:760px){#nv button .ky{display:none}#nv button[aria-current=page]{background:var(--krijt)}.aclk{width:150px}}
+.upd{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,140%);z-index:60;display:flex;align-items:center;gap:12px;padding:12px 14px 12px 16px;border-radius:14px;border:1px solid rgba(77,124,255,.5);background:#0d1830;color:var(--ink);font:600 14px Outfit,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .35s ease;max-width:calc(100vw - 24px)}
+.upd.on{transform:translate(-50%,0)}.upd button{font:inherit;border:0;border-radius:10px;padding:8px 12px;background:var(--blue);color:#fff;cursor:pointer}.upd .ux{background:transparent;color:var(--dim);padding:8px}
+@media(max-width:760px){.upd{bottom:calc(84px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.upd{transition:none}}
+.stt .nfb{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600}
+.stt .nfb[aria-pressed="true"]{background:rgba(31,211,138,.14);border-color:rgba(31,211,138,.45)}
+.stt .nfb:disabled{opacity:.6;cursor:default}
+.stt .nfm{display:block;margin-top:6px;font-size:12px}
+.stt .nfm:empty{display:none}
 </style></head><body>
 <div class="bg"><i></i><i></i><i></i></div>
 <div class="app">
@@ -581,7 +592,7 @@ body:not(.only-nl):not(.only-fr) .cta strong .fr{font-size:.7em;opacity:.8}
    <h1><span class="nl"><span id="g1"></span> Waar gaat de reis <em>naartoe?</em></span><span class="fr"><span id="g1f"></span> Où allez-vous <em>aujourd’hui ?</em></span></h1>
    <div class="sw"><form id="f" action="https://www.google.com/search" method="get" role="search"><input type="hidden" name="hl" id="hl" value="nl"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" name="q" type="search" autocomplete="off" autofocus><button><span class="nl">Zoek</span><span class="fr">Rechercher</span></button></form><div id="sg"></div></div></div>
   <div class="card clk"><svg class="aclk" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="96" class="fc"/><g id="ctk"></g><line id="hh" class="hh" y1="18" y2="-50"/><line id="hm" class="hm" y1="22" y2="-80"/><g id="hs" class="hs"><line y1="30" y2="-60"/><circle cy="-62" r="8"/></g><circle r="4" class="hub"/></svg><div class="t mono" id="t">--:--:--</div><small class="mono"><span class="nl">Hoggynesische tijd</span><span class="fr">Heure hoggynésienne</span></small></div>
-  <div class="card stt"><div class="big"></div><div><b id="sl"></b><span id="sd"></span></div></div>
+  <div class="card stt"><div class="big"></div><div><b id="sl"></b><span id="sd"></span><button id="nfb" class="nfb" hidden></button><span id="nfm" class="nfm"></span></div></div>
   <button class="card cta a" data-go="vertrek" id="nx"><b class="mono nt">--:--</b><span><small class="nxl mono"><span class="nl">Volgende trein&nbsp;·&nbsp;Assen</span><span class="fr">Prochain train&nbsp;·&nbsp;Assen</span></small><strong><span class="nl">Laden…</span><span class="fr">Chargement…</span></strong></span></button>
   <button class="card cta b2" data-go="intl"><b class="pic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg></b><span><strong><span class="nl">Internationaal reizen</span><span class="fr">Voyager à l'étranger</span></strong><span><span class="nl">Eurostar, Ouigo, SNCF &amp; meer</span><span class="fr">Eurostar, Ouigo, SNCF et bien plus</span></span></span></button>
  </div>
@@ -615,9 +626,6 @@ body:not(.only-nl):not(.only-fr) .cta strong .fr{font-size:.7em;opacity:.8}
 <dialog id="tp"><h3 id="tt"></h3><p id="tb"></p><div class="ac"><button class="pr" id="tg2"></button><button id="tc"></button></div></dialog>
 <script>
 var $=function(i){return document.getElementById(i)},L={nl:true,fr:false},rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
-function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-function esc(s){return s.replace(/[&<>"]/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]})}
-function T(a,b){return '<span class="nl">'+a+'</span><span class="fr">'+b+'</span>'}
 function both(a,b){return L.nl&&L.fr?a+" / "+b:L.nl?a:b}
 var s0=ls("hsstart4");if(s0&&(s0.nl||s0.fr))L=s0;
 var ST={operationeel:{c:"#1fd38a",l:"Operationeel",lf:"Opérationnel",nl:"Operationeel — geen actuele storingen op het netwerk",fr:"Opérationnel — aucune perturbation sur le réseau"},
@@ -770,7 +778,7 @@ function tick(){var n=new Date(),h=n.getHours(),p=function(x){return(x<10?"0":""
  $("t").textContent=p(h)+":"+p(n.getMinutes())+":"+p(n.getSeconds());
  if(L.nl)d.push(n.toLocaleDateString("nl-NL",o));if(L.fr)d.push(n.toLocaleDateString("fr-FR",o));$("dt").textContent=d.join(" · ");
  $("g1").textContent=h<6?"Goedenacht.":h<12?"Goedemorgen.":h<18?"Goedemiddag.":"Goedenavond.";$("g1f").textContent=h<5||h>=18?"Bonsoir.":"Bonjour."}
-function apply(){var fr=L.fr&&!L.nl;document.body.className=L.nl&&L.fr?"":L.nl?"only-nl":"only-fr";document.documentElement.lang=fr?"fr":"nl";
+function apply(){if(typeof nfRelang==="function")nfRelang();var fr=L.fr&&!L.nl;document.body.className=L.nl&&L.fr?"":L.nl?"only-nl":"only-fr";document.documentElement.lang=fr?"fr":"nl";
  $("bnl").setAttribute("aria-pressed",L.nl);$("bfr").setAttribute("aria-pressed",L.fr);
  $("q").placeholder=L.nl&&L.fr?"Zoeken / Rechercher…":both("Zoeken met Google of in je links…","Rechercher avec Google ou vos liens…");$("hl").value=fr?"fr":"nl";
  document.querySelectorAll("[data-nmbs]").forEach(function(a){a.href=a.dataset.nmbs==="buy"?"https://www.belgiantrain.be/"+(fr?"fr":"nl")+"/buy/tickets/search":"https://www.belgiantrain.be/"+(fr?"fr":"nl")});
@@ -1026,5 +1034,35 @@ function vstGps(){if(!navigator.geolocation){vstMsg=T("GPS niet beschikbaar","GP
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#vstaat [data-gps],#vstaat [data-asn]");if(!b)return;if(b.dataset.gps)vstGps();else vstSet({c:"ASN",n:"Assen"})});
 setInterval(tick,1000);trainUp();setInterval(trainUp,6e4);bdUp();setInterval(bdUp,6e4);setInterval(function(){if(!$("p-vertrek").classList.contains("on"))trainDraw()},3e4);applyStatus();apply();stoDraw();nsAlert();stoUp(true);setInterval(function(){if(!document.hidden)stoUp(true)},12e4);weather();setInterval(weather,6e5);go(location.hash.slice(1)||"home");
 
+/* ---------- Updatemelding: nieuwe versie van de pagina op GitHub ---------- */
+(function(){if(location.protocol==="file:")return;var tag="",last=0,shown=0;
+ function cur(){return fetch(location.pathname,{method:"HEAD",cache:"no-store"}).then(function(r){return r.ok?(r.headers.get("ETag")||r.headers.get("Last-Modified")||""):""}).catch(function(){return""})}
+ function show(){if(shown)return;shown=1;var d=document.createElement("div");d.className="upd";d.setAttribute("role","status");
+  d.innerHTML='<span>'+T("Nieuwe versie beschikbaar","Nouvelle version disponible")+'</span><button class="ur">'+T("Verversen","Actualiser")+'</button><button class="ux" aria-label="Sluiten">✕</button>';
+  document.body.appendChild(d);requestAnimationFrame(function(){d.classList.add("on")});
+  d.querySelector(".ur").onclick=function(){var go2=function(){location.reload()};if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(g){return g&&g.update()}).then(go2,go2);else go2()};
+  d.querySelector(".ux").onclick=function(){d.classList.remove("on")}}
+ function check(){if(document.hidden||Date.now()-last<12e4)return;last=Date.now();cur().then(function(t){if(!t)return;if(!tag)tag=t;else if(t!==tag)show()})}
+ check();setInterval(check,9e5);document.addEventListener("visibilitychange",check)})();
+/* ---------- Pushmeldingen bij HS-storingen ---------- */
+var NF={sub:null};
+function nfLang(){return L.nl&&L.fr?"both":L.fr?"fr":"nl"}
+function nfB64(s){s=s.replace(/-/g,"+").replace(/_/g,"/");var b=atob(s+"===".slice((s.length+3)%4)),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function nfPost(a,o){return fetch(TRAIN_API+"?push="+a,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.json()})}
+function nfMsg(h,bad){var m=$("nfm");m.style.color=bad?"#ff8a80":"";m.innerHTML=h||""}
+function nfDraw(){var b=$("nfb");if(!b)return;b.hidden=false;var on=!!NF.sub;b.setAttribute("aria-pressed",on);
+ b.innerHTML=on?"🔔 "+T("Meldingen aan","Notifications activées"):"🔕 "+T("Meld storingen","Alerter des perturbations")}
+function nfInit(){var b=$("nfb");if(!b||!isSecureContext||!("serviceWorker"in navigator))return;
+ var ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+ if(!("PushManager"in window)||!("Notification"in window)){if(ios&&!standalone){b.hidden=false;b.innerHTML="🔕 "+T("Meld storingen","Alerter des perturbations");b.onclick=function(){nfMsg(T("Op iPhone: tik op Delen › Zet op beginscherm en open de HS-app vanaf daar.","Sur iPhone : touchez Partager › Sur l’écran d’accueil, puis ouvrez l’app depuis là."))}}return}
+ navigator.serviceWorker.ready.then(function(g){return g.pushManager.getSubscription()}).then(function(s){NF.sub=s;nfDraw()}).catch(function(){});
+ b.onclick=function(){b.disabled=true;nfMsg("");(NF.sub?nfOff():nfOn()).then(function(){b.disabled=false;nfDraw()},function(e){b.disabled=false;nfDraw();
+  nfMsg(e==="denied"?T("Meldingen zijn geblokkeerd. Sta ze toe in de instellingen van je browser.","Les notifications sont bloquées. Autorise-les dans les réglages du navigateur."):T("Aanzetten mislukt. Is de Worker bijgewerkt?","Échec de l’activation. Le Worker est-il à jour ?"),1)})}}
+function nfOn(){return Notification.requestPermission().then(function(p){if(p!=="granted")throw"denied";return fetch(TRAIN_API+"?push=key").then(function(r){return r.json()})}).then(function(j){if(!j.ok)throw 0;
+  return navigator.serviceWorker.ready.then(function(g){return g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:nfB64(j.k)})})}).then(function(s){NF.sub=s;
+  return nfPost("sub",{sub:s.toJSON(),lang:nfLang()})}).then(function(j){if(!j.ok)throw 0;nfMsg(T("Je krijgt nu een melding als de HS-status verandert.","Tu recevras une notification quand le statut CFH change."));nfPost("test",{endpoint:NF.sub.endpoint}).catch(function(){})})}
+function nfOff(){var s=NF.sub;NF.sub=null;return nfPost("unsub",{endpoint:s.endpoint}).catch(function(){}).then(function(){return s.unsubscribe()}).then(function(){nfMsg(T("Meldingen staan uit.","Notifications désactivées."))})}
+var nfLT=0;function nfRelang(){if(!NF||!NF.sub)return;clearTimeout(nfLT);nfLT=setTimeout(function(){nfPost("sub",{sub:NF.sub.toJSON(),lang:nfLang()}).catch(function(){})},1500)}
 if('serviceWorker'in navigator&&isSecureContext)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+nfInit();
 </script></body></html>

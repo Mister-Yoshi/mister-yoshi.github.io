@@ -1,0 +1,830 @@
+// HS Startpagina – NS proxy Worker (vertrek Assen + materieel + reisplanner)
+// Wordt automatisch naar Cloudflare gezet door .github/workflows/worker.yml bij elke push van dit bestand.
+// (Handmatig kan ook nog: Edit code, alles vervangen, Deploy.)
+// Secrets in de Worker-instellingen (nooit in de HTML):
+//   NS_KEY         = je NS API-sleutel
+//   DIENSTEN_CODE  = de code voor het tabblad Diensten (aanpassen = geldt meteen op elk apparaat)
+// Binding (Settings → Bindings → KV namespace), alleen nodig voor passkeys:
+//   HS_KV          = een KV-namespace, bijv. "hs-passkeys" (ook voor de ticket-sleutel van HS Ticketing)
+export default {
+  // Snelle routes uit de Cloudflare-cache: storingen (60 s) en stationslijst (1 dag)
+  async fetch(req, env, ctx) {
+    const sp = new URL(req.url).searchParams;
+    const key = ["disruptions", "stations"].find((k) => sp.has(k));
+    if (key && req.method === "GET") {
+      const cache = /** @type {any} */ (caches).default, ck = new Request("https://hs-cache.invalid/" + key);
+      const hit = await cache.match(ck);
+      if (hit) return hit;
+      const res = await handle(req, env);
+      if (res.ok) ctx.waitUntil(cache.put(ck, res.clone()));
+      return res;
+    }
+    return handle(req, env);
+  },
+};
+
+async function handle(req, env) {
+    const okOrigin = "https://mister-yoshi.github.io";
+    const cors = { "Access-Control-Allow-Origin": okOrigin, "Content-Type": "application/json" };
+    const H = { headers: { "Ocp-Apim-Subscription-Key": env.NS_KEY } };
+    const q = new URL(req.url).searchParams;
+    const API = "https://gateway.apiportal.ns.nl/reisinformatie-api/api";
+    const out = (o, s = 200, cache = 0) =>
+      new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Cache-Control": "max-age=" + cache } });
+
+    // Diensten-slot: code centraal controleren (?unlock=1 met de code als tekst, ?check=<token>)
+    if (q.has("unlock") || q.has("check")) {
+      const code = env.DIENSTEN_CODE;
+      if (!code) return out({ ok: false, error: "nocode" }, 500);
+      const tok = await dienstTok(code);
+      if (q.has("check")) return out({ ok: q.get("check") === tok });
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      const given = (await req.text()).trim();
+      if (given === String(code)) return out({ ok: true, token: tok });
+      await new Promise((r) => setTimeout(r, 1200)); // remt het raden van codes af
+      return out({ ok: false }, 401);
+    }
+
+    // Diensten-slot met passkey (?pk=opts|reg|auth|list|del). Publieke sleutels staan in KV (HS_KV).
+    if (q.has("pk")) {
+      const code = env.DIENSTEN_CODE;
+      if (!code) return out({ ok: false, error: "nocode" }, 500);
+      if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
+      return passkey(q.get("pk"), req, env, code, okOrigin, out);
+    }
+
+    // HS Ticketing: publieke sleutel (?tpub) en kaartje ondertekenen (?tsign, alleen met Diensten-toegang)
+    if (q.has("tpub") || q.has("tsign")) {
+      if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
+      const k = await ticketKeys(env.HS_KV);
+      if (q.has("tpub")) return out({ ok: true, kid: k.kid, num: keyNum(k.kid), jwk: k.pub }, 200, 3600);
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      const code = env.DIENSTEN_CODE;
+      if (!code) return out({ ok: false, error: "nocode" }, 500);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+      const p = String(b.p || "");
+      if (!/^[A-Za-z0-9_-]{10,900}$/.test(p)) return out({ ok: false, error: "payload" }, 400);
+      try { const t = JSON.parse(new TextDecoder().decode(ub64u(p))); if (t.v !== 1 || !t.id || t.k !== k.kid) throw 0; }
+      catch (e) { return out({ ok: false, error: "payload" }, 400); }
+      const key = await crypto.subtle.importKey("jwk", k.priv, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+      const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(p));
+      return out({ ok: true, s: b64u(sig), kid: k.kid });
+    }
+
+    // HS-storingen: één gedeelde status voor iedereen (?hsstatus). Lezen mag iedereen, wijzigen alleen met Diensten-toegang.
+    if (q.has("hsstatus")) {
+      if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
+      const TYPES = ["operationeel", "storing", "werkzaamheden", "staking"];
+      if (req.method === "POST") {
+        const code = env.DIENSTEN_CODE;
+        if (!code) return out({ ok: false, error: "nocode" }, 500);
+        let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+        if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+        if (!TYPES.includes(b.type)) return out({ ok: false, error: "type" }, 400);
+        const clean = (v) => String(v || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 160);
+        const st = { type: b.type, nl: clean(b.nl), fr: clean(b.fr), t: Date.now() };
+        const prev = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "" };
+        await env.HS_KV.put("hs-status", JSON.stringify(st));
+        let sent = null;
+        if (prev.type !== st.type || prev.nl !== st.nl || prev.fr !== st.fr) sent = await pushAll(env.HS_KV, st);
+        return out({ ok: true, status: st, sent });
+      }
+      const st = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "", t: 0 };
+      return out({ ok: true, status: st }, 200, 15);
+    }
+
+    // Pushmeldingen bij HS-storingen (?push=key|sub|unsub|test). Abonnementen staan in KV.
+    if (q.has("push")) {
+      if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
+      const a = q.get("push");
+      if (a === "key") return out({ ok: true, k: (await vapidKeys(env.HS_KV)).pub }, 200, 3600);
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      const sub = b.sub || {}, ep = String(sub.endpoint || b.endpoint || "");
+      if (!pushHostOk(ep)) return out({ ok: false, error: "endpoint" }, 400);
+      const subs = JSON.parse((await env.HS_KV.get("push-subs")) || "[]").filter((x) => x.endpoint !== ep);
+      if (a === "unsub") { await env.HS_KV.put("push-subs", JSON.stringify(subs)); return out({ ok: true }); }
+      if (a === "sub") {
+        const k = sub.keys || {};
+        if (!k.p256dh || !k.auth || ub64u(k.p256dh).length !== 65 || ub64u(k.auth).length !== 16) return out({ ok: false, error: "keys" }, 400);
+        if (subs.length >= 500) return out({ ok: false, error: "full" }, 507);
+        subs.push({ endpoint: ep, p256dh: k.p256dh, auth: k.auth, lang: ["nl", "fr", "both"].includes(b.lang) ? b.lang : "nl", t: Date.now() });
+        await env.HS_KV.put("push-subs", JSON.stringify(subs));
+        return out({ ok: true, n: subs.length });
+      }
+      if (a === "test") {
+        const all = JSON.parse((await env.HS_KV.get("push-subs")) || "[]"), me = all.find((x) => x.endpoint === ep);
+        if (!me) return out({ ok: false, error: "nosub" }, 404);
+        const v = await vapidKeys(env.HS_KV);
+        const st = me.lang === "fr" ? { title: "CFH · Test", body: "Les notifications fonctionnent." }
+          : me.lang === "both" ? { title: "HS · Test", body: "Meldingen werken. / Les notifications fonctionnent." }
+          : { title: "HS · Test", body: "Meldingen werken." };
+        const r = await pushOne(v, me, JSON.stringify({ ...st, tag: "hs-test" }));
+        return out({ ok: r >= 200 && r < 300, status: r });
+      }
+      return out({ ok: false }, 400);
+    }
+
+    // HS Aztec: kaartje volgens UIC 918.9 (DOSIPAS U2 + FCB3), ondertekend met de HS-sleutel (?tuic, alleen met Diensten-toegang)
+    if (q.has("tuic") || q.has("t9183")) {
+      if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      const code = env.DIENSTEN_CODE;
+      if (!code) return out({ ok: false, error: "nocode" }, 500);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+      const t = b.t || {}, txt = (v, n) => typeof v === "string" && v.trim().length > 0 && v.length <= n;
+      if (!txt(t.n, 40) || !txt(t.f, 40) || !txt(t.t, 40) || !/^\d{4}-\d{2}-\d{2}$/.test(t.d || "") || (t.tr && !txt(t.tr, 20)) || ![1, 2].includes(t.c))
+        return out({ ok: false, error: "payload" }, 400);
+      if (t.ab !== undefined && t.ab !== "" && t.ab !== "40" && t.ab !== "100") return out({ ok: false, error: "payload" }, 400);
+      if (t.cat !== undefined && !["kind", "jong", "volw", "65"].includes(t.cat)) return out({ ok: false, error: "payload" }, 400);
+      if (t.pr !== undefined && !/^\d{1,5}\.\d{2}$/.test(String(t.pr))) return out({ ok: false, error: "payload" }, 400);
+      const days = (Date.parse(t.d + "T00:00:00Z") - Date.now()) / 864e5;
+      if (!(days > -2 && days < 366)) return out({ ok: false, error: "date" }, 400);
+      const k = await ticketKeys(env.HS_KV), rnd = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
+      const id = "HS-" + new Date().getUTCFullYear() + "-" + String(rnd).padStart(6, "0");
+      const key = await crypto.subtle.importKey("jwk", k.priv, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+      const tt = { id, n: t.n.trim(), f: t.f.trim(), t: t.t.trim(), d: t.d, tr: (t.tr || "").trim(), c: t.c, ab: t.ab || "", pr: t.pr || "", cat: t.cat || "volw" };
+      if (q.has("t9183")) {
+        // internationaal kaartje: UIC 918.3 v2 (U_HEAD + U_TLAY/RCT2), tekst in NL, FR of EN
+        const lg = ["nl", "fr", "en"].includes(t.lg) ? t.lg : "nl";
+        const recs = HSUIC.records9183(tt, lg);
+        const comp = new Uint8Array(await new Response(new Blob([recs]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+        const raw9 = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, comp));
+        return out({ ok: true, id, kid: k.kid, b: b64u(HSUIC.frame9183(keyNum(k.kid), raw9, comp)) });
+      }
+      const l1 = HSUIC.buildLevel1(Object.assign({ lg: t.lg === "fr" ? "fr" : "nl" }, tt), keyNum(k.kid));
+      const raw = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, HSUIC.level1Bytes(l1)));
+      return out({ ok: true, id, kid: k.kid, b: b64u(HSUIC.frame(l1, HSUIC.rawToDer(raw))) });
+    }
+
+    // Kaartjes van andere vervoerders: publieke sleutel uit het UIC-sleutelregister (?uickey=RICS:sleutel)
+    if (q.has("uickey")) {
+      const m = /^([0-9A-Za-z]{1,5}):([0-9A-Za-z]{1,6})$/.exec(q.get("uickey") || "");
+      if (!m) return out({ ok: false, error: "param" }, 400);
+      let xml;
+      try { xml = await uicRegistry(); } catch (e) { return out({ ok: false, error: "registry" }, 502); }
+      const norm = (v) => /^\d+$/.test(v) ? String(+v) : v.trim().toUpperCase();
+      const want = norm(m[1]), wantId = norm(m[2]);
+      const tag = (b, n) => { const r = new RegExp("<" + n + ">([\\s\\S]*?)</" + n + ">").exec(b); return r ? r[1].trim() : ""; };
+      let name = "", hit = null;
+      for (const b of xml.match(/<key>[\s\S]*?<\/key>/g) || []) {
+        if (norm(tag(b, "issuerCode")) !== want) continue;
+        name = name || tag(b, "issuerName");
+        if (norm(tag(b, "id")) === wantId) { hit = b; break; }
+      }
+      if (!hit) return out({ ok: true, found: false, name }, 200, 3600);
+      return out({ ok: true, found: true, name: tag(hit, "issuerName") || name, k: tag(hit, "publicKey").replace(/\s+/g, ""),
+        alg: tag(hit, "signatureAlgorithm"), from: tag(hit, "startDate"), until: tag(hit, "endDate"), forged: tag(hit, "keyForged") }, 200, 86400);
+    }
+
+    // Bus via Transitous (open data, o.a. OVapi/NDOV): halte zoeken (?bushalte=tekst) en vertrektijden (?bus=<stopId>)
+    const TRX = "https://api.transitous.org/api";
+    const TH = { headers: { "User-Agent": "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" } };
+    if (q.has("bushalte")) {
+      const t = (q.get("bushalte") || "").trim();
+      if (t.length < 2) return out({ stops: [] });
+      const r = await fetch(TRX + "/v1/geocode?type=STOP&place=52.993,6.562&text=" + encodeURIComponent(t), TH);
+      if (!r.ok) return out({ error: r.status }, r.status);
+      const j = await r.json();
+      const stops = (Array.isArray(j) ? j : []).filter((x) => x.id).slice(0, 8).map((x) => ({
+        id: x.id, n: x.name || "",
+        a: ((x.areas || []).find((ar) => ar.default) || (x.areas || [])[0] || {}).name || "",
+      }));
+      return out({ stops }, 200, 3600);
+    }
+    if (q.has("bus")) {
+      const id = q.get("bus") || "";
+      const u = new URLSearchParams({ stopId: id, n: "14", mode: "BUS", radius: "80" });
+      const r = await fetch(TRX + "/v5/stoptimes?" + u, TH);
+      if (!r.ok) return out({ error: r.status }, r.status);
+      const j = await r.json();
+      const deps = (j.stopTimes || []).map((s) => {
+        const p = s.place || {};
+        return {
+          pt: p.scheduledDeparture || p.departure || null, at: p.departure || null, rt: !!s.realTime,
+          line: s.routeShortName || s.displayName || "", dir: s.headsign || "",
+          x: !!s.cancelled, tr: p.track || p.scheduledTrack || "", op: s.agencyName || "",
+          col: s.routeColor || "", t: s.tripId || "", rit: s.tripShortName || "",
+        };
+      });
+      return out({ deps }, 200, 20);
+    }
+    // Plaats (halte) ingekort
+    const pl = (p) => p && {
+      n: p.name || "", id: p.stopId || "",
+      pt: p.scheduledDeparture || p.scheduledArrival || null, at: p.departure || p.arrival || null,
+      pa: p.scheduledArrival || null, aa: p.arrival || null, pd: p.scheduledDeparture || null, ad: p.departure || null,
+      tr: p.track || p.scheduledTrack || "", ptr: p.scheduledTrack || "", x: !!p.cancelled,
+    };
+    // Tussenhaltes van een busrit (?bustrip=<tripId>)
+    if (q.has("bustrip")) {
+      const r = await fetch(TRX + "/v5/trip?tripId=" + encodeURIComponent(q.get("bustrip") || ""), TH);
+      if (!r.ok) return out({ error: r.status }, r.status);
+      const j = await r.json();
+      const leg = (j.legs || []).find((l) => l.mode !== "WALK") || {};
+      const stops = [pl(leg.from)].concat((leg.intermediateStops || []).map(pl), [pl(leg.to)]).filter(Boolean);
+      return out({ line: leg.routeShortName || leg.displayName || "", dir: leg.headsign || "", op: leg.agencyName || "", rit: leg.tripShortName || "", mode: leg.mode || "", stops }, 200, 30);
+    }
+    // OV-reisplanner (?ovplan=1&from=<stopId>&to=<stopId>&time=ISO&arr=1)
+    if (q.has("ovplan")) {
+      // Alleen bus, tram, metro en veer: treinen lopen via de NS-planner
+      const u = new URLSearchParams({ fromPlace: q.get("from") || "", toPlace: q.get("to") || "", transitModes: "BUS,COACH,TRAM,SUBWAY,FERRY" });
+      if (q.get("time")) u.set("time", q.get("time") || "");
+      if (q.get("arr") === "1") u.set("arriveBy", "true");
+      const r = await fetch(TRX + "/v5/plan?" + u, TH);
+      if (!r.ok) return out({ error: r.status, detail: (await r.text()).slice(0, 300) }, r.status);
+      const j = await r.json();
+      const its = (j.itineraries || []).map((it) => ({
+        dur: it.duration, tf: it.transfers,
+        legs: (it.legs || []).map((l) => ({
+          m: l.mode || "", o: pl(l.from), d: pl(l.to), dur: l.duration,
+          line: l.routeShortName || l.displayName || "", dir: l.headsign || "", op: l.agencyName || "",
+          rt: !!l.realTime, x: !!l.cancelled, rit: l.tripShortName || "", trip: l.tripId || "",
+          ns: (l.intermediateStops || []).length,
+        })),
+      }));
+      return out({ its }, 200, 30);
+    }
+
+    // Live treinposities voor de kaart (?vehicles=1)
+    if (q.has("vehicles")) {
+      const r = await fetch("https://gateway.apiportal.ns.nl/virtual-train-api/api/vehicle", H);
+      if (!r.ok) return out({ error: r.status }, r.status);
+      const j = await r.json();
+      const list = ((j.payload && j.payload.treinen) || []).filter((t) => t.lat && t.lng).map((t) => ({
+        nr: t.treinNummer, la: Math.round(t.lat * 1e5) / 1e5, lo: Math.round(t.lng * 1e5) / 1e5,
+        v: Math.round(t.snelheid || 0), d: Math.round(t.richting || 0), ty: t.type || "",
+      }));
+      return out({ t: Date.now(), trains: list }, 200, 10);
+    }
+
+    // Tussenhaltes van een trein (?journey=1634): alle stops met tijden en sporen
+    if (q.has("journey")) {
+      const nr = (q.get("journey") || "").replace(/\D/g, "");
+      if (!nr) return out({ error: 400 }, 400);
+      const r = await fetch(API + "/v2/journey?train=" + nr, H);
+      if (!r.ok) return out({ error: r.status }, r.status);
+      const j = await r.json();
+      const stops = ((j.payload && j.payload.stops) || [])
+        .filter((s) => s.status !== "PASSING")
+        .map((s) => {
+          const a = (s.arrivals || [])[0] || {}, d = (s.departures || [])[0] || {};
+          return {
+            n: (s.stop && s.stop.name) || "", uic: (s.stop && s.stop.uicCode) || "", st: s.status || "",
+            pa: a.plannedTime || null, aa: a.actualTime || null,
+            pd: d.plannedTime || null, ad: d.actualTime || null,
+            ptr: d.plannedTrack || a.plannedTrack || "", atr: d.actualTrack || a.actualTrack || "",
+            x: !!(a.cancelled || d.cancelled),
+          };
+        });
+      const all = (j.payload && j.payload.stops) || [];
+      const fp = all.map((s) => ((s.departures || [])[0] || {}).product).find(Boolean) || {};
+      const last = all[all.length - 1] || {};
+      return out({ stops, cat: fp.categoryCode || "", nr: fp.number || nr, op: fp.operatorName || "", dest: (last.stop && last.stop.name) || "" }, 200, 30);
+    }
+
+    // Storingen en werkzaamheden (?disruptions=1): actieve meldingen, ingekort
+    if (q.has("disruptions")) {
+      const r = await fetch("https://gateway.apiportal.ns.nl/disruptions/v3?isActive=true", H);
+      if (!r.ok) return out({ error: r.status }, r.status);
+      const j = await r.json();
+      const arr = Array.isArray(j) ? j : (j.payload || []);
+      const lab = (x) => (x && (x.label || x.description || x.shortLabel)) || "";
+      const list = arr.map((d) => {
+        const ts = (d.timespans || [])[0] || {};
+        const st = new Set();
+        (d.publicationSections || []).forEach((p) => ((p.section && p.section.stations) || []).forEach((s) => st.add(s.stationCode || s.code || "")));
+        return {
+          id: d.id, type: d.type, title: d.title || "", active: d.isActive !== false,
+          start: d.start || ts.start || null, end: d.end || ts.end || null,
+          impact: (d.impact && d.impact.value) || 0, phase: lab(d.phase),
+          dur: lab(d.expectedDuration), period: ts.period || d.period || "",
+          sit: lab(ts.situation), cause: lab(ts.cause),
+          extra: lab(ts.additionalTravelTime) || lab(d.summaryAdditionalTravelTime),
+          alt: lab(ts.alternativeTransport),
+          advice: (ts.advices || []).slice(0, 3),
+          desc: d.description || "", url: d.url || "",
+          st: [...st].filter(Boolean),
+        };
+      });
+      return out({ disruptions: list }, 200, 60);
+    }
+
+    // Grensstations: internationale vertrekken en aankomsten (?border=1), 60 s in de cache
+    if (q.has("border")) {
+      const ck = new Request("https://hs-cache.local/border-v1");
+      const cache = /** @type {any} */ (caches).default;
+      const hit = await cache.match(ck);
+      if (hit) return new Response(hit.body, { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "max-age=30" } });
+      // stationslijst (naam -> land), een dag gecachet
+      const sk = new Request("https://hs-cache.local/stations-land-v1");
+      /** @type {any} */ let land = null;
+      const sh = await cache.match(sk);
+      if (sh) land = await sh.json();
+      else {
+        const r = await fetch(API + "/v2/stations", H);
+        if (!r.ok) return out({ error: r.status }, r.status);
+        const j = await r.json();
+        land = { names: {}, codes: {} };
+        (j.payload || []).forEach((s) => {
+          const l = s.land || "";
+          const nm = s.namen || {};
+          [nm.lang, nm.middel, nm.kort].concat(s.synoniemen || []).filter(Boolean).forEach((x) => { land.names[String(x).toLowerCase()] = l; });
+          if (nm.lang) land.codes[String(nm.lang).toLowerCase()] = s.code;
+        });
+        await cache.put(sk, new Response(JSON.stringify(land), { headers: { "Cache-Control": "max-age=86400" } }));
+      }
+      const L = (n) => land.names[String(n || "").toLowerCase()] || "";
+      const BORDER = ["Roosendaal", "Breda", "Eygelshoven Markt", "Eijsden", "Coevorden", "Bad Nieuweschans", "Zevenaar"];
+      const FAST = /^(ICE|EC|ECD|EST|EUR|NJ|TGV|THA|ICD)$/i;
+      const base = "https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/";
+      const st = await Promise.all(BORDER.map(async (name) => {
+        const code = land.codes[name.toLowerCase()] || "";
+        /** @type {any} */ const o = { n: name, c: code, dep: [], arr: [] };
+        if (!code) return o;
+        const [d, a] = await Promise.all(["departures", "arrivals"].map((k) =>
+          fetch(base + k + "?station=" + code + "&maxJourneys=25", H).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+        const prod = (x) => x.product || {};
+        ((d && d.payload && d.payload.departures) || []).forEach((x) => {
+          const via = (x.routeStations || []).map((r) => r.mediumName || "");
+          const intl = (L(x.direction) && L(x.direction) !== "NL") || via.some((v) => L(v) && L(v) !== "NL") || FAST.test(prod(x).categoryCode || "");
+          if (intl && o.dep.length < 3) o.dep.push({ t: x.plannedDateTime, at: x.actualDateTime, to: x.direction, l: L(x.direction), tr: x.actualTrack || x.plannedTrack || "", ch: !!(x.plannedTrack && x.actualTrack && x.plannedTrack !== x.actualTrack), cat: prod(x).categoryCode || "", nr: prod(x).number || "", op: prod(x).operatorName || "", cx: !!x.cancelled });
+        });
+        ((a && a.payload && a.payload.arrivals) || []).forEach((x) => {
+          const intl = (L(x.origin) && L(x.origin) !== "NL") || FAST.test(prod(x).categoryCode || "");
+          if (intl && o.arr.length < 2) o.arr.push({ t: x.plannedDateTime, at: x.actualDateTime, from: x.origin, l: L(x.origin), tr: x.actualTrack || x.plannedTrack || "", cat: prod(x).categoryCode || "", nr: prod(x).number || "", op: prod(x).operatorName || "", cx: !!x.cancelled });
+        });
+        return o;
+      }));
+      const body = JSON.stringify({ t: Date.now(), stations: st });
+      await cache.put(ck, new Response(body, { headers: { "Cache-Control": "max-age=60" } }));
+      return new Response(body, { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "max-age=30" } });
+    }
+
+    // Reisplanner: stationslijst (?stations=1), compact en een dag te cachen
+    if (q.has("stations")) {
+      const r = await fetch(API + "/v2/stations", H);
+      if (!r.ok) return out({ error: r.status }, r.status);
+      const j = await r.json();
+      const list = (j.payload || []).map((s) => ({
+        c: s.code, n: (s.namen && s.namen.lang) || s.code, l: s.land || "", la: s.lat || 0, lo: s.lng || 0, u: s.UICCode || "",
+        s: (s.synoniemen || []).join("|"),
+      }));
+      return out({ stations: list }, 200, 86400);
+    }
+
+    // Reisplanner: reisadvies (?from=ASN&to=UT&dateTime=...&arr=1)
+    if (q.has("from") && q.has("to")) {
+      const u = new URLSearchParams({ fromStation: q.get("from") || "", toStation: q.get("to") || "" });
+      if (q.get("dateTime")) u.set("dateTime", q.get("dateTime") || "");
+      if (q.get("arr") === "1") u.set("searchForArrival", "true");
+      const r = await fetch(API + "/v3/trips?" + u, H);
+      if (!r.ok) return out({ error: r.status, detail: (await r.text()).slice(0, 300) }, r.status);
+      const j = await r.json();
+      const pt = (x) => x && {
+        n: x.name, pt: x.plannedDateTime, at: x.actualDateTime,
+        ptr: x.plannedTrack, atr: x.actualTrack,
+      };
+      const trips = (j.trips || []).map((t) => ({
+        pd: t.plannedDurationInMinutes, ad: t.actualDurationInMinutes,
+        tf: t.transfers, st: t.status, cr: t.crowdForecast, ok: t.realtime !== false,
+        legs: (t.legs || []).map((l) => ({
+          o: pt(l.origin), d: pt(l.destination), dir: l.direction, x: !!l.cancelled,
+          walk: l.travelType === "WALK",
+          p: l.product ? { c: l.product.categoryCode, n: l.product.displayName || l.product.shortCategoryName || "", nr: l.product.number } : null,
+          m: (l.messages || []).map((m) => m.text || m.message).filter(Boolean)[0] || "",
+        })),
+      }));
+      return out({ trips }, 200, 30);
+    }
+
+    // Vertrektijden (standaard Assen, of ?station=CODE voor HS In dienst)
+    const UIC = (q.get("uic") || "").replace(/\D/g, "").slice(0, 9);
+    const ST = encodeURIComponent((q.get("station") || "ASN").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || "ASN");
+    const r = await fetch(
+      "https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/departures?" + (UIC ? "uicCode=" + UIC + "&maxJourneys=14" : "station=" + ST + "&maxJourneys=8"),
+      H
+    );
+    if (!r.ok) return new Response(await r.text(), { status: r.status, headers: cors });
+    const j = await r.json();
+    const deps = (j.payload && j.payload.departures) || [];
+
+    // Dienst voorbij: lege lijst? Vraag de eerste trein van de ochtend op (vanaf 04:00 Nederlandse tijd).
+    if (!deps.length && !UIC) {
+      try {
+        const now = new Date();
+        const f = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23", timeZoneName: "shortOffset" });
+        const p = Object.fromEntries(f.formatToParts(now).map((x) => [x.type, x.value]));
+        let day = new Date(Date.UTC(+p.year, +p.month - 1, +p.day));
+        if (+p.hour >= 4) day = new Date(day.getTime() + 864e5);
+        const off = (p.timeZoneName.replace("GMT", "") || "+0").replace(/^([+-])(\d)$/, "$10$2").replace(/^([+-]\d\d)$/, "$1:00");
+        const dt = day.toISOString().slice(0, 10) + "T04:00:00" + off;
+        const r2 = await fetch(
+          "https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/departures?station=" + ST + "&maxJourneys=1&dateTime=" + encodeURIComponent(dt),
+          H
+        );
+        if (r2.ok) {
+          const j2 = await r2.json();
+          const d = j2.payload && j2.payload.departures && j2.payload.departures[0];
+          if (d) j.first = d;
+        }
+      } catch (e) {}
+    }
+
+    // Materieel per trein (Virtual Train API). Mislukt dit, dan komen de vertrektijden gewoon door.
+    await Promise.all(deps.concat(j.first ? [j.first] : []).map(async (d) => {
+      const nr = d.product && d.product.number;
+      if (!nr || UIC) return;
+      try {
+        const v = await fetch(
+          `https://gateway.apiportal.ns.nl/virtual-train-api/api/v1/trein/${nr}/${ST}`, H
+        );
+        if (!v.ok) return;
+        const t = await v.json();
+        d.stock = {
+          type: t.type || "",
+          parts: (t.materieeldelen || []).map((m) => m.type).filter(Boolean),
+          nrs: (t.materieeldelen || []).map((m) => m.materieelnummer).filter(Boolean),
+          lengte: t.lengte || 0,
+          meters: t.lengteInMeters || 0,
+          ingekort: !!t.ingekort,
+        };
+      } catch (e) {}
+    }));
+
+    return new Response(JSON.stringify(j), {
+      headers: { ...cors, "Cache-Control": "max-age=20" },
+    });
+}
+
+/* ---------- Diensten: code-token en passkeys (WebAuthn) ---------- */
+async function dienstTok(code) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("hs-diensten:" + code));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const b64u = (buf) => {
+  const a = new Uint8Array(buf); let t = "";
+  for (let i = 0; i < a.length; i++) t += String.fromCharCode(a[i]);
+  return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+const ub64u = (s) => {
+  s = String(s || "").replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(s + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+};
+const eq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+async function hmac(code, txt) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode("hs-pk:" + code), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64u(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(txt)));
+}
+// ECDSA-handtekening van de authenticator (DER) naar r||s voor WebCrypto
+function derToRaw(d) {
+  let i = 2; if (d[1] & 0x80) i = 2 + (d[1] & 0x7f);
+  const rl = d[i + 1], r = d.slice(i + 2, i + 2 + rl); i = i + 2 + rl;
+  const sl = d[i + 1], s = d.slice(i + 2, i + 2 + sl);
+  const fix = (x) => { while (x.length > 32 && x[0] === 0) x = x.slice(1); const o = new Uint8Array(32); o.set(x, 32 - x.length); return o; };
+  const o = new Uint8Array(64); o.set(fix(r), 0); o.set(fix(s), 32); return o;
+}
+async function passkey(act, req, env, code, origin, out) {
+  const KV = env.HS_KV, rpId = new URL(origin).hostname;
+  const tok = await dienstTok(code);
+  const nope = (e, s = 400) => out({ ok: false, error: e }, s);
+
+  // 1. Uitdaging: tijdstempel + toeval, ondertekend (geen opslag nodig), 3 minuten geldig
+  if (act === "opts") {
+    const p = Date.now() + "." + b64u(crypto.getRandomValues(new Uint8Array(16)));
+    return out({ ok: true, challenge: p + "." + await hmac(code, p), rpId });
+  }
+  if (req.method !== "POST") return nope("method", 405);
+  let b; try { b = JSON.parse(await req.text()); } catch (e) { return nope("json"); }
+
+  // Lijst en verwijderen: alleen met geldige code-token
+  if (act === "list" || act === "del") {
+    if (b.token !== tok) return nope("token", 401);
+    if (act === "del") await KV.delete("pk:" + b.id);
+    const l = await KV.list({ prefix: "pk:" });
+    return out({ ok: true, keys: l.keys.map((k) => ({ id: k.name.slice(3), ...(k.metadata || {}) })) });
+  }
+  if (act !== "reg" && act !== "auth") return nope("act");
+
+  // Gemeenschappelijke controles: clientData (type, origin, uitdaging) en authenticatorData (rpId, aanwezig + geverifieerd)
+  const cdRaw = ub64u(b.clientDataJSON), ad = ub64u(b.authenticatorData);
+  let cd; try { cd = JSON.parse(new TextDecoder().decode(cdRaw)); } catch (e) { return nope("cd"); }
+  if (cd.type !== (act === "reg" ? "webauthn.create" : "webauthn.get")) return nope("type");
+  if (cd.origin !== origin) return nope("origin");
+  const ch = new TextDecoder().decode(ub64u(cd.challenge)).split(".");
+  if (ch.length !== 3 || await hmac(code, ch[0] + "." + ch[1]) !== ch[2]) return nope("challenge");
+  if (Date.now() - Number(ch[0]) > 180000) return nope("expired");
+  if (await KV.get("ch:" + ch[2])) return nope("reused");
+  const rpHash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rpId)));
+  if (ad.length < 37 || !eq(ad.slice(0, 32), rpHash)) return nope("rpid");
+  if ((ad[32] & 0x05) !== 0x05) return nope("uv");
+  await KV.put("ch:" + ch[2], "1", { expirationTtl: 300 });
+
+  if (act === "reg") {
+    if (b.token !== tok) return nope("token", 401);
+    if (![-7, -257].includes(b.alg) || !b.publicKey || !b.id) return nope("key");
+    const name = String(b.name || "Passkey").slice(0, 40), t = Date.now();
+    await KV.put("pk:" + b.id, JSON.stringify({ pk: b.publicKey, alg: b.alg }), { metadata: { name, t } });
+    return out({ ok: true });
+  }
+
+  // Inloggen: handtekening over authenticatorData + SHA-256(clientDataJSON) met de bewaarde publieke sleutel
+  const rec = await KV.get("pk:" + b.id, "json");
+  if (!rec) { await new Promise((r) => setTimeout(r, 800)); return nope("unknown", 401); }
+  const data = new Uint8Array(ad.length + 32);
+  data.set(ad, 0); data.set(new Uint8Array(await crypto.subtle.digest("SHA-256", cdRaw)), ad.length);
+  let ok = false;
+  try {
+    const spki = ub64u(rec.pk), sig = ub64u(b.signature);
+    if (rec.alg === -7) {
+      const k = await crypto.subtle.importKey("spki", spki, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+      ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, derToRaw(sig), data);
+    } else {
+      const k = await crypto.subtle.importKey("spki", spki, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+      ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", k, sig, data);
+    }
+  } catch (e) { ok = false; }
+  if (!ok) return nope("signature", 401);
+  return out({ ok: true, token: tok });
+}
+
+/* ---------- HS Ticketing: sleutelpaar (ECDSA P-256), privé-sleutel blijft in KV ---------- */
+async function ticketKeys(KV) {
+  let k = await KV.get("tk:keys", "json");
+  if (k) return k;
+  const kp = /** @type {CryptoKeyPair} */ (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]));
+  const priv = /** @type {JsonWebKey} */ (await crypto.subtle.exportKey("jwk", kp.privateKey));
+  const pub = /** @type {JsonWebKey} */ (await crypto.subtle.exportKey("jwk", kp.publicKey));
+  k = { kid: b64u(crypto.getRandomValues(new Uint8Array(4))), priv, pub: { kty: pub.kty, crv: pub.crv, x: pub.x, y: pub.y } };
+  await KV.put("tk:keys", JSON.stringify(k));
+  return k;
+}
+
+/* Sleutelnummer (keyId 1..99999) voor UIC-kaartjes, afgeleid van de sleutel-id */
+function keyNum(kid) { const b = ub64u(kid); return ((b[0] << 16 | b[1] << 8 | b[2]) % 99999) + 1; }
+
+/* ---------- UIC 918.9-codering (gedeeld met hs_aztec.html) ---------- */
+/* UIC 918.9 (DOSIPAS "U2" + FCB3) – compacte UPER-codering (ASN.1 unaligned PER), alleen wat HS nodig heeft.
+   Schema volgt de officiële UIC-barcodebibliotheek (uicBarcodeHeader v2, uicRailTicketData v3). */
+var HSUIC=(function(){
+ function W(){this.b=[]}
+ W.prototype.bits=function(v,n){for(var i=n-1;i>=0;i--)this.b.push(Math.floor(v/Math.pow(2,i))%2)};
+ W.prototype.len=function(n){if(n<128)this.bits(n,8);else if(n<16384){this.bits(2,2);this.bits(n,14)}else throw new Error("te lang")};
+ W.prototype.bytes=function(){var o=new Uint8Array(Math.ceil(this.b.length/8));for(var i=0;i<this.b.length;i++)if(this.b[i])o[i>>3]|=128>>(i&7);return o};
+ function R(u8){this.u=u8;this.p=0}
+ R.prototype.bit=function(){if(this.p>=this.u.length*8)throw new Error("einde");var v=(this.u[this.p>>3]>>(7-(this.p&7)))&1;this.p++;return v};
+ R.prototype.bits=function(n){var v=0;for(var i=0;i<n;i++)v=v*2+this.bit();return v};
+ R.prototype.len=function(){if(this.bit()===0)return this.bits(7);if(this.bit()===0)return this.bits(14);throw new Error("fragmentatie niet ondersteund")};
+ function nb(r){return r<=1?0:Math.ceil(Math.log2(r))}
+ var te=new TextEncoder(),td=new TextDecoder("utf-8",{fatal:true,ignoreBOM:false});
+
+ /* typen */
+ function seq(ext,f){return{t:"seq",ext:ext,f:f}}
+ function int(lo,hi){return{t:"int",lo:lo,hi:hi}}
+ var BOOL={t:"bool"},IA5={t:"ia5"},UTF8={t:"utf8"},OCT={t:"oct"},OID={t:"oid"},UINT={t:"int"},X={t:"x"};
+ function ia5n(a,b){return{t:"ia5",min:a,max:b}}
+ function seqof(o){return{t:"seqof",of:o}}
+ function en(names,ext){return{t:"enum",names:names,ext:ext}}
+ function choice(ext,alts){return{t:"choice",ext:ext,alts:alts}}
+ var O={opt:1};
+
+ function enc(w,ty,v){switch(ty.t){
+  case "seq":
+   if(ty.ext)w.bits(0,1);
+   ty.f.forEach(function(f){var o=f[2];if(o&&(o.opt||"def"in o)){var has=v[f[0]]!==undefined&&!("def"in o&&v[f[0]]===o.def);w.bits(has?1:0,1)}});
+   ty.f.forEach(function(f){var o=f[2],x=v[f[0]];if(o&&(x===undefined||("def"in o&&x===o.def)))return;if(x===undefined)throw new Error("ontbreekt: "+f[0]);enc(w,f[1],x)});return;
+  case "int":
+   if(ty.lo!==undefined){if(v<ty.lo||v>ty.hi)throw new Error("buiten bereik");w.bits(v-ty.lo,nb(ty.hi-ty.lo+1));return}
+   var by=[],n=v;do{by.unshift(n&255);n=Math.floor(n/256)}while(n>0&&n!==-1);if(v>=0&&by[0]&128)by.unshift(0);w.len(by.length);by.forEach(function(b){w.bits(b,8)});return;
+  case "bool":w.bits(v?1:0,1);return;
+  case "ia5":
+   if(!/^[\x00-\x7f]*$/.test(v))throw new Error("geen IA5");
+   if(ty.min!==undefined){if(ty.min!==ty.max)w.bits(v.length-ty.min,nb(ty.max-ty.min+1))}else w.len(v.length);
+   for(var i=0;i<v.length;i++)w.bits(v.charCodeAt(i),7);return;
+  case "utf8":var u=te.encode(v);w.len(u.length);u.forEach(function(b){w.bits(b,8)});return;
+  case "oct":w.len(v.length);v.forEach(function(b){w.bits(b,8)});return;
+  case "oid":var p=v.split(".").map(Number),c=[40*p[0]+p[1]];p.slice(2).forEach(function(x){var t=[x&127];x=Math.floor(x/128);while(x>0){t.unshift(128|(x&127));x=Math.floor(x/128)}c=c.concat(t)});
+   w.len(c.length);c.forEach(function(b){w.bits(b,8)});return;
+  case "enum":var k=ty.names.indexOf(v);if(k<0)throw new Error("enum");if(ty.ext)w.bits(0,1);w.bits(k,nb(ty.names.length));return;
+  case "seqof":w.len(v.length);v.forEach(function(x){enc(w,ty.of,x)});return;
+  case "choice":var nm=Object.keys(v)[0],ix=ty.alts.findIndex(function(a){return a[0]===nm});if(ix<0)throw new Error("choice");if(ty.ext)w.bits(0,1);w.bits(ix,nb(ty.alts.length));enc(w,ty.alts[ix][1],v[nm]);return;
+  default:throw new Error("niet ondersteund")}}
+ function dec(r,ty){switch(ty.t){
+  case "seq":
+   if(ty.ext&&r.bit())throw new Error("uitbreiding niet ondersteund");
+   var pres={};ty.f.forEach(function(f){var o=f[2];if(o&&(o.opt||"def"in o))pres[f[0]]=r.bit()});
+   var v={};ty.f.forEach(function(f){var o=f[2];if(o&&(o.opt||"def"in o)&&!pres[f[0]]){if("def"in o)v[f[0]]=o.def;return}v[f[0]]=dec(r,f[1])});return v;
+  case "int":
+   if(ty.lo!==undefined)return ty.lo+r.bits(nb(ty.hi-ty.lo+1));
+   var n=r.len(),x=0;for(var i=0;i<n;i++){var b=r.bits(8);x=i===0&&b&128?b-256:x*256+b}return x;
+  case "bool":return r.bit()===1;
+  case "ia5":var l=ty.min!==undefined?ty.min+(ty.min!==ty.max?r.bits(nb(ty.max-ty.min+1)):0):r.len(),s="";for(i=0;i<l;i++)s+=String.fromCharCode(r.bits(7));return s;
+  case "utf8":n=r.len();var u=new Uint8Array(n);for(i=0;i<n;i++)u[i]=r.bits(8);return td.decode(u);
+  case "oct":n=r.len();u=new Uint8Array(n);for(i=0;i<n;i++)u[i]=r.bits(8);return u;
+  case "oid":n=r.len();var c=[];for(i=0;i<n;i++)c.push(r.bits(8));var out=[Math.floor(c[0]/40),c[0]%40],acc=0;for(i=1;i<n;i++){acc=acc*128+(c[i]&127);if(!(c[i]&128)){out.push(acc);acc=0}}return out.join(".");
+  case "enum":if(ty.ext&&r.bit())throw new Error("uitbreiding niet ondersteund");return ty.names[r.bits(nb(ty.names.length))];
+  case "seqof":n=r.len();var a=[];for(i=0;i<n;i++)a.push(dec(r,ty.of));return a;
+  case "choice":if(ty.ext&&r.bit())throw new Error("uitbreiding niet ondersteund");var ix=r.bits(nb(ty.alts.length)),o={};o[ty.alts[ix][0]]=dec(r,ty.alts[ix][1]);return o;
+  default:throw new Error("onbekend onderdeel in het kaartje")}}
+
+ /* FCB3 (uicRailTicketData v3) – alleen de gebruikte delen zijn uitgewerkt, de rest is X (mag niet voorkomen) */
+ var CLASS=en(["notApplicable","first","second","tourist","comfort","premium","business","all","premiumFirst","standardFirst","premiumSecond","standardSecond"],true);
+ var CODETABLE=en(["stationUIC","stationUICReservation","stationERA","localCarrierStationCodeTable","proprietaryIssuerStationCodeTable"],false);
+ var PAXTYPE=en(["adult","senior","child","youth","dog","bicycle","freeAddonPassenger","freeAddonChild"],true);
+ var ISSUING=seq(true,[["securityProviderNum",int(1,32000),O],["securityProviderIA5",IA5,O],["issuerNum",int(1,32000),O],["issuerIA5",IA5,O],
+  ["issuingYear",int(2016,2269)],["issuingDay",int(1,366)],["issuingTime",int(0,1439)],["issuerName",UTF8,O],["specimen",BOOL],["securePaperTicket",BOOL],["activated",BOOL],
+  ["currency",ia5n(3,3),{def:"EUR"}],["currencyFract",int(1,3),{def:2}],["issuerPNR",IA5,O],["extension",X,O],["issuedOnTrainNum",UINT,O],["issuedOnTrainIA5",IA5,O],["issuedOnLine",UINT,O],["pointOfSale",X,O]]);
+ var TRAVELER=seq(true,[["firstName",UTF8,O],["secondName",UTF8,O],["lastName",UTF8,O],["idCard",IA5,O],["passportId",IA5,O],["title",ia5n(1,3),O],["gender",X,O],["customerIdIA5",IA5,O],["customerIdNum",UINT,O],
+  ["yearOfBirth",int(1901,2155),O],["monthOfBirth",int(1,12),O],["dayOfBirth",int(1,31),O],["ticketHolder",BOOL],["passengerType",PAXTYPE,O],["passengerWithReducedMobility",BOOL,O],
+  ["countryOfResidence",int(1,999),O],["countryOfPassport",int(1,999),O],["countryOfIdCard",int(1,999),O],["status",X,O]]);
+ var TRAVELERDATA=seq(true,[["traveler",seqof(TRAVELER),O],["preferedLanguage",ia5n(2,2),O],["groupName",UTF8,O]]);
+ /* leeftijdscategorie (alleen de categorie gaat in het kaartje, niet de geboortedatum) */
+ var CATS={kind:"child",jong:"youth",volw:"adult","65":"senior"},CATR={child:"kind",youth:"jong",adult:"volw",senior:"65"};
+ var CARDREF=seq(true,[["cardIssuerNum",int(1,32000),O],["cardIssuerIA5",IA5,O],["cardIdNum",UINT,O],["cardIdIA5",IA5,O],["cardName",UTF8,O],["cardType",UINT,O],
+  ["leadingCardIdNum",UINT,O],["leadingCardIdIA5",IA5,O],["trailingCardIdNum",UINT,O],["trailingCardIdIA5",IA5,O]]);
+ var TARIFF=seq(true,[["numberOfPassengers",int(1,200),{def:1}],["passengerType",PAXTYPE,O],["ageBelow",int(1,64),O],["ageAbove",int(1,128),O],["travelerid",seqof(int(1,254)),O],
+  ["restrictedToCountryOfResidence",BOOL],["restrictedToRouteSection",X,O],["seriesDataDetails",X,O],["tariffIdNum",UINT,O],["tariffIdIA5",IA5,O],["tariffDesc",UTF8,O],["reductionCard",seqof(CARDREF),O]]);
+ var OPEN=seq(true,[["referenceNum",UINT,O],["referenceIA5",IA5,O],["productOwnerNum",int(1,32000),O],["productOwnerIA5",IA5,O],["productIdNum",int(0,65535),O],["productIdIA5",IA5,O],
+  ["externalIssuerId",UINT,O],["issuerAutorizationId",UINT,O],["returnIncluded",BOOL],["stationCodeTable",CODETABLE,{def:"stationUIC"}],
+  ["fromStationNum",int(1,9999999),O],["fromStationIA5",IA5,O],["toStationNum",int(1,9999999),O],["toStationIA5",IA5,O],["fromStationNameUTF8",UTF8,O],["toStationNameUTF8",UTF8,O],
+  ["validRegionDesc",UTF8,O],["validRegion",X,O],["returnDescription",X,O],["validFromDay",int(-367,700),{def:0}],["validFromTime",int(0,1439),O],["validFromUTCOffset",int(-60,60),O],
+  ["validUntilDay",int(-1,500),{def:0}],["validUntilTime",int(0,1439),O],["validUntilUTCOffset",int(-60,60),O],["activatedDay",seqof(int(0,500)),O],["classCode",CLASS,{def:"second"}],
+  ["serviceLevel",ia5n(1,2),O],["carrierNum",seqof(int(1,32000)),O],["carrierIA5",seqof(IA5),O],["includedServiceBrands",X,O],["excludedServiceBrands",X,O],["tariffs",seqof(TARIFF),O],["price",UINT,O],
+  ["vatDetails",X,O],["infoText",UTF8,O],["includedAddOns",X,O],["luggage",X,O],["includedTransportTypes",X,O],["excludedTransportTypes",X,O],["extension",X,O]]);
+ var TICKET=choice(true,[["reservation",X],["carCarriageReservation",X],["openTicket",OPEN],["pass",X],["voucher",X],["customerCard",X],["counterMark",X],["parkingGround",X],["fipTicket",X],["stationPassage",X],["extension",X],["delayConfirmation",X]]);
+ var DOC=seq(true,[["token",X,O],["ticket",TICKET]]);
+ var FCB=seq(true,[["issuingDetail",ISSUING],["travelerDetail",TRAVELERDATA,O],["transportDocument",seqof(DOC),O],["controlDetail",X,O],["extension",X,O]]);
+ /* DOSIPAS-header v2 ("U2") */
+ var DATA=seq(false,[["format",IA5],["data",OCT]]);
+ var L1=seq(false,[["securityProviderNum",int(1,32000),O],["securityProviderIA5",IA5,O],["keyId",int(0,99999),O],["data",seqof(DATA)],["level1KeyAlg",OID,O],["level2KeyAlg",OID,O],
+  ["level1SigningAlg",OID,O],["level2SigningAlg",OID,O],["level2publicKey",OCT,O],["endOfValidityYear",int(2016,2269),O],["endOfValidityDay",int(1,366),O],["endOfValidityTime",int(0,1439),O],["validityDuration",int(1,3600),O]]);
+ var L2=seq(false,[["level1Data",L1],["level1Signature",OCT,O],["level2Data",DATA,O]]);
+ var FRAME=seq(false,[["format",IA5],["level2SignedData",L2],["level2Signature",OCT,O]]);
+ function E(ty,v){var w=new W();enc(w,ty,v);return w.bytes()}
+ function D(ty,u8){return dec(new R(u8),ty)}
+
+ /* ECDSA-handtekening: DER <-> r||s (WebCrypto gebruikt r||s, de UIC-bibliotheek DER) */
+ function derToRaw(d){var i=2;if(d[1]&128)i=2+(d[1]&127);var rl=d[i+1],r=d.slice(i+2,i+2+rl);i=i+2+rl;var sl=d[i+1],s=d.slice(i+2,i+2+sl);
+  function fx(x){while(x.length>32&&x[0]===0)x=x.slice(1);var o=new Uint8Array(32);o.set(x,32-x.length);return o}var o=new Uint8Array(64);o.set(fx(r),0);o.set(fx(s),32);return o}
+ function rawToDer(raw){function it(x){var i=0;while(i<31&&x[i]===0)i++;x=x.slice(i);if(x[0]&128){var y=new Uint8Array(x.length+1);y.set(x,1);x=y}return[2,x.length].concat(Array.from(x))}
+  var r=it(raw.slice(0,32)),s=it(raw.slice(32,64)),b=r.concat(s);return new Uint8Array([48,b.length].concat(b))}
+
+ /* datum-hulpjes (UTC) */
+ function doy(dt){return Math.floor((Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate())-Date.UTC(dt.getUTCFullYear(),0,1))/864e5)+1}
+ function ymdToUTC(s){var p=s.split("-").map(Number);return new Date(Date.UTC(p[0],p[1]-1,p[2]))}
+ function iso(dt){return dt.toISOString().slice(0,10)}
+
+ var KEYALG="1.2.840.10045.3.1.7",SIGALG="1.2.840.10045.4.3.2";
+ /* Kaartje -> te ondertekenen level1Data. t = {id,n,f,t,d,tr,c,lg,ab} */
+ function buildLevel1(t,keyId,now){now=now||new Date();
+  var name=String(t.n).trim().split(/\s+/),trv={ticketHolder:true,lastName:name.length>1?name.slice(1).join(" "):name[0]};if(name.length>1)trv.firstName=name[0];
+  var trav=ymdToUTC(t.d),iss=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())),fromDay=Math.round((trav.getTime()-iss.getTime())/864e5);
+  var open={referenceIA5:t.id,productOwnerIA5:"HS",returnIncluded:false,fromStationNameUTF8:t.f,toStationNameUTF8:t.t,validFromDay:fromDay,validUntilDay:0,validUntilTime:1439,classCode:t.c==1?"first":"second"};
+  if(t.tr)open.infoText=t.tr;
+  var pt=CATS[t.cat]||"adult";trv.passengerType=pt;
+  /* abonnement van HS/CFH als kortingskaart (100% of 40%) */
+  var tf={numberOfPassengers:1,passengerType:pt,restrictedToCountryOfResidence:false,tariffDesc:{child:"Kind (4-11)",youth:"Jongere (12-25)",adult:"Volwassene (26-64)",senior:"65+"}[pt]};
+  if(t.ab==="100"||t.ab==="40")tf.reductionCard=[{cardIssuerIA5:"HS",cardName:"HS/CFH "+t.ab+"%"}];
+  open.tariffs=[tf];
+  var fcb={issuingDetail:{securityProviderIA5:"HS",issuerIA5:"HS",issuingYear:now.getUTCFullYear(),issuingDay:doy(now),issuingTime:now.getUTCHours()*60+now.getUTCMinutes(),
+    issuerName:"Hoggynesische Spoorwegen",specimen:false,securePaperTicket:false,activated:true,issuerPNR:t.id},
+   travelerDetail:{traveler:[trv],preferedLanguage:t.lg==="fr"?"fr":"nl"},transportDocument:[{ticket:{openTicket:open}}]};
+  return{securityProviderIA5:"HS",keyId:keyId,data:[{format:"FCB3",data:E(FCB,fcb)}],level1KeyAlg:KEYALG,level1SigningAlg:SIGALG,
+   endOfValidityYear:trav.getUTCFullYear(),endOfValidityDay:doy(trav),endOfValidityTime:1439}}
+ function level1Bytes(l1){return E(L1,l1)}
+ function frame(l1,derSig){return E(FRAME,{format:"U2",level2SignedData:{level1Data:l1,level1Signature:derSig}})}
+ /* Barcode-bytes -> {l1, sig, ticket} (geen controle van de handtekening) */
+ function read(bytes){var f=D(FRAME,bytes);if(f.format!=="U2")throw new Error("geen U2");var l1=f.level2SignedData.level1Data,sig=f.level2SignedData.level1Signature;
+  var d=l1.data.filter(function(x){return x.format==="FCB3"})[0];if(!d)throw new Error("geen FCB3");var fc=D(FCB,d.data),is=fc.issuingDetail,doc=(fc.transportDocument||[])[0],op=doc&&doc.ticket.openTicket;
+  if(!op)throw new Error("geen open ticket");var tr=((fc.travelerDetail||{}).traveler||[])[0]||{};
+  var issD=new Date(Date.UTC(is.issuingYear,0,is.issuingDay)),dd=new Date(issD.getTime()+op.validFromDay*864e5);
+  return{l1:l1,sig:sig,provider:l1.securityProviderIA5,keyId:l1.keyId,sigAlg:l1.level1SigningAlg,
+   t:{id:op.referenceIA5||is.issuerPNR||"",n:[tr.firstName,tr.lastName].filter(Boolean).join(" "),f:op.fromStationNameUTF8||"",t:op.toStationNameUTF8||"",d:iso(dd),tr:op.infoText||"",c:op.classCode==="first"?1:2,issuer:is.issuerName||is.issuerIA5||"",ab:abOf(op),cat:CATR[tr.passengerType||((op.tariffs||[])[0]||{}).passengerType]||""}}}
+ function abOf(op){var r="";(op.tariffs||[]).forEach(function(tf){(tf.reductionCard||[]).forEach(function(c){var m=/(100|40)\s*%/.exec(c.cardName||"");if(m&&c.cardIssuerIA5==="HS")r=m[1]})});return r}
+ /* ---------- Internationaal kaartje: UIC 918.3 v2 met U_HEAD + U_TLAY (RCT2), zoals NS en NMBS International ---------- */
+ var RICS9183="9999";
+ var TX={
+  nl:{title:"VERVOERBEWIJS",sub:"BILLET",pax:"01 VOLWASSENE",paxc:{kind:"01 KIND",jong:"01 JONGERE",volw:"01 VOLWASSENE","65":"01 SENIOR"},prodc:{kind:"STANDAARD KIND (4-11J)",jong:"STANDAARD JONGERE (12-25J)",volw:"STANDAARD VOLWASSENE (26-64J)","65":"STANDAARD SENIOR (65+)"},valid:"Geldig:",train:"TREIN",c1:"GELDIG IN ALLE TREINEN VAN HS OP DIT TRAJECT",c2:"ALLEEN GELDIG OP DE AANGEGEVEN DATUM",prod:"STANDAARD",nt:"NIET OVERDRAAGBAAR",disc:"KORTING HS",free:"VRIJ REIZEN",price:"Prijs"},
+  fr:{title:"BILLET",sub:"VERVOERBEWIJS",pax:"01 ADULTE",paxc:{kind:"01 ENFANT",jong:"01 JEUNE",volw:"01 ADULTE","65":"01 SENIOR"},prodc:{kind:"STANDARD ENFANT (4-11 ANS)",jong:"STANDARD JEUNE (12-25 ANS)",volw:"STANDARD ADULTE (26-64 ANS)","65":"STANDARD SENIOR (65+)"},valid:"Valable:",train:"TRAIN",c1:"VALABLE DANS TOUS LES TRAINS CFH SUR CE TRAJET",c2:"VALABLE UNIQUEMENT A LA DATE INDIQUEE",prod:"STANDARD",nt:"NON CESSIBLE",disc:"RÉDUCTION CFH",free:"VOYAGE LIBRE",price:"Prix"},
+  en:{title:"TICKET",sub:"BILLET",pax:"01 ADULT",paxc:{kind:"01 CHILD",jong:"01 YOUTH",volw:"01 ADULT","65":"01 SENIOR"},prodc:{kind:"STANDARD CHILD (4-11Y)",jong:"STANDARD YOUTH (12-25Y)",volw:"STANDARD ADULT (26-64Y)","65":"STANDARD SENIOR (65+)"},valid:"Valid:",train:"TRAIN",c1:"VALID ON ALL HS TRAINS ON THIS ROUTE",c2:"ONLY VALID ON THE DATE SHOWN",prod:"STANDARD",nt:"NOT TRANSFERABLE",disc:"DISCOUNT HS",free:"FREE TRAVEL",price:"Price"}};
+ function up(x){return String(x||"").toUpperCase()}
+ function cut(x,n){x=String(x||"");return x.length>n?x.slice(0,n):x}
+ /* velden van de gedrukte layout: [regel, kolom, breedte, tekst] */
+ function rct2(t,lang){var L=TX[lang]||TX.nl,d=t.d.split("-"),dd=d[2]+"."+d[1]+"."+d[0],nm=String(t.n||"").trim().split(/\s+/),name=up(nm.length>1?nm.slice(1).join(" ")+", "+nm[0]:nm[0]);if(name.length>20&&nm.length>1)name=up(nm.slice(1).join(" ")+", "+nm[0].charAt(0)+".");
+  var F=[[0,19,33,L.title],[0,52,20,cut(name,20)],[1,19,33,L.sub],[1,52,20,L.paxc[t.cat]||L.pax],[2,2,20,"CIV HS"],[3,2,40,L.valid+dd+" - "+dd],
+   [6,14,18,cut(up(t.f),18)],[6,35,17,cut(up(t.t),17)],[6,68,2,t.c==1?"1":"2"],[7,14,5,"*****"],[7,35,5,"*****"]];
+  if(t.tr)F.push([8,2,50,cut(L.train+" "+up(t.tr),50)]);
+  F.push([9,2,60,L.c1],[10,2,60,L.c2],[11,2,40,L.prodc[t.cat]||L.prodc.volw],[12,2,28,L.nt]);
+  if(t.ab==="100"||t.ab==="40")F.push([13,2,20,t.ab+"% "+L.disc]);
+  if(t.ab==="100")F.push([13,23,28,L.free]);
+  if(t.pr){var pr=String(t.pr);F.push([13,52,20,L.price+" EUR "+("****"+pr).slice(-Math.max(8,pr.length))])}
+  return F}
+ function utf8(x){return new TextEncoder().encode(x)}
+ function asc(x){var o=new Uint8Array(x.length);for(var i=0;i<x.length;i++)o[i]=x.charCodeAt(i)&255;return o}
+ function cat(a){var n=0;a.forEach(function(x){n+=x.length});var o=new Uint8Array(n),p=0;a.forEach(function(x){o.set(x,p);p+=x.length});return o}
+ function pad(n,w){return String(n).padStart(w,"0")}
+ function rec(tag,ver,content){return cat([asc(tag+ver+pad(content.length+12,4)),content])}
+ /* records (nog niet gecomprimeerd) */
+ function records9183(t,lang,now){now=now||new Date();var p2=function(x){return pad(x,2)};
+  var created=p2(now.getUTCDate())+p2(now.getUTCMonth()+1)+now.getUTCFullYear()+p2(now.getUTCHours())+p2(now.getUTCMinutes());
+  var lg=(lang||"nl").toUpperCase(),lg2=lg==="NL"?"FR":"NL";
+  var head=asc(RICS9183+(String(t.id)+"                    ").slice(0,20)+created+"0"+lg+lg2);
+  var F=rct2(t,lang),parts=[asc("RCT2"+pad(F.length,4))];
+  F.forEach(function(f){var b=utf8(f[3]);parts.push(asc(pad(f[0],2)+pad(f[1],2)+"01"+pad(f[2],2)+"0"+pad(b.length,4)),b)});
+  return cat([rec("U_HEAD","01",head),rec("U_TLAY","01",cat(parts))])}
+ /* #UT 02 + RICS + sleutel + handtekening (64 bytes r||s) + lengte + gecomprimeerde data (de handtekening geldt voor die data) */
+ function frame9183(keyId,raw64,compressed){return cat([asc("#UT02"+RICS9183+pad(keyId,5)),raw64,asc(pad(compressed.length,4)),compressed])}
+ return{TX:TX,buildLevel1:buildLevel1,records9183:records9183,frame9183:frame9183,rct2:rct2,RICS9183:RICS9183,level1Bytes:level1Bytes,frame:frame,read:read,derToRaw:derToRaw,rawToDer:rawToDer,KEYALG:KEYALG,SIGALG:SIGALG};
+})();
+
+/* UIC-sleutelregister (railpublickey.uic.org), een dag bewaard in de Cloudflare-cache */
+async function uicRegistry() {
+  const cache = typeof caches !== "undefined" ? /** @type {any} */ (caches).default : null;
+  const ck = new Request("https://hs-cache.invalid/uic-keys");
+  if (cache) { const hit = await cache.match(ck); if (hit) return hit.text(); }
+  const r = await fetch("https://railpublickey.uic.org/download.php", { headers: { "User-Agent": "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" } });
+  if (!r.ok) throw new Error("registry " + r.status);
+  const xml = await r.text();
+  if (!/<key>/.test(xml)) throw new Error("geen sleutels");
+  if (cache) await cache.put(ck, new Response(xml, { headers: { "Cache-Control": "max-age=86400" } }));
+  return xml;
+}
+
+// ---------- Web Push (VAPID + aes128gcm, RFC 8291/8292), alleen WebCrypto ----------
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /(^|\.)push\.apple\.com$/, /\.notify\.windows\.com$/, /^push\.services\.mozilla\.com$/];
+function pushHostOk(ep) { try { const u = new URL(ep); return u.protocol === "https:" && PUSH_HOSTS.some((r) => r.test(u.hostname)); } catch (e) { return false; } }
+async function vapidKeys(KV) {
+  let k = JSON.parse((await KV.get("vapid-v1")) || "null");
+  if (!k) {
+    const p = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const pub = b64u(await crypto.subtle.exportKey("raw", p.publicKey));
+    k = { pub, jwk: await crypto.subtle.exportKey("jwk", p.privateKey) };
+    await KV.put("vapid-v1", JSON.stringify(k));
+  }
+  return k;
+}
+const PUSH_ST = {
+  operationeel: ["Operationeel", "Opérationnel", "Geen actuele storingen op het netwerk", "Aucune perturbation sur le réseau"],
+  storing: ["Storing", "Perturbation", "Vertragingen op het netwerk", "Retards sur le réseau"],
+  werkzaamheden: ["Werkzaamheden", "Travaux", "Aangepaste dienstregeling", "Horaires adaptés"],
+  staking: ["Staking", "Grève", "Minder of geen treinen", "Trafic réduit ou interrompu"],
+};
+function pushText(st, lang) {
+  const d = PUSH_ST[st.type] || PUSH_ST.operationeel;
+  const nl = { title: "HS · " + d[0], body: st.nl || d[2] }, fr = { title: "CFH · " + d[1], body: st.fr || st.nl || d[3] };
+  if (lang === "fr") return fr;
+  if (lang === "both") return { title: nl.title + " / " + d[1], body: nl.body + (fr.body && fr.body !== nl.body ? "\n" + fr.body : "") };
+  return nl;
+}
+async function pushAll(KV, st) {
+  const subs = JSON.parse((await KV.get("push-subs")) || "[]");
+  if (!subs.length) return { n: 0 };
+  const v = await vapidKeys(KV), gone = [];
+  let ok = 0;
+  await Promise.all(subs.slice(0, 500).map(async (s) => {
+    try {
+      const r = await pushOne(v, s, JSON.stringify({ ...pushText(st, s.lang), tag: "hs-status" }));
+      if (r === 404 || r === 410) gone.push(s.endpoint); else if (r >= 200 && r < 300) ok++;
+    } catch (e) { /* volgende */ }
+  }));
+  if (gone.length) await KV.put("push-subs", JSON.stringify(subs.filter((s) => !gone.includes(s.endpoint))));
+  return { n: subs.length, ok, gone: gone.length };
+}
+async function hkdf(salt, ikm, info, len) {
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, len * 8));
+}
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+async function pushEncrypt(p256dh, auth, payload) {
+  const te = new TextEncoder(), ua = ub64u(p256dh), au = ub64u(auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, eph.privateKey, 256));
+  const ikm = await hkdf(au, ecdh, cat(te.encode("WebPush: info\0"), ua, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, te.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, te.encode("Content-Encoding: nonce\0"), 12);
+  const key = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, key, cat(te.encode(payload), new Uint8Array([2]))));
+  const hdr = new Uint8Array(21); hdr.set(salt, 0); new DataView(hdr.buffer).setUint32(16, 4096); hdr[20] = 65;
+  return cat(hdr, asPub, ct);
+}
+async function vapidJwt(v, aud) {
+  const te = new TextEncoder();
+  const h = b64u(te.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const c = b64u(te.encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://mister-yoshi.github.io" })));
+  const key = await crypto.subtle.importKey("jwk", v.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, te.encode(h + "." + c));
+  return h + "." + c + "." + b64u(sig);
+}
+async function pushOne(v, s, payload) {
+  const body = await pushEncrypt(s.p256dh, s.auth, payload);
+  const r = await fetch(s.endpoint, {
+    method: "POST", body,
+    headers: { Authorization: "vapid t=" + (await vapidJwt(v, new URL(s.endpoint).origin)) + ", k=" + v.pub, "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "high" },
+  });
+  return r.status;
+}

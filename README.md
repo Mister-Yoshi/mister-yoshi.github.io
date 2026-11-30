@@ -135,3 +135,11 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - Bij **Maken** kies je een abonnement: geen, **HS/CFH 40%** of **HS/CFH 100%**. In de QR staat het in de ondertekende gegevens, in de Aztec (UIC 918.9) als kortingskaart in het FCB3-tarief (`reductionCard`). De scanner toont het bij de reiziger.
 - **Internationaal** maakt een kaartje zoals NS en NMBS International: **UIC 918.3 v2** met `U_HEAD` en een gedrukte **RCT2-layout** (`U_TLAY`), in het Nederlands, Frans of Engels, met optionele prijs. Ondertekend met dezelfde HS-sleutel (ECDSA P-256, 64 bytes), RICS-code `9999` voor HS. De Worker maakt het via `?t9183`. Gecontroleerd met de officiële UIC-barcodebibliotheek (Java): structuur en handtekening kloppen.
 - **Geboortedatum (intern)**: bij Maken bepaalt de geboortedatum op de reisdag de categorie: Kind (4-11), Jongere (12-25), Volwassene (26-64) of 65+. Leeg is volwassene. Alleen de categorie gaat in het kaartje (FCB `passengerType` in de Aztec, tekst in de internationale layout), de geboortedatum zelf niet.
+
+## App en onderhoud
+
+- **Snelkoppelingen**: lang drukken op het app-icoon geeft direct Vertrek, Grens, Kaartjes of In dienst
+- **Updatemelding**: staat er een nieuwe versie op GitHub, dan verschijnt onderin *Nieuwe versie beschikbaar · Verversen*
+- **Pushmeldingen bij HS-storingen**: met *Meld storingen* in de statustegel op Start krijg je een melding zodra de HS-status verandert (in jouw taal). Op iPhone werkt dit alleen vanuit de app op het beginscherm. De Worker versleutelt en verstuurt de meldingen zelf (Web Push met VAPID; sleutels en abonnementen in KV `HS_KV`)
+- **Worker in de repo**: `worker/ns-worker.js` gaat bij elke push automatisch naar Cloudflare (`.github/workflows/worker.yml`). Eenmalig nodig: de geheimen `CF_API_TOKEN` (recht *Workers Scripts: Edit*) en `CF_ACCOUNT_ID`. Geheimen en koppelingen in Cloudflare (NS_KEY, DIENSTEN_CODE, HS_KV) blijven daarbij staan
+- **Gedeelde basis**: `hs.css` (merkkleuren en NL/FR-wissel) en `hs.js` (`T()`, `esc()`, `ls()`, `HS.lang()`, `HS.logo()`) worden gebruikt door de startpagina, HS Ticketing, HS Bijstand en In dienst

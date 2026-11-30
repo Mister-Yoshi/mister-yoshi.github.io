@@ -1,0 +1,12 @@
+/* HS / CFH – gedeelde basis voor alle HS-pagina's.
+   Merkkleuren en de NL/FR-taalwissel staan hier op één plek; elke pagina voegt zijn eigen stijl toe. */
+:root{
+  --red:#ff4136;   /* HS-rood */
+  --blue:#4d7cff;  /* HS-blauw */
+  --grey:#a5a8ab;  /* HS-grijs */
+  --yel:#ffc917;   /* perronbord-geel */
+  --grn:#1fd38a;   /* goed / operationeel */
+  --bg:#060b18;
+}
+/* Taal: body.only-nl of body.only-fr verbergt de andere taal; zonder klasse zie je beide */
+body.only-nl .fr,body.only-fr .nl{display:none}

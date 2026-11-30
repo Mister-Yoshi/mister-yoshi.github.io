@@ -1,0 +1,40 @@
+name: Worker naar Cloudflare
+
+# Zet worker/ns-worker.js bij elke push automatisch live als Worker "hs-trein".
+# Geheimen en koppelingen (NS_KEY, DIENSTEN_CODE, HS_KV) blijven staan in Cloudflare:
+# ze staan niet in de repo en worden bij het uploaden bewaard (keep_bindings).
+#
+# Eenmalig nodig, in GitHub > Settings > Secrets and variables > Actions:
+#   CF_API_TOKEN   = Cloudflare API-token met het recht "Workers Scripts: Edit"
+#   CF_ACCOUNT_ID  = je Cloudflare Account ID (rechts op de Workers-overzichtspagina)
+
+on:
+  push:
+    branches: [HS-Look]
+    paths:
+      - "worker/**"
+      - ".github/workflows/worker.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax controleren
+        run: node --check worker/ns-worker.js
+      - name: Uploaden naar Cloudflare
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ]; then
+            echo "::warning::CF_API_TOKEN en/of CF_ACCOUNT_ID ontbreken; Worker niet geüpload (Settings > Secrets and variables > Actions)"
+            exit 0
+          fi
+          echo '{"main_module":"worker.js","compatibility_date":"2025-09-01","keep_bindings":["secret_text","secret_key","kv_namespace","plain_text"]}' > /tmp/meta.json
+          curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/hs-trein" \
+            -H "Authorization: Bearer $CF_API_TOKEN" \
+            -F "metadata=@/tmp/meta.json;type=application/json" \
+            -F "worker.js=@worker/ns-worker.js;type=application/javascript+module" -o /tmp/r.json
+          python3 -c "import json;j=json.load(open('/tmp/r.json'));print('success:',j.get('success'));[print('::error::',e.get('code'),e.get('message')) for e in j.get('errors',[])];exit(0 if j.get('success') else 1)"

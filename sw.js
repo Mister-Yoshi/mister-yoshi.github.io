@@ -1,8 +1,8 @@
 // HS Startpagina – service worker
 // Pagina's: eerst netwerk, bij geen verbinding de laatst bewaarde versie.
 // Live data (Worker, NS, kaarttegels, weer) wordt nooit bewaard: alleen eigen bestanden.
-const CACHE = 'hs-v4';
-const SHELL = ['./', 'index.html', 'manifest.json', 'images/icon-192.png', 'images/icon-512.png', 'images/apple-touch-icon.png'];
+const CACHE = 'hs-v5';
+const SHELL = ['./', 'index.html', 'hs.css', 'hs.js', 'manifest.json', 'images/icon-192.png', 'images/icon-512.png', 'images/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -22,7 +22,7 @@ const OFFLINE = `<!doctype html><html lang="nl"><meta charset="utf-8"><meta name
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return; // Worker, tegels, API's: gewoon netwerk
-  const page = r.mode === 'navigate' || /\.html?$/.test(u.pathname) || u.pathname.endsWith('/');
+  const page = r.mode === 'navigate' || /\.(html?|js|css|json)$/.test(u.pathname) || u.pathname.endsWith('/');
   if (page) {
     // altijd bij de server navragen (GitHub Pages laat browsers pagina's anders 10 min bewaren)
     e.respondWith(fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
@@ -42,5 +42,22 @@ self.addEventListener('fetch', e => {
       return res;
     });
     return m || net;
+  }));
+});
+
+// Pushmeldingen bij HS-storingen (verstuurd door de Worker)
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'HS', {
+    body: d.body || '', tag: d.tag || 'hs-status', renotify: true,
+    icon: 'images/icon-192.png', badge: 'images/icon-192.png', data: { url: './' },
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    for (const c of cs) if ('focus' in c) return c.focus();
+    return self.clients.openWindow(e.notification.data && e.notification.data.url || './');
   }));
 });

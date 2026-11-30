@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#060b18">
 <title>HS Bijstand · Soutien CFH</title>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
+
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--red:#ff4136;--blue:#4d7cff;--grey:#a5a8ab;--yel:#ffc917;--grn:#1fd38a;--bg:#060b18;--ink:#eef3fc;--dim:#9aaec8;--line:rgba(255,255,255,.09);--card:rgba(14,20,38,.82)}
+:root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(255,255,255,.09);--card:rgba(14,20,38,.82)}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{min-height:100vh;background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif;overflow-x:hidden;
@@ -192,9 +194,6 @@ textarea:focus{border-color:var(--yel);outline:none}
 
 <script>
 function $(i){return document.getElementById(i)}
-function T(nl,fr){return'<span class="nl">'+nl+'</span><span class="fr">'+fr+'</span>'}
-function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 
 /* taal: zelfde instelling als de startpagina */
 var L={nl:true,fr:false},s0=ls("hsstart4");
