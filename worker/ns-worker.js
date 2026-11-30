@@ -312,10 +312,10 @@ async function handle(req, env) {
       return out({ disruptions: list }, 200, 60);
     }
 
-    // Grensstations (?border=1), 60 s in de cache. Rotterdam C., Breda en Arnhem C.: alleen NS International; Hengelo: NS International en GoVolta;
+    // Grensstations (?border=1), 60 s in de cache. Rotterdam C. en Breda: alleen NS International; Arnhem C.: NS International en VIAS; Hengelo: NS International en GoVolta;
     // de andere grensstations: alle treinen naar of uit het buitenland.
     if (q.has("border")) {
-      const ck = new Request("https://hs-cache.local/border-v3");
+      const ck = new Request("https://hs-cache.local/border-v4");
       const cache = /** @type {any} */ (caches).default;
       const hit = await cache.match(ck);
       if (hit) return new Response(hit.body, { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "max-age=30" } });
@@ -338,10 +338,10 @@ async function handle(req, env) {
         await cache.put(sk, new Response(JSON.stringify(land), { headers: { "Cache-Control": "max-age=86400" } }));
       }
       const L = (n) => land.names[String(n || "").toLowerCase()] || "";
-      const BORDER = ["Rotterdam Centraal", "Breda", "Roosendaal", "Eygelshoven Markt", "Eijsden", "Coevorden", "Bad Nieuweschans", "Hengelo", "Arnhem Centraal", "Zevenaar"];
+      const BORDER = ["Rotterdam Centraal", "Breda", "Roosendaal", "Eygelshoven Markt", "Eijsden", "Coevorden", "Bad Nieuweschans", "Hengelo", "Arnhem Centraal"];
       // Alleen NS International: vervoerder "NS Int(ernational)", of ICE / Eurostar (verkocht door NS International). Geen ICD, Arriva, NMBS, VIAS enz.
       const NSI = (p) => /NS\s*Int/i.test(p.operatorName || "") || /^(ICE|EST|EUR|THA)$/i.test(p.categoryCode || "");
-      const ONLY_NSI = { "rotterdam centraal": 1, "breda": 1, "arnhem centraal": 1 };
+      const ONLY_NSI = { "rotterdam centraal": 1, "breda": 1 };
       const GV = (p) => /go\s*volta/i.test(p.operatorName || "") || /^GV$/i.test(p.categoryCode || "");
       const FAST = /^(ICE|EC|ECD|ECC|EST|EUR|NJ|TGV|THA)$/i;
       const BIG = { RTD: 100, AH: 100, HGL: 60 };
@@ -360,7 +360,9 @@ async function handle(req, env) {
           if (ONLY_NSI[key]) return NSI(p);
           if (key === "hengelo") return NSI(p) || GV(p);
           const via = (x.routeStations || []).map((r) => r.mediumName || "");
-          return abroad(end) || via.some(abroad) || FAST.test(p.categoryCode || "");
+          const intl = abroad(end) || via.some(abroad) || FAST.test(p.categoryCode || "");
+          if (key === "arnhem centraal") return NSI(p) || (/vias/i.test(p.operatorName || "") && intl);
+          return intl;
         };
         ((d && d.payload && d.payload.departures) || []).forEach((x) => {
           if (keep(x, x.direction) && o.dep.length < 3) o.dep.push({ t: x.plannedDateTime, at: x.actualDateTime, to: x.direction, l: L(x.direction), tr: x.actualTrack || x.plannedTrack || "", ch: !!(x.plannedTrack && x.actualTrack && x.plannedTrack !== x.actualTrack), cat: prod(x).categoryCode || "", nr: prod(x).number || "", op: prod(x).operatorName || "", cx: !!x.cancelled });
