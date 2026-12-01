@@ -121,6 +121,7 @@ async function handle(req, env) {
           if (Array.isArray(b.dis)) st.dis = b.dis.filter((d) => d && id(d.a) && id(d.b) && d.a !== d.b).slice(0, 12).map((d) => ({ a: d.a, b: d.b }));
           if (Array.isArray(b.ln)) st.ln = b.ln.filter(id).slice(0, 40);
           const u = +b.until; if (u && u > Date.now() && u < Date.now() + 90 * 864e5) st.until = Math.round(u);
+          if (typeof b.r === "string" && /^[a-z]{1,10}$/.test(b.r)) st.r = b.r; // gekozen reden
         }
         const prev = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "" };
         await env.HS_KV.put("hs-status", JSON.stringify(st));

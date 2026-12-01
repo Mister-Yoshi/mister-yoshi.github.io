@@ -811,36 +811,60 @@ function applyStatus(){var c=ST[cfg.type],n=cfg.nl||c.nl,f=cfg.fr||cfg.nl||c.fr;
 var sel=cfg.type;
 $("tg").innerHTML=Object.keys(ST).map(function(k){return '<button data-k="'+k+'" style="--c:'+ST[k].c+'">'+ST[k].l+' / '+ST[k].lf+'</button>'}).join("");
 function marks(){document.querySelectorAll("#tg button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.k===sel)})}
-$("tg").onclick=function(e){if(e.target.dataset.k){sel=e.target.dataset.k;marks()}};
+$("tg").onclick=function(e){if(e.target.dataset.k){sel=e.target.dataset.k;marks();if(window.dhsDraw&&window.HS&&HS.net&&HS.net.get().st.length)dhsDraw()}};
 function openStatus(){if(!unl){go("diensten");return}$("dme").innerHTML="";sel=cfg.type;$("mn").value=cfg.nl;$("mf").value=cfg.fr;marks();dhsOpen();$("dm").showModal()}
 
 /* Status staat centraal in de Worker (KV): geldt voor iedereen, in elke browser. localStorage is alleen een snelle cache. */
-function stSet(st){if(!st||!ST[st.type])return;cfg={type:st.type,nl:st.nl||"",fr:st.fr||"",dis:st.dis||[],ln:st.ln||[],until:st.until||0};ls("hs_status3",cfg);applyStatus()}
+function stSet(st){if(!st||!ST[st.type])return;cfg={type:st.type,nl:st.nl||"",fr:st.fr||"",dis:st.dis||[],ln:st.ln||[],until:st.until||0,r:st.r||""};ls("hs_status3",cfg);applyStatus()}
 function hsLoad(){fetch(TRAIN_API+"?hsstatus=1",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(j.ok)stSet(j.status)}).catch(function(){})}
 function stSave(c){var e=$("dme"),b1=$("sv"),b2=$("rs");e.style.color="var(--dim)";e.innerHTML=T("Opslaan voor iedereen…","Enregistrement pour tous…");b1.disabled=b2.disabled=true;
- fetch(TRAIN_API+"?hsstatus=1",{method:"POST",body:JSON.stringify({token:TOK,type:c.type,nl:c.nl,fr:c.fr,dis:c.dis||[],ln:c.ln||[],until:c.until||0})}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){
+ fetch(TRAIN_API+"?hsstatus=1",{method:"POST",body:JSON.stringify({token:TOK,type:c.type,nl:c.nl,fr:c.fr,dis:c.dis||[],ln:c.ln||[],until:c.until||0,r:c.r||""})}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){
   b1.disabled=b2.disabled=false;if(x.j&&x.j.ok){stSet(x.j.status);e.innerHTML="";$("dm").close();return}
   e.style.color="#ff4136";e.innerHTML=x.s===401?T("Je Diensten-toegang is verlopen. Ontgrendel Diensten opnieuw.","Ton accès Services a expiré. Déverrouille à nouveau Services."):x.j&&x.j.error==="nokv"?T("De Worker mist de KV-koppeling HS_KV.","Il manque la liaison KV HS_KV au Worker."):T("Opslaan mislukt. Is de Worker bijgewerkt?","Échec de l’enregistrement. Le Worker est-il à jour ?")}).catch(function(){b1.disabled=b2.disabled=false;e.style.color="#ff4136";e.innerHTML=T("Geen verbinding met de Worker.","Pas de connexion au Worker.")})}
-$("sv").onclick=function(){var x=dhsRead();if(x.err){$("dme").style.color="#ff4136";$("dme").innerHTML=x.err;return}stSave({type:sel,nl:$("mn").value.trim(),fr:$("mf").value.trim(),dis:x.dis,ln:x.ln,until:x.until})};
+$("sv").onclick=function(){var x=dhsRead();if(x.err){$("dme").style.color="#ff4136";$("dme").innerHTML=x.err;return}stSave({type:sel,nl:$("mn").value.trim(),fr:$("mf").value.trim(),dis:x.dis,ln:x.ln,until:x.until,r:DHS.r||""})};
 /* HS-net in de storing: getroffen trajecten, lijnen en einde. Ritten vallen daar uit; bij storing en werkzaamheden rijden vervangende bussen. */
 var DHS={dis:[],ln:[]};
-function dhsOpen(){var E=$("dhs");DHS={dis:(cfg.dis||[]).map(function(d){return{a:d.a,b:d.b}}),ln:(cfg.ln||[]).slice()};
+/* redenen per soort, met NL- en FR-tekst; de melding wordt hieruit in beide talen samengesteld */
+var RSN={storing:[["sein","een seinstoring","une panne de signalisation"],["wissel","een wisselstoring","une panne d’aiguillage"],["bovenl","een storing aan de bovenleiding","une panne de caténaire"],["trein","een defecte trein","un train en panne"],["aanr","een aanrijding","une collision"],["pers","een persoon op het spoor","une personne sur la voie"],["koper","koperdiefstal","un vol de câbles"],["weer","de weersomstandigheden","les conditions météorologiques"],["brand","een brand bij het spoor","un incendie près de la voie"],["pol","politie-inzet","une intervention de police"],["brug","een defecte brug","un pont en panne"],["stroom","een stroomstoring","une panne de courant"]],
+ werkzaamheden:[["spoor","werkzaamheden aan het spoor","des travaux sur la voie"],["bovenl","werkzaamheden aan de bovenleiding","des travaux sur la caténaire"],["wissel","vernieuwing van wissels","le renouvellement d’aiguillages"],["station","werkzaamheden aan het station","des travaux en gare"],["brug","werkzaamheden aan een brug","des travaux sur un pont"],["hsl","onderhoud aan de hogesnelheidslijn","l’entretien de la ligne à grande vitesse"],["sein","vernieuwing van de seinen (HCTS)","le renouvellement de la signalisation (HCTS)"]],
+ staking:[["pers","een staking van het treinpersoneel","une grève du personnel de bord"],["mach","een staking van machinisten","une grève des conducteurs"],["alg","een algemene staking","une grève générale"],["onderh","een staking bij het onderhoud","une grève du personnel d’entretien"]]};
+function dhsText(){var t=sel;if(t==="operationeel"||!window.HS||!HS.net)return null;var N=HS.net,r=(RSN[t]||[]).filter(function(x){return x[0]===DHS.r})[0];
+ var nmS=function(id,fr){var s=N.st(id);return s?N.name(s,fr):"?"};
+ var tr=function(fr){return DHS.dis.filter(function(d){return d.a&&d.b&&d.a!==d.b}).map(function(d){return (fr?"entre ":"tussen ")+nmS(d.a,fr)+(fr?" et ":" en ")+nmS(d.b,fr)}).join(fr?" et ":" en ")};
+ var lns=function(fr){return DHS.ln.map(function(id){var l=N.line(id);return l?N.lab(l,fr):""}).filter(Boolean).join(", ")};
+ var u=DHS.u?new Date(DHS.u):null,ut=function(fr){if(!u)return fr?" Durée inconnue.":" Duur onbekend.";var dd=u.toDateString()===new Date().toDateString(),h=String(u.getHours()).padStart(2,"0")+(fr?"h":":")+String(u.getMinutes()).padStart(2,"0");
+  return fr?" Prévu jusqu’à "+(dd?"":u.toLocaleDateString("fr-BE",{weekday:"long",day:"numeric",month:"long"})+" ")+h+".":" Verwacht tot "+(dd?"":u.toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"})+" ")+h+"."};
+ var mk=function(fr){var T0=tr(fr),L0=lns(fr),why=r?(fr?" en raison d’"+r[2].replace(/^(un|une|le|la|les|l’|des)\s?/,function(m){return m}):" door "+r[1]):"";
+  if(fr&&r){var x=r[2];why=" en raison "+(/^le /.test(x)?"du "+x.slice(3):/^l’/.test(x)?"de "+x:/^les /.test(x)?"des "+x.slice(4):/^des /.test(x)?"de "+x.slice(4):/^(un|une) /.test(x)?"d’"+x:"de "+x)}
+  if(t==="staking")return fr?(L0?"Grève : "+L0+" ne circule"+(DHS.ln.length>1?"nt":"")+" pas":"Grève : peu ou pas de trains CFH")+(T0?" "+T0:"")+why+"."+ut(true)+" Pas de bus de remplacement.":(L0?"Staking: "+L0+" rijdt niet":"Staking: weinig of geen HS-treinen")+(T0?" "+T0:"")+why+"."+ut(false)+" Er rijden geen vervangende bussen.";
+  var head=t==="storing"?(fr?"Perturbation":"Storing"):(fr?"Travaux":"Werkzaamheden");
+  if(!T0)return head+(fr?" : retards possibles"+(L0?" sur "+L0:"")+why+".":": mogelijk vertraging"+(L0?" op "+L0:"")+why+".")+ut(fr);
+  return head+(fr?" : pas de trains"+(L0?" "+L0:"")+" "+T0+why+". Des bus de remplacement circulent.":": geen treinen"+(L0?" ("+L0+")":"")+" "+T0+why+". Er rijden vervangende bussen.")+ut(fr)};
+ return {nl:mk(false),fr:mk(true)}}
+function dhsGen(force){if(DHS.man&&!force)return;var x=dhsText();if(!x)return;$("mn").value=x.nl;$("mf").value=x.fr;DHS.man=false}
+$("mn").addEventListener("input",function(){DHS.man=true});$("mf").addEventListener("input",function(){DHS.man=true});
+function dhsOpen(){var E=$("dhs");DHS={dis:(cfg.dis||[]).map(function(d){return{a:d.a,b:d.b}}),ln:(cfg.ln||[]).slice(),r:cfg.r||"",man:!!(cfg.nl||cfg.fr)};
  var u=cfg.until&&cfg.until>Date.now()?new Date(cfg.until):null;DHS.u=u?u.getFullYear()+"-"+("0"+(u.getMonth()+1)).slice(-2)+"-"+("0"+u.getDate()).slice(-2)+"T"+("0"+u.getHours()).slice(-2)+":"+("0"+u.getMinutes()).slice(-2):"";
  E.innerHTML='<p class="dhm">'+T("HS-net laden…","Chargement du réseau CFH…")+'</p>';hsvLoad(function(){HS.net.load(true).then(dhsDraw).catch(function(){E.innerHTML='<p class="dhm">'+T("HS Net is niet bereikbaar; je kunt alleen de tekst opslaan.","Réseau CFH indisponible ; seul le texte peut être enregistré.")+'</p>'})})}
 function dhsDraw(){var E=$("dhs"),N=HS.net,n=N.get(),fr=!!(L.fr&&!L.nl);if(!n.st.length){E.innerHTML='<p class="dhm">'+T("Nog geen HS-net: alleen de tekst wordt opgeslagen.","Pas encore de réseau CFH : seul le texte est enregistré.")+'</p>';return}
  var S=n.st.slice().sort(function(a,b){return N.name(a,fr).localeCompare(N.name(b,fr))}),opt=function(v){return S.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===v?" selected":"")+'>'+esc(N.name(x,fr))+'</option>'}).join("")};
- var h='<b class="dht">'+T("Getroffen trajecten (HS-net)","Tronçons touchés (réseau CFH)")+'</b>';
+ var RR=RSN[sel]||[];if(DHS.r&&!RR.some(function(x){return x[0]===DHS.r}))DHS.r="";
+ var h=RR.length?'<b class="dht">'+T("Reden","Raison")+'</b><div class="dhr"><select id="dhr"><option value="">'+(fr?"— choisir —":"— kies —")+'</option>'+RR.map(function(x){return '<option value="'+x[0]+'"'+(DHS.r===x[0]?" selected":"")+'>'+esc(fr?x[2]:x[1])+'</option>'}).join("")+'</select></div>':"";
+ h+='<b class="dht">'+T("Getroffen trajecten (HS-net)","Tronçons touchés (réseau CFH)")+'</b>';
  h+=DHS.dis.map(function(d,i){return '<div class="dhr"><select data-i="'+i+'" data-k="a">'+opt(d.a)+'</select><span>→</span><select data-i="'+i+'" data-k="b">'+opt(d.b)+'</select><button type="button" data-rm="'+i+'" aria-label="Weg">✕</button></div>'}).join("");
  h+='<button type="button" class="dha" id="dhadd">＋ '+T("Traject","Tronçon")+'</button>';
  h+='<b class="dht">'+T("Alleen deze lijnen (leeg = alle)","Seulement ces lignes (vide = toutes)")+'</b><div class="dhl'+(DHS.ln.length?" any":"")+'">'+n.ln.map(function(l){return '<label class="'+(DHS.ln.indexOf(l.id)>=0?"on":"")+'"><input type="checkbox" value="'+esc(l.id)+'"'+(DHS.ln.indexOf(l.id)>=0?" checked":"")+'> <span class="hlb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(({SPR:"S"}[l.cat]||N.catTx(l.cat,fr))+(l.nr||""))+'</span></label>'}).join("")+'</div>';
  h+='<b class="dht">'+T("Duurt tot","Jusqu’à")+'</b><div class="dhr"><input type="datetime-local" id="dhu" value="'+DHS.u+'"><button type="button" id="dhu0">'+T("Onbekend","Inconnu")+'</button></div>';
+ h+='<div class="dhr"><button type="button" id="dhg">↻ '+T("Tekst NL/FR opnieuw maken","Refaire le texte NL/FR")+'</button></div>';
+ h+='<p class="dhm">'+T("De tekst in NL en FR wordt vanzelf gemaakt uit soort, reden, trajecten, lijnen en eindtijd. Pas je hem zelf aan, dan blijft jouw tekst staan (tot je op ↻ tikt).","Le texte NL et FR est créé automatiquement à partir du type, de la raison, des tronçons, des lignes et de l’heure de fin. Si vous le modifiez, votre texte est conservé (jusqu’à ↻).")+'</p>';
  h+='<p class="dhm">'+T("Storing en werkzaamheden: de HS-ritten op deze trajecten vallen uit en er rijden vervangende bussen. Staking: zonder trajecten vallen alle (gekozen) lijnen uit, zonder bussen. Na de eindtijd is alles vanzelf weer normaal.","Perturbation et travaux : les trains CFH sur ces tronçons sont supprimés et des bus de remplacement circulent. Grève : sans tronçon, toutes les lignes (choisies) sont supprimées, sans bus. Après l’heure de fin, tout redevient normal.")+'</p>';
  E.innerHTML=h;var first=S[0]&&S[0].id,sec=S[1]&&S[1].id;
- E.querySelectorAll("select").forEach(function(x){x.onchange=function(){DHS.dis[+x.dataset.i][x.dataset.k]=x.value}});
- E.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){DHS.dis.splice(+b.dataset.rm,1);dhsKeep();dhsDraw()}});
- $("dhadd").onclick=function(){dhsKeep();DHS.dis.push({a:first,b:sec||first});dhsDraw()};
- E.querySelectorAll(".dhl input").forEach(function(c){c.onchange=function(){c.parentNode.classList.toggle("on",c.checked);$("dhs").querySelector(".dhl").classList.toggle("any",!!E.querySelector(".dhl input:checked"));DHS.ln=[].map.call(E.querySelectorAll(".dhl input:checked"),function(x){return x.value})}});
- $("dhu0").onclick=function(){$("dhu").value="";DHS.u=""};$("dhu").onchange=function(){DHS.u=this.value}}
+ E.querySelectorAll("select[data-i]").forEach(function(x){x.onchange=function(){DHS.dis[+x.dataset.i][x.dataset.k]=x.value;dhsGen()}});
+ if($("dhr"))$("dhr").onchange=function(){DHS.r=this.value;dhsGen()};$("dhg").onclick=function(){dhsKeep();dhsGen(true)};
+ E.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){DHS.dis.splice(+b.dataset.rm,1);dhsKeep();dhsDraw();dhsGen()}});
+ $("dhadd").onclick=function(){dhsKeep();DHS.dis.push({a:first,b:sec||first});dhsDraw();dhsGen()};
+ E.querySelectorAll(".dhl input").forEach(function(c){c.onchange=function(){c.parentNode.classList.toggle("on",c.checked);$("dhs").querySelector(".dhl").classList.toggle("any",!!E.querySelector(".dhl input:checked"));DHS.ln=[].map.call(E.querySelectorAll(".dhl input:checked"),function(x){return x.value});dhsGen()}});
+ $("dhu0").onclick=function(){$("dhu").value="";DHS.u="";dhsGen()};$("dhu").onchange=function(){DHS.u=this.value;dhsGen()}}
 function dhsKeep(){var u=$("dhu");if(u)DHS.u=u.value}
 function dhsRead(){dhsKeep();if(sel==="operationeel")return{dis:[],ln:[],until:0};var dis=DHS.dis.filter(function(d){return d.a&&d.b}),until=0;
  if(dis.some(function(d){return d.a===d.b}))return{err:T("Een traject heeft twee verschillende stations nodig.","Un tronçon nécessite deux gares différentes.")};
