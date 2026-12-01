@@ -512,7 +512,7 @@ function rtDirs(){const H=HS.net,l=H.line($('rtl').value);if(!l){$('rtd').innerH
 $('rtl').onchange=rtDirs;
 function rtBuild(l,dir){const H=HS.net,N=H.get(),o=H.offsets(l,dir,0),S=o.idx.map(i=>l.stops[i].s),segs=[],stops=[{pos:0,id:S[0]}];let pos=0;
   const seg=(a,b)=>N.sp.find(g=>H.segKey(g.a,g.b)==H.segKey(a,b));
-  for(let i=1;i<S.length;i++){const r=H.route(S[i-1],S[i]),P=r?r.path:[S[i-1],S[i]];
+  for(let i=1;i<S.length;i++){const r=H.routeFor?H.routeFor(l,S[i-1],S[i]):H.route(S[i-1],S[i]),P=r?r.path:[S[i-1],S[i]];
     for(let j=1;j<P.length;j++){const g=seg(P[j-1],P[j]),A=H.st(P[j-1]),B=H.st(P[j]),len=A&&B?H.km(A,B)*1000:2000,hsl=g&&g.t=='hsl';
       segs.push({a:pos,b:pos+len,v:g?(+g.v||(hsl?300:160)):160,e:g?(g.e||(hsl?'25':'3')):'3',p:g?(g.p||(hsl?'hcts':'htc')):'htc'});pos+=len}
     stops.push({pos,id:S[i]})}

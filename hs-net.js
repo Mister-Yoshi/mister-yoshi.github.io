@@ -32,7 +32,7 @@
     var lines = D.ln && D.ln.length ? D.ln : null, hasT = D.dis && D.dis.length, res = false;
     if (!lines || lines.indexOf(l.id) >= 0) {
       if (!hasT) res = D.type === "staking";
-      else { var r = route(a, b), p = r ? r.path : [a, b]; for (var i = 1; i < p.length; i++) if (DSEG[segKey(p[i - 1], p[i])]) { res = true; break; } }
+      else { useType(TYPES[l.mt]); var r = route(a, b); useType(null); var p = r ? r.path : [a, b]; for (var i = 1; i < p.length; i++) if (DSEG[segKey(p[i - 1], p[i])]) { res = true; break; } }
     }
     return (LX[k] = res);
   }
@@ -75,7 +75,7 @@
        mogen niet op de HSL (nohsl); de MR08 heeft HCTS en mag op de HSL, met zijn eigen 160 km/u.
        "0" = niet-geëlektrificeerd spoor: alleen diesel- en bimodale treinen (GTW, WINK) kunnen daar rijden. */
     mr08: { n: "MR08 (Desiro ML)", v: 160, e: ["25", "3"], p: ["hcts", "htc"], mk: "Siemens", real: "NMBS AM08, 3-delig, origineel 3 kV DC (08501–08595 ook 25 kV AC)", hs: 1 },
-    mr80: { n: "MR80 (Break)", v: 160, e: ["25", "3"], p: ["hcts", "htc"], kw: 1420, mk: "BN / ACEC", real: "NMBS AM80, 3-delig, origineel 3 kV DC", hs: 1 },
+    mr80: { n: "MR80 (Break)", v: 160, e: ["3"], p: ["htc"], nohsl: 1, kw: 1420, mk: "BN / ACEC", real: "NMBS AM80, 3-delig, 3 kV DC (geen ETCS/HCTS in HS)", hs: 1 },
     slt: { n: "SLT (Sprinter Lighttrain)", v: 160, e: ["25", "3"], p: ["htc"], nohsl: 1, mk: "Bombardier / Siemens", seats: "232 (4-delig) / 344 (6-delig)", real: "NS 2400/2600, origineel 1,5 kV DC", hs: 1 },
     sng: { n: "SNG (Sprinter Nieuwe Generatie)", v: 160, e: ["25", "3"], p: ["htc"], nohsl: 1, mk: "CAF (Civity)", real: "NS 2300/2700, 3- en 4-delig, origineel 1,5 kV DC", hs: 1 },
     flirt: { n: "FLIRT 3 (NS)", v: 160, e: ["25", "3"], p: ["htc"], nohsl: 1, mk: "Stadler", real: "NS 2200/2500, 3- en 4-delig, origineel 1,5 kV DC", hs: 1 },
@@ -84,17 +84,21 @@
     wink: { n: "WINK", v: 140, e: ["0", "25", "3"], p: ["hcts", "htc"], kw: 1000, mk: "Stadler", seats: "135 + 16 klapstoelen", dsl: 2, real: "Arriva, 2-delig, HVO-diesel + batterij + pantograaf", hs: 1 }
   };
   var VCAP = 0; /* tijdelijke snelheidsgrens van het treintype bij het rekenen */
+  var NOH = 0;  /* tijdelijk: treintype mag niet op de HSL (sprinters, MR80), dan rijdt de route over gewoon spoor als dat kan */
+  function useType(T) { VCAP = T ? T.v : 0; NOH = T && T.nohsl ? 1 : 0; }
   function segMin(sg) { var a = st(sg.a), b = st(sg.b); if (!a || !b) return 0; var v = sg.v || (sg.t === "hsl" ? 300 : 160); if (VCAP) v = Math.min(v, VCAP); return km(a, b) / (v * 0.82) * 60; }
   /* snelste route over het spoor (Dijkstra) */
   function route(a, b) {
-    var ck = a + "|" + b + "|" + VCAP; if (RC[ck] !== undefined) return RC[ck];
-    return (RC[ck] = routeRaw(a, b));
+    var ck = a + "|" + b + "|" + VCAP + "|" + NOH; if (RC[ck] !== undefined) return RC[ck];
+    var r = routeRaw(a, b);
+    if (!r && NOH) { NOH = 0; r = routeRaw(a, b); NOH = 1; } /* geen weg zonder HSL: dan toch over de HSL (de editor waarschuwt) */
+    return (RC[ck] = r);
   }
   function routeRaw(a, b) {
     var D = {}, P = {}, Q = [a], seen = {}; D[a] = 0;
     while (Q.length) {
       Q.sort(function (x, y) { return D[x] - D[y]; }); var u = Q.shift(); if (seen[u]) continue; seen[u] = 1; if (u === b) break;
-      NET.sp.forEach(function (sg) { var v = sg.a === u ? sg.b : sg.b === u ? sg.a : null; if (!v || seen[v]) return; var d = D[u] + segMin(sg); if (D[v] == null || d < D[v]) { D[v] = d; P[v] = u; Q.push(v); } });
+      NET.sp.forEach(function (sg) { if (NOH && sg.t === "hsl") return; var v = sg.a === u ? sg.b : sg.b === u ? sg.a : null; if (!v || seen[v]) return; var d = D[u] + segMin(sg); if (D[v] == null || d < D[v]) { D[v] = d; P[v] = u; Q.push(v); } });
     }
     if (D[b] == null) return null; var path = [b]; while (path[0] !== a) path.unshift(P[path[0]]);
     var dist = 0; for (var i = 1; i < path.length; i++) dist += km(st(path[i - 1]), st(path[i]));
@@ -105,14 +109,14 @@
     var D = {}, P = {}, Q = [a], seen = {}; D[a] = 0; seen[ex] = 1;
     while (Q.length) {
       Q.sort(function (x, y) { return D[x] - D[y]; }); var u = Q.shift(); if (seen[u]) continue; seen[u] = 1; if (u === b) break;
-      NET.sp.forEach(function (sg) { var v = sg.a === u ? sg.b : sg.b === u ? sg.a : null; if (!v || seen[v]) return; var d = D[u] + segMin(sg); if (D[v] == null || d < D[v]) { D[v] = d; P[v] = u; Q.push(v); } });
+      NET.sp.forEach(function (sg) { if (NOH && sg.t === "hsl") return; var v = sg.a === u ? sg.b : sg.b === u ? sg.a : null; if (!v || seen[v]) return; var d = D[u] + segMin(sg); if (D[v] == null || d < D[v]) { D[v] = d; P[v] = u; Q.push(v); } });
     }
     if (D[b] == null) return null; var path = [b]; while (path[0] !== a) path.unshift(P[path[0]]); return { min: D[b], path: path };
   }
   function autoMin(a, b) { var A = st(a), B = st(b); if (!A || !B || A.ext || B.ext) return null; var r = route(a, b); var m = r ? r.min : km(A, B) * 1.25 / 110 * 60; return Math.max(2, Math.round(m + 1.5)); }
-  function legMin(l, i) { var x = l.stops[i]; if (i === 0) return 0; if (x.rt != null && x.rt !== "") return +x.rt; var T = TYPES[l.mt]; VCAP = T ? T.v : 0; var a = autoMin(l.stops[i - 1].s, x.s); VCAP = 0; return a == null ? 10 : a; }
+  function legMin(l, i) { var x = l.stops[i]; if (i === 0) return 0; if (x.rt != null && x.rt !== "") return +x.rt; useType(TYPES[l.mt]); var a = autoMin(l.stops[i - 1].s, x.s); useType(null); return a == null ? 10 : a; }
   function dwell(l, i) { var x = l.stops[i]; return x.dw != null && x.dw !== "" ? Math.max(0, +x.dw) : 1; }
-  function legKm(l, i) { var a = st(l.stops[i - 1].s), b = st(l.stops[i].s); if (!a || !b) return 0; var r = route(a.id, b.id); return r ? r.km : km(a, b) * 1.2; }
+  function legKm(l, i) { var a = st(l.stops[i - 1].s), b = st(l.stops[i].s); if (!a || !b) return 0; useType(TYPES[l.mt]); var r = route(a.id, b.id); useType(null); return r ? r.km : km(a, b) * 1.2; }
 
   function mins(s) { var x = /^(\d{1,2}):(\d{2})$/.exec(s || ""); return x ? +x[1] * 60 + +x[2] : null; }
   function dayStart(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
@@ -172,7 +176,7 @@
         var S = tr.stops, n = S.length, js = -1, A = -1, B = -1;
         for (var j = 0; j < n; j++) if (S[j].s === DD.at) { js = j; break; }
         if (js >= 0) { A = js - 1; B = js + 1; }
-        else { for (var q = 0; q < n - 1; q++) { var r = route(S[q].s, S[q + 1].s); if (r && r.path.indexOf(DD.at) > 0 && r.path.indexOf(DD.at) < r.path.length - 1) { A = q; B = q + 1; break; } } }
+        else { for (var q = 0; q < n - 1; q++) { useType(TYPES[tr.line.mt]); var r = route(S[q].s, S[q + 1].s); useType(null); if (r && r.path.indexOf(DD.at) > 0 && r.path.indexOf(DD.at) < r.path.length - 1) { A = q; B = q + 1; break; } } }
         if (A < 0 && B < 0) { res.push(tr); return; }
         var tt = d0 + (A >= 0 ? S[A].dep : S[B].arr) * 6e4; if (!inWin(tt)) { res.push(tr); return; }
         var mode = "full";
@@ -185,7 +189,7 @@
         var tS = js >= 0 ? (js === 0 ? S[js].dep : S[js].arr) : null;
         if (A < 0) { var t2 = cp(B, n); t2.ins = { from: S[0].s }; t2.bseg = [S[js].s, S[B]]; t2.bt = tS; res.push(t2); return; }
         if (B >= n) { var t1 = cp(0, A + 1); t1.cut = { dest: S[n - 1].s }; t1.bseg = [S[A], S[js].s]; t1.bt = tS; res.push(t1); return; }
-        var T0 = TYPES[tr.line.mt]; VCAP = T0 ? T0.v : 0; var rv = routeAvoid(S[A].s, S[B].s, DD.at); VCAP = 0;
+        useType(TYPES[tr.line.mt]); var rv = routeAvoid(S[A].s, S[B].s, DD.at); useType(null);
         var normal = S[B].arr - S[A].dep, det = rv ? Math.max(2, Math.round(rv.min + 1.5)) : null;
         if (rv && det - normal <= 30) {
           var d = Math.max(0, det - normal), nt = cp(0, A + 1).stops.concat(S.slice(B));
@@ -327,11 +331,11 @@
     if (opt.arrive) { res = res.filter(function (a) { return a.arr <= when.getTime(); }); res = res.slice(-max); }
     return res.slice(0, max);
   }
-  function tripKm(leg) { var d = 0; for (var i = 1; i < leg.stops.length; i++) { var a = st(leg.stops[i - 1].s), b = st(leg.stops[i].s); if (a && b) { var r = route(a.id, b.id); d += r ? r.km : km(a, b) * 1.2; } } return d; }
+  function tripKm(leg) { var d = 0; for (var i = 1; i < leg.stops.length; i++) { var a = st(leg.stops[i - 1].s), b = st(leg.stops[i].s); if (a && b) { useType(TYPES[leg.line && leg.line.mt]); var r = route(a.id, b.id); useType(null); d += r ? r.km : km(a, b) * 1.2; } } return d; }
 
   w.HS = w.HS || {};
   w.HS.net = { API: API, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, segMin: segMin,
-    route: route, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
+    route: route, routeFor: function (l, a, b) { useType(TYPES[l && l.mt]); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },
