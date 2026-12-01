@@ -156,6 +156,7 @@ label,.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--dim);margi
     <div class="hint" id="hint" role="status"></div>
     <div class="spop hid" id="spop" role="dialog" aria-label="Spoor"></div>
     <div class="spop hid" id="ppop" role="dialog" aria-label="Locatie"></div>
+    <div class="spop hid" id="stpop" role="dialog" aria-label="Station"></div>
   </div>
   <aside class="panel">
     <nav class="tabs" id="tabs"><button type="button" data-t="st"></button><button type="button" data-t="sp"></button><button type="button" data-t="ln"></button></nav>
@@ -305,7 +306,7 @@ function addPoi(p){NET.poi=NET.poi||[];var s0=nearStation(p),q={id:"p"+Date.now(
  /* naam voorstellen: dichtstbijzijnde plaats op de kaart */
  var b=nearest(p,G.burgs,60);if(b){q.n=PTY.air.n[0]+" "+b.n;q.nf=PTY.air.n[1]+" de "+b.n}
  NET.poi.push(q);mark();selPoi(q.id)}
-function selPoi(id){SEL.poi=id;if(SEL.sp){SEL.sp=null;renderSp()}draw();renderPoi()}
+function selPoi(id){SEL.poi=id;if(SEL.sp){SEL.sp=null;renderSp()}if(SEL.st){SEL.st=null;renderSt()}draw();renderPoi()}
 function renderPoi(){var P=$("ppop"),q=(NET.poi||[]).filter(function(x){return x.id===SEL.poi})[0];if(!q){P.classList.add("hid");P.innerHTML="";return}
  var S=NET.st.slice().sort(function(a,b){return Math.hypot(a.x-q.x,a.y-q.y)-Math.hypot(b.x-q.x,b.y-q.y)}).slice(0,12),F=L.fr&&!L.nl;
  P.innerHTML='<div class="form"><button type="button" class="px" id="qx" aria-label="Sluiten">✕</button><h3>'+(PTY[q.t]||PTY.x).i+' '+T("Locatie","Lieu")+'</h3>'+
@@ -357,15 +358,15 @@ function code(n){var b=n.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za
 function addStation(b){var id="s"+b.i;if(stById(id)){selSt(id);return}var intl=!!b.land;
  var s={id:id,b:b.i,n:b.n,nf:b.n,c:code(b.n),x:b.x,y:b.y,sp:2,cap:b.cap?1:0,intl:intl?1:0,land:b.land||""};NET.st.push(s);mark();selSt(id)}
 function addExt(p){var s={id:"x"+Date.now().toString(36),b:null,n:"",nf:"",c:"",x:Math.round(p.x),y:Math.round(p.y),sp:0,ext:1,intl:1,land:"BE"};NET.st.push(s);mark();selSt(s.id);setTimeout(function(){var e=$("fn");if(e)e.focus()},40)}
-function selSt(id){SEL.st=id;SEL.sp=null;tab("st");renderSt();draw()}
-function selSp(id){SEL.sp=id;SEL.st=null;if(SEL.poi){SEL.poi=null;renderPoi()}tab("sp");renderSp();draw();var li=$("s-sp").querySelector('li[data-id="'+id+'"]');if(li)li.scrollIntoView({block:"nearest"})}
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&SEL.sp){SEL.sp=null;renderSp();draw()}});
+function selSt(id){SEL.st=id;if(SEL.sp){SEL.sp=null;renderSp()}if(SEL.poi){SEL.poi=null;renderPoi()}tab("st");renderSt();draw();var li=$("s-st").querySelector('li[data-id="'+id+'"]');if(li)li.scrollIntoView({block:"nearest"})}
+function selSp(id){SEL.sp=id;if(SEL.st){SEL.st=null;renderSt()}if(SEL.poi){SEL.poi=null;renderPoi()}tab("sp");renderSp();draw();var li=$("s-sp").querySelector('li[data-id="'+id+'"]');if(li)li.scrollIntoView({block:"nearest"})}
+document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;if(SEL.sp){SEL.sp=null;renderSp()}if(SEL.st){SEL.st=null;renderSt()}if(SEL.poi){SEL.poi=null;renderPoi()}draw()});
 var delArm=null;
 function arm(btn,key,fn){if(delArm===key){delArm=null;fn();return}delArm=key;btn.classList.add("sure");btn.innerHTML=T("Tik nogmaals","Touchez encore");setTimeout(function(){if(delArm===key){delArm=null;renderAll()}},4000)}
 function renderSt(){var E=$("s-st"),q=(E.querySelector("#sq")||{}).value||"";
  var s=stById(SEL.st),h='<div class="row"><input id="sq" placeholder="'+(L.fr&&!L.nl?"Chercher une gare":"Station zoeken")+'" value="'+esc(q)+'"></div>';
- if(s){var LN=linesAt(s.id);
-  h+='<div class="form"><h3>'+(s.ext?T("HS International · buitenland","CFH International · étranger"):s.intl?T("HS International · buurland","CFH International · pays voisin"):T("Station","Gare"))+'</h3>'+
+ var ph="";if(s){var LN=linesAt(s.id);
+  ph+='<div class="form"><button type="button" class="px" id="fx" aria-label="Sluiten">✕</button><h3>'+(s.ext?T("HS International · buitenland","CFH International · étranger"):s.intl?T("HS International · buurland","CFH International · pays voisin"):T("Station","Gare"))+'</h3>'+
   '<div class="g2"><div><label for="fn">'+T("Naam (NL)","Nom (NL)")+'</label><input id="fn" value="'+esc(s.n)+'"></div><div><label for="ff">'+T("Naam (FR)","Nom (FR)")+'</label><input id="ff" value="'+esc(s.nf)+'"></div></div>'+
   '<div class="g3"><div><label for="fc">'+T("Code","Code")+'</label><input id="fc" value="'+esc(s.c)+'" maxlength="5"></div><div><label for="fsp">'+T("Sporen","Voies")+'</label><input id="fsp" type="number" min="0" max="30" value="'+(s.sp||0)+'"></div>'+
   (s.ext?'<div><label for="fl">'+T("Land","Pays")+'</label><select id="fl">'+["NL","BE","FR","DE"].map(function(c){return '<option'+(s.land===c?" selected":"")+'>'+c+'</option>'}).join("")+'</select></div>':'<div></div>')+'</div>'+
@@ -380,6 +381,8 @@ function renderSt(){var E=$("s-st"),q=(E.querySelector("#sq")||{}).value||"";
  h+=list.length?'<ul class="list">'+list.map(function(x){var n=linesAt(x.id).length;return '<li data-id="'+x.id+'"'+(x.id===SEL.st?' class="sel"':"")+'><div class="g"><b>'+esc(nm(x)||"—")+'</b><small>'+esc(x.c||"")+(x.land?" · "+esc(x.land):"")+" · "+n+" "+(L.fr&&!L.nl?(n===1?"ligne":"lignes"):(n===1?"lijn":"lijnen"))+'</small></div>'+(x.cap?'<span class="tag cap">'+T("hoofdstad","capitale")+'</span>':"")+(x.intl?'<span class="tag int">INT</span>':"")+'</li>'}).join("")+'</ul>'
   :'<p class="empty">'+T("Nog geen stations. Kies <b>Station</b> boven de kaart en tik op een plaats.","Pas encore de gares. Choisissez <b>Gare</b> au-dessus de la carte et touchez un lieu.")+'</p>';
  E.innerHTML=h;
+ /* station bewerken in een pop-up op de kaart (zoals spoor en locaties) */
+ var SP=$("stpop");SP.innerHTML=ph;SP.classList.toggle("hid",!s);if(s){$("fx").onclick=function(){SEL.st=null;renderSt();draw()}}
  $("sq").oninput=function(){var v=this.value,pos=this.selectionStart;renderSt();var i=$("sq");i.focus();i.setSelectionRange(pos,pos)};
  E.querySelectorAll("li[data-id]").forEach(function(li){li.onclick=function(){var x=stById(li.dataset.id);selSt(li.dataset.id);if(x)centerOn(x)}});
  if(s){var upd=function(){s.n=$("fn").value.trim();s.nf=$("ff").value.trim()||s.n;s.c=$("fc").value.trim().toUpperCase().slice(0,5);s.sp=+$("fsp").value||0;if($("fl"))s.land=$("fl").value;if($("fi"))s.intl=$("fi").checked?1:0;s.pt=$("fpt").value||undefined;if(!s.pt)delete s.pt;mark();draw()};
