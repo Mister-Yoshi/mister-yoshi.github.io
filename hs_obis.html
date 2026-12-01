@@ -331,7 +331,7 @@ label.ck{white-space:nowrap}
 .ctl button.main,#auto{background:#8e1f33;color:#fff}
 #auto{background:#1f4e8c}
 .nsl{border-color:rgba(224,85,107,.5);background:linear-gradient(135deg,rgba(142,31,51,.28),rgba(16,41,77,.55))}
-.nsl .cgb label{flex:0 1 180px}.nsst{font-size:13px;opacity:.85;flex:1 1 260px}
+.nsl .cgb label{flex:0 1 180px}.hsl{border-color:rgba(77,124,255,.5);background:linear-gradient(135deg,rgba(77,124,255,.18),rgba(16,41,77,.55))}.hsl .cgb label.grow{flex:1 1 260px}.nsst{font-size:13px;opacity:.85;flex:1 1 260px}
 .hmb{border-radius:12px;padding:9px 14px;background:rgba(255,255,255,.05)}
 .sted{gap:10px}.say{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px}
 .ctl>p.hint{padding:0 4px}
@@ -381,6 +381,16 @@ label.ck{white-space:nowrap}
 
 <section class="ctl">
   <div class="cbar"><a class="hmb" href="index.html#diensten">← Hoofdmenu</a><b class="ctt">HS OBIS · bediening</b><span class="ctsp"></span><button id="say" class="ghost">🔊 Omroepen</button><button id="fs" class="ghost" title="Volledig scherm">⛶ Scherm</button></div>
+
+  <div class="cg nsl hsl">
+    <div class="cgh"><b>HS-rit</b><span class="nsst" id="hsst">Kies een lijn en rit uit HS Net (dienstregeling van de HS, los van NS).</span></div>
+    <div class="cgb">
+      <label>Lijn<select id="hsln"><option value="">HS Net laden…</option></select></label>
+      <label>Datum<input id="hsdt" type="date"></label>
+      <label class="grow">Rit<select id="hstr"></select></label>
+      <button class="main" id="hsgo">Rit laden</button>
+    </div>
+  </div>
 
   <div class="cg nsl">
     <div class="cgh"><b>NS live</b><span class="nsst" id="nsst">Voer een NS-treinnummer in om de echte rit te tonen.</span></div>
@@ -648,6 +658,26 @@ $('nsoff').onclick=liveOff;$('nsfol').onchange=()=>{clearInterval(liveT);if(LIVE
 const LOCK=['adv','back','auto','rst','manual','spd','ttype','lnum','delay','storing','smsg'];function liveLock(on){LOCK.forEach(id=>{$(id).disabled=on;$(id).title=on?'Niet beschikbaar tijdens NS live. Gebruik Stop live om zelf te bedienen.':''});$('nsoff').disabled=!on;const ed=document.querySelector('.ctl .sted');if(ed){ed.inert=on;ed.classList.toggle('locked',on)}
  ['ttype','storing','adv'].forEach(id=>{const g=$(id).closest('.cg');if(g)g.classList.toggle('lockc',on)});if(on&&$('storing').checked){$('storing').checked=false;$('storing').dispatchEvent(new Event('input'));$('storing').dispatchEvent(new Event('change'))}}
 liveLock(false);
+/* ---------- HS-rit uit HS Net (alleen HS-data, nooit gemengd met NS live) ---------- */
+(function(){const sc=document.createElement('script');sc.src='hs-net.js';sc.onload=hsInit;sc.onerror=()=>{$('hsst').textContent='HS Net kon niet laden.'};document.head.appendChild(sc)})();
+const p2=n=>String(n).padStart(2,'0'),mHM=m=>{m=((m%1440)+1440)%1440;return p2(Math.floor(m/60))+':'+p2(m%60)};
+function hsDate(){const v=$('hsdt').value.split('-');return v.length===3?new Date(+v[0],+v[1]-1,+v[2]):new Date()}
+function hsInit(){const N=HS.net,d=new Date();$('hsdt').value=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+ N.load().then(n=>{if(!n.ln.length){$('hsln').innerHTML='<option value="">Nog geen HS-lijnen</option>';$('hsst').textContent='Maak eerst lijnen in HS Net.';return}
+  $('hsln').innerHTML=n.ln.map(l=>`<option value="${esc2(l.id)}">${esc2(N.lab(l))}${l.name?' · '+esc2(l.name):''}</option>`).join('');hsTrips()}).catch(()=>{$('hsst').textContent='HS Net kon niet laden.'})}
+function hsTrips(){const N=HS.net,l=N.line($('hsln').value);if(!l){$('hstr').innerHTML='';return}const now=Date.now(),T=N.trips(l,hsDate());
+ const nm=id=>N.name(N.st(id),false);let sel=-1;
+ $('hstr').innerHTML=T.map((t,k)=>{const a=t.stops[0],b=t.stops[t.stops.length-1];if(sel<0&&t.day+b.arr*6e4>now)sel=k;return `<option value="${k}">${mHM(a.dep)} ${esc2(nm(a.s))} → ${esc2(nm(b.s))}${t.nr?' · '+t.nr:''}</option>`}).join('')||'<option value="">Geen ritten op deze dag</option>';
+ if(sel>=0)$('hstr').value=String(sel)}
+$('hsln').onchange=hsTrips;$('hsdt').onchange=hsTrips;
+$('hsgo').onclick=()=>{if(!window.HS||!HS.net)return;const N=HS.net,l=N.line($('hsln').value);if(!l)return;const t=N.trips(l,hsDate())[+$('hstr').value];if(!t){$('hsst').textContent='Kies een rit.';return}
+ if(LIVE)liveOff();stopAuto();
+ const nm=id=>N.name(N.st(id),false),n=N.get(),last=t.stops.length-1;
+ const other=id=>n.ln.filter(x=>x.id!==l.id&&x.stops.some(z=>z.s===id)).map(x=>(x.cat==='SPR'?'S':x.cat+' ')+(x.nr||'')).filter((v,k,a)=>a.indexOf(v)===k).join(', ');
+ $('stops').value=t.stops.map((z,k)=>[nm(z.s),k===0?'':mHM(z.arr),k===last?'':mHM(z.dep),z.tr||'',other(z.s),'R',''].map(v=>String(v).replace(/[;\n]/g,',')).join(';')).join('\n');
+ $('ttype').value=({IC:'IC',ICD:'IC',SPR:'SPR',ST:'ST',HS:'TGV',HSI:'TGV'}[l.cat])||'IC';$('lnum').value=String(l.nr||'');$('delay').value=0;$('rtxt').value='HS '+(t.nr||'');
+ $('manual').value=mHM(t.stops[0].dep-2);$('stops').dispatchEvent(new Event('input'));try{$('rst').click()}catch(e){}
+ $('hsst').textContent='HS '+N.lab(l)+(t.nr?' · trein '+t.nr:'')+' naar '+nm(t.stops[last].s)+' geladen (dienstregeling HS Net, geen live data). Gebruik Afspelen.'};
 ['adv','back'].forEach(id=>$(id).addEventListener('click',e=>{if(LIVE){e.stopImmediatePropagation();e.preventDefault()}},true));
 try{const q=new URLSearchParams(location.search).get('trein');if(q){$('nsnr').value=q;liveLoad(q)}}catch(e){}
 
