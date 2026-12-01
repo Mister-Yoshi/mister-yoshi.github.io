@@ -155,9 +155,9 @@ body.cab .topb{display:none}
 </div>
 <aside>
   <div class="ph"><b id="pt"></b><button id="px" aria-label="Sluiten">✕</button></div>
-  <div class="card"><h1 id="ttl">HS DMI</h1><div class="mu" id="sub"></div><div class="row">Taal / Langue / Language <select id="lg"><option value="nl">Nederlands</option><option value="fr">Français</option><option value="en">English</option></select></div><div class="row">Trein / Train <select id="trn"><option value="icng">ICNG (ETCS + HTC, 200 km/h)</option><option value="tgvr">TGV Réseau (ETCS + HTC, 320 km/h)</option><option value="tgvd">TGV Duplex (ETCS + HTC, 320 km/h)</option><option value="icmm">ICMm (alleen HTC, 140 km/h)</option></select></div></div>
+  <div class="card"><h1 id="ttl">HS DMI</h1><div class="mu" id="sub"></div><div class="row">Taal / Langue / Language <select id="lg"><option value="nl">Nederlands</option><option value="fr">Français</option><option value="en">English</option></select></div><div class="row">Trein / Train <select id="trn"><option value="icng">ICNG (HCTS + HTC, 200 km/h)</option><option value="tgvr">TGV Réseau (HCTS + HTC, 320 km/h)</option><option value="tgvd">TGV Duplex (HCTS + HTC, 320 km/h)</option><option value="icmm">ICMm (alleen HTC, 140 km/h)</option></select></div></div>
 
-  <div class="card"><h2>ETCS permitted speed (km/h)</h2>
+  <div class="card"><h2>HCTS permitted speed (km/h)</h2>
     <div class="row"><input type="range" id="lr" min="0" max="400" step="5" aria-label="Permitted speed"><input type="number" id="ln" min="0" max="400" step="5"></div>
     <div class="row" id="lp"></div>
   </div>
@@ -167,16 +167,16 @@ body.cab .topb{display:none}
     <div class="row" id="sp"></div>
   </div>
 
-  <div class="card"><h2>ETCS next limit ahead</h2>
+  <div class="card"><h2>HCTS next limit ahead</h2>
     <div class="row">Speed <input type="number" id="nl" value="60" min="0" max="400" step="5"> Distance <input type="number" id="nd" value="1500" min="50" max="20000" step="50" style="width:86px"> m</div>
     <div class="row"><button id="ns" class="p">Set next limit</button><button id="nc">Clear</button></div>
     <div class="mu">Shown on the planning scale up to 4000 m. The permitted speed follows a braking curve towards it.</div>
   </div>
 
-  <div class="card"><h2>Level transition ETCS ⇄ HTC</h2>
+  <div class="card"><h2>Level transition HCTS ⇄ HTC</h2>
     <div class="row">Now: <b id="lv"></b></div>
     <div class="row">Announce <input type="number" id="td" value="2000" min="400" max="20000" step="100" style="width:86px"> m before the border</div>
-    <div class="row"><button id="t1" class="p">ETCS → HTC</button><button id="t2" class="p">HTC → ETCS</button><button id="tcn">Cancel</button></div>
+    <div class="row"><button id="t1" class="p">HCTS → HTC</button><button id="t2" class="p">HTC → HCTS</button><button id="tcn">Cancel</button></div>
     <div class="mu">Like in real life: the transition is announced, the driver must acknowledge in the last 300 m, and at the border the train switches level. Not acknowledged: service brake until you acknowledge.</div>
   </div>
 
@@ -184,7 +184,7 @@ body.cab .topb{display:none}
     <div class="row" id="cb"></div>
     <div class="row">Next signal <select id="hs"></select> in <input type="number" id="hdn" value="1500" min="50" max="20000" step="50" style="width:86px"> m</div>
     <div class="row"><button id="hset" class="p">Set next signal</button><button id="hclr">Clear</button></div>
-    <div class="mu">Sets the maximum speed in HTC. Choose it before an ETCS → HTC transition to set the signal on entry. A lower signal while too fast gives a warning, then emergency brake after 5 s. BD = HTC out of service, no supervision.</div>
+    <div class="mu">Sets the maximum speed in HTC. Choose it before an HCTS → HTC transition to set the signal on entry. A lower signal while too fast gives a warning, then emergency brake after 5 s. BD = HTC out of service, no supervision.</div>
   </div>
 
   <div class="card"><h2>Pantograph and traction system</h2>
@@ -204,13 +204,13 @@ body.cab .topb{display:none}
   </div>
 
   <div class="card"><h2>Supervision</h2>
-    <div class="row"><button id="lE">ETCS L2</button><button id="lH">HTC</button></div><div class="mu" id="lm" style="margin-bottom:10px"></div><div id="ro"></div>
+    <div class="row"><button id="lE">HCTS L2</button><button id="lH">HTC</button></div><div class="mu" id="lm" style="margin-bottom:10px"></div><div id="ro"></div>
     <div class="mu" style="margin-top:8px">Thresholds are indicative: the margins grow between 110 and 210 km/h. Service brake slows at 0.7 m/s², emergency brake at 1.2 m/s² until standstill.</div>
   </div>
 </aside>
 <div id="hrail">
   <button class="rh" id="rrh" aria-label="Treintype kiezen">SNELHEID <span id="rtn">ICNG ▾</span></button>
-  <div class="lv"><button id="rlE">ETCS</button><button id="rlH">HTC</button></div>
+  <div class="lv"><button id="rlE">HCTS</button><button id="rlH">HTC</button></div>
   <div class="hv" id="rhv">&ndash;</div>
   <div class="cs" id="rcs"></div>
   <div class="cs es" id="res"></div>
@@ -222,7 +222,7 @@ body.cab .topb{display:none}
   <div class="pm"><button id="tdn" aria-label="Langzamer">&minus;5</button><button id="tup" aria-label="Sneller">+5</button></div>
   <button id="tak" class="ak">ACK</button>
   <button id="teb" class="eb">EB</button>
-  <div class="tb3"><button id="tmn">Menu</button><button id="hid" aria-label="Knoppen verbergen of tonen">Verberg</button><button id="hlv" aria-label="ETCS of HTC">ETCS ⇄ HTC</button><button id="htr" aria-label="Treintype kiezen">Trein</button><button id="tex">Stop</button></div>
+  <div class="tb3"><button id="tmn">Menu</button><button id="hid" aria-label="Knoppen verbergen of tonen">Verberg</button><button id="hlv" aria-label="HCTS of HTC">HCTS ⇄ HTC</button><button id="htr" aria-label="Treintype kiezen">Trein</button><button id="tex">Stop</button></div>
 </div>
 </main>
 
@@ -233,43 +233,43 @@ const BG='#031122',PN='#020c18',G='#c3c3c3',Y='#dfdf00',O='#ea9100',R='#bf0002',
 /* treintypes: vmax km/h, a0 aanzetversnelling m/s², k vermogen/massa (a=k/u), r0+r2·u² rijweerstand; benaderingen */
 const TRAINS={icng:{n:'ICNG',vmax:200,a0:1.2,k:23.33,r0:.01,r2:.00004,etcs:1},tgvr:{n:'TGV Réseau',vmax:320,a0:.55,k:22.8,r0:.006,r2:.00003,etcs:1},tgvd:{n:'TGV Duplex',vmax:320,a0:.5,k:20.8,r0:.006,r2:.0000275,etcs:1},icmm:{n:'ICMm',vmax:140,a0:.7,k:8,r0:.012,r2:.00006,etcs:0}};
 let trn='icng';const TR=()=>TRAINS[trn];
-let lang='nl',lvl='ETCS',cab=2,hn=null,hd=0,vs=25,pp=1,pg=1,tc=null,nr=0,tr=null,tb=false,ow=0,ov=null,lim=140,set=0,v=0,nl=null,nd=0,sb=false,eb=false,msgs=[],last=0,ac,warn=null;const buf={};
+let lang='nl',lvl='HCTS',cab=2,hn=null,hd=0,vs=25,pp=1,pg=1,tc=null,nr=0,tr=null,tb=false,ow=0,ov=null,lim=140,set=0,v=0,nl=null,nd=0,sb=false,eb=false,msgs=[],last=0,ac,warn=null;const buf={};
 const pad=n=>String(n).padStart(2,'0'),clamp=(a,l,h)=>Math.min(h,Math.max(l,a)),mix=(a,b,p)=>a+(b-a)*clamp((p-110)/100,0,1);
 const msg=(t,q)=>{const d=new Date();msgs.unshift([pad(d.getHours())+':'+pad(d.getMinutes()),t]);if(msgs.length>2)msgs.length=2;if(!q)play('i')};
 
 /* ---- languages (nl, fr, en) ---- */
 const DL={en:'HS Testbaan',nl:'HS Testbaan',fr:"CFH Voie d'essai"};
 const T={
- en:{b:'HS',ttl:'HS DMI',sub:'ETCS-style driver display for the Hoggynesische Spoorwegen (HS), with ETCS Level 2 and HTC (Hoggynesian Train Control)',
+ en:{b:'HS',ttl:'HS DMI',sub:'HCTS-style driver display for the Hoggynesische Spoorwegen (HS), with HCTS Level 2 and HTC (Hoggynesian Train Control)',
   menu:[['Main'],['Over-','Ride'],['Data','View'],['Spec'],[]],
   st:{NS:'Normal',IS:'Indication',OS:'Overspeed',WS:'Warning',SB:'Service brake',EB:'Emergency brake'},
-  lim:a=>`Limit ${a} km/h`,next:(a,d)=>`Next ${a} in ${d} m`,nonext:'No ETCS next limit in HTC',ready:'HS-DMI ready',rel:'Brake released',eb:'Emergency brake',sb:'Service brake',ovw:'Overspeed warning',
+  lim:a=>`Limit ${a} km/h`,next:(a,d)=>`Next ${a} in ${d} m`,nonext:'No HCTS next limit in HTC',ready:'HS-DMI ready',rel:'Brake released',eb:'Emergency brake',sb:'Service brake',ovw:'Overspeed warning',
   already:'Transition already announced',alreadyin:to=>`Already in ${to}`,aheadH:'Level HTC ahead',ahead2:'Level 2 ahead',ack:'Ack level transition',ackd:'Transition acknowledged',
-  lvH:'Level HTC',lv2:'Level 2, FS',noack:'Brake: no acknowledge',bd:'HTC out of service (BD)',cab:v=>`Cab signal ${v} km/h`,cancel:'Transition cancelled',htconly:'Only available in HTC',lvst:'Level change at standstill',noetcs:'Train has no ETCS',trn:a=>`Train: ${a}`,trst:'Change train at standstill',tcah:'Lower pantograph ahead',tclow:'Lower pantograph',tcup:'Raise pantograph',panup:'Pantograph still up',sys:(v,t)=>`Line ${v} kV ${t}`,pdown:'Pantograph lowered',pupm:'Pantograph raised'},
- nl:{b:'HS',ttl:'HS DMI',sub:'Machinistendisplay in ETCS-stijl voor de Hoggynesische Spoorwegen (HS), met ETCS niveau 2 en HTC (Hoggynesian Train Control)',
+  lvH:'Level HTC',lv2:'Level 2, FS',noack:'Brake: no acknowledge',bd:'HTC out of service (BD)',cab:v=>`Cab signal ${v} km/h`,cancel:'Transition cancelled',htconly:'Only available in HTC',lvst:'Level change at standstill',noetcs:'Train has no HCTS',trn:a=>`Train: ${a}`,trst:'Change train at standstill',tcah:'Lower pantograph ahead',tclow:'Lower pantograph',tcup:'Raise pantograph',panup:'Pantograph still up',sys:(v,t)=>`Line ${v} kV ${t}`,pdown:'Pantograph lowered',pupm:'Pantograph raised'},
+ nl:{b:'HS',ttl:'HS DMI',sub:'Machinistendisplay in HCTS-stijl voor de Hoggynesische Spoorwegen (HS), met HCTS niveau 2 en HTC (Hoggynesian Train Control)',
   menu:[['Hoofd'],['Over-','brug'],['Gege-','vens'],['Spec'],[]],
   st:{NS:'Normaal',IS:'Indicatie',OS:'Te snel',WS:'Waarschuwing',SB:'Dienstrem',EB:'Noodrem'},
-  lim:a=>`Limiet ${a} km/h`,next:(a,d)=>`Volgende ${a} over ${d} m`,nonext:'Geen ETCS-limiet in HTC',ready:'HS-DMI gereed',rel:'Rem opgeheven',eb:'Noodrem',sb:'Dienstrem',ovw:'Waarschuwing: te snel',
-  already:'Overgang al aangekondigd',alreadyin:to=>`Al in ${to}`,aheadH:'Overgang naar HTC',ahead2:'Overgang naar ETCS L2',ack:'Bevestig niveauovergang',ackd:'Overgang bevestigd',
-  lvH:'Niveau HTC',lv2:'Niveau 2, FS',noack:'Rem: niet bevestigd',bd:'HTC buiten dienst (BD)',cab:v=>`Cabinesein ${v} km/h`,cancel:'Overgang geannuleerd',htconly:'Alleen in HTC beschikbaar',lvst:'Wisselen alleen bij stilstand',noetcs:'Trein heeft geen ETCS',trn:a=>`Trein: ${a}`,trst:'Trein wisselen bij stilstand',tcah:'Straks pantograaf neer',tclow:'Pantograaf neer',tcup:'Pantograaf op',panup:'Pantograaf nog omhoog',sys:(v,t)=>`Bovenleiding ${v} kV ${t}`,pdown:'Pantograaf neer',pupm:'Pantograaf omhoog'},
- fr:{b:'CFH',ttl:'CFH DMI',sub:'Écran de conduite de type ETCS pour le Chemin de Fer Hoggynesiéns (CFH), avec ETCS niveau 2 et HTC (Hoggynesian Train Control)',
+  lim:a=>`Limiet ${a} km/h`,next:(a,d)=>`Volgende ${a} over ${d} m`,nonext:'Geen HCTS-limiet in HTC',ready:'HS-DMI gereed',rel:'Rem opgeheven',eb:'Noodrem',sb:'Dienstrem',ovw:'Waarschuwing: te snel',
+  already:'Overgang al aangekondigd',alreadyin:to=>`Al in ${to}`,aheadH:'Overgang naar HTC',ahead2:'Overgang naar HCTS L2',ack:'Bevestig niveauovergang',ackd:'Overgang bevestigd',
+  lvH:'Niveau HTC',lv2:'Niveau 2, FS',noack:'Rem: niet bevestigd',bd:'HTC buiten dienst (BD)',cab:v=>`Cabinesein ${v} km/h`,cancel:'Overgang geannuleerd',htconly:'Alleen in HTC beschikbaar',lvst:'Wisselen alleen bij stilstand',noetcs:'Trein heeft geen HCTS',trn:a=>`Trein: ${a}`,trst:'Trein wisselen bij stilstand',tcah:'Straks pantograaf neer',tclow:'Pantograaf neer',tcup:'Pantograaf op',panup:'Pantograaf nog omhoog',sys:(v,t)=>`Bovenleiding ${v} kV ${t}`,pdown:'Pantograaf neer',pupm:'Pantograaf omhoog'},
+ fr:{b:'CFH',ttl:'CFH DMI',sub:'Écran de conduite de type HCTS pour le Chemin de Fer Hoggynesiéns (CFH), avec HCTS niveau 2 et HTC (Hoggynesian Train Control)',
   menu:[['Menu'],['Déro-','gation'],['Don-','nées'],['Spéc'],[]],
   st:{NS:'Normal',IS:'Indication',OS:'Excès vitesse',WS:'Avertissement',SB:'Frein de service',EB:"Frein d'urgence"},
-  lim:a=>`Limite ${a} km/h`,next:(a,d)=>`Suivante ${a} dans ${d} m`,nonext:'Pas de limite ETCS en HTC',ready:'CFH-DMI prêt',rel:'Frein desserré',eb:"Freinage d'urgence",sb:'Freinage de service',ovw:'Alerte excès de vitesse',
-  already:'Transition déjà annoncée',alreadyin:to=>`Déjà en ${to}`,aheadH:'Transition vers HTC',ahead2:'Transition vers ETCS L2',ack:'Acquitter transition',ackd:'Transition acquittée',
-  lvH:'Niveau HTC',lv2:'Niveau 2, FS',noack:'Frein : non acquitté',bd:'HTC hors service (BD)',cab:v=>`Signal cabine ${v} km/h`,cancel:'Transition annulée',htconly:'Uniquement en HTC',lvst:'Changement à l’arrêt seul.',noetcs:'Train sans ETCS',trn:a=>`Train : ${a}`,trst:'Changer de train à l’arrêt',tcah:'Pantographe à baisser',tclow:'Baissez le pantographe',tcup:'Levez le pantographe',panup:'Pantographe encore levé',sys:(v,t)=>`Caténaire ${v} kV ${t}`,pdown:'Pantographe baissé',pupm:'Pantographe levé'}};
+  lim:a=>`Limite ${a} km/h`,next:(a,d)=>`Suivante ${a} dans ${d} m`,nonext:'Pas de limite HCTS en HTC',ready:'CFH-DMI prêt',rel:'Frein desserré',eb:"Freinage d'urgence",sb:'Freinage de service',ovw:'Alerte excès de vitesse',
+  already:'Transition déjà annoncée',alreadyin:to=>`Déjà en ${to}`,aheadH:'Transition vers HTC',ahead2:'Transition vers HCTS L2',ack:'Acquitter transition',ackd:'Transition acquittée',
+  lvH:'Niveau HTC',lv2:'Niveau 2, FS',noack:'Frein : non acquitté',bd:'HTC hors service (BD)',cab:v=>`Signal cabine ${v} km/h`,cancel:'Transition annulée',htconly:'Uniquement en HTC',lvst:'Changement à l’arrêt seul.',noetcs:'Train sans HCTS',trn:a=>`Train : ${a}`,trst:'Changer de train à l’arrêt',tcah:'Pantographe à baisser',tclow:'Baissez le pantographe',tcup:'Levez le pantographe',panup:'Pantographe encore levé',sys:(v,t)=>`Caténaire ${v} kV ${t}`,pdown:'Pantographe baissé',pupm:'Pantographe levé'}};
 const tl=(k,...a)=>{const f=T[lang][k];return typeof f=='function'?f(...a):f};
 function setLang(l){lang=l;if(Object.values(DL).includes($('loc').value))$('loc').value=DL[l];$('ttl').textContent=T[l].ttl;$('sub').textContent=T[l].sub;document.documentElement.lang=l;document.title=T[l].b+' DMI';$('home').textContent={nl:'← Hoofdmenu',fr:'← Menu principal',en:'← Main menu'}[l]||'← Hoofdmenu'}
 $('lg').onchange=()=>setLang($('lg').value);
 function setTrain(k){if(!TRAINS[k]||k==trn)return;if(v>=.5){$('trn').value=trn;msg(['trst'],1);return}
  trn=k;$('trn').value=k;const P=TR();msg(['trn',P.n]);if(set>P.vmax)setSpd(P.vmax);if(lim>P.vmax)lim=P.vmax,$('lr').value=$('ln').value=P.vmax;
- if(!P.etcs){if(tr&&tr.to=='ETCS')tr=null;if(lvl=='ETCS')swLvl('HTC')}
+ if(!P.etcs){if(tr&&tr.to=='HCTS')tr=null;if(lvl=='HCTS')swLvl('HTC')}
  try{localStorage.setItem('hsdmi_trn',k)}catch(e){}}
 $('trn').onchange=()=>setTrain($('trn').value);
 
 function bind(r,n,f){const u=a=>{a=clamp(+a||0,+n.min,+n.max);r.value=n.value=a;f(a)};r.oninput=()=>u(r.value);n.onchange=()=>u(n.value);return u}
 function mk(p,t,f){const b=document.createElement('button');b.textContent=t;b.onclick=f;p.append(b)}
-const setLim=bind($('lr'),$('ln'),a=>{lim=a;if(lvl=='ETCS')msg(['lim',a])});
+const setLim=bind($('lr'),$('ln'),a=>{lim=a;if(lvl=='HCTS')msg(['lim',a])});
 const setSpd=bind($('sr'),$('sn'),a=>{set=a});
 [40,80,100,130,160,200,250,300,320].forEach(n=>mk($('lp'),n,()=>setLim(n)));
 [['Stop',()=>0],['= Limit',()=>lim],['Limit +5',()=>lim+5],['Limit +10',()=>lim+10],['Limit +15',()=>lim+15],['Limit +25',()=>lim+25]].forEach(([t,f])=>mk($('sp'),t,()=>setSpd(f())));
@@ -288,17 +288,17 @@ function beeps(){if(!$('snd').checked||!ac)return;ac.resume();for(let k=0;k<3;k+
 function trings(){if(!$('snd').checked||!ac)return;ac.resume();for(let k=0;k<3;k++){const t=ac.currentTime+k*.34;[2200,3300,4400].forEach((f,j)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2/(j+1),t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+.3);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.32)})}}
 function setCab(i,tg){cab=i;[...$('cb').children].forEach((b,j)=>b.classList.toggle('p',j==i));document.querySelectorAll('#rcs .sg').forEach((b,j)=>b.classList.toggle('on',j==i));if(lvl=='HTC'){msg(CAB[i].bd?['bd']:['cab',CAB[i].v],1);CAB[i].bd?beeps():tg?trings():play('b')}}
 function startTr(to){
-  if(to=='ETCS'&&!TR().etcs){msg(['noetcs'],1);return}
+  if(to=='HCTS'&&!TR().etcs){msg(['noetcs'],1);return}
   if(tr||lvl==to){msg(tr?['already']:['alreadyin',to],1);return}
   tr={to,d:clamp(+$('td').value||2000,400,20000),ack:0,w:0};
   msg(to=='HTC'?['aheadH']:['ahead2']);
 }
 function doTr(){
   const t=tr;tr=null;hn=null;
-  if(t.to=='HTC'){lvl='HTC';nl=null;msg(CAB[cab].bd?['bd']:['lvH'],1);CAB[cab].bd?beeps():play('b')}else{lvl='ETCS';msg(['lv2'])}
+  if(t.to=='HTC'){lvl='HTC';nl=null;msg(CAB[cab].bd?['bd']:['lvH'],1);CAB[cab].bd?beeps():play('b')}else{lvl='HCTS';msg(['lv2'])}
   if(!t.ack&&$('brk').checked){tb=true;msg(['noack'],1)}
 }
-$('t1').onclick=()=>startTr('HTC');$('t2').onclick=()=>startTr('ETCS');$('tcn').onclick=()=>{if(tr){tr=null;msg(['cancel'],1)}};
+$('t1').onclick=()=>startTr('HTC');$('t2').onclick=()=>startTr('HCTS');$('tcn').onclick=()=>{if(tr){tr=null;msg(['cancel'],1)}};
 $('hs').innerHTML=CAB.map((c,i)=>`<option value="${i}">${cabL(i)}</option>`).join('');$('hs').value=1;
 $('hset').onclick=()=>{if(lvl!='HTC'){msg(['htconly'],1);return}hn=+$('hs').value;hd=clamp(+$('hdn').value||50,50,20000);msg(['next',CAB[hn].bd?'BD':CAB[hn].v,hd])};
 $('hclr').onclick=()=>{hn=null};
@@ -332,7 +332,7 @@ function step(dt){
   if(eb)v=Math.max(0,v-1.2*3.6*dt);
   else if(sb||tb)v=Math.max(0,v-DEC*3.6*dt);
   else{const k=.6*3.6*dt,pw=pp>=1&&!(tc&&tc.ph==1),u=v/3.6,P=TR(),rr=P.r0+P.r2*u*u,tgt=Math.min(set,P.vmax);v=v<tgt?(pw?Math.min(tgt,v+Math.max(0,Math.min(P.a0,P.k/Math.max(u,1))-rr)*3.6*dt):Math.max(0,v-rr*3.6*dt)):Math.max(tgt,v-k)}
-  if(lvl=='ETCS'&&nl!=null){nd-=v/3.6*dt;if(nd<=0){const n=nl;nl=null;setLim(n)}}
+  if(lvl=='HCTS'&&nl!=null){nd-=v/3.6*dt;if(nd<=0){const n=nl;nl=null;setLim(n)}}
   if(tr){tr.d-=v/3.6*dt;if(!tr.w&&tr.d<=300){tr.w=1;msg(['ack'])}if(tr.d<=0)doTr()}
   if(lvl=='HTC'&&hn!=null){hd-=v/3.6*dt;if(hd<=0){const i=hn;hn=null;setCab(i)}}
   if(pp<pg)pp=Math.min(pg,pp+dt/3);else if(pp>pg)pp=Math.max(pg,pp-dt/2.5);
@@ -387,7 +387,7 @@ function draw(c){
   tx('\u2212',356,22,18,G);tx('+',356,301,18,G);
   x.fillStyle=G;x.fillRect(449,12,18,285);
   if(nl!=null&&nd<=4000){const y=YD(nd);x.beginPath();x.arc(415,y,11,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=3;x.strokeStyle=R;x.stroke();tx(nl,415,y,11,'#000');tx(Math.round(nd/10)*10+' m',415,Math.min(y+19,292),10,G,'center','normal')}
-  if(tr&&tr.d<=4000){const y=YD(tr.d);ln(449,y,580,y,Y,3);x.fillStyle=Y;x.fillRect(395,y-11,40,22);tx(tr.to=='HTC'?'HTC':'ETCS',415,y,11,'#000');tx(Math.round(tr.d/10)*10+' m',415,Math.min(y+22,292),10,G)}
+  if(tr&&tr.d<=4000){const y=YD(tr.d);ln(449,y,580,y,Y,3);x.fillStyle=Y;x.fillRect(395,y-11,40,22);tx(tr.to=='HTC'?'HTC':'HCTS',415,y,11,'#000');tx(Math.round(tr.d/10)*10+' m',415,Math.min(y+22,292),10,G)}
   if(lvl=='HTC'&&hn!=null&&hd<=4000){const y=YD(hd);cabSig(415,y,24,CAB[hn],true,24);tx(Math.round(hd/10)*10+' m',415,Math.min(y+21,292),10,G)}
   if(tc){const ds=tc.ph==0?tc.d:0,de=tc.ph==0?tc.d+tc.l:tc.l;
     if(ds<4000){const y1=YD(Math.min(de,4000)),y0=YD(ds);x.fillStyle=Y;x.fillRect(441,y1,6,y0-y1)}
@@ -466,12 +466,12 @@ function loop(ts){
   draw(c);
   const wk=c.htc?'d':'s2',want=$('snd').checked&&(c.htc?'OS WS SB EB':'WS SB EB').includes(c.st);if(want&&warn&&warn.k!=wk){warn.stop();warn=null}if(want&&!warn){warn=play(wk,true);if(warn)warn.k=wk}if(!want&&warn){warn.stop();warn=null}
   $('ack').disabled=!((eb&&v<.5)||(tr&&tr.w&&!tr.ack)||tb);
-  {const mv=v>=.5;$('lE').disabled=mv||lvl=='ETCS';$('lH').disabled=mv||lvl=='HTC';$('lE').classList.toggle('p',lvl=='ETCS');$('lH').classList.toggle('p',lvl=='HTC');$('lm').textContent=(lvl=='HTC'?'Nu in HTC':'Nu in ETCS niveau 2')+(mv?' \u2013 omschakelen kan alleen bij stilstand':' \u2013 trein staat stil, omschakelen mogelijk')}
+  {const mv=v>=.5;$('lE').disabled=mv||lvl=='HCTS';$('lH').disabled=mv||lvl=='HTC';$('lE').classList.toggle('p',lvl=='HCTS');$('lH').classList.toggle('p',lvl=='HTC');$('lm').textContent=(lvl=='HTC'?'Nu in HTC':'Nu in HCTS niveau 2')+(mv?' \u2013 omschakelen kan alleen bij stilstand':' \u2013 trein staat stil, omschakelen mogelijk')}
   const col={NS:G,IS:Y,OS:O,WS:O,SB:R,EB:R}[c.st];
   {const stBad=c.st=='OS'||c.st=='WS'||c.st=='SB'||c.st=='EB',S=document.body.style;S.setProperty('--st',stBad?col:'#2a3a50');S.setProperty('--gl',stBad?col:'transparent')}
   const E=`<span>Speed</span><b>${v.toFixed(0)} km/h</b><span>Permitted</span><b>${c.vp.toFixed(0)} km/h</b><span>Warning above</span><b>${(c.vp+c.dW).toFixed(1)}</b><span>Service brake above</span><b>${(c.vp+c.dS).toFixed(1)}</b><span>Emergency brake above</span><b>${(c.vp+c.dE).toFixed(1)}</b>`,H=`<span>Speed</span><b>${v.toFixed(0)} km/h</b><span>Cab signal</span><b>${c.bd?'BD (no supervision)':c.vp+' km/h'}</b><span>Warning above</span><b>${c.bd?'-':c.vp+2}</b><span>Emergency brake above</span><b>${c.bd?'-':c.vp+8}</b><span>EB after warning</span><b>${c.bd?'-':ow.toFixed(1)+' / 5 s'}</b>`;
   $('ro').innerHTML=`<span class="chip" style="background:${col};color:${col==R?'#fff':'#000'}">${c.st} \u2013 ${N[c.st]}</span><div class="g">${c.htc?H:E}</div>`;
-  $('lv').textContent=(lvl=='HTC'?'HTC, mode SN':'ETCS Level 2, mode FS')+(tr?' \u2192 '+(tr.to=='HTC'?'HTC':'ETCS L2')+' in '+Math.max(0,Math.round(tr.d))+' m'+(tr.ack?' (acknowledged)':''):'');
+  $('lv').textContent=(lvl=='HTC'?'HTC, mode SN':'HCTS Level 2, mode FS')+(tr?' \u2192 '+(tr.to=='HTC'?'HTC':'HCTS L2')+' in '+Math.max(0,Math.round(tr.d))+' m'+(tr.ack?' (acknowledged)':''):'');
   $('pc').textContent='Change '+(vs==25?'25 kV AC \u2192 3 kV DC':'3 kV DC \u2192 25 kV AC');
   $('pv').textContent=(tc&&tc.ph==1?'0 kV (neutral section)':vs+' kV '+(vs==3?'DC':'AC'))+', pantograph '+(pp>=1?'up':pp<=0?'down':'moving')+((pp<1||(tc&&tc.ph==1))?', no traction':'')+(tc?' \u2013 change to '+tc.to+' kV in '+Math.max(0,Math.round(tc.ph==0?tc.d:0))+' m':'');
   requestAnimationFrame(loop);
@@ -495,9 +495,9 @@ const tabs=document.createElement('div');tabs.className='tabs';['Hoofd','Over-Ri
 document.querySelectorAll('#tbar button').forEach(b=>b.addEventListener('pointerdown',()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}));
 function setHide(h){document.body.classList.toggle('hide',h);if(h)openM(-1);$('hid').textContent=h?'Toon':'Verberg'}
 $('hid').onclick=()=>setHide(!document.body.classList.contains('hide'));
-function lvlTap(){if(v>=.5){msg(['lvst'],1);return}swLvl(lvl=='HTC'?'ETCS':'HTC')}
-function swLvl(to){if(v>=.5||lvl==to)return;if(to=='ETCS'&&!TR().etcs){msg(['noetcs'],1);return}tr=null;hn=null;if(to=='HTC'){lvl='HTC';nl=null;msg(CAB[cab].bd?['bd']:['lvH'],1);CAB[cab].bd?beeps():play('b')}else{lvl='ETCS';msg(['lv2'])}}
-$('lE').onclick=()=>swLvl('ETCS');
+function lvlTap(){if(v>=.5){msg(['lvst'],1);return}swLvl(lvl=='HTC'?'HCTS':'HTC')}
+function swLvl(to){if(v>=.5||lvl==to)return;if(to=='HCTS'&&!TR().etcs){msg(['noetcs'],1);return}tr=null;hn=null;if(to=='HTC'){lvl='HTC';nl=null;msg(CAB[cab].bd?['bd']:['lvH'],1);CAB[cab].bd?beeps():play('b')}else{lvl='HCTS';msg(['lv2'])}}
+$('lE').onclick=()=>swLvl('HCTS');
 $('lH').onclick=()=>swLvl('HTC');
 $('tak').onclick=()=>$('ack').onclick();
 $('teb').onclick=()=>$('ebb').onclick();
@@ -505,22 +505,22 @@ function hold(id,f){const b=$(id);let t,i,h;b.onclick=()=>{if(h){h=0;return}f()}
 CAB.forEach((c,i)=>{const b=document.createElement('button');b.className='sg '+c.c;b.innerHTML='<span class="sq">'+c.t+'</span><span class="k">'+(c.bd?'BD':c.v+' km/h')+'</span>';b.setAttribute('aria-label','Cabinesein '+(c.bd?'BD':c.v+' km/h'));b.onclick=()=>{play('k');setCab(i)};b.addEventListener('pointerdown',()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}});$('rcs').append(b)});
 document.querySelectorAll('#rcs .sg').forEach((b,j)=>b.classList.toggle('on',j==cab));
 [40,80,100,130,160,200,250,300,320].forEach(n=>{const b=document.createElement('button');b.className='ep';b.dataset.v=n;b.textContent=n;b.onclick=()=>{play('k');setLim(n)};$('res').append(b)});
-Object.entries(TRAINS).forEach(([k,P])=>{const b=document.createElement('button');b.dataset.k=k;b.innerHTML=P.n+'<small>'+(P.etcs?'ETCS + HTC':'alleen HTC')+' · max '+P.vmax+' km/h</small>';b.onclick=()=>{play('k');setTrain(k);if(trn==k)tpOpen(false)};$('tpg').append(b)});
+Object.entries(TRAINS).forEach(([k,P])=>{const b=document.createElement('button');b.dataset.k=k;b.innerHTML=P.n+'<small>'+(P.etcs?'HCTS + HTC':'alleen HTC')+' · max '+P.vmax+' km/h</small>';b.onclick=()=>{play('k');setTrain(k);if(trn==k)tpOpen(false)};$('tpg').append(b)});
 function tpOpen(o){document.body.classList.toggle('tp',o);if(o)tpUp()}
 function tpUp(){const mv=v>=.5;$('tpg').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.k==trn);b.disabled=mv&&b.dataset.k!=trn});$('tpn').textContent=mv?'Van trein wisselen kan alleen bij stilstand':'Tik een trein om te kiezen'}
 $('rrh').onclick=()=>{play('k');tpOpen(true)};$('htr').onclick=()=>{play('k');tpOpen(true)};$('tpx').onclick=()=>tpOpen(false);
 $('tpk').addEventListener('pointerdown',e=>{if(e.target.id=='tpk')tpOpen(false)});
-$('rlE').onclick=()=>{play('k');swLvl('ETCS')};$('hlv').onclick=()=>{play('k');lvlTap()};$('rlH').onclick=()=>{play('k');swLvl('HTC')};
+$('rlE').onclick=()=>{play('k');swLvl('HCTS')};$('hlv').onclick=()=>{play('k');lvlTap()};$('rlH').onclick=()=>{play('k');swLvl('HTC')};
 function railUp(){const mv=v>=.5,c=CAB[cab],h=lvl=='HTC',P=TR();$('rtn').textContent=P.n+' ▾';if(document.body.classList.contains('tp'))tpUp();document.body.classList.toggle('lvh',h);$('res').querySelectorAll('.ep').forEach(b=>{const n=+b.dataset.v;b.disabled=n>P.vmax;b.classList.toggle('on',n==lim)});$('rlE').classList.toggle('p',!h);$('rlH').classList.toggle('p',h);$('rlE').disabled=mv||!h||!P.etcs;$('rlH').disabled=mv||h;
- $('hlv').textContent=h?'HTC → ETCS':'ETCS → HTC';$('hlv').disabled=mv||!P.etcs;$('rhv').innerHTML=h?'<small>Toegestaan (HTC)</small>'+(c.bd?'BD':c.v+' km/h'):'<small>Toegestaan (ETCS)</small>'+Math.min(lim,P.vmax)+' km/h';
- $('rhn').textContent=(h?(c.bd?'BD: geen bewaking':'HTC-cabinesein'):'ETCS-snelheid')+' · max '+P.vmax+' km/h'+(P.etcs?'':' · alleen HTC')}
+ $('hlv').textContent=h?'HTC → HCTS':'HCTS → HTC';$('hlv').disabled=mv||!P.etcs;$('rhv').innerHTML=h?'<small>Toegestaan (HTC)</small>'+(c.bd?'BD':c.v+' km/h'):'<small>Toegestaan (HCTS)</small>'+Math.min(lim,P.vmax)+' km/h';
+ $('rhn').textContent=(h?(c.bd?'BD: geen bewaking':'HTC-cabinesein'):'HCTS-snelheid')+' · max '+P.vmax+' km/h'+(P.etcs?'':' · alleen HTC')}
 hold('tup',()=>setSpd(clamp(set+5,0,TR().vmax)));
 hold('tdn',()=>setSpd(clamp(set-5,0,400)));
 cv.addEventListener('pointerdown',e=>{
  const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*640,py=(e.clientY-r.top)/r.height*480;
  /* ACK-vak (65,270,35,37) met ruime tikmarge */
  if(px>=45&&px<=120&&py>=255&&py<=312){play('k');$('ack').onclick()}
- /* niveau- en modusvak (0,313,55,100): tik = ETCS <-> HTC, alleen bij stilstand */
+ /* niveau- en modusvak (0,313,55,100): tik = HCTS <-> HTC, alleen bij stilstand */
  else if(px<55&&py>=313&&py<=413){play('k');lvlTap()}
  if(px>=581&&py>=12&&py<=262&&!document.body.classList.contains('hide')){play('k');const i=Math.min(4,Math.floor((py-12)/50));openM(mi===i?-1:i)}
  e.preventDefault();
