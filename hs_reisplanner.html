@@ -169,7 +169,7 @@ $("f").onsubmit=function(e){e.preventDefault();plan()};
 function legHtml(g,i,legs){var l=g.line,dest=g.trip.stops[g.trip.stops.length-1].s,mid=g.stops.slice(1,-1),out="";
  out+='<div class="leg" style="--c:'+esc(l.col||"#4d7cff")+'">'+
   '<div class="pt"><b>'+hm(g.dep)+(g.trip.dl?'<small class="dly">+'+g.trip.dl+'</small>':'')+'</b><strong>'+esc(nm(g.from))+'</strong>'+(g.tr?'<span class="trk" title="'+w("sp")+'">'+esc(g.tr)+'</span>':'<span></span>')+'</div>'+
-  '<div class="inf"><span>'+lab(l)+' '+w("dir")+' <b style="color:var(--ink)">'+esc(nm(dest))+'</b>'+(g.nr?' · '+w("tr")+' '+esc(g.nr):"")+'</span>'+
+  '<div class="inf"><span>'+lab(l)+' '+w("dir")+' <b style="color:var(--ink)">'+esc(nm(dest))+'</b>'+(g.trip.cut?' <s style="opacity:.6">'+esc(nm(g.trip.cut.dest))+'</s>':'')+''+(g.nr?' · '+w("tr")+' '+esc(g.nr):"")+'</span>'+
   (l.bus?'<span class="rv">🚌 '+w("bus")+'</span>':"")+(g.trip.om?'<span class="rv">↪ '+w("om").replace("{s}",esc(nm(g.trip.om.at)))+'</span>':"")+(g.trip.cut?'<span class="rv">⚠ '+w("cut").replace("{s}",esc(nm(g.trip.cut.dest)))+'</span>':"")+(g.trip.ins?'<span class="rv">ⓘ '+w("ins")+'</span>':"")+(l.mat&&!l.bus?'<span>'+w("mat")+': '+esc(l.mat)+'</span>':"")+(l.cat==="HSI"?'<span class="rv">Ⓡ '+w("rv")+'</span>':"")+'</div>'+
   (mid.length?'<details><summary>'+w("stops",{n:mid.length})+' · '+dur(g.arr-g.dep)+'</summary><ul>'+mid.map(function(s){return '<li><span>'+hm(s.arr)+'</span><span>'+esc(nm(s.s))+'</span></li>'}).join("")+'</ul></details>':"")+
   '<div class="pt"><b>'+hm(g.arr)+'</b><strong>'+esc(nm(g.to))+'</strong>'+(g.trTo?'<span class="trk">'+esc(g.trTo)+'</span>':'<span></span>')+'</div></div>';
