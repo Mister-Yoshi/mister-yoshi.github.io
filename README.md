@@ -182,3 +182,12 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **HS Lijnkaart** (`hs_lijnkaart.html`): kaart voor reizigers met alle HS-lijnen in hun kleur, HSL apart getekend, plaatsnamen pas bij inzoomen, namen zonder overlap. Tik op een lijn voor haltes, frequentie, materieel en reservering; tik op een station voor de lijnen daar, de volgende vertrekken en links naar stationsbord en reisplanner. Pannen, zoomen en knijpen; deelbare link met `#l=<lijn>` of `#s=<station>`. Alleen HS-data
 - **HS Net, spoor: netspanning en beveiliging** (zoals in de HS DMI): per spoorstuk kies je *25 kV AC*, *3 kV DC* of *niet geëlektrificeerd*, en *HCTS* (voorheen ETCS) of *HTC*. Nieuw spoor krijgt standaard: HSL = 25 kV AC + HCTS, gewoon spoor = 3 kV DC + HTC. Met *Kaartlaag* (tab Spoor) kleur je de kaart op netspanning of beveiliging. Bij een lijn staat onder het voorbeeld waar het systeem onderweg wisselt. Opgeslagen als `sp[].e` (`"25"`, `"3"`, `"0"`) en `sp[].p` (`"hcts"`, `"htc"`)
 
+## HS-storingen met uitval en vervangende bussen
+
+- In **HS-storingen beheren** (Diensten) kies je naast type en tekst nu ook: getroffen **trajecten** (station → station uit HS Net, meerdere mogelijk), optioneel **alleen bepaalde lijnen**, en **tot wanneer** (of *onbekend*)
+- **Storing / werkzaamheden**: HS-ritten die over een getroffen traject rijden, vallen op dat stuk uit (de rest van de rit rijdt wel). Per uitgevallen trein rijdt automatisch een **vervangende bus** over dat stuk (rijtijd trein × 1,6, 1 min per halte; dubbele bussen op hetzelfde moment worden samengevoegd)
+- **Staking**: zonder trajecten vallen alle (gekozen) lijnen uit, met trajecten alleen daar; geen bussen
+- Werkt door in: stationsborden HS-modus ("Rijdt niet" + busvertrekken), HS-tabblad bij Vertrek, HS Reisplanner (plant met de bus mee), HS Lijnkaart (getroffen deel rood gestreept, melding bij de lijn), OBIS HS-rit (storingsmodus gaat aan als de rit uitvalt)
+- Na de eindtijd geeft de Worker vanzelf weer *operationeel*. Velden in `?hsstatus`: `dis:[{a,b}]`, `ln:[ids]`, `until` (ms). Oude meldingen zonder deze velden blijven werken
+- Alleen HS-data; NS wordt nooit aangepast
+

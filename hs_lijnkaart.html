@@ -89,19 +89,19 @@ g.st{cursor:pointer}
 "use strict";
 var $=function(i){return document.getElementById(i)},esc=HS.esc,H=HS.net,L=HS.lang(),fr=function(){return L.fr&&!L.nl};
 var W=[{lines:"Lijnen",legend:"Legenda",hsl:"Hogesnelheidslijn (HSL)",norm:"Gewoon spoor",st:"Station",xf:"Overstapstation",cap:"Hoofdstad",intl:"HS International",
-  every:"elke {n} min",hourly:"elk uur",we:"weekend",nowe:"niet in het weekend",rv:"Reservering verplicht",mat:"Materieel",next:"Volgende vertrekken",none:"Vandaag geen vertrekken meer.",
+  every:"elke {n} min",hourly:"elk uur",we:"weekend",nowe:"niet in het weekend",rv:"Reservering verplicht",hit:"Door de storing rijdt deze lijn niet op het gestreepte deel; daar rijden vervangende bussen (niet bij een staking).",mat:"Materieel",next:"Volgende vertrekken",none:"Vandaag geen vertrekken meer.",
   board:"Stationsbord",planF:"Reis vanaf hier",planT:"Reis hierheen",served:"Lijnen hier",empty:"Er zijn nog geen HS-lijnen. Ze verschijnen hier zodra ze in <a href=\"hs_net.html\">HS Net</a> zijn opgeslagen.",net:"HS Net kon niet laden.",tip:"Tik op een lijn of station voor meer informatie.",
   st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking"},
  {lines:"Lignes",legend:"Légende",hsl:"Ligne à grande vitesse (LGV)",norm:"Voie normale",st:"Gare",xf:"Gare de correspondance",cap:"Capitale",intl:"CFH International",
-  every:"toutes les {n} min",hourly:"toutes les heures",we:"week-end",nowe:"pas le week-end",rv:"Réservation obligatoire",mat:"Matériel",next:"Prochains départs",none:"Plus de départs aujourd’hui.",
+  every:"toutes les {n} min",hourly:"toutes les heures",we:"week-end",nowe:"pas le week-end",rv:"Réservation obligatoire",hit:"En raison de la perturbation, cette ligne ne circule pas sur la partie hachurée ; des bus de remplacement y circulent (sauf en cas de grève).",mat:"Matériel",next:"Prochains départs",none:"Plus de départs aujourd’hui.",
   board:"Écran de gare",planF:"Partir d’ici",planT:"Aller ici",served:"Lignes ici",empty:"Il n’y a pas encore de lignes CFH. Elles apparaîtront ici dès leur enregistrement dans <a href=\"hs_net.html\">HS Net</a>.",net:"Le réseau CFH n’a pas pu être chargé.",tip:"Touchez une ligne ou une gare pour plus d’informations.",
   st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève"}];
 function w(k,o){var s=W[fr()?1:0][k]||k;if(o)for(var x in o)s=s.replace("{"+x+"}",o[x]);return s}
 function pad(n){return String(n).padStart(2,"0")}
 function hm(t){var d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())}
 function nm(s){return H.name(typeof s==="string"?H.st(s):s,fr())}
-function sh(l){return({SPR:"S"}[l.cat]||l.cat)+(l.nr||"")}
-function lab(l){return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(sh(l))+'</span>'}
+function sh(l){return l.bus?"Bus":({SPR:"S"}[l.cat]||l.cat)+(l.nr||"")}
+function lab(l){return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+(l.bus?';color:#141a2b':'')+'">'+esc(sh(l))+'</span>'}
 function freq(p){if(!p)return"";var f=+p.f||60;return(f>=60?w("hourly"):w("every",{n:f}))+(p.a&&p.z?" · "+p.a+"–"+p.z:"")}
 function applyLang(){document.body.classList.toggle("only-nl",L.nl&&!L.fr);document.body.classList.toggle("only-fr",L.fr&&!L.nl);$("bnl").classList.toggle("on",!fr());$("bfr").classList.toggle("on",fr());document.documentElement.lang=fr()?"fr":"nl";if(READY){draw();side()}loadStatus()}
 function setLang(nl){var c=HS.ls("hsstart4")||{};L={nl:nl,fr:!nl};c.nl=L.nl;c.fr=L.fr;HS.ls("hsstart4",c);applyLang()}
@@ -126,10 +126,12 @@ function draw(){var S=$("sv");if(!VB)return;S.setAttribute("viewBox",VB.x+" "+VB
  N.sp.forEach(function(sg){var a=H.st(sg.a),b=H.st(sg.b);if(!a||!b)return;
   if(sg.t==="hsl")h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#ff4136" stroke-opacity=".5" stroke-width="'+(9*k)+'" stroke-linecap="round"/><line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#07122b" stroke-width="'+(3.5*k)+'" stroke-linecap="round"/>';
   else h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#4b5878" stroke-width="'+(3*k)+'" stroke-linecap="round"/>'});
+ /* getroffen trajecten bij een storing: rood gestreept over het spoor */
+ var DS=H.dis()?H.disSegs():{};N.sp.forEach(function(sg){if(!DS[H.segKey(sg.a,sg.b)])return;var a=H.st(sg.a),b=H.st(sg.b);if(!a||!b)return;h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#ff4136" stroke-width="'+(16*k)+'" stroke-opacity=".35" stroke-linecap="round"/>'});
  var use=lineOffsets(),hl=SEL&&SEL.t==="l"?SEL.id:SEL&&SEL.t==="s"?linesAt(SEL.id).map(function(l){return l.id}):null;
  N.ln.forEach(function(l){var on=!hl||(Array.isArray(hl)?hl.indexOf(l.id)>=0:hl===l.id);
-  for(var i=1;i<l.stops.length;i++){var a=H.st(l.stops[i-1].s),b=H.st(l.stops[i].s);if(!a||!b)continue;var key=H.segKey(a.id,b.id),arr=use[key]||[l.id],n=arr.length,o=(arr.indexOf(l.id)-(n-1)/2)*7*k,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,sg=a.id<b.id?1:-1;
-   h+='<line data-l="'+esc(l.id)+'" x1="'+(a.x-dy/len*o*sg)+'" y1="'+(a.y+dx/len*o*sg)+'" x2="'+(b.x-dy/len*o*sg)+'" y2="'+(b.y+dx/len*o*sg)+'" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+((on&&hl?7:5.5)*k)+'" stroke-linecap="round" opacity="'+(on?1:.18)+'" style="cursor:pointer"/>'}});
+  for(var i=1;i<l.stops.length;i++){var a=H.st(l.stops[i-1].s),b=H.st(l.stops[i].s);if(!a||!b)continue;var hit=H.legHit(l,a.id,b.id),key=H.segKey(a.id,b.id),arr=use[key]||[l.id],n=arr.length,o=(arr.indexOf(l.id)-(n-1)/2)*7*k,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,sg=a.id<b.id?1:-1;
+   h+='<line data-l="'+esc(l.id)+'" x1="'+(a.x-dy/len*o*sg)+'" y1="'+(a.y+dx/len*o*sg)+'" x2="'+(b.x-dy/len*o*sg)+'" y2="'+(b.y+dx/len*o*sg)+'" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+((on&&hl?7:5.5)*k)+'" stroke-linecap="'+(hit?"butt":"round")+'"'+(hit?' stroke-dasharray="'+(10*k)+' '+(7*k)+'"':'')+' opacity="'+(on?1:.18)+'" style="cursor:pointer"/>'}});
  /* namen zonder overlap: hoofdstad en overstapstations eerst, dan rechts, links, boven of onder; past het nergens, dan pas bij inzoomen */
  var boxes=[],LB={},ord=N.st.slice().sort(function(a,b){return(b.cap?9:0)+linesAt(b.id).length-((a.cap?9:0)+linesAt(a.id).length)});
  N.st.forEach(function(s){boxes.push([s.x-9*k,s.y-9*k,s.x+9*k,s.y+9*k])});
@@ -165,7 +167,7 @@ function select(s){SEL=s;draw();side();try{history.replaceState(null,"",s?"#"+s.
 function side(){var E=$("side"),h="";if(!N.ln.length){E.innerHTML='<div class="empty">'+w("empty")+'</div>';return}
  if(SEL&&SEL.t==="l"){var l=H.line(SEL.id);if(l){var wk=l.tt&&l.tt.wk,we=l.tt&&l.tt.we;
   h+='<div class="box"><button class="x" type="button" data-x aria-label="Sluiten">×</button><h3>'+lab(l)+' '+esc(l.name||(nm(l.stops[0].s)+" – "+nm(l.stops[l.stops.length-1].s)))+'</h3>'+
-   '<p>'+esc(freq(wk))+(we?"<br>"+w("we")+": "+esc(freq(we)):(wk&&l.tt&&l.tt.nowe?"<br>"+w("nowe"):""))+'</p>'+(l.mat?'<p>'+w("mat")+': '+esc(l.mat)+'</p>':"")+(l.cat==="HSI"?'<p class="rv">Ⓡ '+w("rv")+'</p>':"")+
+   '<p>'+esc(freq(wk))+(we?"<br>"+w("we")+": "+esc(freq(we)):(wk&&l.tt&&l.tt.nowe?"<br>"+w("nowe"):""))+'</p>'+(l.mat?'<p>'+w("mat")+': '+esc(l.mat)+'</p>':"")+(l.cat==="HSI"?'<p class="rv">Ⓡ '+w("rv")+'</p>':"")+(H.dis()&&l.stops.some(function(x,i){return i&&H.legHit(l,l.stops[i-1].s,x.s)})?'<p class="rv" style="color:#ff8a80">⚠ '+w("hit")+'</p>':"")+
    '<ul class="stl" style="--c:'+esc(l.col||"#4d7cff")+'">'+l.stops.map(function(x){return '<li><button type="button" data-go="'+esc(x.s)+'">'+esc(nm(x.s))+'</button></li>'}).join("")+'</ul></div>'}}
  if(SEL&&SEL.t==="s"){var s=H.st(SEL.id);if(s){var D=H.departures(s.id,new Date(Date.now()-3e4),6);
   h+='<div class="box"><button class="x" type="button" data-x aria-label="Sluiten">×</button><h3>'+esc(nm(s))+'</h3><p>'+w("served")+': '+linesAt(s.id).map(function(l){return '<button type="button" data-gl="'+esc(l.id)+'" style="all:unset;cursor:pointer">'+lab(l)+'</button>'}).join(" ")+'</p>'+

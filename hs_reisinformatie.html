@@ -281,7 +281,8 @@ addEventListener("resize",fit);
 function hsDeps(){if(!HSOK)return[];var fr=lang==="fr",H=HS.net;return H.departures(CFG.hs,new Date(Date.now()-6e4),40).map(function(x){var l=x.line,mat=l.mat||"",parts=[],m=/^(\d)\s*[×x]\s*(.+)$/.exec(mat.trim());
   if(m)for(var i=0;i<+m[1];i++)parts.push(m[2].trim());else if(mat)parts=[mat];
   return{plannedDateTime:new Date(x.t).toISOString(),direction:H.name(H.st(x.dest),fr),plannedTrack:x.tr||"",product:{categoryCode:l.cat,number:x.nr,operatorName:"HS"},
-   routeStations:x.via.map(function(v){return{mediumName:H.name(H.st(v),fr)}}),own:1,hsl:l,stock:parts.length?{parts:parts}:null}})}
+   routeStations:x.via.map(function(v){return{mediumName:H.name(H.st(v),fr)}}),own:1,hsl:l,stock:parts.length&&!l.bus?{parts:parts}:null,
+   cancelled:!!x.x,messages:l.bus?[{message:fr?"Bus de remplacement":"Vervangende bus",style:"INFO"}]:[]}})}
 function deps(){var now=Date.now(),L=HSM?hsDeps():OWN?ownDeps(OWN):((DATA&&DATA.payload&&DATA.payload.departures)||[]);return L.filter(function(d){return new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4})}
 function cat(d){var p=d.product||{};return(p.categoryCode||p.shortCategoryName||"").toUpperCase()}
 function tnr(d){return String((d.product&&d.product.number)||"")}
@@ -295,7 +296,7 @@ var TS=("3800:RE20,7900:RS23,8000:RS20,8500:RS22,13800:RE20,16900:RE18,17800:RS3
  .split(",").map(function(x){var p=x.split(":");return{s:+p[0],c:p[1]}}).sort(function(a,b){return a.s-b.s});
 function series(n){var r=null;for(var i=0;i<TS.length;i++){if(TS[i].s<=n&&n-TS[i].s<100)r=TS[i];if(TS[i].s>n)break}return r}
 var LINE={IC:"IC",ICD:"ICD",SPR:"S",ST:"ST",RE:"RE",RB:"RB",RS:"RS",HS:"HS",HSI:"HSI"};
-function lineTxt(d){if(d.hsl)return(LINE[d.hsl.cat]||d.hsl.cat)+(d.hsl.nr||"");var c=cat(d),n=parseInt(tnr(d),10);if(isNaN(n))return c;
+function lineTxt(d){if(d.hsl)return d.hsl.bus?"Bus":(LINE[d.hsl.cat]||d.hsl.cat)+(d.hsl.nr||"");var c=cat(d),n=parseInt(tnr(d),10);if(isNaN(n))return c;
  if(!d.own){var t=series(n);if(t&&t.c)return t.c}
  if(!LINE[c]||n<100)return c;
  var b=Math.floor(n/100);if(!d.own&&n>=10000)b=Math.floor((n%10000)/100)||b;return LINE[c]+b}

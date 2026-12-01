@@ -114,13 +114,21 @@ async function handle(req, env) {
         if (!TYPES.includes(b.type)) return out({ ok: false, error: "type" }, 400);
         const clean = (v) => String(v || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 160);
         const st = { type: b.type, nl: clean(b.nl), fr: clean(b.fr), t: Date.now() };
+        // HS-net: getroffen trajecten (station-ids), lijnen en einde. Oude meldingen zonder deze velden blijven werken.
+        const id = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v);
+        if (b.type !== "operationeel") {
+          if (Array.isArray(b.dis)) st.dis = b.dis.filter((d) => d && id(d.a) && id(d.b) && d.a !== d.b).slice(0, 12).map((d) => ({ a: d.a, b: d.b }));
+          if (Array.isArray(b.ln)) st.ln = b.ln.filter(id).slice(0, 40);
+          const u = +b.until; if (u && u > Date.now() && u < Date.now() + 90 * 864e5) st.until = Math.round(u);
+        }
         const prev = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "" };
         await env.HS_KV.put("hs-status", JSON.stringify(st));
         let sent = null;
-        if (prev.type !== st.type || prev.nl !== st.nl || prev.fr !== st.fr) sent = await pushAll(env.HS_KV, st);
+        if (prev.type !== st.type || prev.nl !== st.nl || prev.fr !== st.fr || JSON.stringify(prev.dis || []) !== JSON.stringify(st.dis || [])) sent = await pushAll(env.HS_KV, st);
         return out({ ok: true, status: st, sent });
       }
-      const st = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "", t: 0 };
+      let st = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "", t: 0 };
+      if (st.until && Date.now() > st.until) st = { type: "operationeel", nl: "", fr: "", t: st.until, ended: st.type }; // einde bereikt: vanzelf weer normaal
       return out({ ok: true, status: st }, 200, 15);
     }
 
