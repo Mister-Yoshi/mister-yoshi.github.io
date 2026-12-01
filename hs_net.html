@@ -72,6 +72,10 @@ button{cursor:pointer}
 .drt small{color:var(--dim)}
 .cfl{list-style:none;padding:0;margin:6px 0 12px;display:flex;flex-direction:column;gap:6px}
 .cfl li{border:1px solid rgba(255,65,54,.5);background:rgba(255,65,54,.1);border-radius:10px;padding:8px 10px;font-size:13.5px;cursor:pointer}
+.spop{position:absolute;left:12px;bottom:56px;z-index:6;width:min(380px,calc(100% - 24px));max-height:calc(100% - 140px);overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.55);border-radius:16px}
+.spop .form{margin:0;position:relative;background:var(--card2,#101c3c);border-color:rgba(77,124,255,.6)}
+.spop .px{position:absolute;right:8px;top:8px;border:0;background:transparent;color:var(--dim);font-size:18px;padding:4px 8px;cursor:pointer}
+.spop h3{padding-right:28px}
 .okm{color:#1fd38a;font-weight:600;font-size:14px}
 .cnr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.cnr .btn{padding:5px 9px}
 .tabs button b{font-size:12px;color:var(--dim);font-weight:600;margin-left:4px}
@@ -148,6 +152,7 @@ label,.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--dim);margi
     </div>
     <div class="zoom"><button type="button" id="zin" aria-label="Inzoomen">+</button><button type="button" id="zout" aria-label="Uitzoomen">−</button><button type="button" id="zfit" aria-label="Heel Hoggynesië" style="font-size:15px">⤢</button></div>
     <div class="hint" id="hint" role="status"></div>
+    <div class="spop hid" id="spop" role="dialog" aria-label="Spoor"></div>
   </div>
   <aside class="panel">
     <nav class="tabs" id="tabs"><button type="button" data-t="st"></button><button type="button" data-t="sp"></button><button type="button" data-t="ln"></button></nav>
@@ -275,9 +280,11 @@ $("zin").onclick=function(){var r=svg.getBoundingClientRect();zoomAt(1/1.5,r.lef
 $("zout").onclick=function(){var r=svg.getBoundingClientRect();zoomAt(1.5,r.left+r.width/2,r.top+r.height/2)};
 $("zfit").onclick=fit;addEventListener("resize",function(){vbSet();drawSoon()});
 
+/* dichtstbijzijnde spoorstuk bij een tik (ook als er een lijn overheen getekend is) */
+function nearSeg(p,maxPx){var k=px(),best=null,bd=(maxPx||14)*k;NET.sp.forEach(function(g){var a=stById(g.a),b=stById(g.b);if(!a||!b)return;var dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/L2)),d=Math.hypot(a.x+t*dx-p.x,a.y+t*dy-p.y);if(d<bd){bd=d;best=g}});return best}
 function nearest(p,list,maxPx){var k=px(),best=null,bd=(maxPx||16)*k;list.forEach(function(o){var d=Math.hypot(o.x-p.x,o.y-p.y);if(d<bd){bd=d;best=o}});return best}
 function tap(cx,cy,target){var p=toMap(cx,cy),st=nearest(p,NET.st,18);
- if(MODE==="view"){if(st){selSt(st.id);return}var sp=target&&target.getAttribute&&target.getAttribute("data-sp");if(sp){selSp(sp);return}SEL={st:null,sp:null,ln:SEL.ln};draw();return}
+ if(MODE==="view"){if(st){selSt(st.id);return}var sp=target&&target.getAttribute&&target.getAttribute("data-sp");if(!sp){var g=nearSeg(p,14);if(g)sp=g.id}if(sp){selSp(sp);return}SEL={st:null,sp:null,ln:SEL.ln};draw();return}
  if(MODE==="st"){if(st){selSt(st.id);return}var b=nearest(p,G.burgs.concat(G.nbcap),16);if(!b){hint(T("Tik op een plaats (stip) op de kaart.","Touchez un lieu (point) sur la carte."));return}addStation(b);return}
  if(MODE==="ext"){addExt(p);return}
  if(MODE==="sp"){if(!st){SPA=null;draw();hint(T("Tik op een station om te beginnen.","Touchez une gare pour commencer."));return}
@@ -304,7 +311,8 @@ function addStation(b){var id="s"+b.i;if(stById(id)){selSt(id);return}var intl=!
  var s={id:id,b:b.i,n:b.n,nf:b.n,c:code(b.n),x:b.x,y:b.y,sp:2,cap:b.cap?1:0,intl:intl?1:0,land:b.land||""};NET.st.push(s);mark();selSt(id)}
 function addExt(p){var s={id:"x"+Date.now().toString(36),b:null,n:"",nf:"",c:"",x:Math.round(p.x),y:Math.round(p.y),sp:0,ext:1,intl:1,land:"BE"};NET.st.push(s);mark();selSt(s.id);setTimeout(function(){var e=$("fn");if(e)e.focus()},40)}
 function selSt(id){SEL.st=id;SEL.sp=null;tab("st");renderSt();draw()}
-function selSp(id){SEL.sp=id;SEL.st=null;tab("sp");renderSp();draw()}
+function selSp(id){SEL.sp=id;SEL.st=null;tab("sp");renderSp();draw();var li=$("s-sp").querySelector('li[data-id="'+id+'"]');if(li)li.scrollIntoView({block:"nearest"})}
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&SEL.sp){SEL.sp=null;renderSp();draw()}});
 var delArm=null;
 function arm(btn,key,fn){if(delArm===key){delArm=null;fn();return}delArm=key;btn.classList.add("sure");btn.innerHTML=T("Tik nogmaals","Touchez encore");setTimeout(function(){if(delArm===key){delArm=null;renderAll()}},4000)}
 function renderSt(){var E=$("s-st"),q=(E.querySelector("#sq")||{}).value||"";
@@ -347,8 +355,8 @@ function renderSp(){var E=$("s-sp"),h="",sg=null;for(var i=0;i<NET.sp.length;i++
   '<div><label for="alw">'+T("Wat","Quoi")+'</label><select id="alw"><option value="all">'+TX("Alle stations verbinden","Relier toutes les gares")+'</option><option value="ln">'+TX("Alleen haltes van lijnen","Seulement les arrêts des lignes")+'</option></select></div></div>'+
   '<div class="bt"><button class="btn pri" type="button" id="alg">'+T("Spoor leggen","Poser la voie")+'</button></div><p class="note" id="alm">'+T("Verbindt de stations met zo kort mogelijk spoor (zoals een echt net: eerst naar de dichtstbijzijnde stations, zonder omwegen). Bestaand spoor blijft staan. Er wordt eerst een kopie bewaard (Instellingen → Terugzetten).","Relie les gares par la voie la plus courte possible (comme un vrai réseau : d’abord vers les gares les plus proches, sans détours). La voie existante reste. Une copie est d’abord conservée (Réglages → Restaurer).")+'</p></div>';
  h+='<p class="note">'+T("Leg spoor met <b>Spoor</b> boven de kaart. Een HSL is apart hogesnelheidsspoor; de snelheid bepaalt de voorgestelde rijtijd.","Posez la voie avec <b>Voie</b> au-dessus de la carte. Une LGV est une ligne à grande vitesse ; la vitesse détermine le temps de parcours proposé.")+'</p>';
- if(sg){var a=stById(sg.a),b=stById(sg.b);
-  h+='<div class="form"><h3>'+esc(nm(a))+' – '+esc(nm(b))+'</h3><p class="note">'+Math.round(km(a,b))+' km · ≈ '+Math.max(1,Math.round(segMin(sg)))+' min</p>'+
+ var ph="";if(sg){var a=stById(sg.a),b=stById(sg.b);
+  ph+='<div class="form"><button type="button" class="px" id="gx" aria-label="Sluiten">✕</button><h3>'+esc(nm(a))+' – '+esc(nm(b))+'</h3><p class="note">'+Math.round(km(a,b))+' km · ≈ '+Math.max(1,Math.round(segMin(sg)))+' min</p>'+
   '<div class="g2"><div><label for="gt">'+T("Soort spoor","Type de voie")+'</label><select id="gt"><option value="n"'+(sg.t!=="hsl"?" selected":"")+'>'+(L.fr&&!L.nl?"Voie normale":"Gewoon spoor")+'</option><option value="hsl"'+(sg.t==="hsl"?" selected":"")+'>HSL / LGV</option></select></div>'+
   '<div><label for="gv">'+T("Max. snelheid (km/u)","Vitesse max. (km/h)")+'</label><input id="gv" type="number" min="40" max="400" step="10" value="'+(sg.v||160)+'"></div></div>'+
   '<div class="g2"><div><label for="ge">'+T("Netspanning","Tension")+'</label><select id="ge">'+["25","3","0"].map(function(e){return '<option value="'+e+'"'+(spE(sg)===e?" selected":"")+'>'+eTx(e)+'</option>'}).join("")+'</select></div>'+
@@ -358,14 +366,16 @@ function renderSp(){var E=$("s-sp"),h="",sg=null;for(var i=0;i<NET.sp.length;i++
  h+=NET.sp.length?'<p class="note">'+Math.round(tot)+' km '+T("spoor, waarvan","de voie, dont")+' '+Math.round(hsl)+' km HSL</p><ul class="list">'+NET.sp.map(function(t){var a=stById(t.a),b=stById(t.b);return '<li data-id="'+t.id+'"'+(t.id===SEL.sp?' class="sel"':"")+'><div class="g"><b>'+esc(nm(a))+' – '+esc(nm(b))+'</b><small>'+(a&&b?Math.round(km(a,b))+" km · ":"")+(t.v||160)+' km/u · '+esc(eTx(spE(t)))+' · '+PTX[spP(t)]+'</small></div>'+(t.t==="hsl"?'<span class="tag hsl">HSL</span>':"")+'</li>'}).join("")+'</ul>'
   :'<p class="empty">'+T("Nog geen spoor.","Pas encore de voie.")+'</p>';
  E.innerHTML=h;E.querySelectorAll("li[data-id]").forEach(function(li){li.onclick=function(){selSp(li.dataset.id)}});
+ /* het spoorstuk bewerken gebeurt in een pop-up op de kaart (ook bij tikken op de kaart), zodat je niet hoeft te scrollen */
+ var PP=$("spop");PP.innerHTML=ph;PP.classList.toggle("hid",!sg);
  $("glay").onchange=function(){LAYER=this.value;renderSp();draw()};
  $("alg").onclick=function(){var P=autoLay($("aly").value,$("alw").value,true);if(!P.length){$("alm").innerHTML=T("Alles is al verbonden; er hoeft geen spoor bij.","Tout est déjà relié ; aucune voie à ajouter.");return}
   var km=Math.round(P.reduce(function(a,g){return a+HS.net.km(stById(g.a),stById(g.b))},0)),self=this;
   arm(this,"autolay",function(){bkLocal();autoLay($("aly").value,$("alw").value,false);mark();renderAll();tab("sp");hint(T(P.length+" spoorstuk(ken) gelegd, "+km+" km. Pas soort en snelheid aan per stuk.",P.length+" tronçon(s) posé(s), "+km+" km. Ajustez type et vitesse par tronçon."))});
   self.innerHTML=T("Tik nogmaals: "+P.length+" stuk(ken), "+km+" km","Touchez encore : "+P.length+" tronçon(s), "+km+" km")};
- if(sg){var u=function(){sg.t=$("gt").value;sg.v=+$("gv").value||160;sg.e=$("ge").value;sg.p=$("gp").value;mark();draw()};
+ if(sg){var u=function(){sg.t=$("gt").value;sg.v=+$("gv").value||160;sg.e=$("ge").value;sg.p=$("gp").value;mark();draw();renderSp()};
   $("gt").onchange=function(){var h=this.value==="hsl";$("gv").value=h?300:160;$("ge").value=h?"25":"3";$("gp").value=h?"hcts":"htc";u()};$("gv").onchange=u;$("ge").onchange=u;$("gp").onchange=u;
-  $("gok").onclick=function(){u();SEL.sp=null;renderSp();draw()};
+  $("gok").onclick=function(){u();SEL.sp=null;renderSp();draw()};$("gx").onclick=function(){SEL.sp=null;renderSp();draw()};
   $("gdel").onclick=function(){arm(this,"sp"+sg.id,function(){NET.sp=NET.sp.filter(function(t){return t.id!==sg.id});SEL.sp=null;mark();renderAll()})}}}
 
 /* ================= lijnen en dienstregeling ================= */
