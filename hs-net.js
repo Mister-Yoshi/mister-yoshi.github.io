@@ -138,7 +138,7 @@
         if (A < 0 && B < 0) { res.push(tr); return; }
         var tt = d0 + (A >= 0 ? S[A].dep : S[B].arr) * 6e4; if (!inWin(tt)) { res.push(tr); return; }
         var mode = "full";
-        if (DD.rec && tt >= DD.end) { var rs = recState(tt); mode = rs && rs.cx ? "full" : rs && rs.dl > 0 ? "dl" : "none"; if (mode === "dl") { var m = rs.dl, k0 = Math.max(0, A); tr.dl = m; for (var k = k0; k < n; k++) { var y = S[k]; y.pa = y.arr; y.pd = y.dep; if (k > k0) y.arr += m; y.dep += m; y.dl = m; } } }
+        /* afbouw bij een storing op één station: treinen blijven ingekort / omgeleid (met bussen) tot het herstel klaar is (norm) */
         if (mode !== "full") {
           /* afbouw: de trein rijdt weer, maar de bussen blijven tot het herstel klaar is */
           if (DD.rec && js >= 0) { tr.bseg = [A >= 0 ? S[A] : null, DD.at, B < n ? S[B] : null].filter(Boolean); tr.bt = js === 0 ? S[js].dep : S[js].arr; }
