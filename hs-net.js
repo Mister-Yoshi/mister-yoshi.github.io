@@ -81,6 +81,15 @@
     var dist = 0; for (var i = 1; i < path.length; i++) dist += km(st(path[i - 1]), st(path[i]));
     return { min: D[b], path: path, km: dist };
   }
+  /* snelste route die station ex mijdt (omleiden bij een storing op één station) */
+  function routeAvoid(a, b, ex) {
+    var D = {}, P = {}, Q = [a], seen = {}; D[a] = 0; seen[ex] = 1;
+    while (Q.length) {
+      Q.sort(function (x, y) { return D[x] - D[y]; }); var u = Q.shift(); if (seen[u]) continue; seen[u] = 1; if (u === b) break;
+      NET.sp.forEach(function (sg) { var v = sg.a === u ? sg.b : sg.b === u ? sg.a : null; if (!v || seen[v]) return; var d = D[u] + segMin(sg); if (D[v] == null || d < D[v]) { D[v] = d; P[v] = u; Q.push(v); } });
+    }
+    if (D[b] == null) return null; var path = [b]; while (path[0] !== a) path.unshift(P[path[0]]); return { min: D[b], path: path };
+  }
   function autoMin(a, b) { var A = st(a), B = st(b); if (!A || !B || A.ext || B.ext) return null; var r = route(a, b); var m = r ? r.min : km(A, B) * 1.25 / 110 * 60; return Math.max(2, Math.round(m + 1.5)); }
   function legMin(l, i) { var x = l.stops[i]; if (i === 0) return 0; if (x.rt != null && x.rt !== "") return +x.rt; var T = TYPES[l.mt]; VCAP = T ? T.v : 0; var a = autoMin(l.stops[i - 1].s, x.s); VCAP = 0; return a == null ? 10 : a; }
   function dwell(l, i) { var x = l.stops[i]; return x.dw != null && x.dw !== "" ? Math.max(0, +x.dw) : 1; }
@@ -118,6 +127,34 @@
       });
     }
     var DD = disOn();
+    if (DD && DD.at && st(DD.at)) {
+      /* storing op één station: treinen rijden om (zonder te stoppen) als dat kan, anders eindigen ze eerder en wordt er een trein ingelegd vanaf de volgende halte */
+      var res = [];
+      out.forEach(function (tr) {
+        var S = tr.stops, n = S.length, js = -1, A = -1, B = -1;
+        for (var j = 0; j < n; j++) if (S[j].s === DD.at) { js = j; break; }
+        if (js >= 0) { A = js - 1; B = js + 1; }
+        else { for (var q = 0; q < n - 1; q++) { var r = route(S[q].s, S[q + 1].s); if (r && r.path.indexOf(DD.at) > 0 && r.path.indexOf(DD.at) < r.path.length - 1) { A = q; B = q + 1; break; } } }
+        if (A < 0 && B < 0) { res.push(tr); return; }
+        var tt = d0 + (A >= 0 ? S[A].dep : S[B].arr) * 6e4; if (!inWin(tt)) { res.push(tr); return; }
+        var mode = "full";
+        if (DD.rec && tt >= DD.end) { var rs = recState(tt); mode = rs && rs.cx ? "full" : rs && rs.dl > 0 ? "dl" : "none"; if (mode === "dl") { var m = rs.dl, k0 = Math.max(0, A); tr.dl = m; for (var k = k0; k < n; k++) { var y = S[k]; y.pa = y.arr; y.pd = y.dep; if (k > k0) y.arr += m; y.dep += m; y.dl = m; } } }
+        if (mode !== "full") { res.push(tr); return; }
+        var cp = function (from, to) { return { line: tr.line, dir: tr.dir, day: tr.day, nr: tr.nr, stops: S.slice(from, to) }; };
+        if (A < 0) { var t2 = cp(B, n); t2.ins = { from: S[0].s }; t2.bseg = [S[js].s, S[B]]; res.push(t2); return; }
+        if (B >= n) { var t1 = cp(0, A + 1); t1.cut = { dest: S[n - 1].s }; t1.bseg = [S[A], S[js].s]; res.push(t1); return; }
+        var T0 = TYPES[tr.line.mt]; VCAP = T0 ? T0.v : 0; var rv = routeAvoid(S[A].s, S[B].s, DD.at); VCAP = 0;
+        var normal = S[B].arr - S[A].dep, det = rv ? Math.max(2, Math.round(rv.min + 1.5)) : null;
+        if (rv && det - normal <= 30) {
+          var d = Math.max(0, det - normal), nt = cp(0, A + 1).stops.concat(S.slice(B));
+          nt.forEach(function (y, k) { if (k > A) { y.pa = y.arr; y.pd = y.dep; y.arr += d; y.dep += d; if (d) y.dl = d; } });
+          res.push({ line: tr.line, dir: tr.dir, day: tr.day, nr: tr.nr, stops: nt, om: { at: DD.at, d: d }, dl: d || undefined }); return;
+        }
+        var a1 = cp(0, A + 1), b1 = cp(B, n); a1.cut = { dest: S[n - 1].s }; b1.ins = { from: S[0].s };
+        a1.bseg = js >= 0 ? [S[A], DD.at, S[B]] : [S[A], S[B]]; res.push(a1, b1);
+      });
+      return res;
+    }
     if (DD && DD.rec) {
       /* afbouw: ritten van vóór het einde blijven zoals ze waren (geannuleerd / vertraagd), daarna eerst nog uitval, dan afnemende vertraging */
       out.forEach(function (tr) {
@@ -143,6 +180,15 @@
     var D = disOn(); if (!D || D.type === "staking" || D.mode === "vt") return []; var out = [], seen = {}; /* in de afbouw rijden bussen alleen nog voor de geannuleerde ritten */
     NET.ln.forEach(function (l) {
       trips(l, date).forEach(function (tr) {
+        if (tr.bseg) {
+          /* storing op één station: bus van de laatste halte vóór het station, langs het station, naar de eerste halte erna */
+          var g = tr.bseg, first = typeof g[0] === "object" ? g[0] : null, t0 = first ? first.dep : (typeof g[1] === "object" ? g[1].arr - 20 : 0), bs = [], tt = t0;
+          g.forEach(function (x, k) { var id = typeof x === "object" ? x.s : x; if (k > 0) { var A0 = st(typeof g[k - 1] === "object" ? g[k - 1].s : g[k - 1]), B0 = st(id); tt += Math.max(4, Math.round((A0 && B0 ? km(A0, B0) : 10) / 40 * 60)); }
+            bs.push({ s: id, i: -1, arr: tt, dep: tt + (k > 0 && k < g.length - 1 ? 1 : 0), tr: "" }); if (k > 0 && k < g.length - 1) tt += 1; });
+          var key = tr.day + ":" + bs[0].dep + ":" + bs.map(function (x) { return x.s; }).join(">");
+          if (bs.length > 1 && !seen[key]) { seen[key] = 1; out.push({ line: BUS, dir: tr.dir, day: tr.day, nr: "", bus: 1, of: tr, stops: bs }); }
+          return;
+        }
         if (!tr.cx) return; var S = tr.stops, j = 0;
         while (j < S.length - 1) {
           if (!S[j].cx) { j++; continue; } var j0 = j; while (j < S.length - 1 && S[j].cx) j++;
@@ -168,7 +214,7 @@
       allTrips(day).forEach(function (tr) {
           for (var j = 0; j < tr.stops.length - 1; j++) {
             var x = tr.stops[j]; if (x.s !== stId) continue; var t = ms(tr, x.dep); if (t < from.getTime() - 3e4) continue;
-            out.push({ t: t, trip: tr, j: j, line: tr.line, nr: tr.nr, tr: x.tr, x: !!x.cx, bus: !!tr.bus, dl: x.dl || 0, pt: x.pd != null ? ms(tr, x.pd) : t, dest: tr.stops[tr.stops.length - 1].s, via: tr.stops.slice(j + 1, -1).map(function (y) { return y.s; }) });
+            out.push({ t: t, trip: tr, j: j, line: tr.line, nr: tr.nr, tr: x.tr, x: !!x.cx, bus: !!tr.bus, dl: x.dl || 0, om: tr.om || null, cut: tr.cut || null, ins: tr.ins || null, pt: x.pd != null ? ms(tr, x.pd) : t, dest: tr.stops[tr.stops.length - 1].s, via: tr.stops.slice(j + 1, -1).map(function (y) { return y.s; }) });
           }
       });
     });

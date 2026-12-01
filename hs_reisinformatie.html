@@ -288,7 +288,10 @@ function hsDeps(){if(!HSOK)return[];var fr=lang==="fr",H=HS.net;return H.departu
   var air=H.poiAt?H.poiAt(x.dest).some(function(q){return q.t==="air"}):false;
   return{plannedDateTime:new Date(x.dl?x.pt:x.t).toISOString(),actualDateTime:x.dl?new Date(x.t).toISOString():undefined,direction:H.name(H.st(x.dest),fr)+(air?" ✈":""),plannedTrack:x.tr||"",product:{categoryCode:l.cat,number:x.nr,operatorName:"HS"},
    routeStations:x.via.map(function(v){return{mediumName:H.name(H.st(v),fr)}}),own:1,hsl:l,stock:parts.length&&!l.bus?{parts:parts}:null,
-   cancelled:!!x.x,messages:l.bus?[{message:fr?"Bus de remplacement":"Vervangende bus",style:"INFO"}]:[]}}).sort(function(a,b){return a.plannedDateTime<b.plannedDateTime?-1:a.plannedDateTime>b.plannedDateTime?1:0})}
+   cancelled:!!x.x,messages:l.bus?[{message:fr?"Bus de remplacement":"Vervangende bus",style:"INFO"}]:
+    x.cut?[{message:(fr?"Limité, au lieu de ":"Rijdt korter, i.p.v. ")+H.name(H.st(x.cut.dest),fr),style:"WARNING"}]:
+    x.ins?[{message:fr?"Train supplémentaire au départ d’ici":"Ingelegde trein, rijdt vanaf hier",style:"INFO"}]:
+    x.om?[{message:(fr?"Dévié, sans arrêt à ":"Rijdt om, stopt niet in ")+H.name(H.st(x.om.at),fr),style:"WARNING"}]:[]}}).sort(function(a,b){return a.plannedDateTime<b.plannedDateTime?-1:a.plannedDateTime>b.plannedDateTime?1:0})}
 function deps(){var now=Date.now(),L=HSM?hsDeps():OWN?ownDeps(OWN):((DATA&&DATA.payload&&DATA.payload.departures)||[]);return L.filter(function(d){return new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4})}
 function cat(d){var p=d.product||{};return(p.categoryCode||p.shortCategoryName||"").toUpperCase()}
 function tnr(d){return String((d.product&&d.product.number)||"")}

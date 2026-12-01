@@ -128,6 +128,7 @@ function draw(){var S=$("sv");if(!VB)return;S.setAttribute("viewBox",VB.x+" "+VB
   else h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#4b5878" stroke-width="'+(3*k)+'" stroke-linecap="round"/>'});
  /* getroffen trajecten bij een storing: rood gestreept over het spoor */
  var DS=H.dis()?H.disSegs():{};N.sp.forEach(function(sg){if(!DS[H.segKey(sg.a,sg.b)])return;var a=H.st(sg.a),b=H.st(sg.b);if(!a||!b)return;h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#ff4136" stroke-width="'+(16*k)+'" stroke-opacity=".35" stroke-linecap="round"/>'});
+ if(H.dis()&&H.dis().at){var sa=H.st(H.dis().at);if(sa)h+='<circle cx="'+sa.x+'" cy="'+sa.y+'" r="'+(18*k)+'" fill="#ff4136" fill-opacity=".25" stroke="#ff4136" stroke-width="'+(3*k)+'" stroke-dasharray="'+(6*k)+' '+(4*k)+'"/>'}
  var use=lineOffsets(),hl=SEL&&SEL.t==="l"?SEL.id:SEL&&SEL.t==="s"?linesAt(SEL.id).map(function(l){return l.id}):null;
  N.ln.forEach(function(l){var on=!hl||(Array.isArray(hl)?hl.indexOf(l.id)>=0:hl===l.id);
   for(var i=1;i<l.stops.length;i++){var a=H.st(l.stops[i-1].s),b=H.st(l.stops[i].s);if(!a||!b)continue;var hit=H.legHit(l,a.id,b.id),key=H.segKey(a.id,b.id),arr=use[key]||[l.id],n=arr.length,o=(arr.indexOf(l.id)-(n-1)/2)*7*k,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,sg=a.id<b.id?1:-1;
