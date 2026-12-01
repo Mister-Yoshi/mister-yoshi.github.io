@@ -645,6 +645,19 @@ function cnApply(l,c){HS.net.use(NET);var o=lnById(c.ln),p=l.tt&&l.tt.wk;if(!o||
  return {d:best,dep:me.dep+best}}
 
 /* dienstregelingboekje: tabel per richting (stations × ritten), werkdag en weekend; afdrukken of opslaan als PDF */
+/* PNG-export van het dienstregelingsboekje: draait in het geopende boekje en tekent de pagina op een canvas */
+function boekPng(){var B=document.getElementById("png");B.onclick=function(){var bt=document.querySelector(".bt");bt.style.display="none";
+var W=Math.max(document.documentElement.scrollWidth,document.body.scrollWidth),H=document.documentElement.scrollHeight,k=2,c=document.createElement("canvas");c.width=W*k;c.height=H*k;var g=c.getContext("2d");g.scale(k,k);
+var sx=scrollX,sy=scrollY,R=function(e){var r=e.getBoundingClientRect();return{x:r.left+sx,y:r.top+sy,w:r.width,h:r.height}};
+g.fillStyle=getComputedStyle(document.body).backgroundColor||"#000";g.fillRect(0,0,W,H);
+var hd=document.querySelector("header");if(hd){var r=R(hd),cs=getComputedStyle(hd);g.fillStyle=cs.borderBottomColor;g.fillRect(r.x,r.y+r.h-4,r.w,4)}
+var lb=document.querySelector(".lb");if(lb){var r=R(lb);g.fillStyle=getComputedStyle(lb).backgroundColor;g.beginPath();g.moveTo(r.x+8,r.y);g.lineTo(r.x+r.w,r.y);g.lineTo(r.x+r.w-8,r.y+r.h);g.lineTo(r.x,r.y+r.h);g.closePath();g.fill()}
+[].forEach.call(document.querySelectorAll("th,td"),function(e){var r=R(e),cs=getComputedStyle(e);if(cs.backgroundColor&&!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)){g.fillStyle=cs.backgroundColor;g.fillRect(r.x,r.y,r.w,r.h)}g.strokeStyle=cs.borderTopColor;g.lineWidth=1;g.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1)});
+var tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;g.textBaseline="alphabetic";
+while(n=tw.nextNode()){var t=n.nodeValue;if(!t.trim())continue;var p=n.parentElement;if(p.closest(".bt,script,style,svg"))continue;var cs=getComputedStyle(p);g.font=cs.fontStyle+" "+cs.fontWeight+" "+cs.fontSize+" "+cs.fontFamily;g.fillStyle=cs.color;
+ var rg=document.createRange();for(var i=0;i<t.length;i++){if(t[i]===" "&&i&&t[i-1]===" ")continue;rg.setStart(n,i);rg.setEnd(n,i+1);var rs=rg.getClientRects();if(!rs.length)continue;var q=rs[0];var fs=parseFloat(cs.fontSize);g.fillText(t[i],q.left+sx,q.top+sy+q.height*.5+fs*.36)}}
+var sv=document.querySelector("header svg");var fin=function(){bt.style.display="";c.toBlob(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=(document.title||"dienstregeling").replace(/[^\wÀ-ÿ\- ]+/g,"").replace(/\s+/g,"-")+".png";document.body.appendChild(a);a.click();a.remove()},"image/png")};
+if(sv){var r=R(sv),im=new Image();im.onload=function(){g.drawImage(im,r.x,r.y,r.w,r.h);fin()};im.onerror=fin;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(sv).replace("<svg","<svg xmlns=\"http://www.w3.org/2000/svg\"").replace(/xmlns="[^"]*"\s+xmlns=/,"xmlns="))}else fin()}}
 function boekje(l){var F=L.fr&&!L.nl,W=function(a,b){return F?b:a};HS.net.use(NET);
  var e=function(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]})};
  var labT=HS.net.catTx(l.cat,F)+" "+(l.nr||""),first=nm(stById(l.stops[0].s)),last=nm(stById(l.stops[l.stops.length-1].s));
@@ -656,16 +669,16 @@ function boekje(l){var F=L.fr&&!L.nl,W=function(a,b){return F?b:a};HS.net.use(NE
   return out};
  var wd=drDay(0),we=drDay(1),hasWe=!!(l.tt&&l.tt.we);
  var html='<!DOCTYPE html><html lang="'+(F?"fr":"nl")+'"><head><meta charset="utf-8"><title>'+e(labT)+' · '+W("Dienstregeling","Horaire")+'</title><style>'+
-  'body{font-family:Outfit,Arial,sans-serif;color:#141a2b;margin:24px}header{display:flex;align-items:center;gap:14px;border-bottom:4px solid #ff4136;padding-bottom:10px;margin-bottom:6px}'+
-  '.lb{display:inline-block;color:#fff;font-weight:800;padding:6px 16px 5px 12px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);background:'+e(l.col||"#4d7cff")+'}h1{margin:0;font-size:24px}h1 small{display:block;font-size:13px;color:#5b6477;font-weight:500}'+
-  'h2{margin:22px 0 4px;font-size:18px}h3{font-size:14px;margin:16px 0 6px;color:#0b3b8c}table{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;margin-bottom:6px}'+
-  'th,td{border:1px solid #d5dae4;padding:3px 6px;text-align:center;white-space:nowrap}th{background:#eef2f9}td.s{text-align:left;font-weight:600;min-width:150px}td.p{color:#9aa2ad}sub{font-size:9px;color:#5b6477;margin-left:2px}'+
-  '.n{color:#5b6477;font-size:12px;margin-top:14px}.pb{position:fixed;right:20px;top:20px;padding:10px 16px;border:0;border-radius:10px;background:#ff4136;color:#fff;font-weight:700;cursor:pointer}@media print{.pb{display:none}body{margin:10mm}h3{break-after:avoid}table{break-inside:avoid}}</style></head><body>'+
-  '<button class="pb" onclick="print()">'+W("Afdrukken / PDF","Imprimer / PDF")+'</button><header><svg width="48" height="30" viewBox="0 0 48 30"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg>'+
+  'body{font-family:Outfit,Arial,sans-serif;color:#eef2f9;background:#000;margin:24px}header{display:flex;align-items:center;gap:14px;border-bottom:4px solid #ff4136;padding-bottom:10px;margin-bottom:6px}'+
+  '.lb{display:inline-block;color:#fff;font-weight:800;padding:6px 16px 5px 12px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);background:'+e(l.col||"#4d7cff")+'}h1{margin:0;font-size:24px}h1 small{display:block;font-size:13px;color:#9aa2ad;font-weight:500}'+
+  'h2{margin:22px 0 4px;font-size:18px}h3{font-size:14px;margin:16px 0 6px;color:#7ea4ff}table{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;margin-bottom:6px}'+
+  'th,td{border:1px solid #2a3142;padding:3px 6px;text-align:center;white-space:nowrap}th{background:#121826;color:#fff}td.s{text-align:left;font-weight:600;min-width:150px}td.p{color:#5b6477}sub{font-size:9px;color:#9aa2ad;margin-left:2px}'+
+  '.n{color:#9aa2ad;font-size:12px;margin-top:14px}.bt{position:fixed;right:20px;top:20px;display:flex;gap:8px}.pb{padding:10px 16px;border:0;border-radius:10px;background:#ff4136;color:#fff;font-weight:700;cursor:pointer;font:inherit}.pb.g{background:#4d7cff}@media print{.bt{display:none}body{margin:10mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}h3{break-after:avoid}table{break-inside:avoid}}</style></head><body>'+
+  '<div class="bt"><button class="pb g" id="png">'+W("Opslaan als PNG","Enregistrer en PNG")+'</button><button class="pb" onclick="print()">'+W("Afdrukken / PDF","Imprimer / PDF")+'</button></div><header><svg width="48" height="30" viewBox="0 0 48 30"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg>'+
   '<span class="lb">'+e(labT)+'</span><h1>'+e(l.n||first+" – "+last)+'<small>'+W("Hoggynesische Spoorwegen · dienstregeling","Chemin de Fer Hoggynésien · horaire")+(l.mat?' · '+e(l.mat):'')+'</small></h1></header>'+
   '<h2>'+W(hasWe?"Maandag t/m vrijdag":"Dagelijks",hasWe?"Du lundi au vendredi":"Tous les jours")+'</h2>'+tables(wd,W(hasWe?"Werkdagen":"Dagelijks",hasWe?"Jours ouvrables":"Tous les jours"))+
   (hasWe?'<h2>'+W("Zaterdag en zondag","Samedi et dimanche")+'</h2>'+tables(we,W("Weekend","Week-end")):"")+
-  '<p class="n">'+W("Kleine cijfers = spoor. | = rijdt door. Tijden bij de eindhalte zijn aankomsttijden.","Petits chiffres = voie. | = sans arrêt. Les heures au terminus sont des heures d’arrivée.")+(l.cat==="HSI"?" "+W("Reservering verplicht.","Réservation obligatoire."):"")+'</p></body></html>';
+  '<p class="n">'+W("Kleine cijfers = spoor. | = rijdt door. Tijden bij de eindhalte zijn aankomsttijden.","Petits chiffres = voie. | = sans arrêt. Les heures au terminus sont des heures d’arrivée.")+(l.cat==="HSI"?" "+W("Reservering verplicht.","Réservation obligatoire."):"")+'</p><script>('+boekPng+')()<\/script></body></html>';
  var u=URL.createObjectURL(new Blob([html],{type:"text/html"})),w=window.open(u,"_blank");if(!w){var a=document.createElement("a");a.href=u;a.download="dienstregeling-"+labT.replace(/\s+/g,"")+".html";document.body.appendChild(a);a.click();a.remove()}setTimeout(function(){URL.revokeObjectURL(u)},6e4)}
 /* materieel: past het treintype bij spanning, beveiliging en snelheid langs de lijn, en hoeveel treinen zijn nodig (omloop) */
 function matTxt(l){var TY=HS.net.TYPES[l.mt],out="";if(l.stops.length<2)return"";var F=L.fr&&!L.nl;
