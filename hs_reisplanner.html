@@ -79,6 +79,7 @@ input,select{width:100%;background:#0a1229;border:1px solid var(--line);border-r
 .more button{flex:1;border:1px solid var(--line);background:transparent;border-radius:12px;padding:11px;font-size:14px;font-weight:600}
 .empty{color:var(--dim);text-align:center;padding:26px 10px;line-height:1.5}
 .empty a{color:#a9c0ff}
+.tkl{display:inline-block;margin-top:12px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);color:#a9c0ff;text-decoration:none;font-weight:600;font-size:14px}
 .map{margin-top:12px;border-radius:12px;overflow:hidden;background:#07122b;border:1px solid var(--line)}
 .map svg{display:block;width:100%;height:auto}
 .sm{font-size:13px;color:var(--dim);margin-top:10px;line-height:1.45}
@@ -129,11 +130,11 @@ function setLang(nl){var c=HS.ls("hsstart4")||{};L={nl:nl,fr:!nl};c.nl=L.nl;c.fr
 $("bnl").onclick=function(){setLang(true)};$("bfr").onclick=function(){setLang(false)};
 var W=[{van:"Van",naar:"Naar",vert:"Vertrek",aank:"Aankomst",ovs:"Overstaptijd minstens",nu:"Nu",plan:"Plannen",foot:"Reisadviezen volgens de dienstregeling van de Hoggynesische Spoorwegen (HS Net). Geen live vertragingen; storingen staan bovenaan.",
   none:"Geen reis gevonden op dit moment. Probeer een ander tijdstip.",same:"Kies twee verschillende stations.",unk:"Kies een station uit de lijst.",net:"HS Net kon niet laden.",empty:"Er zijn nog geen HS-lijnen. Maak ze eerst in <a href=\"hs_net.html\">HS Net</a>.",
-  ch0:"rechtstreeks",ch1:"1 overstap",chn:"{n} overstappen",dir:"richting",tr:"trein",sp:"spoor",xfer:"Overstappen in {s}: {m} min",stops:"{n} tussenstops",rv:"Reservering verplicht",mat:"Materieel",early:"‹ Eerder",late:"Later ›",km:"{k} km",
+  ch0:"rechtstreeks",ch1:"1 overstap",chn:"{n} overstappen",dir:"richting",tr:"trein",sp:"spoor",xfer:"Overstappen in {s}: {m} min",stops:"{n} tussenstops",rv:"Reservering verplicht",tk:"Kaartje maken (HS Ticketing)",mat:"Materieel",early:"‹ Eerder",late:"Later ›",km:"{k} km",
   st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking"},
  {van:"De",naar:"À",vert:"Départ",aank:"Arrivée",ovs:"Correspondance au moins",nu:"Maintenant",plan:"Rechercher",foot:"Itinéraires selon l’horaire du Chemin de Fer Hoggynésien (Réseau CFH). Pas de retards en direct ; les perturbations s’affichent en haut.",
   none:"Aucun trajet trouvé pour le moment. Essayez une autre heure.",same:"Choisissez deux gares différentes.",unk:"Choisissez une gare dans la liste.",net:"Le réseau CFH n’a pas pu être chargé.",empty:"Il n’y a pas encore de lignes CFH. Créez-les d’abord dans <a href=\"hs_net.html\">HS Net</a>.",
-  ch0:"direct",ch1:"1 correspondance",chn:"{n} correspondances",dir:"direction",tr:"train",sp:"voie",xfer:"Correspondance à {s} : {m} min",stops:"{n} arrêts intermédiaires",rv:"Réservation obligatoire",mat:"Matériel",early:"‹ Plus tôt",late:"Plus tard ›",km:"{k} km",
+  ch0:"direct",ch1:"1 correspondance",chn:"{n} correspondances",dir:"direction",tr:"train",sp:"voie",xfer:"Correspondance à {s} : {m} min",stops:"{n} arrêts intermédiaires",rv:"Réservation obligatoire",tk:"Créer un billet (HS Ticketing)",mat:"Matériel",early:"‹ Plus tôt",late:"Plus tard ›",km:"{k} km",
   st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève"}];
 function w(k,o){var s=W[fr()?1:0][k]||k;if(o)for(var x in o)s=s.replace("{"+x+"}",o[x]);return s}
 function pad(n){return String(n).padStart(2,"0")}
@@ -178,9 +179,11 @@ function show(S){var E=$("res");if(!S){E.innerHTML="";return}
  E.innerHTML=S.R.map(function(j,i){var km=Math.round(j.legs.reduce(function(a,g){return a+H.tripKm(g)},0));
   return '<div class="adv'+(i===OPEN?" open":"")+'"><button type="button" data-i="'+i+'" aria-expanded="'+(i===OPEN)+'"><div class="tm">'+hm(j.dep)+'<span>→</span>'+hm(j.arr)+'</div><div class="du"><b>'+dur(j.arr-j.dep)+'</b>'+chTxt(j.ch)+'</div>'+
    '<div class="chips">'+j.legs.map(function(g){return lab(g.line)}).join('<i>›</i>')+'<i>· '+w("km",{k:km})+'</i></div></button>'+
-   (i===OPEN?'<div class="det">'+j.legs.map(function(g,k){return legHtml(g,k,j.legs)}).join("")+'<div class="map" id="mp"></div></div>':"")+'</div>'}).join("")+moreBtns();
+   (i===OPEN?'<div class="det">'+j.legs.map(function(g,k){return legHtml(g,k,j.legs)}).join("")+tkLink(j)+'<div class="map" id="mp"></div></div>':"")+'</div>'}).join("")+moreBtns();
  [].forEach.call(E.querySelectorAll(".adv>button"),function(b){b.onclick=function(){OPEN=OPEN===+b.dataset.i?-1:+b.dataset.i;show(S)}});bindMore();
  if(OPEN>=0&&S.R[OPEN])drawMap(S.R[OPEN])}
+function tkLink(j){var d=new Date(j.dep),f=j.legs[0],q="hsvan="+encodeURIComponent(nm(f.from))+"&hsnaar="+encodeURIComponent(nm(j.legs[j.legs.length-1].to))+"&d="+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+(f.nr?"&tr="+encodeURIComponent(f.line.cat+" "+f.nr):"");
+ return '<a class="tkl" href="hs_qr_ticketing_styled.html?'+q+'">🎫 '+w("tk")+'</a>'}
 function moreBtns(){return '<div class="more"><button type="button" id="me">'+w("early")+'</button><button type="button" id="ml">'+w("late")+'</button></div>'}
 function bindMore(){var S=LAST;if(!S)return;$("me").onclick=function(){var t=S.R.length?S.R[0].dep:S.when;ARR=0;plan(new Date(t-90*6e4))};$("ml").onclick=function(){var t=S.R.length?S.R[S.R.length-1].dep:S.when;ARR=0;plan(new Date(t+6e4))}}
 

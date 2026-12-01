@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#060b18">
 <title>HS Ticketing · Billetterie CFH</title>
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js"></script>
 
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
@@ -127,6 +127,7 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
 .cam .vf i{width:min(62%,300px);aspect-ratio:1;border-radius:22px;box-shadow:0 0 0 9999px rgba(2,5,13,.45);
  background:linear-gradient(var(--yel),var(--yel)) 0 0/34px 4px,linear-gradient(var(--yel),var(--yel)) 0 0/4px 34px,linear-gradient(var(--yel),var(--yel)) 100% 0/34px 4px,linear-gradient(var(--yel),var(--yel)) 100% 0/4px 34px,
  linear-gradient(var(--yel),var(--yel)) 0 100%/34px 4px,linear-gradient(var(--yel),var(--yel)) 0 100%/4px 34px,linear-gradient(var(--yel),var(--yel)) 100% 100%/34px 4px,linear-gradient(var(--yel),var(--yel)) 100% 100%/4px 34px;background-repeat:no-repeat}
+.hsp b{color:var(--ink,#fff)}.hsp .er{color:#ff8a80}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:520px){.f2{grid-template-columns:1fr}}
 .tkint{padding:0;overflow:hidden;background:#fff}.tkint>img{display:block;width:100%;max-width:420px;margin:0 auto}.tkint .tkf{background:var(--card);padding:12px 18px}
 .lay{font:600 11px/1.45 "IBM Plex Mono",ui-monospace,monospace;white-space:pre;overflow-x:auto;background:#f7f8fb;color:#0a1330;border-radius:14px;padding:12px 14px;margin:12px 0 0}
@@ -218,11 +219,13 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
      <div class="f">
       <div class="w"><label for="fn" class="il"><span class="nl">Naam reiziger</span><span class="fr">Nom du voyageur</span></label><input id="fn" required maxlength="40" placeholder="Anna de Vries"></div>
       <div class="w"><label for="fb" class="il"><span class="nl">Geboortedatum (intern)</span><span class="fr">Date de naissance (interne)</span></label><input id="fb" type="date"><p class="hint il" id="fbh" style="margin:8px 0 0"></p></div>
+      <div class="w"><label class="il"><span class="nl">Stations</span><span class="fr">Gares</span></label><div class="cls net il"><button type="button" data-n="ns" aria-pressed="true"><span class="nl">NS en buitenland</span><span class="fr">NS et étranger</span></button><button type="button" data-n="hs" aria-pressed="false"><span class="nl">HS-net</span><span class="fr">Réseau CFH</span></button></div></div>
       <div class="w route">
        <div><label for="ff" class="il"><span class="nl">Van</span><span class="fr">De</span></label><input id="ff" list="stl" required maxlength="40" placeholder="Assen"></div>
        <div class="sw"><button type="button" class="swb" id="swp" aria-label="Wissel / Inverser">⇄</button></div>
        <div><label for="ft" class="il"><span class="nl">Naar</span><span class="fr">À</span></label><input id="ft" list="stl" required maxlength="40" placeholder="Groningen"></div>
       </div>
+      <p class="hint il w hsp" id="hsp" hidden style="margin:0"></p>
       <div><label for="fd" class="il"><span class="nl">Reisdatum</span><span class="fr">Date du voyage</span></label><input id="fd" type="date" required></div>
       <div><label for="ftr" class="il"><span class="nl">Trein (optioneel)</span><span class="fr">Train (facultatif)</span></label><input id="ftr" maxlength="12" placeholder="IC 512"></div>
       <div class="w"><label class="il"><span class="nl">Soort code</span><span class="fr">Type de code</span></label><div class="cls fmt il"><button type="button" data-k="qr" aria-pressed="true"><span class="nl">QR-code</span><span class="fr">Code QR</span></button><button type="button" data-k="az" aria-pressed="false">Aztec (UIC 918.9)</button><button type="button" data-k="int" aria-pressed="false"><span class="nl">Internationaal</span><span class="fr">International</span></button></div><p class="hint il" id="fmth" style="margin:8px 0 0"></p></div>
@@ -231,7 +234,7 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
       <div class="w"><label class="il"><span class="nl">Abonnement</span><span class="fr">Abonnement</span></label><div class="cls abo il"><button type="button" data-a="" aria-pressed="true"><span class="nl">Geen</span><span class="fr">Aucun</span></button><button type="button" data-a="40" aria-pressed="false"><span class="nl">HS 40%</span><span class="fr">CFH 40 %</span></button><button type="button" data-a="100" aria-pressed="false"><span class="nl">HS 100%</span><span class="fr">CFH 100 %</span></button></div></div>
       <div class="w"><label class="il"><span class="nl">Klasse</span><span class="fr">Classe</span></label><div class="cls il"><button type="button" data-c="1" aria-pressed="false"><span class="nl">1e klas</span><span class="fr">1re classe</span></button><button type="button" data-c="2" aria-pressed="true"><span class="nl">2e klas</span><span class="fr">2e classe</span></button></div></div>
      </div>
-     <datalist id="stl"></datalist>
+     <datalist id="stl"></datalist><datalist id="hstl"></datalist>
      <button class="go il" id="mkb"><span class="nl">Kaartje maken</span><span class="fr">Créer le billet</span></button>
      <p class="msg" id="mke" role="alert"></p>
     </form>
@@ -1971,6 +1974,23 @@ var STU={};try{STU=JSON.parse(localStorage.getItem("hs_stu")||"{}")||{}}catch(e)
 var stLoaded=0;function loadStations(){if(stLoaded)return;stLoaded=1;
  fetch(API+"?stations=1").then(function(r){return r.json()}).then(function(j){var seen={};(j.stations||[]).forEach(function(x){if(x.u)STU[String(x.u)]=x.n});try{localStorage.setItem("hs_stu",JSON.stringify(STU))}catch(e){}$("stl").innerHTML=(j.stations||[]).filter(function(s){if(seen[s.n])return false;seen[s.n]=1;return true}).sort(function(a,b){return(a.l==="NL"?0:1)-(b.l==="NL"?0:1)||a.n.localeCompare(b.n)}).map(function(s){return'<option value="'+esc(s.n)+'">'}).join("")}).catch(function(){})}
 
+/* ---------- HS-net: stations, route en prijs per km (alleen HS-data, los van de NS-lijst) ---------- */
+var NETM=ls("hs_tknet")==="hs"?"hs":"ns",HSOK=false,HSAUTO="";
+function hsFind(v){if(!HSOK)return null;v=String(v||"").trim().toLowerCase();return v?HS.net.get().st.find(function(s){return s.n.toLowerCase()===v||(s.nf||"").toLowerCase()===v})||null:null}
+function hsLoadNet(){if(HSOK||!window.HS||!HS.net)return;HS.net.load().then(function(n){HSOK=true;var o=[];n.st.forEach(function(s){o.push(s.n);if(s.nf&&s.nf!==s.n)o.push(s.nf)});$("hstl").innerHTML=o.map(function(x){return'<option value="'+esc(x)+'">'}).join("");hsPrice()}).catch(function(){$("hsp").innerHTML='<span class="er">'+T("HS Net kon niet laden.","Le réseau CFH n’a pas pu être chargé.")+'</span>'})}
+function setNet(m){NETM=m;ls("hs_tknet",m);document.querySelectorAll(".cls.net button").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.n===m)});
+ ["ff","ft"].forEach(function(i){$(i).setAttribute("list",m==="hs"?"hstl":"stl")});$("ff").placeholder=m==="hs"?"Adlersteen Centraal":"Assen";$("ft").placeholder=m==="hs"?"Rutledge Centraal":"Groningen";$("ftr").placeholder=m==="hs"?"IC 1240":"IC 512";
+ $("hsp").hidden=m!=="hs";if(m==="hs")hsLoadNet();else if(HSAUTO&&$("fpr").value===HSAUTO){$("fpr").value="";HSAUTO=""}hsPrice()}
+document.querySelectorAll(".cls.net button").forEach(function(b){b.onclick=function(){setNet(b.dataset.n)}});
+function eur(x){return x.toFixed(2).replace(".",",")}
+function hsPrice(){if(NETM!=="hs")return;var E=$("hsp");if(!HSOK){E.innerHTML=T("HS Net laden…","Chargement du réseau CFH…");return}
+ var a=hsFind($("ff").value),b=hsFind($("ft").value);if(!a||!b||a.id===b.id){E.innerHTML=T("Kies twee HS-stations uit de lijst. Afstand en prijs volgen uit HS Net.","Choisissez deux gares CFH dans la liste. Distance et prix viennent du réseau CFH.");return}
+ var r=HS.net.route(a.id,b.id),km=r?r.km:HS.net.km(a,b)*1.2,c=HS.net.get().cfg||{},ppk=+c.ppk||0.2,k1=+c.k1||1.5,ab=ABO?+ABO:0,p=Math.round(km*ppk*(CL===1?k1:1)*(1-ab/100)*100)/100;
+ E.innerHTML=T("Afstand","Distance")+' <b>'+Math.round(km)+' km</b>'+(r?"":T(" (hemelsbreed, geen spoor)"," (à vol d’oiseau, pas de voie)"))+' · '+T("Prijs","Prix")+' <b>€ '+eur(p)+'</b> <small>('+(CL===1?T("1e klas","1re classe"):T("2e klas","2e classe"))+(ab?", "+aboTxt(ABO):"")+' · € '+eur(ppk)+T(" per km"," par km")+')</small>';
+ var cur=$("fpr").value.trim();if(!cur||cur===HSAUTO){HSAUTO=eur(p);$("fpr").value=HSAUTO}}
+["ff","ft"].forEach(function(i){$(i).addEventListener("input",hsPrice)});
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".cls.abo button,.cls[class='cls il'] button,#swp"))setTimeout(hsPrice,0)});
+
 /* ---------- Kaartje maken ---------- */
 var CL=2;document.querySelectorAll(".cls[class='cls il'] button").forEach(function(b){b.onclick=function(){CL=+b.dataset.c;document.querySelectorAll(".cls[class='cls il'] button").forEach(function(x){x.setAttribute("aria-pressed",x===b)})}});
 $("fd").value=today();
@@ -1997,7 +2017,7 @@ function aboTxt(a){return a?T("HS "+a+"%","CFH "+a+" %"):""}
 function setKind(k){KIND=k;ls("hs_tkind",k);document.querySelectorAll(".fmt button").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.k===k)});
  document.querySelector(".intonly").hidden=k!=="int";
  $("fmth").innerHTML=k==="int"?T("Zoals NS en NMBS International (UIC 918.3), met de gedrukte kaartjestekst in het Nederlands, Frans of Engels.","Comme les billets internationaux NS et SNCB (UIC 918.3), avec le texte du billet en néerlandais, français ou anglais."):k==="az"?T("Zoals op echte treinkaartjes. Een gewone camera toont hierbij geen foutpagina.","Comme sur les vrais billets de train. Un appareil photo ordinaire n’affiche pas de page d’erreur."):T("Gescand met een gewone camera opent een HS-foutpagina.","Scanné avec un appareil photo ordinaire, il ouvre une page d’erreur CFH.")}
-document.querySelectorAll(".fmt button").forEach(function(b){b.onclick=function(){setKind(b.dataset.k)}});setKind(KIND);
+document.querySelectorAll(".fmt button").forEach(function(b){b.onclick=function(){setKind(b.dataset.k)}});setKind(KIND);(function(){var q=new URLSearchParams(location.search);if(q.get("hsvan")){NETM="hs";$("ff").value=q.get("hsvan");$("ft").value=q.get("hsnaar")||"";if(q.get("d"))$("fd").value=q.get("d");if(q.get("tr"))$("ftr").value=q.get("tr")}})();setNet(NETM);
 function saveHist(e){var h=ls("hs_tickets2")||[];h.unshift(e);ls("hs_tickets2",h.slice(0,12));drawHist()}
 $("tf").onsubmit=function(e){e.preventDefault();var b=$("mkb");b.disabled=true;$("mke").className="msg ok";$("mke").innerHTML=T("Kaartje ondertekenen…","Signature du billet…");
  var f={n:$("fn").value.trim(),f:$("ff").value.trim(),t:$("ft").value.trim(),d:$("fd").value,tr:$("ftr").value.trim(),c:CL};if(ABO)f.ab=ABO;var fb=$("fb").value;if(fb&&ageOn(fb,f.d||today())<0){b.disabled=false;$("mke").className="msg";$("mke").innerHTML=T("De geboortedatum ligt na de reisdatum.","La date de naissance est après la date du voyage.");return}f.cat=catFor(fb,f.d);

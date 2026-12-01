@@ -88,7 +88,12 @@ async function handle(req, env) {
         if (!Array.isArray(n.st) || !Array.isArray(n.sp) || !Array.isArray(n.ln)) return out({ ok: false, error: "shape" }, 400);
         const prev = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null");
         if (prev && b.base && prev.rev && b.base !== prev.rev) return out({ ok: false, error: "conflict", rev: prev.rev }, 409);
-        const cfg = n.cfg && typeof n.cfg === "object" ? { scale: Math.max(0.01, Math.min(20, +n.cfg.scale || 3)) } : {};
+        const cfg = {};
+        if (n.cfg && typeof n.cfg === "object") {
+          cfg.scale = Math.max(0.01, Math.min(20, +n.cfg.scale || 3));
+          if (n.cfg.ppk != null && isFinite(+n.cfg.ppk)) cfg.ppk = Math.max(0, Math.min(5, +n.cfg.ppk)); // tarief per km (HS Ticketing)
+          if (n.cfg.k1 != null && isFinite(+n.cfg.k1)) cfg.k1 = Math.max(1, Math.min(4, +n.cfg.k1)); // factor 1e klas
+        }
         const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, cfg };
         await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
         if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
