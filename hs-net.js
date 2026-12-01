@@ -18,11 +18,11 @@
   function setDis(s) { STAT = s || null; disCalc(); return DIS; }
   function disCalc() {
     DIS = null; DSEG = {}; LX = {}; var s = STAT;
-    if (!s || !s.type || s.type === "operationeel" || (s.until && Date.now() > s.until)) return;
+    if (!s || !s.type || s.type === "operationeel" || (s.until && Date.now() > s.until && !s.rec) || (s.rec && Date.now() > s.norm)) return;
     DIS = s; (s.dis || []).forEach(function (d) { var r = st(d.a) && st(d.b) ? route(d.a, d.b) : null, p = r ? r.path : [d.a, d.b];
       for (var i = 1; i < p.length; i++) DSEG[segKey(p[i - 1], p[i])] = 1; });
   }
-  function disOn() { if (DIS && DIS.until && Date.now() > DIS.until) disCalc(); return DIS; }
+  function disOn() { if (DIS && ((DIS.until && Date.now() > DIS.until) || (DIS.rec && Date.now() > DIS.norm))) disCalc(); return DIS; }
   /* valt het stuk tussen halte a en b van lijn l uit? (zonder tijd) */
   function legHit(l, a, b) {
     var D = disOn(); if (!D) return false; var k = l.id + "|" + a + "|" + b; if (LX[k] != null) return LX[k];
@@ -33,7 +33,13 @@
     }
     return (LX[k] = res);
   }
-  function inWin(t) { var D = DIS; return !!D && t >= (D.from || D.t || 0) - 6e4 && (!D.until || t < D.until); }
+  function inWin(t) { var D = DIS; return !!D && t >= (D.from || D.t || 0) - 6e4 && (D.rec ? t < D.norm : (!D.until || t < D.until)); }
+  /* afbouwfase na een storing: wat gebeurt er met een rit die op tijd t (ms) het getroffen stuk op zou gaan?
+     uitval-storingen: tot 40% van de afbouwtijd blijft hij geannuleerd, daarna vertraging die afloopt van 10 min naar 0.
+     vertraging-storingen: de vertraging loopt lineair af naar 0 bij "norm". Geeft {cx} of {dl} of null. */
+  function recState(t) { var D = DIS; if (!D || !D.rec || t < D.end) return null; var R = D.norm - D.end, f = (t - D.end) / R; if (f >= 1) return { dl: 0 };
+    if (D.mode === "vt") return { dl: Math.round((+D.dl || 10) * (1 - f)) };
+    if (f < 0.4) return { cx: 1 }; return { dl: Math.round(10 * (1 - (f - 0.4) / 0.6)) }; }
   function reindex() { IDX = {}; NET.st.forEach(function (s) { IDX[s.id] = s; }); }
   /* laden, 60 s bewaard in de sessie zodat niet elke pagina opnieuw vraagt */
   function loadDis() { return fetch(API + "?hsstatus=1", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { setDis(j && j.status); return STAT; }).catch(function () { return STAT; }); }
@@ -112,7 +118,17 @@
       });
     }
     var DD = disOn();
-    if (DD && DD.mode === "vt" && +DD.dl > 0) {
+    if (DD && DD.rec) {
+      /* afbouw: ritten van vóór het einde blijven zoals ze waren (geannuleerd / vertraagd), daarna eerst nog uitval, dan afnemende vertraging */
+      out.forEach(function (tr) {
+        for (var j = 0; j < tr.stops.length - 1; j++) { var x = tr.stops[j], t = d0 + x.dep * 6e4; if (!legHit(l, x.s, tr.stops[j + 1].s) || !inWin(t)) continue;
+          var r0 = t < DD.end ? (DD.mode === "vt" ? { dl: +DD.dl || 10 } : { cx: 1 }) : recState(t);
+          if (!r0) continue;
+          if (r0.cx) { for (var k = j; k < tr.stops.length - 1; k++) { var z = tr.stops[k]; if (legHit(l, z.s, tr.stops[k + 1].s)) { z.cx = 1; tr.cx = 1; } } break; }
+          if (r0.dl > 0) { var m = r0.dl; tr.dl = m; for (var k2 = j; k2 < tr.stops.length; k2++) { var y = tr.stops[k2]; y.pa = y.arr; y.pd = y.dep; if (k2 > j) y.arr += m; y.dep += m; y.dl = m; } }
+          break; }
+      });
+    } else if (DD && DD.mode === "vt" && +DD.dl > 0) {
       /* vertraging: vanaf het eerste getroffen stuk rijdt de trein X min later (per trein wat wisselend als 'var' aan staat); geen uitval */
       out.forEach(function (tr) {
         for (var j = 0; j < tr.stops.length - 1; j++) { var x = tr.stops[j]; if (legHit(l, x.s, tr.stops[j + 1].s) && inWin(d0 + x.dep * 6e4)) {
@@ -124,7 +140,7 @@
   }
   /* vervangende bussen: per uitgevallen trein een bus over hetzelfde stuk, rijtijd × 1,6, 1 min halteren */
   function busTrips(date) {
-    var D = disOn(); if (!D || D.type === "staking" || D.mode === "vt") return []; var out = [], seen = {};
+    var D = disOn(); if (!D || D.type === "staking" || D.mode === "vt") return []; var out = [], seen = {}; /* in de afbouw rijden bussen alleen nog voor de geannuleerde ritten */
     NET.ln.forEach(function (l) {
       trips(l, date).forEach(function (tr) {
         if (!tr.cx) return; var S = tr.stops, j = 0;

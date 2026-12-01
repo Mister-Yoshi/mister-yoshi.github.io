@@ -132,11 +132,11 @@ $("bnl").onclick=function(){setLang(true)};$("bfr").onclick=function(){setLang(f
 var W=[{van:"Van",naar:"Naar",vert:"Vertrek",aank:"Aankomst",ovs:"Overstaptijd minstens",nu:"Nu",plan:"Plannen",foot:"Reisadviezen volgens de dienstregeling van de Hoggynesische Spoorwegen (HS Net). Geen live vertragingen; storingen staan bovenaan.",
   none:"Geen reis gevonden op dit moment. Probeer een ander tijdstip.",same:"Kies twee verschillende stations.",unk:"Kies een station uit de lijst.",net:"HS Net kon niet laden.",empty:"Er zijn nog geen HS-lijnen. Maak ze eerst in <a href=\"hs_net.html\">HS Net</a>.",
   ch0:"rechtstreeks",ch1:"1 overstap",chn:"{n} overstappen",dir:"richting",tr:"trein",sp:"spoor",xfer:"Overstappen in {s}: {m} min",stops:"{n} tussenstops",rv:"Reservering verplicht",bus:"Vervangende bus (treinen rijden hier niet)",x:"Let op: door de storing vallen treinen uit; deze adviezen houden er al rekening mee.",tk:"Kaartje maken (HS Ticketing)",mat:"Materieel",early:"‹ Eerder",late:"Later ›",km:"{k} km",
-  st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking"},
+  st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking",st_rec:"Herstel"},
  {van:"De",naar:"À",vert:"Départ",aank:"Arrivée",ovs:"Correspondance au moins",nu:"Maintenant",plan:"Rechercher",foot:"Itinéraires selon l’horaire du Chemin de Fer Hoggynésien (Réseau CFH). Pas de retards en direct ; les perturbations s’affichent en haut.",
   none:"Aucun trajet trouvé pour le moment. Essayez une autre heure.",same:"Choisissez deux gares différentes.",unk:"Choisissez une gare dans la liste.",net:"Le réseau CFH n’a pas pu être chargé.",empty:"Il n’y a pas encore de lignes CFH. Créez-les d’abord dans <a href=\"hs_net.html\">HS Net</a>.",
   ch0:"direct",ch1:"1 correspondance",chn:"{n} correspondances",dir:"direction",tr:"train",sp:"voie",xfer:"Correspondance à {s} : {m} min",stops:"{n} arrêts intermédiaires",rv:"Réservation obligatoire",bus:"Bus de remplacement (pas de trains ici)",x:"Attention : des trains sont supprimés ; ces itinéraires en tiennent déjà compte.",tk:"Créer un billet (HS Ticketing)",mat:"Matériel",early:"‹ Plus tôt",late:"Plus tard ›",km:"{k} km",
-  st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève"}];
+  st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_rec:"Rétablissement"}];
 function w(k,o){var s=W[fr()?1:0][k]||k;if(o)for(var x in o)s=s.replace("{"+x+"}",o[x]);return s}
 function pad(n){return String(n).padStart(2,"0")}
 function hm(t){var d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())}
@@ -202,7 +202,7 @@ function drawMap(j){var E=$("mp");if(!E||!G)return;var pts=[];j.legs.forEach(fun
 
 /* ---------- storing ---------- */
 function loadStatus(){if(H.dis())$("bar").title=w("x");fetch(API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var s=j.status,b=$("bar");if(!s||!s.type||s.type==="operationeel"){b.classList.add("hid");return}
- b.className="bar "+s.type;b.innerHTML='<b>'+esc(w("st_"+s.type))+'</b><span>'+esc(fr()?(s.fr||s.nl||""):(s.nl||""))+'</span>'}).catch(function(){})}
+ b.className="bar "+(s.rec?"werkzaamheden":s.type);b.innerHTML='<b>'+esc(w("st_"+(s.rec?"rec":s.type)))+'</b><span>'+esc(fr()?(s.fr||s.nl||""):(s.nl||""))+'</span>'}).catch(function(){})}
 
 /* ---------- start ---------- */
 applyLang();setNow();loadStatus();

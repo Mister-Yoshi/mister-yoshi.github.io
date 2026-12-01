@@ -124,14 +124,23 @@ async function handle(req, env) {
           if (typeof b.r === "string" && /^[a-z]{1,10}$/.test(b.r)) st.r = b.r; // gekozen reden
           if (b.mode === "vt" && b.type !== "staking") { st.mode = "vt"; st.dl = Math.max(1, Math.min(180, Math.round(+b.dl || 10))); if (b.vr) st.vr = 1; } // vertraging i.p.v. uitval
         }
-        const prev = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "" };
+        let prev = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "" };
+        if (prev.until && Date.now() > prev.until && !prev.rec) prev = hsRecover(prev, prev.until);
+        /* opgelost: niet meteen normaal, maar afbouwen (vertraging neemt af), tenzij "meteen normaal" gekozen is */
+        if (b.type === "operationeel" && !b.now && prev.type !== "operationeel" && !(prev.rec && Date.now() > prev.norm)) {
+          const rs = prev.rec ? prev : hsRecover(prev, Date.now());
+          await env.HS_KV.put("hs-status", JSON.stringify(rs));
+          const sent = prev.rec ? null : await pushAll(env.HS_KV, rs);
+          return out({ ok: true, status: rs, sent });
+        }
         await env.HS_KV.put("hs-status", JSON.stringify(st));
         let sent = null;
         if (prev.type !== st.type || prev.nl !== st.nl || prev.fr !== st.fr || JSON.stringify(prev.dis || []) !== JSON.stringify(st.dis || [])) sent = await pushAll(env.HS_KV, st);
         return out({ ok: true, status: st, sent });
       }
       let st = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "", t: 0 };
-      if (st.until && Date.now() > st.until) st = { type: "operationeel", nl: "", fr: "", t: st.until, ended: st.type }; // einde bereikt: vanzelf weer normaal
+      if (st.until && Date.now() > st.until && !st.rec) st = hsRecover(st, st.until); // einde bereikt: eerst afbouwen
+      if (st.rec && Date.now() > st.norm) st = { type: "operationeel", nl: "", fr: "", t: st.norm, ended: st.type }; // daarna vanzelf weer normaal
       return out({ ok: true, status: st }, 200, 15);
     }
 
@@ -898,3 +907,19 @@ async function pushOne(v, s, payload) {
   });
   return r.status;
 }
+
+/* HS-storing afbouwen: na het einde rijden de treinen niet meteen weer normaal. Geannuleerde treinen blijven geannuleerd,
+   de vertraging neemt af en rond "norm" is alles weer normaal. Duur: storing 30 min, werkzaamheden 20, staking 60,
+   bij vertraging minstens 2× de vertraging. */
+function hsRecover(st, end) {
+  const base = { storing: 30, werkzaamheden: 20, staking: 60 }[st.type] || 30;
+  const R = Math.max(base, st.mode === "vt" ? 2 * (+st.dl || 10) : 0);
+  const norm = end + R * 6e4;
+  const hm = (lang) => new Date(norm).toLocaleTimeString(lang, { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit" });
+  const nl = (st.type === "staking" ? "De staking is voorbij. De treinen komen weer op gang" : st.type === "werkzaamheden" ? "De werkzaamheden zijn klaar. De vertraging neemt af" : "De storing is voorbij. De vertraging neemt af") + "; de treinen rijden weer normaal rond " + hm("nl-NL") + ".";
+  const fr = (st.type === "staking" ? "La grève est terminée. Les trains reprennent progressivement" : st.type === "werkzaamheden" ? "Les travaux sont terminés. Les retards diminuent" : "La perturbation est terminée. Les retards diminuent") + " ; retour à la normale vers " + hm("fr-BE").replace(":", "h") + ".";
+  const o = Object.assign({}, st, { rec: 1, end, norm, nl, fr });
+  delete o.until;
+  return o;
+}
+
