@@ -71,13 +71,14 @@
     tgvd: { n: "TGV Duplex", v: 320, e: ["25", "3"], p: ["hcts", "htc"] },
     icmm: { n: "ICMm", v: 140, e: ["3"], p: ["htc"] },
     /* echte treinen met hun echte specificaties (bronnen: Stadler, Siemens, CAF, NMBS, Railway Gazette), omgebouwd ("retrofit")
-       naar het HS-systeem: elektrisch materieel kan op 25 kV AC en 3 kV DC rijden en heeft HCTS en HTC aan boord.
+       naar het HS-systeem: elektrisch materieel kan op 25 kV AC en 3 kV DC rijden. Sprinters (SLT, SNG, FLIRT) hebben alleen HTC en
+       mogen niet op de HSL (nohsl); de MR08 heeft HCTS en mag op de HSL, met zijn eigen 160 km/u.
        "0" = niet-geëlektrificeerd spoor: alleen diesel- en bimodale treinen (GTW, WINK) kunnen daar rijden. */
     mr08: { n: "MR08 (Desiro ML)", v: 160, e: ["25", "3"], p: ["hcts", "htc"], mk: "Siemens", real: "NMBS AM08, 3-delig, origineel 3 kV DC (08501–08595 ook 25 kV AC)", hs: 1 },
     mr80: { n: "MR80 (Break)", v: 160, e: ["25", "3"], p: ["hcts", "htc"], kw: 1420, mk: "BN / ACEC", real: "NMBS AM80, 3-delig, origineel 3 kV DC", hs: 1 },
-    slt: { n: "SLT (Sprinter Lighttrain)", v: 160, e: ["25", "3"], p: ["hcts", "htc"], mk: "Bombardier / Siemens", seats: "232 (4-delig) / 344 (6-delig)", real: "NS 2400/2600, origineel 1,5 kV DC", hs: 1 },
-    sng: { n: "SNG (Sprinter Nieuwe Generatie)", v: 160, e: ["25", "3"], p: ["hcts", "htc"], mk: "CAF (Civity)", real: "NS 2300/2700, 3- en 4-delig, origineel 1,5 kV DC", hs: 1 },
-    flirt: { n: "FLIRT 3 (NS)", v: 160, e: ["25", "3"], p: ["hcts", "htc"], mk: "Stadler", real: "NS 2200/2500, 3- en 4-delig, origineel 1,5 kV DC", hs: 1 },
+    slt: { n: "SLT (Sprinter Lighttrain)", v: 160, e: ["25", "3"], p: ["htc"], nohsl: 1, mk: "Bombardier / Siemens", seats: "232 (4-delig) / 344 (6-delig)", real: "NS 2400/2600, origineel 1,5 kV DC", hs: 1 },
+    sng: { n: "SNG (Sprinter Nieuwe Generatie)", v: 160, e: ["25", "3"], p: ["htc"], nohsl: 1, mk: "CAF (Civity)", real: "NS 2300/2700, 3- en 4-delig, origineel 1,5 kV DC", hs: 1 },
+    flirt: { n: "FLIRT 3 (NS)", v: 160, e: ["25", "3"], p: ["htc"], nohsl: 1, mk: "Stadler", real: "NS 2200/2500, 3- en 4-delig, origineel 1,5 kV DC", hs: 1 },
     gtw26: { n: "GTW 2/6", v: 140, e: ["0", "25", "3"], p: ["hcts", "htc"], kw: 600, mk: "Stadler", seats: "115", dsl: 1, real: "Arriva, 2-delig, diesel-elektrisch", hs: 1 },
     gtw28: { n: "GTW 2/8", v: 140, e: ["0", "25", "3"], p: ["hcts", "htc"], kw: 600, mk: "Stadler", seats: "178", dsl: 1, real: "Arriva, 3-delig, diesel-elektrisch", hs: 1 },
     wink: { n: "WINK", v: 140, e: ["0", "25", "3"], p: ["hcts", "htc"], kw: 1000, mk: "Stadler", seats: "135 + 16 klapstoelen", dsl: 2, real: "Arriva, 2-delig, HVO-diesel + batterij + pantograaf", hs: 1 }
