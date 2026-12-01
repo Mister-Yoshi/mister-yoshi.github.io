@@ -232,7 +232,11 @@ body:not(.only-nl):not(.only-fr) #p-plan form .nl+.fr::before,body:not(.only-nl)
 .dhr{display:flex;gap:6px;align-items:center}.dhr select,.dhr input{flex:1;min-width:0;font:inherit;font-size:14px;color:inherit;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;padding:7px}
 .dhr button,.dha{font:inherit;font-size:13px;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
 .dha{align-self:flex-start;white-space:nowrap}
-.dhl{display:flex;flex-wrap:wrap;gap:8px}.dhl label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.dhl{display:flex;flex-wrap:wrap;gap:8px}.dhl label{display:flex;align-items:center;gap:4px;cursor:pointer;padding:3px 6px;border-radius:9px;border:1px solid transparent}
+.dhl input{position:absolute;opacity:0;width:1px;height:1px}
+.dhl label:focus-within{outline:2px solid var(--yel,#ffc917);outline-offset:1px}
+.dhl.any label:not(.on) .hlb{filter:grayscale(1);opacity:.35}
+.dhl label.on{border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.08)}
 .dhm{font-size:12px;color:var(--dim);margin:4px 0 0;line-height:1.4}
 .hsvh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
 .hsvt{font-weight:700;font-size:15px;padding:6px 12px;border-radius:10px;background:rgba(255,65,54,.14);color:#ffb0aa}
@@ -828,14 +832,14 @@ function dhsDraw(){var E=$("dhs"),N=HS.net,n=N.get(),fr=!!(L.fr&&!L.nl);if(!n.st
  var h='<b class="dht">'+T("Getroffen trajecten (HS-net)","Tronçons touchés (réseau CFH)")+'</b>';
  h+=DHS.dis.map(function(d,i){return '<div class="dhr"><select data-i="'+i+'" data-k="a">'+opt(d.a)+'</select><span>→</span><select data-i="'+i+'" data-k="b">'+opt(d.b)+'</select><button type="button" data-rm="'+i+'" aria-label="Weg">✕</button></div>'}).join("");
  h+='<button type="button" class="dha" id="dhadd">＋ '+T("Traject","Tronçon")+'</button>';
- h+='<b class="dht">'+T("Alleen deze lijnen (leeg = alle)","Seulement ces lignes (vide = toutes)")+'</b><div class="dhl">'+n.ln.map(function(l){return '<label><input type="checkbox" value="'+esc(l.id)+'"'+(DHS.ln.indexOf(l.id)>=0?" checked":"")+'> <span class="hlb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(({SPR:"S"}[l.cat]||N.catTx(l.cat,fr))+(l.nr||""))+'</span></label>'}).join("")+'</div>';
+ h+='<b class="dht">'+T("Alleen deze lijnen (leeg = alle)","Seulement ces lignes (vide = toutes)")+'</b><div class="dhl'+(DHS.ln.length?" any":"")+'">'+n.ln.map(function(l){return '<label class="'+(DHS.ln.indexOf(l.id)>=0?"on":"")+'"><input type="checkbox" value="'+esc(l.id)+'"'+(DHS.ln.indexOf(l.id)>=0?" checked":"")+'> <span class="hlb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(({SPR:"S"}[l.cat]||N.catTx(l.cat,fr))+(l.nr||""))+'</span></label>'}).join("")+'</div>';
  h+='<b class="dht">'+T("Duurt tot","Jusqu’à")+'</b><div class="dhr"><input type="datetime-local" id="dhu" value="'+DHS.u+'"><button type="button" id="dhu0">'+T("Onbekend","Inconnu")+'</button></div>';
  h+='<p class="dhm">'+T("Storing en werkzaamheden: de HS-ritten op deze trajecten vallen uit en er rijden vervangende bussen. Staking: zonder trajecten vallen alle (gekozen) lijnen uit, zonder bussen. Na de eindtijd is alles vanzelf weer normaal.","Perturbation et travaux : les trains CFH sur ces tronçons sont supprimés et des bus de remplacement circulent. Grève : sans tronçon, toutes les lignes (choisies) sont supprimées, sans bus. Après l’heure de fin, tout redevient normal.")+'</p>';
  E.innerHTML=h;var first=S[0]&&S[0].id,sec=S[1]&&S[1].id;
  E.querySelectorAll("select").forEach(function(x){x.onchange=function(){DHS.dis[+x.dataset.i][x.dataset.k]=x.value}});
  E.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){DHS.dis.splice(+b.dataset.rm,1);dhsKeep();dhsDraw()}});
  $("dhadd").onclick=function(){dhsKeep();DHS.dis.push({a:first,b:sec||first});dhsDraw()};
- E.querySelectorAll(".dhl input").forEach(function(c){c.onchange=function(){DHS.ln=[].map.call(E.querySelectorAll(".dhl input:checked"),function(x){return x.value})}});
+ E.querySelectorAll(".dhl input").forEach(function(c){c.onchange=function(){c.parentNode.classList.toggle("on",c.checked);$("dhs").querySelector(".dhl").classList.toggle("any",!!E.querySelector(".dhl input:checked"));DHS.ln=[].map.call(E.querySelectorAll(".dhl input:checked"),function(x){return x.value})}});
  $("dhu0").onclick=function(){$("dhu").value="";DHS.u=""};$("dhu").onchange=function(){DHS.u=this.value}}
 function dhsKeep(){var u=$("dhu");if(u)DHS.u=u.value}
 function dhsRead(){dhsKeep();if(sel==="operationeel")return{dis:[],ln:[],until:0};var dis=DHS.dis.filter(function(d){return d.a&&d.b}),until=0;
