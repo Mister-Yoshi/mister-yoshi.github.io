@@ -206,6 +206,7 @@ body.cab .topb{display:none}
   <div class="card"><h2>Rit uit HS Net / Trajet CFH</h2>
     <div class="row">Lijn <select id="rtl" style="flex:1"><option value="">HS Net laden…</option></select></div>
     <div class="row">Richting <select id="rtd" style="flex:1"></select></div>
+    <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rta" checked> Automatisch rijden (ATO)</label></div>
     <div class="row"><button id="rts" class="p">Start rit</button><button id="rtx">Stop</button></div>
     <div class="mu" id="rtm">Rijdt een lijn uit HS Net: snelheden per spoorstuk, HCTS/HTC-overgangen, spanningswissels en haltes (remcurve naar 0 bij de halte). Starten alleen bij stilstand.</div>
   </div>
@@ -518,7 +519,7 @@ function rtBuild(l,dir){const H=HS.net,N=H.get(),o=H.offsets(l,dir,0),S=o.idx.ma
   return{l,segs,stops,pos:0,si:0,ni:1,dw:0,on:1}}
 const cabFor=s=>{let k=0;CAB.forEach((c,i)=>{if(!c.bd&&c.v<=s&&c.v>=CAB[k].v)k=i});return k};
 const rtName=id=>HS.net.name(HS.net.st(id),lang=='fr');
-$('rts').onclick=()=>{if(!window.HS||!HS.net)return;if(v>=.5){msg(['lvst'],1);return}const l=HS.net.line($('rtl').value);if(!l)return;
+$('rts').onclick=()=>{if($('rta').checked){$('pau').checked=true}if(!window.HS||!HS.net)return;if(v>=.5){msg(['lvst'],1);return}const l=HS.net.line($('rtl').value);if(!l)return;
   const r=rtBuild(l,+$('rtd').value);if(!r.segs.length)return;
   if(l.mt&&TRAINS[l.mt]&&l.mt!=trn)setTrain(l.mt);
   tr=null;hn=null;nl=null;tc=null;tb=false;const s0=r.segs[0],L0=s0.p=='hcts'&&TR().etcs?'HCTS':'HTC';if(lvl!=L0)swLvl(L0);
@@ -535,7 +536,7 @@ function rtStep(dt){if(!RT||!RT.on)return;const P=TR(),cap=s=>Math.min(s,P.vmax)
   const g=RT.segs[RT.si],s=RT.stops[RT.ni];
   /* halte: aankomen, halteren, vertrekken */
   if(RT.dw>0){RT.dw-=dt;if(RT.dw<=0){RT.dw=0;if(s){msg(['rtdep',rtName(s.id)]);setLim(cap(g.v))}}}
-  else if(s){if(v<.5&&RT.pos>=s.pos-40){const last=RT.ni==RT.stops.length-1;msg([last?'rtend':'rtarr',rtName(s.id)]);RT.pos=Math.max(RT.pos,s.pos-1);RT.ni++;nl=null;
+  else if(s){if(v<.5&&RT.pos>=s.pos-40){const last=RT.ni==RT.stops.length-1;msg([last?'rtend':'rtarr',rtName(s.id)]);RT.pos=Math.max(RT.pos,s.pos);while(RT.si<RT.segs.length-1&&RT.pos>=RT.segs[RT.si].b)RT.si++;RT.ni++;nl=null;
       if(last){RT.on=0;rtInfo(true);$('rtm').textContent='Eindpunt bereikt.';return}RT.dw=30;
       /* netspanning wisselt bij deze halte: omschakelen tijdens het halteren (geen scheidingssectie op het perron) */
       const nx=RT.segs.find(z=>z.a>=RT.pos-600&&z.a<=RT.pos+600&&(z.e=='25'||z.e=='3')&&+z.e!=vs);if(nx){tc=null;vs=+nx.e;pg=1;msg(['sys',vs,vs==3?'DC':'AC'],1)}
@@ -556,7 +557,20 @@ function rtStep(dt){if(!RT||!RT.on)return;const P=TR(),cap=s=>Math.min(s,P.vmax)
     if(!tr&&!nearStop&&to!=lvl&&!(to=='HCTS'&&!P.etcs)){$('td').value=Math.max(400,Math.round(d));startTr(to)}
     if(!tc&&!nearStop&&(n.e=='25'||n.e=='3')&&+n.e!=vs){tc={to:+n.e,d:Math.max(1,Math.round(d)),l:400,ph:0,w:0};msg(['tcah'])}
     if(n.e!=RT.segs[k-1].e||n.p!=RT.segs[k-1].p)break}
+  if($('rta').checked)rtAuto(g,P);
   rtInfo()}
+/* ATO: de trein rijdt zelf. Snelheid = laagste van: spoor, remcurve (0,5 m/s², iets zachter dan de trein kan) naar lagere snelheden
+   en naar de halte, en de toegestane snelheid min 2 km/h. Bevestigt overgangen en remingrepen zelf; pantograaf automatisch. */
+function rtAuto(g,P){const cap=s=>Math.min(s,P.vmax),A=.5,cv=(vv,d)=>Math.sqrt((vv/3.6)**2+2*A*Math.max(0,d))*3.6;
+  $('pau').checked=true;
+  if(tr&&tr.w&&!tr.ack)$('ack').click();if(tb&&!eb)$('ack').click();if(eb&&v<.5)$('ack').click();
+  if(RT.dw>0||!RT.on){if(set)setSpd(0);return}
+  let t=lvl=='HTC'?Math.min(cap(g.v),CAB[cab].v):cap(g.v);
+  for(let k=RT.si+1;k<RT.segs.length;k++){const d=RT.segs[k].a-RT.pos;if(d>6000)break;let vv=cap(RT.segs[k].v);if(lvl=='HTC')vv=Math.min(vv,CAB[cabFor(vv)].v);t=Math.min(t,cv(vv,d-30))}
+  const s=RT.stops[RT.ni];if(s){const d=s.pos-RT.pos-8;t=Math.min(t,d<=2?0:Math.max(6,cv(0,d)))}
+  if(tc&&tc.ph==1)t=Math.min(t,Math.max(v,40));
+  const c=calc();if(c.vp>0)t=Math.min(t,c.vp-2);
+  t=Math.max(0,Math.floor(t));if(t!==set)setSpd(t)}
 function swLvl(to){if(v>=.5||lvl==to)return;if(to=='HCTS'&&!TR().etcs){msg(['noetcs'],1);return}tr=null;hn=null;if(to=='HTC'){lvl='HTC';nl=null;msg(CAB[cab].bd?['bd']:['lvH'],1);CAB[cab].bd?beeps():play('b')}else{lvl='HCTS';msg(['lv2'])}}
 $('lE').onclick=()=>swLvl('HCTS');
 $('lH').onclick=()=>swLvl('HTC');
