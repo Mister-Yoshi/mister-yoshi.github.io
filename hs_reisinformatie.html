@@ -426,6 +426,7 @@ function shortTxt(S,fr){if(!window.HS||!HS.net)return null;var H=HS.net,nm=funct
   ln=(S.ln||[]).map(function(id){var l=H.line(id);return l?H.lab(l,fr):""}).filter(Boolean).join(", "),
   tot=S.until?(fr?" · jusqu’à ":" · tot ")+hm(S.until):"",bus=S.type!=="staking";
  if(S.at&&nm(S.at)&&S.mode==="vt")return (fr?"Retards ":"Vertraging ")+(S.vr?(fr?"jusqu’à ":"tot ")+Math.round((+S.dl||10)*1.5):"+"+(+S.dl||10))+" min "+(fr?"à ":"bij ")+nm(S.at)+tot;
+ if(S.at&&nm(S.at)&&S.mode==="ux")return (fr?"Trains supprimés via ":"Treinuitval via ")+nm(S.at)+(bus?(fr?" · bus de remplacement":" · vervangende bussen"):"")+tot;
  if(S.at&&nm(S.at)&&S.mode==="ds")return (fr?"Pas d’arrêt à ":"Treinen stoppen niet in ")+nm(S.at)+(bus?(fr?" · bus de remplacement":" · vervangende bussen"):"")+tot;
  if(S.at&&nm(S.at))return (fr?"Pas de trains à ":"Geen treinen in ")+nm(S.at)+(bus?(fr?" · bus de remplacement":" · vervangende bussen"):"")+tot;
  if(S.mode==="vt"&&tr)return (fr?"Retards ":"Vertraging ")+(S.vr?(fr?"jusqu’à ":"tot ")+Math.round((+S.dl||10)*1.5):"+"+(+S.dl||10))+" min"+(ln?" "+ln:"")+" · "+tr+tot;

@@ -212,7 +212,8 @@
           var tS0 = S[js].arr, ds = { line: tr.line, dir: tr.dir, day: tr.day, nr: tr.nr, stops: S.slice(0, js).concat(S.slice(js + 1)), om: { at: DD.at, d: 0, ds: 1 } };
           if (DD.type !== "staking") { ds.bseg = [S[A], DD.at, S[B]]; ds.bt = tS0; }
           res.push(ds); return; }
-        if (DD.mode === "ds" && js < 0) { res.push(tr); return; } /* rijdt er alleen langs: geen gevolg */
+        if (DD.mode === "ds" && js < 0) { res.push(tr); return; }
+        if (DD.mode === "ux") { res = res.concat(cutTrip(tr, function () { return true; })); return; } /* treinuitval: de hele rit valt uit (bussen nemen het over, behalve bij een staking) */ /* rijdt er alleen langs: geen gevolg */
         var mode = "full";
         /* afbouw bij een storing op één station: treinen blijven ingekort / omgeleid (met bussen) tot het herstel klaar is (norm) */
         if (mode !== "full") {

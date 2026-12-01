@@ -124,7 +124,7 @@ async function handle(req, env) {
           if (typeof b.r === "string" && /^[a-z]{1,10}$/.test(b.r)) st.r = b.r; // gekozen reden
           if (b.type === "nacht") { const f = +b.from; if (f && f > Date.now() - 864e5 && f < (st.until || Date.now() + 2 * 864e5)) st.from = Math.round(f); } // begin van de nachtonderbreking
           if (id(b.at)) st.at = b.at; // storing / werkzaamheden / staking op één station
-          if (b.mode === "ds" && id(b.at)) st.mode = "ds"; // één station: treinen rijden door zonder te stoppen
+          if ((b.mode === "ds" || b.mode === "ux") && id(b.at)) st.mode = b.mode; // één station: treinen rijden door zonder te stoppen
           if (b.mode === "vt" && b.type !== "staking") { st.mode = "vt"; st.dl = Math.max(1, Math.min(180, Math.round(+b.dl || 10))); if (b.vr) st.vr = 1; } // vertraging i.p.v. uitval
         }
         let prev = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "" };
