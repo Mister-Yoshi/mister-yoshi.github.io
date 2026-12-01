@@ -216,9 +216,18 @@ function draw(){if(!G)return;var k=px(),h="";
  h+='<path d="'+G.hsr+'" fill="none" stroke="#ff4136" stroke-width="'+(2*k)+'" stroke-opacity=".75"/>';
  G.rivers.forEach(function(r){h+='<path d="'+r.d+'" fill="none" stroke="#3567b0" stroke-width="'+(r.w*k)+'" stroke-opacity=".7"/>'});
  /* plaatsen */
- var zoomLbl=VB.w<520?220:VB.w<900?60:VB.w<1400?20:0,used={};NET.st.forEach(function(s){if(s.b!=null)used[s.b]=1});
+ var used={};NET.st.forEach(function(s){if(s.b!=null)used[s.b]=1});
+ /* namen van alle plaatsen: zoveel als er passen zonder overlap (hoofdstad en grote plaatsen eerst); inzoomen toont ze allemaal */
+ var boxes=[],mg=40*k,vx0=VB.x-mg,vx1=VB.x+VB.w+mg,vy0=VB.y-mg,vy1=VB.y+VB.h+mg;
+ function free(x0,y0,x1,y1){for(var i=0;i<boxes.length;i++){var q=boxes[i];if(x0<q[2]&&x1>q[0]&&y0<q[3]&&y1>q[1])return false}return true}
+ NET.st.forEach(function(s){var fs=15*k,w=(nm(s)||"").length*fs*.58;boxes.push([s.x-7*k,s.y-fs*.8,s.x+9*k+w,s.y+fs*.5])});
+ var lbl="";
  G.burgs.forEach(function(b,i){if(used[b.i])return;var r=(b.cap?3.2:i<30?2.4:1.4)*k;h+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+r+'" fill="'+(b.cap?"#ffc917":"#7e93c4")+'" fill-opacity=".85"/>';
-  if(i<zoomLbl||b.cap)h+='<text x="'+(b.x+5*k)+'" y="'+(b.y+4*k)+'" font-size="'+(12*k)+'" fill="#9fb0d6" class="bl">'+esc(b.n)+'</text>'});
+  if(b.x<vx0||b.x>vx1||b.y<vy0||b.y>vy1)return;
+  var fs=(b.cap?14:i<30?12.5:11)*k,w=b.n.length*fs*.56,hh=fs*1.05,g=4.5*k,P=[[b.x+g,b.y+hh*.35,"start",b.x+g,b.y-hh*.65,b.x+g+w,b.y+hh*.4],[b.x-g,b.y+hh*.35,"end",b.x-g-w,b.y-hh*.65,b.x-g,b.y+hh*.4],[b.x,b.y-g-1*k,"middle",b.x-w/2,b.y-g-hh,b.x+w/2,b.y-g],[b.x,b.y+g+hh*.8,"middle",b.x-w/2,b.y+g,b.x+w/2,b.y+g+hh]];
+  for(var j=0;j<P.length;j++){var q=P[j];if(free(q[3],q[4],q[5],q[6])){boxes.push([q[3],q[4],q[5],q[6]]);
+   lbl+='<text x="'+q[0]+'" y="'+q[1]+'" font-size="'+fs+'" text-anchor="'+q[2]+'" fill="'+(b.cap?"#ffd84d":i<30?"#c3d0ee":"#93a6cf")+'"'+(b.cap?' font-weight="700"':i<30?' font-weight="600"':"")+' class="bl">'+esc(b.n)+'</text>';break}}});
+ h+=lbl;
  G.nbcap.forEach(function(b){if(used[b.i])return;h+='<rect x="'+(b.x-3.5*k)+'" y="'+(b.y-3.5*k)+'" width="'+(7*k)+'" height="'+(7*k)+'" fill="#a9c0ff"/><text x="'+(b.x+6*k)+'" y="'+(b.y+4*k)+'" font-size="'+(12*k)+'" fill="#a9c0ff" class="bl">'+esc(b.n)+' ('+esc(b.land)+')</text>'});
  /* spoor */
  NET.sp.forEach(function(sg){var a=stById(sg.a),b=stById(sg.b);if(!a||!b)return;var sel=SEL.sp===sg.id;
