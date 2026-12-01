@@ -175,4 +175,5 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - In HS Net heeft elke halte nu een spoor heen, een spoor terug en een stoptijd (standaard 1 min)
 - **Stationsborden, HS-modus**: kies *HS-station* in het instelscherm (of `hs_reisinformatie.html?hs=<station-id>`). Alleen HS-data: lijnlabel en kleur uit HS Net, treinnummer, via, spoor per halte, materieel uit de lijn, "Reservering verplicht" bij HSI. Een HS-storing uit Beheer staat als balk onderaan
 - **HS Reisplanner** (`hs_reisplanner.html`): van/naar uit het HS-net (NL/FR), vertrek of aankomst, overstaptijd, tot 5 adviezen met overstappen, sporen, tussenstops, materieel, afstand en een kaartje van de reis; eerder/later; storingsbalk bovenaan
+- **Vertrek, tabblad HS**: een apart vierde tabblad naast Trein, Bus en Storingen met de HS-dienstregeling van één HS-station (keuze wordt onthouden), met links naar de HS Reisplanner en het HS-stationsbord. Laadt `hs-net.js` pas bij openen, ververst stil elke 30 s, raakt de NS-borden niet
 

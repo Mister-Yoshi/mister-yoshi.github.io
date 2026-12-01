@@ -227,6 +227,19 @@ body:not(.only-nl):not(.only-fr) #p-plan form .nl+.fr::before,body:not(.only-nl)
 #bd>.bgrp[hidden]{display:none!important}
 #bd>.bgrp .bh{display:none}
 #bd>.bgrp.sto{margin-top:0}
+.hsvh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.hsvt{font-weight:700;font-size:15px;padding:6px 12px;border-radius:10px;background:rgba(255,65,54,.14);color:#ffb0aa}
+#hsvs{font:inherit;font-size:15px;color:var(--ink,#eef3fc);background:rgba(14,26,72,.62);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:200px}
+.hsvl{font-size:14px;font-weight:600;color:#a9c0ff;text-decoration:none;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.hsvtb{width:100%;border-collapse:collapse;background:rgba(14,26,72,.5);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.hsvtb td{padding:12px 12px;border-top:1px solid var(--line);vertical-align:middle}
+.hsvtb tr:first-child td{border-top:0}
+.hsvtb .t{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums;width:70px}
+.hsvtb .d b{display:block;font-size:17px}.hsvtb .d small{color:var(--dim);font-size:13px}
+.hsvtb .s{width:56px;text-align:right}
+.hlb{display:inline-block;color:#fff;font-weight:800;font-size:14px;padding:4px 12px 3px 10px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);white-space:nowrap}
+.hsp{display:inline-block;min-width:34px;text-align:center;background:var(--yel);color:#141a2b;font-weight:800;border-radius:7px;padding:3px 7px}
+.hsvn{color:var(--dim);margin-top:10px}
 @media(max-width:700px){.vtab{flex-wrap:nowrap}.vtab button{flex:1;justify-content:center;padding:10px 8px;font-size:14px}.vtab .nl+.fr{display:none}}
 .vs .vh .vsn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .vgp{display:flex;align-items:center;gap:6px;margin-right:auto;margin-left:10px;min-width:0}
@@ -775,7 +788,7 @@ function lockUI(){$("lk").hidden=unl;$("g-diensten").hidden=!unl;$("lko").hidden
 function go(id){if(id==="kaart")id="grens";if(!document.getElementById("p-"+id))id="home";if(id==="diensten"){lockUI();if(!unl)setTimeout(function(){try{$("lkc").focus()}catch(e){}},50)}
  document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("on",p.id==="p-"+id)});
  document.querySelectorAll("#nv button").forEach(function(b){if(b.dataset.t===id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
- if(id==="vertrek"&&!booted){booted=1;stoDraw();$("bd").innerHTML='<div class="vtab" role="tablist"><button id="vt-trn" data-v="trn" role="tab">🚆 '+T("Trein","Train")+'</button><button id="vt-bus" data-v="bus" role="tab">🚌 '+T("Bus","Bus")+'</button><button id="vt-sto" data-v="sto" role="tab">⚠️ '+T("Storingen","Perturbations")+' <span class="vtn" id="vtn"></span></button></div><div class="vtal" id="vtal" hidden></div><div class="bgrp trn"><div class="bh">🚆 '+T("Trein","Train")+'</div><div class="vs" id="vstaat"><div class="em">…</div></div></div><div class="bgrp sto" id="stog" data-v="sto"><div class="bh">⚠️ '+T("Storingen en werkzaamheden","Perturbations et travaux")+'</div><div id="sto"><div class="card pms">'+T("Storingen ophalen…","Chargement des perturbations…")+'</div></div></div>'+'<div class="bgrp bus" data-v="bus"><div class="bh">🚌 '+T("Bus","Bus")+'</div><div class="busg" id="busg"></div></div>';busInit();vtSet(vtCur)}
+ if(id==="vertrek"&&!booted){booted=1;stoDraw();$("bd").innerHTML='<div class="vtab" role="tablist"><button id="vt-trn" data-v="trn" role="tab">🚆 '+T("Trein","Train")+'</button><button id="vt-bus" data-v="bus" role="tab">🚌 '+T("Bus","Bus")+'</button><button id="vt-sto" data-v="sto" role="tab">⚠️ '+T("Storingen","Perturbations")+' <span class="vtn" id="vtn"></span></button><button id="vt-hs" data-v="hs" role="tab">'+HS.logo(14)+' HS</button></div><div class="vtal" id="vtal" hidden></div><div class="bgrp trn"><div class="bh">🚆 '+T("Trein","Train")+'</div><div class="vs" id="vstaat"><div class="em">…</div></div></div><div class="bgrp sto" id="stog" data-v="sto"><div class="bh">⚠️ '+T("Storingen en werkzaamheden","Perturbations et travaux")+'</div><div id="sto"><div class="card pms">'+T("Storingen ophalen…","Chargement des perturbations…")+'</div></div></div>'+'<div class="bgrp bus" data-v="bus"><div class="bh">🚌 '+T("Bus","Bus")+'</div><div class="busg" id="busg"></div></div>'+'<div class="bgrp hsg" data-v="hs"><div class="bh">HS</div><div id="hsv"></div></div>';busInit();vtSet(vtCur)}
  if(id==="vertrek")trainDraw();if(id==="plan")planInit();if(id==="grens"){bdDraw();bdUp()}try{history.replaceState(null,"","#"+id)}catch(e){}scrollTo({top:0,behavior:rm?"auto":"smooth"})}
 addEventListener("hashchange",function(){go(location.hash.slice(1))});
 /* status */
@@ -1038,9 +1051,25 @@ function jOpenTrip(trip,title,sub,pt){$("jdt").innerHTML=esc(title);$("jds").inn
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".jbt");if(b){e.preventDefault();e.stopPropagation();jOpenTrip(b.dataset.trip,b.dataset.tt,"",b.dataset.pt);return}
  var r=e.target.closest&&e.target.closest(".bvs tr.rw");if(r){var i=+r.dataset.b,x=(BV[i]||[])[+r.dataset.k];if(x&&x.t)jOpenTrip(x.t,"Bus "+x.line+" → "+x.dir,T("Vertrek "+esc(BUS[i].n)+" "+hm(x.pt||x.at)+(x.rit?" · rit "+esc(x.rit):""),"Départ "+esc(BUS[i].n)+" "+hm(x.pt||x.at)+(x.rit?" · course "+esc(x.rit):"")),x.pt)}},true);
 document.addEventListener("keydown",function(e){if(e.key!=="Enter")return;var r=e.target.closest&&e.target.closest(".bvs tr.rw");if(r)r.click()});
+/* ---------- Vertrek: HS-sectie, los van NS (alleen HS-dienstregeling uit HS Net), stil ---------- */
+var HSV={on:0,st:"",tmr:0,html:""};
+function hsvLoad(cb){if(window.HS&&HS.net)return cb();var sc=document.createElement("script");sc.src="hs-net.js";sc.onload=cb;sc.onerror=function(){$("hsv").innerHTML='<div class="card pms">'+T("HS Net is niet bereikbaar.","Le réseau CFH est indisponible.")+'</div>'};document.head.appendChild(sc)}
+function hsvInit(){if(HSV.on)return hsvDraw();HSV.on=1;$("hsv").innerHTML='<div class="card pms">'+T("HS Net laden…","Chargement du réseau CFH…")+'</div>';
+ hsvLoad(function(){HS.net.load().then(function(n){try{HSV.st=localStorage.getItem("hs_hsv")||""}catch(e){}if(!HS.net.st(HSV.st)){var c=n.st.filter(function(x){return x.cap})[0]||n.st.filter(function(x){return !x.ext})[0];HSV.st=c?c.id:""}
+  hsvDraw();clearInterval(HSV.tmr);HSV.tmr=setInterval(function(){if(vtCur==="hs"&&!document.hidden&&$("p-vertrek").classList.contains("on"))hsvDraw()},3e4)}).catch(function(){$("hsv").innerHTML='<div class="card pms">'+T("HS Net is niet bereikbaar.","Le réseau CFH est indisponible.")+'</div>'})})}
+function hsvDraw(){var E=$("hsv");if(!E||!window.HS||!HS.net)return;var N=HS.net,n=N.get(),fr=!!(L.fr&&!L.nl),S=n.st.filter(function(x){return !x.ext}).sort(function(a,b){return(b.cap||0)-(a.cap||0)||a.n.localeCompare(b.n)});
+ if(!S.length){E.innerHTML='<div class="card pms">'+T("Nog geen HS-stations. Maak ze in <a href=\"hs_net.html\">HS Net</a>.","Pas encore de gares CFH. Créez-les dans <a href=\"hs_net.html\">HS Net</a>.")+'</div>';return}
+ var D=N.departures(HSV.st,new Date(Date.now()-3e4),8),sh=function(l){return({SPR:"S"}[l.cat]||l.cat)+(l.nr||"")};
+ var h='<div class="hsvh"><span class="hsvt">'+T("HS-dienstregeling","Horaire CFH")+'</span><select id="hsvs" aria-label="HS-station">'+S.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===HSV.st?" selected":"")+'>'+esc(N.name(x,fr))+'</option>'}).join("")+'</select>'+
+  '<a class="hsvl" href="hs_reisplanner.html">'+T("Reisplanner","Planificateur")+'</a><a class="hsvl" href="hs_reisinformatie.html?hs='+encodeURIComponent(HSV.st)+'&m=ov&l=w">'+T("Stationsbord","Écran de gare")+'</a></div>';
+ h+=D.length?'<table class="hsvtb"><tbody>'+D.map(function(x){var l=x.line;return '<tr><td class="t">'+hm(new Date(x.t).toISOString())+'</td><td><span class="hlb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(sh(l))+'</span></td><td class="d"><b>'+esc(N.name(N.st(x.dest),fr))+'</b>'+(x.via.length?'<small>via '+esc(x.via.slice(0,3).map(function(v){return N.name(N.st(v),fr)}).join(", "))+'</small>':"")+'</td><td class="s">'+(x.tr?'<span class="hsp">'+esc(x.tr)+'</span>':"")+'</td></tr>'}).join("")+'</tbody></table>'
+  :'<div class="card pms">'+T("Geen HS-treinen meer vandaag vanaf dit station.","Plus de trains CFH aujourd’hui depuis cette gare.")+'</div>';
+ h+='<p class="hsvn small">'+T("Dit is de dienstregeling van de Hoggynesische Spoorwegen (HS Net), los van de NS-gegevens in de andere tabbladen. Geen live vertraging.","Horaire du Chemin de Fer Hoggynésien (Réseau CFH), séparé des données NS des autres onglets. Pas de retards en direct.")+'</p>';
+ if(h!==HSV.html){HSV.html=h;E.innerHTML=h;$("hsvs").onchange=function(){HSV.st=this.value;try{localStorage.setItem("hs_hsv",HSV.st)}catch(e){}hsvDraw()}}}
+
 /* ---------- Vertrek: onderdelen als tabbladen (stil, geen animatie) ---------- */
 var vtCur="trn";try{vtCur=localStorage.getItem("hs_vt")||"trn"}catch(e){}
-function vtSet(v){vtCur=v;try{localStorage.setItem("hs_vt",v)}catch(e){}
+function vtSet(v){vtCur=v;try{localStorage.setItem("hs_vt",v)}catch(e){}if(v==="hs")hsvInit();
  document.querySelectorAll("#bd .vtab button").forEach(function(b){var on=b.dataset.v===v;b.setAttribute("aria-selected",on);b.classList.toggle("on",on)});
  document.querySelectorAll("#bd>.bgrp").forEach(function(g){g.hidden=(g.dataset.v||"trn")!==v});var al=$("vtal");if(al)al.classList.toggle("off",v==="sto")}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#bd .vtab button,#vtal button");if(b){vtSet(b.dataset.v);if(b.dataset.v==="sto")stoUp()}var r=e.target.closest&&e.target.closest("[data-sto]");if(r){sTry=0;stoUp(true);stoDraw()}});
