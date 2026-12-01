@@ -30,6 +30,7 @@
   function legHit(l, a, b) {
     var D = disOn(); if (!D) return false; var k = l.id + "|" + a + "|" + b; if (LX[k] != null) return LX[k];
     var lines = D.ln && D.ln.length ? D.ln : null, hasT = D.dis && D.dis.length, res = false;
+    if (D.type === "nacht") return (LX[k] = true); /* nachtonderbreking: in het venster (from tot until) rijdt niets, ook geen nachttreinen */
     if (!lines || lines.indexOf(l.id) >= 0) {
       if (!hasT) res = D.type === "staking";
       else { useType(TYPES[l.mt]); var r = route(a, b); useType(null); var p = r ? r.path : [a, b]; for (var i = 1; i < p.length; i++) if (DSEG[segKey(p[i - 1], p[i])]) { res = true; break; } }
@@ -259,7 +260,7 @@
     return (BC[ck] = busTripsRaw(date));
   }
   function busTripsRaw(date) {
-    var D = disOn(); if (!D || D.type === "staking" || D.mode === "vt") return []; var out = [], seen = {}; /* in de afbouw rijden bussen alleen nog voor de geannuleerde ritten */
+    var D = disOn(); if (!D || D.type === "staking" || D.type === "nacht" || D.mode === "vt") return []; var out = [], seen = {}; /* in de afbouw rijden bussen alleen nog voor de geannuleerde ritten */
     NET.ln.forEach(function (l) {
       trips(l, date).forEach(function (tr) {
         if (tr.bseg) {
@@ -324,11 +325,11 @@
   }
   /* nachtonderbreking van het hele net, volgens de lijntijden: van het einde van de laatste rit tot het begin van de eerste rit erna.
      Rijdt er nu nog een trein, dan begint de onderbreking als de laatste rit klaar is. Geeft {from, to} (ms) of null als er geen gat is. */
-  function netNight(now) {
+  function netNight(now, skipNT) {
     now = now ? +now : Date.now(); var d0 = dayStart(new Date(now)), W = [];
     [-1, 0, 1].forEach(function (dd) { var day = new Date(d0.getTime() + dd * 864e5);
       /* per lijn en dienstdag één venster (eerste vertrek tot laatste aankomst), zodat de tijd tussen twee ritten geen "gat" is */
-      var G = {}; allTrips(day).forEach(function (tr) { if (tr.bus || tr.stops.length < 2) return; var k = (tr.line && tr.line.id) || "?", a = ms(tr, tr.stops[0].dep), b = ms(tr, tr.stops[tr.stops.length - 1].arr);
+      var G = {}; allTrips(day).forEach(function (tr) { if (tr.bus || tr.stops.length < 2 || (skipNT && tr.line && tr.line.cat === "NT")) return; var k = (tr.line && tr.line.id) || "?", a = ms(tr, tr.stops[0].dep), b = ms(tr, tr.stops[tr.stops.length - 1].arr);
         if (!G[k]) G[k] = [a, b]; else { G[k][0] = Math.min(G[k][0], a); G[k][1] = Math.max(G[k][1], b); } });
       for (var k in G) W.push(G[k]); });
     if (!W.length) return null;

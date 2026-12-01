@@ -122,6 +122,7 @@ async function handle(req, env) {
           if (Array.isArray(b.ln)) st.ln = b.ln.filter(id).slice(0, 40);
           const u = +b.until; if (u && u > Date.now() && u < Date.now() + 90 * 864e5) st.until = Math.round(u);
           if (typeof b.r === "string" && /^[a-z]{1,10}$/.test(b.r)) st.r = b.r; // gekozen reden
+          if (b.type === "nacht") { const f = +b.from; if (f && f > Date.now() - 864e5 && f < (st.until || Date.now() + 2 * 864e5)) st.from = Math.round(f); } // begin van de nachtonderbreking
           if (id(b.at)) st.at = b.at; // storing / werkzaamheden / staking op één station
           if (b.mode === "vt" && b.type !== "staking") { st.mode = "vt"; st.dl = Math.max(1, Math.min(180, Math.round(+b.dl || 10))); if (b.vr) st.vr = 1; } // vertraging i.p.v. uitval
         }
