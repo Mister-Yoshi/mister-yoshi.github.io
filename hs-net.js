@@ -111,12 +111,20 @@
           stops: o.idx.map(function (si, j) { var s = l.stops[si], t0 = t + (dir === -1 ? sh : 0); return { s: s.s, i: si, arr: t0 + o.arr[j], dep: t0 + o.dep[j], tr: dir === 1 ? (s.tr || "") : (s.tb || s.tr || "") }; }) });
       });
     }
-    if (disOn()) out.forEach(function (tr) { for (var j = 0; j < tr.stops.length - 1; j++) { var x = tr.stops[j]; if (legHit(l, x.s, tr.stops[j + 1].s) && inWin(d0 + x.dep * 6e4)) { x.cx = 1; tr.cx = 1; } } });
+    var DD = disOn();
+    if (DD && DD.mode === "vt" && +DD.dl > 0) {
+      /* vertraging: vanaf het eerste getroffen stuk rijdt de trein X min later (per trein wat wisselend als 'var' aan staat); geen uitval */
+      out.forEach(function (tr) {
+        for (var j = 0; j < tr.stops.length - 1; j++) { var x = tr.stops[j]; if (legHit(l, x.s, tr.stops[j + 1].s) && inWin(d0 + x.dep * 6e4)) {
+          var h = Math.abs(Math.sin((+tr.nr || (x.dep + j)) * 12.9898) * 43758.5453) % 1, m = Math.max(1, Math.round(+DD.dl * (DD.vr ? 0.5 + h : 1)));
+          tr.dl = m; for (var k = j; k < tr.stops.length; k++) { var y = tr.stops[k]; y.pa = y.arr; y.pd = y.dep; if (k > j) y.arr += m; y.dep += m; y.dl = m; } x.dl0 = 1; break; } }
+      });
+    } else if (DD) out.forEach(function (tr) { for (var j = 0; j < tr.stops.length - 1; j++) { var x = tr.stops[j]; if (legHit(l, x.s, tr.stops[j + 1].s) && inWin(d0 + x.dep * 6e4)) { x.cx = 1; tr.cx = 1; } } });
     return out;
   }
   /* vervangende bussen: per uitgevallen trein een bus over hetzelfde stuk, rijtijd × 1,6, 1 min halteren */
   function busTrips(date) {
-    var D = disOn(); if (!D || D.type === "staking") return []; var out = [], seen = {};
+    var D = disOn(); if (!D || D.type === "staking" || D.mode === "vt") return []; var out = [], seen = {};
     NET.ln.forEach(function (l) {
       trips(l, date).forEach(function (tr) {
         if (!tr.cx) return; var S = tr.stops, j = 0;
@@ -144,7 +152,7 @@
       allTrips(day).forEach(function (tr) {
           for (var j = 0; j < tr.stops.length - 1; j++) {
             var x = tr.stops[j]; if (x.s !== stId) continue; var t = ms(tr, x.dep); if (t < from.getTime() - 3e4) continue;
-            out.push({ t: t, trip: tr, j: j, line: tr.line, nr: tr.nr, tr: x.tr, x: !!x.cx, bus: !!tr.bus, dest: tr.stops[tr.stops.length - 1].s, via: tr.stops.slice(j + 1, -1).map(function (y) { return y.s; }) });
+            out.push({ t: t, trip: tr, j: j, line: tr.line, nr: tr.nr, tr: x.tr, x: !!x.cx, bus: !!tr.bus, dl: x.dl || 0, pt: x.pd != null ? ms(tr, x.pd) : t, dest: tr.stops[tr.stops.length - 1].s, via: tr.stops.slice(j + 1, -1).map(function (y) { return y.s; }) });
           }
       });
     });
