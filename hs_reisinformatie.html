@@ -41,6 +41,11 @@ body{-webkit-font-smoothing:antialiased}
 .cols .sp{text-align:center}
 .rows{height:749px;display:grid;grid-template-rows:repeat(6,1fr)}
 .hsbar{position:absolute;left:0;right:0;bottom:0;height:110px;display:flex;align-items:center;gap:26px;padding:0 40px;background:var(--yel);color:#141a2b;font-size:40px;font-weight:600;white-space:nowrap;overflow:hidden}
+.hsbar .mqw{flex:1;min-width:0;overflow:hidden;white-space:nowrap}
+.hsbar .mqi{display:inline-block;white-space:pre}
+.hsbar .mqw.run .mqi{animation:hsmq linear infinite;will-change:transform}
+@keyframes hsmq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.hsbar .mqw.run .mqi{animation:none}.hsbar .mqw{white-space:normal}.hsbar .mqi{white-space:normal;font-size:28px;line-height:1.15}}
 .hsbar b{background:#141a2b;color:var(--yel);padding:6px 18px;border-radius:8px;font-size:34px}
 .hsbar.storing,.hsbar.staking{background:var(--red);color:#fff}.hsbar.storing b,.hsbar.staking b{background:#fff;color:var(--red)}
 .sbar .rows{grid-template-rows:repeat(5,1fr);height:639px}
@@ -395,9 +400,20 @@ function fitAll(){
   if(gap()<24){var c=pi.querySelector(".pr-cap");if(c)c.style.display="none"}
   if(gap()<16)pi.style.display="none"}}
 var HSSTAT=null;
-function statusBar(){var b=$("hsbar");if(!HSM||!HSSTAT||!HSSTAT.type||HSSTAT.type==="operationeel"){if(b)b.classList.add("hid");document.body.classList.remove("sbar");return}
- var t=lang==="fr"?(HSSTAT.fr||HSSTAT.nl||""):(HSSTAT.nl||"");b.innerHTML='<b>'+esc(w("st_"+HSSTAT.type)||"")+'</b><span>'+esc(t)+'</span>';b.className="hsbar "+HSSTAT.type;document.body.classList.add("sbar")}
-function loadStatus(){if(!HSM)return;fetch(API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j.ok){HSSTAT=j.status;draw()}}).catch(function(){})}
+/* storingsbalk: alleen opnieuw opbouwen als de tekst verandert (anders zou het scrollen steeds opnieuw beginnen).
+   Past de tekst niet, dan schuift hij rustig van rechts naar links in een lus, zodat je het hele bericht kunt lezen.
+   Wisselend NL/FR-bord: beide talen achter elkaar in de balk. */
+var SBK="";
+function statusBar(){var b=$("hsbar");if(!HSM||!HSSTAT||!HSSTAT.type||HSSTAT.type==="operationeel"){if(b)b.classList.add("hid");document.body.classList.remove("sbar");SBK="";return}
+ var both=CFG.l==="w",nl=HSSTAT.nl||"",fr=HSSTAT.fr||nl,t=both?(nl&&fr&&nl!==fr?nl+"   •   "+fr:nl||fr):(lang==="fr"?fr:nl),lab=both?(w("st_"+HSSTAT.type)||""):w("st_"+HSSTAT.type)||"";
+ if(both){var o=lang;lang="nl";var a=w("st_"+HSSTAT.type);lang="fr";var c=w("st_"+HSSTAT.type);lang=o;lab=a===c?a:a+" / "+c}
+ var key=HSSTAT.type+"|"+t+"|"+lab;document.body.classList.add("sbar");b.className="hsbar "+HSSTAT.type;if(key===SBK)return;SBK=key;
+ b.innerHTML='<b>'+esc(lab)+'</b><span class="mqw"><span class="mqi">'+esc(t)+'</span></span>';
+ requestAnimationFrame(function(){var W=b.querySelector(".mqw"),I=b.querySelector(".mqi");if(!W||!I)return;if(I.scrollWidth<=W.clientWidth+2){W.classList.remove("run");return}
+  var gap="\u00a0\u00a0\u00a0\u00a0\u00a0•\u00a0\u00a0\u00a0\u00a0\u00a0";I.textContent=t+gap+t+gap;W.classList.add("run");var half=I.scrollWidth/2;I.style.animationDuration=Math.max(8,half/110)+"s"})}
+/* storingen komen en gaan direct door: elke 10 s de status ophalen; verandert ze, dan HS.net bijwerken (uitval, bussen) en het bord opnieuw tekenen */
+var SKEY="";
+function loadStatus(){if(!HSM)return;fetch(API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j.ok)return;var k=JSON.stringify(j.status||{});if(k===SKEY)return;SKEY=k;HSSTAT=j.status;if(window.HS&&HS.net&&HS.net.setDis)HS.net.setDis(j.status);draw()}).catch(function(){})}
 function draw(){statusBar();if(CFG.m==="pr")drawPr();else drawOv();fitAll();clocks();$("tfs").textContent=w("fs");$("tset").textContent=w("set")}
 function load(){if(OWN)return;if(HSM){HS.net.load().then(function(){HSOK=true;HSST=HS.net.st(CFG.hs);ERR=HSST?0:1;draw()}).catch(function(){ERR=1;draw()});return}var u=API+"?station="+encodeURIComponent(CFG.s)+"&n="+(CFG.m==="pr"?30:12)+"&stock="+(CFG.m==="pr"&&CFG.t?"t:"+encodeURIComponent(CFG.t):"0");
  fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DATA=j;ERR=0;draw()}).catch(function(){ERR=1;if(!DATA)draw()})}
@@ -408,7 +424,7 @@ function startBoard(){
  if(CFG.own){OWN=LINKED||ownAll().find(function(x){return x.id===CFG.own})||null;if(!OWN){setup();$("fe").textContent="Dit eigen station staat niet op dit apparaat · Gare introuvable sur cet appareil";return}CFG.n=OWN.n}
  $("setup").classList.add("hid");$("stage").classList.remove("hid");$("ov").classList.toggle("hid",CFG.m==="pr");$("pr").classList.toggle("hid",CFG.m!=="pr");
  document.title=(CFG.n||CFG.s)+" · HS Reisinformatie";fit();draw();load();
- setInterval(load,HSM?3e5:3e4);if(HSM){loadStatus();setInterval(loadStatus,6e4)}setInterval(function(){clocks();if(new Date().getSeconds()%15===0)draw()},1e3);
+ setInterval(load,HSM?3e5:3e4);if(HSM){loadStatus();setInterval(function(){if(!document.hidden)loadStatus()},1e4);document.addEventListener("visibilitychange",function(){if(!document.hidden)loadStatus()})}setInterval(function(){clocks();if(new Date().getSeconds()%15===0)draw()},1e3);
  if(CFG.l==="w")setInterval(function(){lang=lang==="nl"?"fr":"nl";document.documentElement.lang=lang;draw()},8e3);
  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){})}catch(e){}}
 
