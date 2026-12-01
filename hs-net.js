@@ -127,7 +127,8 @@
     var j1 = j0; while (j1 + 1 < n - 1 && hit(j1 + 1)) j1++;
     var A = j0, B = j1 + 1, mk = function (a, b) { return { line: tr.line, dir: tr.dir, day: tr.day, nr: tr.nr, stops: S.slice(a, b + 1).map(function (x) { var y = {}; for (var k in x) y[k] = x[k]; return y; }) }; };
     var out = [], ph = mk(A, B); ph.cx = 1; ph.stops.forEach(function (x, k) { if (k < ph.stops.length - 1) x.cx = 1; });
-    if (A > 0) { var p1 = mk(0, A); p1.cut = { dest: S[n - 1].s }; out.push(p1); ph.dest0 = S[n - 1].s; }
+    ph.dest0 = S[n - 1].s; /* uitgevallen deel toont de oorspronkelijke bestemming */
+    if (A > 0) { var p1 = mk(0, A); p1.cut = { dest: S[n - 1].s }; out.push(p1); }
     out.push(ph);
     if (B < n - 1) { var p2 = mk(B, n - 1); p2.ins = { from: S[0].s }; out = out.concat(cutTrip(p2, function (k) { return hit(k + B); })); }
     return out;
