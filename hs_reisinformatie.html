@@ -231,8 +231,8 @@ function logoC(){return '<svg viewBox="0 0 48 30" aria-label="HS"><path d="M10 2
 function tri(){return '<div class="tri" aria-hidden="true"><i></i><i></i><i></i></div>'}
 $("slogo").outerHTML=logoC().replace("<svg ",'<svg id="slogo" ');$("hl").innerHTML=logoC();
 
-var W={nl:{tijd:"Tijd",vertrek:"Vertrek",trein:"Trein",best:"Bestemming",spoor:"Spoor",x:"Rijdt niet",ch:"Spoor gewijzigd",next:"Volgende trein:",none:"Geen vertrekkende treinen",nonesub:"Kijk later opnieuw",prnone:"Geen trein",err:"Geen live reisinformatie",errsub:"Probeer het later opnieuw",load:"Laden…",fs:"⛶ Volledig scherm",set:"⚙ Instellingen",bak:"{n} bakken",res:"Reservering verplicht",volgt:"Spoor wordt kort voor vertrek bepaald",tr:"trein {n}",live:"Live · NS",own:"Dienstregeling HS",sp:"Spoor"},
-       fr:{tijd:"Heure",vertrek:"Départs",trein:"Train",best:"Destination",spoor:"Voie",x:"Supprimé",ch:"Changement de voie",next:"Train suivant :",none:"Aucun départ",nonesub:"Revenez plus tard",prnone:"Aucun train",err:"Pas d’information en direct",errsub:"Réessayez plus tard",load:"Chargement…",fs:"⛶ Plein écran",set:"⚙ Réglages",bak:"{n} voitures",res:"Réservation obligatoire",volgt:"Voie communiquée peu avant le départ",tr:"train {n}",live:"En direct · NS",own:"Horaire CFH",sp:"Voie"}};
+var W={nl:{tijd:"Tijd",vertrek:"Vertrek",trein:"Trein",best:"Bestemming",spoor:"Spoor",x:"Rijdt niet",ch:"Spoor gewijzigd",next:"Volgende trein:",none:"Geen vertrekkende treinen",nonesub:"Kijk later opnieuw",prnone:"Geen trein",err:"Geen live reisinformatie",errsub:"Probeer het later opnieuw",load:"Laden…",fs:"⛶ Volledig scherm",set:"⚙ Instellingen",bak:"{n} bakken",tgv:"10 bakken, waarvan 8 voor reizigers",res:"Reservering verplicht",volgt:"Spoor wordt kort voor vertrek bepaald",tr:"trein {n}",live:"Live · NS",own:"Dienstregeling HS",sp:"Spoor"},
+       fr:{tijd:"Heure",vertrek:"Départs",trein:"Train",best:"Destination",spoor:"Voie",x:"Supprimé",ch:"Changement de voie",next:"Train suivant :",none:"Aucun départ",nonesub:"Revenez plus tard",prnone:"Aucun train",err:"Pas d’information en direct",errsub:"Réessayez plus tard",load:"Chargement…",fs:"⛶ Plein écran",set:"⚙ Réglages",bak:"{n} voitures",tgv:"10 véhicules, dont 8 voitures voyageurs",res:"Réservation obligatoire",volgt:"Voie communiquée peu avant le départ",tr:"train {n}",live:"En direct · NS",own:"Horaire CFH",sp:"Voie"}};
 
 var P=new URLSearchParams(location.search);
 var CFG={s:(P.get("s")||"").toUpperCase(),own:P.get("own")||"",n:P.get("n")||"",m:P.get("m")==="pr"?"pr":"ov",t:P.get("t")||"",l:/^(nl|fr)$/.test(P.get("l")||"")?P.get("l"):"w"};
@@ -326,12 +326,27 @@ function unitSvg(n){var bw=60,w=n*bw+60,h=104,s='<svg viewBox="0 0 '+w+' '+h+'" 
   s+='<rect x="'+(x0+10)+'" y="24" width="'+(bw-20)+'" height="14" rx="3" stroke-width="2.5"/>';
   s+='<path d="M'+(x0+bw/2-7)+' 50V80M'+(x0+bw/2+7)+' 50V80" stroke-width="2.5"/>'}
  s+='<path d="M10 46H'+(w-10)+'" stroke="#ff4136" stroke-width="5"/><path d="M14 94H'+(w-14)+'" stroke-width="3" opacity=".6"/></svg>';return s}
+/* Eurostar naar Parijs: TGV PBA/PBKA, 10 bakken = 2 motorrijtuigen (geen reizigers, uitgekruist) + 8 reizigersbakken */
+function isPBKA(d){var c=cat(d),p=(d.stock&&d.stock.parts||[]).join(" ");if(/PBK?A|THALYS/i.test(p))return true;
+ if(!/^(EST|EUR|THA)$/.test(c))return false;return /paris|parijs/i.test((d.direction||"")+" "+via(d,20).join(" "))}
+function tgvSvg(){var pc=136,bw=60,n=8,w=pc*2+n*bw,s='<svg viewBox="0 0 '+w+' 104" width="'+w+'" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">';
+ s+='<path d="M'+pc+' 14H96C46 14 12 34 4 66V84H'+pc+'Z"/>';
+ s+='<path d="M'+(w-pc)+' 14H'+(w-96)+'C'+(w-46)+' 14 '+(w-12)+' 34 '+(w-4)+' 66V84H'+(w-pc)+'Z"/>';
+ s+='<path d="M'+pc+' 14H'+(w-pc)+'V84H'+pc+'Z"/>';
+ for(var i=0;i<n;i++){var x0=pc+i*bw;if(i>0)s+='<path d="M'+x0+' 16V82" stroke-width="3"/>';
+  s+='<rect x="'+(x0+9)+'" y="24" width="'+(bw-18)+'" height="14" rx="3" stroke-width="2.5"/>';
+  s+='<path d="M'+(x0+bw/2-6)+' 50V80M'+(x0+bw/2+6)+' 50V80" stroke-width="2.5"/>'}
+ s+='<path d="M'+pc+' 46H'+(w-pc)+'" stroke="#ff4136" stroke-width="5"/>';
+ /* motorrijtuigen uitgekruist: niet voor reizigers */
+ s+='<path d="M34 30L'+(pc-14)+' 80M34 80L'+(pc-14)+' 30M'+(w-34)+' 30L'+(w-pc+14)+' 80M'+(w-34)+' 80L'+(w-pc+14)+' 30" stroke="#ff4136" stroke-width="6" opacity=".9"/>';
+ s+='<path d="M14 94H'+(w-14)+'" stroke-width="3" opacity=".6"/></svg>';return s}
 function drawPr(){var E=$("pr");
  if(!OWN&&!DATA){E.innerHTML='<div class="pr-none">'+logoC()+'<b>'+(ERR?w("err"):w("load"))+'</b>'+(ERR?'<small>'+w("errsub")+'</small>':"")+'</div>'+foot(null);return}
  var L=deps().filter(onTrack),d=L[0],n=L[1];
  if(!d){E.innerHTML='<div class="pr-none">'+logoC()+'<b>'+w("prnone")+'</b><small>'+esc(CFG.n||CFG.s)+'</small></div>'+foot(null);return}
  var dl=delay(d),x=d.cancelled,s=sub(d,7),st=d.stock&&d.stock.parts&&d.stock.parts.length?d.stock:null,info="";
- if(st&&!x){var nb=st.parts.reduce(function(a,p){return a+bays(p)},0);
+ if(!x&&isPBKA(d)){info='<div class="pr-info"><div class="pr-train">'+tgvSvg()+'</div><div class="pr-cap">TGV PBA/PBKA · '+w("tgv")+'</div></div>'}
+ else if(st&&!x){var nb=st.parts.reduce(function(a,p){return a+bays(p)},0);
   info='<div class="pr-info"><div class="pr-train">'+st.parts.map(function(p){return unitSvg(bays(p))}).join("")+'</div><div class="pr-cap">'+esc(st.parts.join(" + "))+' · '+w("bak",{n:nb})+'</div></div>'}
  E.innerHTML='<div class="pr-main"><div class="pr-t"><b>'+hm(d.plannedDateTime)+'</b>'+(dl&&!x?'<i>+'+dl+'</i>':"")+'</div>'+
   '<div class="pr-d'+(x?" cx":"")+'">'+esc(d.direction||"")+'</div>'+(s&&!(s.c==="rsv"&&!s.v)?'<div class="pr-v'+(s.c==="msg"?" msg":"")+'"'+(s.v?' data-v="'+esc(JSON.stringify(s.v))+'"':"")+'>'+(s.c==="x"?'<span class="x">'+s.h+'</span>':s.c==="rsv"?"via "+esc(s.v.join(", ")):s.h)+'</div>':"")+(resv(d)&&!x?'<div class="pr-rsv"><span>R</span>'+w("res")+'</div>':"")+'</div>'+
