@@ -432,7 +432,10 @@ function renderSp(){var E=$("s-sp"),h="",sg=null;for(var i=0;i<NET.sp.length;i++
 
 /* ================= lijnen en dienstregeling ================= */
 function lab(l){return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(HS.net.catTx(l.cat,L.fr&&!L.nl))+" "+esc(l.nr)+'</span>'}
-function newLine(){var l={id:"l"+Date.now().toString(36),cat:"IC",nr:"",col:COLS[NET.ln.length%COLS.length],n:"",mat:"",stops:[],tt:{wk:{f:30,a:"06:00",z:"23:30",nr:"",both:true},we:null}};NET.ln.push(l);SEL.ln=l.id;mark();renderLn();setMode("ln")}
+/* lijnnummers moeten uniek zijn (over alle categorieën); suggestie: na het hoogste nummer van dezelfde categorie, anders het eerste vrije nummer */
+function nrUsed(nr,self){nr=String(nr||"").trim().toLowerCase();if(!nr)return null;for(var i=0;i<NET.ln.length;i++){var o=NET.ln[i];if(o!==self&&String(o.nr||"").trim().toLowerCase()===nr)return o}return null}
+function nrSuggest(cat,self){var mx=0;NET.ln.forEach(function(o){if(o!==self&&o.cat===cat){var v=parseInt(o.nr,10);if(!isNaN(v))mx=Math.max(mx,v)}});var n=mx+1;while(nrUsed(n,self))n++;return String(n)}
+function newLine(){var l={id:"l"+Date.now().toString(36),cat:"IC",nr:nrSuggest("IC",null),col:COLS[NET.ln.length%COLS.length],n:"",mat:"",stops:[],tt:{wk:{f:30,a:"06:00",z:"23:30",nr:"",both:true},we:null}};NET.ln.push(l);SEL.ln=l.id;mark();renderLn();setMode("ln")}
 function ttForm(p,key){return '<div class="g3"><div><label>'+T("Elke","Toutes les")+'</label><select data-k="'+key+'.f">'+[10,15,20,30,60,120].map(function(v){return '<option value="'+v+'"'+(+p.f===v?" selected":"")+'>'+(v<60?v+" min":v===60?(L.fr&&!L.nl?"1 h":"1 uur"):(L.fr&&!L.nl?"2 h":"2 uur"))+'</option>'}).join("")+'</select></div>'+
  '<div><label>'+T("Eerste","Premier")+'</label><input type="time" data-k="'+key+'.a" value="'+esc(p.a||"")+'"></div><div><label>'+T("Laatste","Dernier")+'</label><input type="time" data-k="'+key+'.z" value="'+esc(p.z||"")+'"></div></div>'+
  '<div class="g2"><div><label>'+T("Eerste treinnummer","Premier numéro de train")+'</label><input type="number" min="1" data-k="'+key+'.nr" value="'+esc(p.nr||"")+'" placeholder="1200"></div>'+
@@ -440,7 +443,7 @@ function ttForm(p,key){return '<div class="g3"><div><label>'+T("Elke","Toutes le
 function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn pri" type="button" id="lnew">＋ '+T("Nieuwe lijn","Nouvelle ligne")+'</button><button class="btn" type="button" id="lbk" title="JSON">💾 '+T("Back-up","Sauvegarde")+'</button></div>';
  if(l){h+='<div class="form"><h3>'+lab(l)+' '+esc(l.n||"")+'</h3>'+
   '<div class="g3"><div><label for="lc">'+T("Soort","Type")+'</label><select id="lc">'+CATS.map(function(c){return '<option value="'+c+'"'+(l.cat===c?" selected":"")+'>'+HS.net.catTx(c,L.fr&&!L.nl)+' · '+(L.fr&&!L.nl?CATN[c][1]:CATN[c][0])+'</option>'}).join("")+'</select></div>'+
-  '<div><label for="lnr">'+T("Lijnnummer","Numéro de ligne")+'</label><input id="lnr" value="'+esc(l.nr)+'" maxlength="5" placeholder="12"></div><div><label for="lcol">'+T("Kleur","Couleur")+'</label><input id="lcol" type="color" value="'+esc(l.col||"#4d7cff")+'"></div></div>'+
+  '<div><label for="lnr">'+T("Lijnnummer","Numéro de ligne")+'</label><input id="lnr" value="'+esc(l.nr)+'" maxlength="5" placeholder="12"><div id="lnh" style="font-size:12px;margin-top:3px"></div></div><div><label for="lcol">'+T("Kleur","Couleur")+'</label><input id="lcol" type="color" value="'+esc(l.col||"#4d7cff")+'"></div></div>'+
   '<div class="cols" style="margin-top:8px">'+COLS.map(function(c){return '<button type="button" data-c="'+c+'" style="background:'+c+'"'+(l.col===c?' class="on"':"")+' aria-label="'+c+'"></button>'}).join("")+'</div>'+
   '<label for="lnm">'+T("Naam (optioneel)","Nom (facultatif)")+'</label><input id="lnm" value="'+esc(l.n||"")+'" placeholder="'+(L.fr&&!L.nl?"p. ex. Ligne de la côte":"Bijv. Kustlijn")+'">'+
   '<div class="g3"><div><label for="lmt">'+T("Materieel","Matériel")+'</label><select id="lmt"><option value="">'+TX("Eigen tekst","Texte libre")+'</option>'+Object.keys(HS.net.TYPES).map(function(k){var t=HS.net.TYPES[k];return '<option value="'+k+'"'+(l.mt===k?" selected":"")+'>'+t.n+' ('+t.v+' km/'+TX("u","h")+')</option>'}).join("")+'</select></div>'+
@@ -473,6 +476,14 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="
  if(!l)return;
  if(l.stops.length>1&&l.stops.some(function(x){return !x.tr||!x.tb})){var ch=JSON.stringify(l.stops);autoTracks(l);if(JSON.stringify(l.stops)!==ch){mark();renderLn();return}}
  var u=function(){l.cat=$("lc").value;l.nr=$("lnr").value.trim();l.col=$("lcol").value;l.n=$("lnm").value.trim();l.mat=$("lmat").value.trim();mark();draw();preview(l);var h3=E.querySelector(".form h3");if(h3)h3.innerHTML=lab(l)+" "+esc(l.n||"")};
+ var nrHint=function(){var v=$("lnr").value.trim(),o=nrUsed(v,l),sg=nrSuggest($("lc").value,l),H=$("lnh");
+  H.innerHTML=(o?'<span style="color:#ff8a80">⚠ '+T("Al in gebruik door ","Déjà utilisé par ")+esc(HS.net.catTx(o.cat,L.fr&&!L.nl)+" "+o.nr)+(o.n?" ("+esc(o.n)+")":"")+'</span> · ':(!v?'':'<span style="color:#1fd38a">✓ '+T("Vrij","Libre")+'</span>'+(v===sg?'':' · ')))+
+   (v===sg&&!o?'':'<a href="#" id="lns">'+T("Suggestie: ","Suggestion : ")+'<b>'+esc(sg)+'</b></a>');
+  var b=$("lns");if(b)b.onclick=function(e){e.preventDefault();$("lnr").value=sg;$("lnr").dispatchEvent(new Event("change"))}};
+ $("lnr").addEventListener("input",nrHint);$("lc").addEventListener("change",nrHint);
+ /* een nummer dat al bestaat wordt niet opgeslagen: het oude nummer komt terug */
+ $("lnr").addEventListener("change",function(e){var v=this.value.trim();if(v&&nrUsed(v,l)){e.stopImmediatePropagation();var bad=v;this.value=l.nr||"";nrHint();hint(T("Lijnnummer "+bad+" bestaat al. Kies een ander nummer.","Le numéro "+bad+" existe déjà. Choisissez-en un autre."))}},true);
+ nrHint();
  ["lc","lnr","lcol","lnm","lmat"].forEach(function(i){$(i).addEventListener("change",u)});
  var um=function(){l.mt=$("lmt").value||undefined;if(!l.mt)delete l.mt;l.mtn=+$("lmn").value||1;l.kt=Math.max(2,+$("lkt").value||10);var TY=HS.net.TYPES[l.mt];if(TY)l.mat=(l.mtn>1?l.mtn+"× ":"")+TY.n;$("lmat").hidden=!!TY;$("lmat").value=l.mat||"";mark();preview(l)};
  ["lmt","lmn","lkt"].forEach(function(i){$(i).addEventListener("change",um)});
