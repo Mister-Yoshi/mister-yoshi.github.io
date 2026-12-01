@@ -158,3 +158,12 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - Instellen via het startscherm, of direct met een link: `hs_reisinformatie.html?s=ASN&n=Assen&m=ov&l=w` (perronbord: `m=pr&t=2`). Tik op het bord voor volledig scherm of de instellingen
 - Gebruikt de Worker-route `?station=` met de nieuwe opties `n` (aantal vertrekken, max. 30) en `stock` (`0` = geen materieel, `t:2` = alleen voor spoor 2)
 
+## HS Net (`hs_net.html`)
+
+- Het eigen netwerk van de Hoggynesische Spoorwegen, op de kaart van Hoggynesië (uit Azgaar, `data/hsr-geo.json`, gemaakt met `data/azgaar-extract.py`): grens, provincies, rivieren, 821 plaatsen met Adlersteen als hoofdstad, en de hoofdsteden van de buurlanden (Königsreihe, Katana) voor HS International
+- **Stations**: tik op een plaats; naam NL/FR, code, sporen, HS International-halte. Buitenlandse HS International-stations (NL/BE/FR/DE) zet je aan de rand van de kaart
+- **Spoor**: gewoon spoor of HSL met maximumsnelheid; voorgestelde rijtijden volgen de snelste route over het spoor en de kaartschaal (instelbaar, Azgaar: 3 km per kaartpunt)
+- **Lijnen**: soort (IC, ICD, SPR, ST, HS, HSI), eigen lijnnummer en kleur, haltes op volgorde, rijtijden (leeg = voorstel), dienstregeling per werkdag en eventueel afwijkend weekend (elke 10–120 min, eerste/laatste vertrek, treinnummers, beide richtingen)
+- Opslag centraal in de Worker (`?hsnet`, KV): lezen mag iedereen, opslaan alleen met Diensten-toegang; tot het opslaan blijft een concept op het apparaat
+- **Puur HS-data**: het HS-net raakt nooit live NS-data, en In dienst blijft voor echte ritten
+

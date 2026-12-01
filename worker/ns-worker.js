@@ -73,6 +73,31 @@ async function handle(req, env) {
     }
 
     // HS-storingen: één gedeelde status voor iedereen (?hsstatus). Lezen mag iedereen, wijzigen alleen met Diensten-toegang.
+    // HS-net (?hsnet): eigen HS-stations, spoor/HSL, lijnen en dienstregeling. Puur HS-data, nooit gemengd met NS.
+    // Lezen mag iedereen, opslaan alleen met Diensten-toegang.
+    if (q.has("hsnet")) {
+      if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
+      if (req.method === "POST") {
+        const code = env.DIENSTEN_CODE;
+        if (!code) return out({ ok: false, error: "nocode" }, 500);
+        const txt = await req.text();
+        if (txt.length > 900000) return out({ ok: false, error: "size" }, 413);
+        let b; try { b = JSON.parse(txt); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+        if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+        const n = b.net || {};
+        if (!Array.isArray(n.st) || !Array.isArray(n.sp) || !Array.isArray(n.ln)) return out({ ok: false, error: "shape" }, 400);
+        const prev = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null");
+        if (prev && b.base && prev.rev && b.base !== prev.rev) return out({ ok: false, error: "conflict", rev: prev.rev }, 409);
+        const cfg = n.cfg && typeof n.cfg === "object" ? { scale: Math.max(0.01, Math.min(20, +n.cfg.scale || 3)) } : {};
+        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, cfg };
+        await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
+        if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
+        return out({ ok: true, rev: net.rev, t: net.t });
+      }
+      const net = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null") || { v: 1, rev: "", t: 0, st: [], sp: [], ln: [], cfg: {} };
+      return out({ ok: true, net }, 200, 10);
+    }
+
     if (q.has("hsstatus")) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
       const TYPES = ["operationeel", "storing", "werkzaamheden", "staking"];
