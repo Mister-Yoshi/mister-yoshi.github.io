@@ -885,12 +885,14 @@ function dhsRead(){dhsKeep();if(sel==="operationeel")return{dis:[],ln:[],until:0
 $("rs").onclick=function(){stSave({type:"operationeel",nl:"",fr:""})};
 /* Nachtonderbreking: uit de lijntijden van HS Net (einde laatste rit tot eerste rit erna). Geen uitval of bussen;
    op het eindtijdstip (eerste trein) zet de Worker de status vanzelf terug op operationeel. */
-$("nob").onclick=function(){var e=$("dme");if(!window.HS||!HS.net){e.style.color="#ff4136";e.innerHTML=T("HS Net is nog niet geladen.","Le réseau CFH n’est pas encore chargé.");return}
+$("nob").onclick=function(){var e=$("dme");try{nobGo(e)}catch(x){e.style.color="#ff4136";e.innerHTML=T("Nachtonderbreking mislukt: ","Échec de l’interruption de nuit : ")+esc(x.message||x)}};
+function nobGo(e){if(window.HS&&HS.net&&!HS.net.netNight){e.style.color="#ff4136";e.innerHTML=T("Je browser gebruikt nog een oude versie van HS Net. Ververs de pagina (Ctrl/Cmd + Shift + R) en probeer opnieuw.","Ton navigateur utilise encore une ancienne version du réseau CFH. Actualise la page (Ctrl/Cmd + Maj + R) et réessaie.");return}
+ if(!window.HS||!HS.net){e.style.color="#ff4136";e.innerHTML=T("HS Net is nog niet geladen.","Le réseau CFH n’est pas encore chargé.");return}
  var g=HS.net.netNight(Date.now());if(!g){e.style.color="#ff4136";e.innerHTML=T("Volgens de lijntijden in HS Net is er geen nachtonderbreking (er rijden nachttreinen of er zijn geen lijnen).","D’après les horaires du réseau CFH, il n’y a pas d’interruption de nuit (des trains de nuit circulent ou aucune ligne).");return}
  var p2=function(n){return String(n).padStart(2,"0")},hm=function(t){var d=new Date(t);return p2(d.getHours())+":"+p2(d.getMinutes())},hf=function(t){var d=new Date(t);return d.getHours()+"h"+p2(d.getMinutes())},later=g.from>Date.now()+6e4;
  var nl=later?"Nachtonderbreking van "+hm(g.from)+" tot "+hm(g.to)+": na de laatste trein rijden er geen treinen meer. De eerste trein rijdt weer rond "+hm(g.to)+".":"Nachtonderbreking: er rijden nu geen treinen. De eerste trein rijdt weer rond "+hm(g.to)+".",
   fr=later?"Interruption de nuit de "+hf(g.from)+" à "+hf(g.to)+" : plus de trains après le dernier. Premier train vers "+hf(g.to)+".":"Interruption de nuit : aucun train ne circule actuellement. Premier train vers "+hf(g.to)+".";
- stSave({type:"nacht",nl:nl,fr:fr,until:g.to})};$("rs0").onclick=function(){stSave({type:"operationeel",nl:"",fr:"",now:1})};
+ stSave({type:"nacht",nl:nl,fr:fr,until:g.to})}$("rs0").onclick=function(){stSave({type:"operationeel",nl:"",fr:"",now:1})};
 hsLoad();setInterval(function(){if(!document.hidden)hsLoad()},6e4);document.addEventListener("visibilitychange",function(){if(!document.hidden)hsLoad()});
 $("cl").onclick=function(){$("dm").close()};
 /* tip-dialoog */
@@ -1135,7 +1137,7 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 document.addEventListener("keydown",function(e){if(e.key!=="Enter")return;var r=e.target.closest&&e.target.closest(".bvs tr.rw");if(r)r.click()});
 /* ---------- Vertrek: HS-sectie, los van NS (alleen HS-dienstregeling uit HS Net), stil ---------- */
 var HSV={on:0,st:"",tmr:0,html:""};
-function hsvLoad(cb){if(window.HS&&HS.net)return cb();var sc=document.createElement("script");sc.src="hs-net.js";sc.onload=cb;sc.onerror=function(){$("hsv").innerHTML='<div class="card pms">'+T("HS Net is niet bereikbaar.","Le réseau CFH est indisponible.")+'</div>'};document.head.appendChild(sc)}
+function hsvLoad(cb){if(window.HS&&HS.net)return cb();var sc=document.createElement("script");sc.src="hs-net.js?v=20261202a";sc.onload=cb;sc.onerror=function(){$("hsv").innerHTML='<div class="card pms">'+T("HS Net is niet bereikbaar.","Le réseau CFH est indisponible.")+'</div>'};document.head.appendChild(sc)}
 function hsvInit(){if(HSV.on)return hsvDraw();HSV.on=1;$("hsv").innerHTML='<div class="card pms">'+T("HS Net laden…","Chargement du réseau CFH…")+'</div>';
  hsvLoad(function(){HS.net.load().then(function(n){try{HSV.st=localStorage.getItem("hs_hsv")||""}catch(e){}if(!HS.net.st(HSV.st)){var c=n.st.filter(function(x){return x.cap})[0]||n.st.filter(function(x){return !x.ext})[0];HSV.st=c?c.id:""}
   hsvDraw();clearInterval(HSV.tmr);HSV.tmr=setInterval(function(){if(vtCur==="hs"&&!document.hidden&&$("p-vertrek").classList.contains("on"))HS.net.loadDis().then(hsvDraw)},1.5e4)}).catch(function(){$("hsv").innerHTML='<div class="card pms">'+T("HS Net is niet bereikbaar.","Le réseau CFH est indisponible.")+'</div>'})})}
