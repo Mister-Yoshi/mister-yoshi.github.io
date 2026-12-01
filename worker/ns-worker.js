@@ -94,7 +94,8 @@ async function handle(req, env) {
           if (n.cfg.ppk != null && isFinite(+n.cfg.ppk)) cfg.ppk = Math.max(0, Math.min(5, +n.cfg.ppk)); // tarief per km (HS Ticketing)
           if (n.cfg.k1 != null && isFinite(+n.cfg.k1)) cfg.k1 = Math.max(1, Math.min(4, +n.cfg.k1)); // factor 1e klas
         }
-        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, cfg };
+        const poi = Array.isArray(n.poi) ? n.poi.filter((q) => q && typeof q.id === "string" && isFinite(+q.x) && isFinite(+q.y)).slice(0, 400) : []; // locaties: luchthaven, haven…
+        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, poi, cfg };
         await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
         if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
         return out({ ok: true, rev: net.rev, t: net.t });

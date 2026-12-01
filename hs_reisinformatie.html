@@ -280,7 +280,8 @@ addEventListener("resize",fit);
 /* HS-modus: vertrekken uit HS Net (puur HS-data) */
 function hsDeps(){if(!HSOK)return[];var fr=lang==="fr",H=HS.net;return H.departures(CFG.hs,new Date(Date.now()-6e4),40).map(function(x){var l=x.line,mat=l.mat||"",parts=[],m=/^(\d)\s*[×x]\s*(.+)$/.exec(mat.trim());
   if(m)for(var i=0;i<+m[1];i++)parts.push(m[2].trim());else if(mat)parts=[mat];
-  return{plannedDateTime:new Date(x.t).toISOString(),direction:H.name(H.st(x.dest),fr),plannedTrack:x.tr||"",product:{categoryCode:l.cat,number:x.nr,operatorName:"HS"},
+  var air=H.poiAt?H.poiAt(x.dest).some(function(q){return q.t==="air"}):false;
+  return{plannedDateTime:new Date(x.t).toISOString(),direction:H.name(H.st(x.dest),fr)+(air?" ✈":""),plannedTrack:x.tr||"",product:{categoryCode:l.cat,number:x.nr,operatorName:"HS"},
    routeStations:x.via.map(function(v){return{mediumName:H.name(H.st(v),fr)}}),own:1,hsl:l,stock:parts.length&&!l.bus?{parts:parts}:null,
    cancelled:!!x.x,messages:l.bus?[{message:fr?"Bus de remplacement":"Vervangende bus",style:"INFO"}]:[]}})}
 function deps(){var now=Date.now(),L=HSM?hsDeps():OWN?ownDeps(OWN):((DATA&&DATA.payload&&DATA.payload.departures)||[]);return L.filter(function(d){return new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4})}

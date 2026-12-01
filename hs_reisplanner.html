@@ -145,8 +145,10 @@ function lab(l){if(l.bus)return '<span class="lb" style="background:#ffc917;colo
 
 /* ---------- stations ---------- */
 var READY=false,G=null;
-function fillList(){if(!READY)return;var n=H.get();$("stl").innerHTML=n.st.map(function(s){return '<option value="'+esc(H.name(s,fr()))+'">'}).join("")}
-function findSt(v){v=String(v||"").trim().toLowerCase();if(!v)return null;var n=H.get();return n.st.find(function(s){return s.n.toLowerCase()===v||(s.nf||"").toLowerCase()===v||(s.c||"").toLowerCase()===v})||null}
+function fillList(){if(!READY)return;var n=H.get();$("stl").innerHTML=n.st.map(function(s){return '<option value="'+esc(H.name(s,fr()))+'">'}).join("")+(n.poi||[]).filter(function(q){return H.st(q.s)}).map(function(q){return '<option value="'+esc((H.POI[q.t]||"📍")+" "+H.poiName(q,fr()))+'" label="'+esc(H.name(H.st(q.s),fr()))+'">'}).join("")}
+function findSt(v){v=String(v||"").trim().toLowerCase();if(!v)return null;var n=H.get();var s=n.st.find(function(s){return s.n.toLowerCase()===v||(s.nf||"").toLowerCase()===v||(s.c||"").toLowerCase()===v});if(s)return s;
+ /* locatie (luchthaven, haven…): reizen naar het gekoppelde station */
+ var q=(n.poi||[]).find(function(q){var a=(q.n||"").toLowerCase(),b=(q.nf||"").toLowerCase(),i=(H.POI[q.t]||"📍")+" ";return v===a||v===b||v===(i+a)||v===(i+b)});return q?H.st(q.s)||null:null}
 $("sw").onclick=function(){var a=$("fv").value;$("fv").value=$("fn").value;$("fn").value=a};
 var ARR=0;$("fa").onclick=function(e){var b=e.target.closest("button");if(!b)return;ARR=+b.dataset.v;[].forEach.call(this.querySelectorAll("button"),function(x){x.classList.toggle("on",x===b)})};
 function setNow(){var d=new Date();$("fd").value=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());$("ft").value=pad(d.getHours())+":"+pad(d.getMinutes())}

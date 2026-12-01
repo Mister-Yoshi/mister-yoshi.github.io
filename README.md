@@ -228,3 +228,11 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **HCTS/HTC-overgangen** en **spanningswissels** (25 kV AC ⇄ 3 kV DC, met scheidingssectie) worden 2 km vooraf aangekondigd. Ligt een wissel bij een halte, dan gebeurt het tijdens het halteren (geen scheidingssectie op het perron)
 - **Haltes**: remcurve naar 0 bij de volgende halte, stoppen binnen 40 m = aangekomen, 30 s halteren, dan vertrek naar de volgende halte. Locatievak toont de volgende halte en afstand. Halte voorbij gereden (>150 m): melding, rit gaat door. Eindpunt: rit klaar
 
+## HS Net: locaties (luchthavens en andere POI's)
+
+- Knop **＋ Locatie** boven de kaart: tik ergens en er komt een locatie, met een voorgestelde naam naar de dichtstbijzijnde plaats en gekoppeld aan het dichtstbijzijnde station. In de pop-up: naam NL/FR, soort (✈ luchthaven, ⚓ haven, 🏟 stadion, 🏥 ziekenhuis, 🎓 universiteit, 🎡 attractie, 🏛 overheid, 📍 overig) en het station. Tik in *Bekijken* op een locatie om haar te bewerken
+- Bewaard als `poi:[{id,n,nf,t,x,y,s}]` (ook in de JSON-back-up en ongedaan maken)
+- **HS Lijnkaart**: locaties met icoon en stippellijn naar hun station (naam bij inzoomen); bij een station staan de locaties erbij
+- **HS Reisplanner**: je kunt op een locatie zoeken (bijv. "✈ Luchthaven Stein"); de reis gaat naar het gekoppelde station
+- **Stationsborden (HS)**: een bestemming met een luchthaven krijgt ✈ achter de naam
+
