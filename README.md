@@ -209,3 +209,9 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **Spoor automatisch leggen** (tabblad Spoor): één knop verbindt de stations met zo kort mogelijk spoor. Eerst de haltes van lijnen die nog niet bereikbaar zijn, dan een minimaal net over alle stations (dichtstbijzijnde eerst, geen stuk vlak langs een ander station), plus enkele korte verbindingen die een grote omweg wegnemen. Soort: automatisch (HSL tussen opeenvolgende HST/HSI-haltes), alles gewoon spoor of alles HSL; keuze: alle stations of alleen haltes van lijnen. Bestaand spoor blijft; er wordt eerst een kopie bewaard (Instellingen → Terugzetten). Twee keer tikken; de knop toont vooraf het aantal stukken en kilometers
 - **Spoorstuk bewerken in een pop-up**: tik op een spoorlijn op de kaart (ook als er een lijn overheen loopt) of in de lijst; soort, snelheid, netspanning, beveiliging en verwijderen staan in een pop-up op de kaart. Sluiten met ✕, Klaar of Esc
 
+## HS Net: ongedaan maken, sporen per station, halteerpatroon
+
+- **Ongedaan maken / opnieuw**: knoppen ↶ ↷ bovenaan, of Ctrl+Z en Ctrl+Y (Ctrl+Shift+Z). Tot 60 stappen terug, alleen in deze sessie
+- **Aantal sporen per station** (tabblad Stations, veld *Sporen*): het automatische spoor blijft binnen dat aantal; *Dienst* meldt "spoor bestaat niet" als een lijn een hoger spoornummer gebruikt, en toont welke sporen in gebruik zijn
+- **Stopt hier?** per tussenhalte in de lijneditor: *stopt altijd*, *elke 2e rit (1e, 3e…)*, *elke 2e rit (2e, 4e…)* of *rijdt door*. Overgeslagen haltes kosten geen stoptijd; borden, reisplanner, lijnkaart en OBIS volgen dit vanzelf (`stops[].hp`: `e`, `o`, `n`)
+
