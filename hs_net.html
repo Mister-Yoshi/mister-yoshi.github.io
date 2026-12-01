@@ -96,6 +96,11 @@ label,.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--dim);margi
 .stops li .mv{display:flex;gap:2px}
 .stops li .sx{grid-column:2/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .stops li .sx input{padding:5px 7px;font-size:13px}
+.stops li .tmr{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--dim);white-space:normal}
+.stops li .tmr b{color:var(--ink,#eef3fc);font-variant-numeric:tabular-nums;font-weight:700}
+.stops li .tmr .q{border:1px solid var(--line);background:transparent;border-radius:7px;padding:3px 7px;font-size:12.5px;cursor:pointer;color:inherit}
+.stops li .tmr .q.on{background:var(--ink,#eef3fc);color:#060b18}
+.stops li .tmr input[type=time]{width:auto;padding:4px 6px;font-size:13px}
 .stops li .mv button{border:1px solid var(--line);background:transparent;border-radius:7px;width:28px;height:28px;font-size:13px;padding:0}
 .pv{margin-top:10px;font-size:13.5px;line-height:1.6;color:var(--dim)}
 .pv b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -267,7 +272,7 @@ function tap(cx,cy,target){var p=toMap(cx,cy),st=nearest(p,NET.st,18);
   if(!segOf(SPA,st.id)){var t=$("tty").value,v=+$("tsp").value||(t==="hsl"?300:160);NET.sp.push({id:"t"+Date.now().toString(36),a:SPA,b:st.id,t:t,v:v,e:t==="hsl"?"25":"3",p:t==="hsl"?"hcts":"htc"});mark()}
   SPA=st.id;renderSp();draw();return}
  if(MODE==="ln"){var l=lnById(SEL.ln);if(!l){hint(T("Kies eerst een lijn in het tabblad Lijnen.","Choisissez d’abord une ligne dans l’onglet Lignes."));return}if(!st)return;
-  var last=l.stops[l.stops.length-1];if(last&&last.s===st.id){l.stops.pop()}else l.stops.push({s:st.id});mark();renderLn();draw();return}}
+  var last=l.stops[l.stops.length-1];if(last&&last.s===st.id){l.stops.pop()}else l.stops.push({s:st.id});autoTracks(l);mark();renderLn();draw();return}}
 
 function hint(h){$("hint").innerHTML=h||""}
 function setMode(m){MODE=m;SPA=null;[].forEach.call($("tools").querySelectorAll("button"),function(b){b.classList.toggle("on",b.dataset.m===m)});$("tsel").classList.toggle("hid",m!=="sp");
@@ -343,7 +348,7 @@ function renderSp(){var E=$("s-sp"),h="",sg=null;for(var i=0;i<NET.sp.length;i++
   $("gdel").onclick=function(){arm(this,"sp"+sg.id,function(){NET.sp=NET.sp.filter(function(t){return t.id!==sg.id});SEL.sp=null;mark();renderAll()})}}}
 
 /* ================= lijnen en dienstregeling ================= */
-function lab(l){return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(l.cat)+" "+esc(l.nr)+'</span>'}
+function lab(l){return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(HS.net.catTx(l.cat,L.fr&&!L.nl))+" "+esc(l.nr)+'</span>'}
 function newLine(){var l={id:"l"+Date.now().toString(36),cat:"IC",nr:"",col:COLS[NET.ln.length%COLS.length],n:"",mat:"",stops:[],tt:{wk:{f:30,a:"06:00",z:"23:30",nr:"",both:true},we:null}};NET.ln.push(l);SEL.ln=l.id;mark();renderLn();setMode("ln")}
 function ttForm(p,key){return '<div class="g3"><div><label>'+T("Elke","Toutes les")+'</label><select data-k="'+key+'.f">'+[10,15,20,30,60,120].map(function(v){return '<option value="'+v+'"'+(+p.f===v?" selected":"")+'>'+(v<60?v+" min":v===60?(L.fr&&!L.nl?"1 h":"1 uur"):(L.fr&&!L.nl?"2 h":"2 uur"))+'</option>'}).join("")+'</select></div>'+
  '<div><label>'+T("Eerste","Premier")+'</label><input type="time" data-k="'+key+'.a" value="'+esc(p.a||"")+'"></div><div><label>'+T("Laatste","Dernier")+'</label><input type="time" data-k="'+key+'.z" value="'+esc(p.z||"")+'"></div></div>'+
@@ -351,7 +356,7 @@ function ttForm(p,key){return '<div class="g3"><div><label>'+T("Elke","Toutes le
  '<label class="chk" style="margin-top:30px"><input type="checkbox" data-k="'+key+'.both"'+(p.both!==false?" checked":"")+'> '+T("Beide richtingen","Deux sens")+'</label></div>'}
 function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row"><button class="btn pri" type="button" id="lnew">＋ '+T("Nieuwe lijn","Nouvelle ligne")+'</button></div>';
  if(l){h+='<div class="form"><h3>'+lab(l)+' '+esc(l.n||"")+'</h3>'+
-  '<div class="g3"><div><label for="lc">'+T("Soort","Type")+'</label><select id="lc">'+CATS.map(function(c){return '<option value="'+c+'"'+(l.cat===c?" selected":"")+'>'+c+' · '+(L.fr&&!L.nl?CATN[c][1]:CATN[c][0])+'</option>'}).join("")+'</select></div>'+
+  '<div class="g3"><div><label for="lc">'+T("Soort","Type")+'</label><select id="lc">'+CATS.map(function(c){return '<option value="'+c+'"'+(l.cat===c?" selected":"")+'>'+HS.net.catTx(c,L.fr&&!L.nl)+' · '+(L.fr&&!L.nl?CATN[c][1]:CATN[c][0])+'</option>'}).join("")+'</select></div>'+
   '<div><label for="lnr">'+T("Lijnnummer","Numéro de ligne")+'</label><input id="lnr" value="'+esc(l.nr)+'" maxlength="5" placeholder="12"></div><div><label for="lcol">'+T("Kleur","Couleur")+'</label><input id="lcol" type="color" value="'+esc(l.col||"#4d7cff")+'"></div></div>'+
   '<div class="cols" style="margin-top:8px">'+COLS.map(function(c){return '<button type="button" data-c="'+c+'" style="background:'+c+'"'+(l.col===c?' class="on"':"")+' aria-label="'+c+'"></button>'}).join("")+'</div>'+
   '<label for="lnm">'+T("Naam (optioneel)","Nom (facultatif)")+'</label><input id="lnm" value="'+esc(l.n||"")+'" placeholder="'+(L.fr&&!L.nl?"p. ex. Ligne de la côte":"Bijv. Kustlijn")+'">'+
@@ -360,11 +365,12 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row"><button
   (l.stops.length?'<ol class="stops">'+l.stops.map(function(x,i){var s=stById(x.s),au=i?autoMin(l.stops[i-1].s,x.s):null;
    return '<li><span>'+esc(nm(s))+'</span>'+(i?'<input type="number" min="1" max="600" data-i="'+i+'" class="rt" value="'+(x.rt!=null&&x.rt!==""?x.rt:"")+'" placeholder="'+(au==null?"min":"≈"+au)+'" title="'+(L.fr&&!L.nl?"Minutes depuis l’arrêt précédent":"Minuten vanaf de vorige halte")+'">':'<span class="note" style="margin:0">'+T("vertrek","départ")+'</span>')+
    '<span class="mv"><button type="button" data-up="'+i+'" aria-label="Omhoog">↑</button><button type="button" data-rm="'+i+'" aria-label="Weg">✕</button></span>'+
+   '<span class="tmr" data-ti="'+i+'"></span>'+
    '<span class="sx"><input data-f="tr" data-i="'+i+'" value="'+esc(x.tr||"")+'" placeholder="'+(L.fr&&!L.nl?"voie aller":"spoor heen")+'" maxlength="4"><input data-f="tb" data-i="'+i+'" value="'+esc(x.tb||"")+'" placeholder="'+(L.fr&&!L.nl?"voie retour":"spoor terug")+'" maxlength="4">'+
    (i>0&&i<l.stops.length-1?'<input data-f="dw" data-i="'+i+'" type="number" min="0" max="60" value="'+(x.dw!=null&&x.dw!==""?x.dw:"")+'" placeholder="'+(L.fr&&!L.nl?"arrêt 1 min":"stop 1 min")+'">':'<span></span>')+'</span></li>'}).join("")+'</ol>'
    :'<p class="empty">'+T("Tik de haltes op de kaart aan (modus <b>Lijn</b>).","Touchez les arrêts sur la carte (mode <b>Ligne</b>).")+'</p>')+
   '<div class="row" style="margin-top:8px"><button class="btn" type="button" id="lmap">'+(MODE==="ln"?T("Klaar met aantikken","Terminé"):T("Haltes op de kaart aantikken","Toucher les arrêts sur la carte"))+'</button></div>'+
-  '<p class="note">'+T("Lege rijtijd = voorstel (≈) op basis van afstand en spoor. Buitenlandse stations: zelf invullen.","Temps vide = proposition (≈) selon distance et voie. Gares à l’étranger : à remplir vous-même.")+'</p>'+
+  '<p class="note">'+T("Lege rijtijd = voorstel (≈) op basis van afstand en spoor. Buitenlandse stations: zelf invullen. Sporen worden automatisch gekozen (links rijden: richting Adlersteen even, van Adlersteen af oneven); typ zelf een spoor om het vast te zetten, maak het leeg voor een nieuw voorstel.","Temps vide = proposition (≈) selon distance et voie. Gares à l’étranger : à remplir vous-même. Les voies sont choisies automatiquement (circulation à gauche : vers Adlersteen voie paire, depuis Adlersteen voie impaire) ; tapez une voie pour la fixer, videz-la pour une nouvelle proposition.")+'</p>'+
   '<div class="ttl">'+T("Dienstregeling · werkdagen","Horaire · jours ouvrables")+'</div>'+ttForm(l.tt.wk,"wk")+
   '<label class="chk"><input type="checkbox" id="lwe"'+(l.tt.we?" checked":"")+'> '+T("Afwijkend in het weekend","Différent le week-end")+'</label>'+(l.tt.we?'<div class="ttl">'+T("Weekend","Week-end")+'</div>'+ttForm(l.tt.we,"we"):"")+
   '<div class="pv" id="lpv"></div>'+
@@ -375,13 +381,14 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row"><button
  E.innerHTML=h;$("lnew").onclick=newLine;
  E.querySelectorAll("li[data-id]").forEach(function(li){li.onclick=function(){SEL.ln=SEL.ln===li.dataset.id?null:li.dataset.id;renderLn();draw()}});
  if(!l)return;
+ if(l.stops.length>1&&l.stops.some(function(x){return !x.tr||!x.tb})){var ch=JSON.stringify(l.stops);autoTracks(l);if(JSON.stringify(l.stops)!==ch){mark();renderLn();return}}
  var u=function(){l.cat=$("lc").value;l.nr=$("lnr").value.trim();l.col=$("lcol").value;l.n=$("lnm").value.trim();l.mat=$("lmat").value.trim();mark();draw();preview(l);var h3=E.querySelector(".form h3");if(h3)h3.innerHTML=lab(l)+" "+esc(l.n||"")};
  ["lc","lnr","lcol","lnm","lmat"].forEach(function(i){$(i).addEventListener("change",u)});
  E.querySelectorAll(".cols button").forEach(function(b){b.onclick=function(){$("lcol").value=b.dataset.c;u();renderLn()}});
- E.querySelectorAll(".sx input").forEach(function(inp){inp.onchange=function(){var x=l.stops[+this.dataset.i],f=this.dataset.f,v=this.value.trim();if(f==="dw")x.dw=v===""?null:Math.max(0,Math.round(+v));else x[f]=v.slice(0,4);mark();preview(l)}});
+ E.querySelectorAll(".sx input").forEach(function(inp){inp.onchange=function(){var x=l.stops[+this.dataset.i],f=this.dataset.f,v=this.value.trim();if(f==="dw")x.dw=v===""?null:Math.max(0,Math.round(+v));else{x[f]=v.slice(0,4);if(f==="tr")x.a1=v?0:1;if(f==="tb")x.a2=v?0:1;if(!v)autoTracks(l)}mark();if(!v)renderLn();else preview(l)}});
  E.querySelectorAll("input.rt").forEach(function(inp){inp.onchange=function(){var v=this.value.trim();l.stops[+this.dataset.i].rt=v===""?null:Math.max(1,Math.round(+v));mark();preview(l)}});
- E.querySelectorAll("[data-up]").forEach(function(b){b.onclick=function(){var i=+b.dataset.up;if(i<1)return;var t=l.stops[i];l.stops[i]=l.stops[i-1];l.stops[i-1]=t;mark();renderLn();draw()}});
- E.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){l.stops.splice(+b.dataset.rm,1);mark();renderLn();draw()}});
+ E.querySelectorAll("[data-up]").forEach(function(b){b.onclick=function(){var i=+b.dataset.up;if(i<1)return;var t=l.stops[i];l.stops[i]=l.stops[i-1];l.stops[i-1]=t;autoTracks(l);mark();renderLn();draw()}});
+ E.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){l.stops.splice(+b.dataset.rm,1);autoTracks(l);mark();renderLn();draw()}});
  E.querySelectorAll("[data-k]").forEach(function(inp){inp.onchange=function(){var p=this.dataset.k.split("."),o=l.tt[p[0]];if(!o)return;o[p[1]]=this.type==="checkbox"?this.checked:this.value;mark();preview(l)}});
  $("lwe").onchange=function(){l.tt.we=this.checked?JSON.parse(JSON.stringify(l.tt.wk)):null;if(l.tt.we)l.tt.we.f=60;mark();renderLn()};
  $("lmap").onclick=function(){setMode(MODE==="ln"?"view":"ln");renderLn()};
@@ -392,7 +399,35 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row"><button
 function sysTxt(l){var segs=[];for(var i=1;i<l.stops.length;i++){var r=route(l.stops[i-1].s,l.stops[i].s);if(!r)continue;for(var j=1;j<r.path.length;j++){var g=segOf(r.path[j-1],r.path[j]);if(g)segs.push({at:r.path[j-1],e:spE(g),p:spP(g)})}}
  if(!segs.length)return"";var E=[],P=[],pe=null,pp=null;segs.forEach(function(g){if(g.e!==pe){E.push((pe?T("bij ","à ")+esc(nm(stById(g.at)))+": ":"")+"<b>"+esc(eTx(g.e))+"</b>");pe=g.e}if(g.p!==pp){P.push((pp?T("bij ","à ")+esc(nm(stById(g.at)))+": ":"")+"<b>"+PTX[g.p]+"</b>");pp=g.p}});
  return '<div style="margin-top:8px">⚡ '+E.join(" → ")+'<br>🛡 '+P.join(" → ")+((E.length>1||P.length>1)?'<br><small>'+T("Systeemwissel onderweg: het materieel moet beide systemen kunnen.","Changement de système en route : le matériel doit gérer les deux systèmes.")+'</small>':"")+'</div>'}
-function preview(l){var E=$("lpv");if(!E)return;if(l.stops.length<2){E.innerHTML="";return}
+/* automatisch spoor (linksrijden, Franse regel): richting Adlersteen (hoofdstad) = even spoor, van Adlersteen af = oneven.
+   Alleen velden die leeg zijn of eerder automatisch zijn ingevuld (a1/a2); wat de gebruiker zelf typt blijft staan. */
+function autoTracks(l){var n=l.stops.length;if(n<2)return;var C=NET.st.filter(function(s){return s.cap})[0];
+ var D=function(id){var s=stById(id);return C&&s?HS.net.km(s,C):0};
+ var par=function(from,to,def){if(!C)return def;return D(to)<D(from)-1e-6?0:1};
+ var pick=function(stId,p,skip){var used={};NET.ln.forEach(function(o){if(o===l)return;o.stops.forEach(function(x){if(x.s!==stId)return;[x.tr,x.tb].forEach(function(v){if(v)used[String(v)]=1})})});if(skip)used[skip]=1;
+  for(var t=p===0?2:1;t<99;t+=2)if(!used[String(t)])return String(t);return""};
+ l.stops.forEach(function(x,i){var ph=i<n-1?par(x.s,l.stops[i+1].s,1):par(l.stops[i-1].s,x.s,1),pb=i>0?par(x.s,l.stops[i-1].s,0):par(l.stops[i+1].s,x.s,0);
+  var term=i===0||i===n-1;if(!x.tr||x.a1){x.tr=pick(x.s,term?(i===0?ph:ph):ph);x.a1=1}
+  if(!x.tb||x.a2){x.tb=term?x.tr:pick(x.s,pb,x.tr);x.a2=1}})}
+function hhmm(m){m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
+/* tijden per halte, doorgerekend vanaf de vertrektijd van de beginhalte (en van de terugrit) */
+function updTimes(l){var E=$("s-ln");if(!E||!l.tt||!l.tt.wk)return;var p=l.tt.wk,n=l.stops.length,a=HS.net.mins?HS.net.mins(p.a):null;if(a==null){var x=/^(\d{1,2}):(\d{2})$/.exec(p.a||"");a=x?+x[1]*60+ +x[2]:null}
+ var xr=/^(\d{1,2}):(\d{2})$/.exec(p.ra||""),ra=xr?+xr[1]*60+ +xr[2]:null,o1=n>1?HS.net.offsets(l,1):null,o2=n>1&&p.both!==false?HS.net.offsets(l,-1):null,F=L.fr&&!L.nl;
+ var qb=function(k,cur){var mm=cur==null?null:cur%60;return [0,15,30,45].map(function(q){return '<button type="button" class="q'+(mm===q?" on":"")+'" data-q="'+k+'" data-m="'+q+'">:'+String(q).padStart(2,"0")+'</button>'}).join("")};
+ l.stops.forEach(function(x,i){var c=E.querySelector('.tmr[data-ti="'+i+'"]');if(!c)return;var h="";
+  if(n<2||a==null){c.innerHTML=i===0?'<span>'+(F?"Départ":"Vertrek")+'</span><input type="time" data-tq="a" value="'+esc(p.a||"")+'">'+qb("a",a):"";bindQ(c,l);return}
+  var j1=o1.idx.indexOf(i),ha=a+o1.arr[j1],hd=a+o1.dep[j1];
+  if(i===0)h+='<span>'+(F?"Départ":"Vertrek")+'</span><input type="time" data-tq="a" value="'+esc(p.a||"")+'">'+qb("a",a);
+  else h+='<span>→ '+(F?"arr.":"aan")+' <b>'+hhmm(ha)+'</b>'+(i<n-1?' · '+(F?"dép.":"vertr.")+' <b>'+hhmm(hd)+'</b>':"")+'</span>';
+  if(o2){var s2=ra==null?a:ra,j2=o2.idx.indexOf(i),ta=s2+o2.arr[j2],td=s2+o2.dep[j2];
+   if(i===n-1)h+='<span style="flex-basis:100%"></span><span>'+(F?"Retour, départ":"Terug, vertrek")+'</span><input type="time" data-tq="ra" value="'+esc(p.ra||hhmm(s2))+'">'+qb("ra",s2);
+   else h+='<span>← '+(F?"arr.":"aan")+' <b>'+hhmm(ta)+'</b>'+(i>0?' · '+(F?"dép.":"vertr.")+' <b>'+hhmm(td)+'</b>':"")+'</span>'}
+  c.innerHTML=h;bindQ(c,l)})}
+function bindQ(c,l){var p=l.tt.wk,set=function(k,v){p[k]=v;if(k==="a"){var f=E2('[data-k="wk.a"]');if(f)f.value=v}mark();preview(l)};
+ c.querySelectorAll("[data-tq]").forEach(function(inp){inp.onchange=function(){if(/^\d{2}:\d{2}$/.test(this.value))set(this.dataset.tq,this.value)}});
+ c.querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){var k=b.dataset.q,cur=p[k]||p.a||"06:00",hh=cur.split(":")[0];set(k,hh+":"+String(b.dataset.m).padStart(2,"0"))}})}
+function E2(q){var E=$("s-ln");return E?E.querySelector(q):null}
+function preview(l){updTimes(l);var E=$("lpv");if(!E)return;if(l.stops.length<2){E.innerHTML="";return}
  var d=new Date(),T0=trips(l,d).filter(function(t){return t.dir===1}),a=stById(l.stops[0].s),b=stById(l.stops[l.stops.length-1].s);
  if(!T0.length){E.innerHTML=T("Vul de dienstregeling in om een voorbeeld te zien.","Remplissez l’horaire pour voir un exemple.");return}
  var la=function(t){return t.stops[t.stops.length-1].arr},fi=function(t){return t.stops[0].dep},tot=la(T0[0])-fi(T0[0]);

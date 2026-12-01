@@ -191,3 +191,10 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - Na de eindtijd geeft de Worker vanzelf weer *operationeel*. Velden in `?hsstatus`: `dis:[{a,b}]`, `ln:[ids]`, `until` (ms). Oude meldingen zonder deze velden blijven werken
 - Alleen HS-data; NS wordt nooit aangepast
 
+## HS Net: automatisch spoor, tijden per halte, HST/TGV
+
+- **Automatisch spoor**: bij het aantikken, verplaatsen of weghalen van haltes kiest HS Net zelf het spoor heen en terug. Regel (links rijden, Franse stijl): richting Adlersteen = even spoor, van Adlersteen af = oneven; bezet door een andere lijn op dat station → volgende vrije even/oneven spoor; eindstation: heen en terug hetzelfde spoor. Zelf getypte sporen blijven staan; maak een veld leeg voor een nieuw voorstel
+- **Tijden doorrekenen**: bij de beginhalte kies je de vertrektijd (snelkeuze :00, :15, :30, :45 of zelf). Bij elke halte staan meteen aankomst en vertrek, heen (→) en terug (←). Bij de eindhalte stel je het vertrek van de terugrit in (`tt.wk.ra`). Rijtijd of stoptijd wijzigen rekent alles opnieuw. De eerste vertrektijd is dezelfde als *Eerste* in de dienstregeling
+- **HST / TGV**: de soort *HS* heet nu overal **HST** (NL) en **TGV** (FR); opgeslagen blijft `HS`
+- **HS DMI**: ETCS heet nu **HCTS**
+

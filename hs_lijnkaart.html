@@ -100,7 +100,7 @@ function w(k,o){var s=W[fr()?1:0][k]||k;if(o)for(var x in o)s=s.replace("{"+x+"}
 function pad(n){return String(n).padStart(2,"0")}
 function hm(t){var d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())}
 function nm(s){return H.name(typeof s==="string"?H.st(s):s,fr())}
-function sh(l){return l.bus?"Bus":({SPR:"S"}[l.cat]||l.cat)+(l.nr||"")}
+function sh(l){return l.bus?"Bus":({SPR:"S"}[l.cat]||H.catTx(l.cat,fr()))+(l.nr||"")}
 function lab(l){return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+(l.bus?';color:#141a2b':'')+'">'+esc(sh(l))+'</span>'}
 function freq(p){if(!p)return"";var f=+p.f||60;return(f>=60?w("hourly"):w("every",{n:f}))+(p.a&&p.z?" · "+p.a+"–"+p.z:"")}
 function applyLang(){document.body.classList.toggle("only-nl",L.nl&&!L.fr);document.body.classList.toggle("only-fr",L.fr&&!L.nl);$("bnl").classList.toggle("on",!fr());$("bfr").classList.toggle("on",fr());document.documentElement.lang=fr()?"fr":"nl";if(READY){draw();side()}loadStatus()}

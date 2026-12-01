@@ -141,7 +141,7 @@ function pad(n){return String(n).padStart(2,"0")}
 function hm(t){var d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())}
 function dur(ms){var m=Math.round(ms/6e4);return Math.floor(m/60)+":"+pad(m%60)}
 function nm(id){return H.name(H.st(id),fr())}
-function lab(l){if(l.bus)return '<span class="lb" style="background:#ffc917;color:#141a2b">Bus</span>';var p={SPR:"S"}[l.cat]||l.cat;return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(p+(l.nr||""))+'</span>'}
+function lab(l){if(l.bus)return '<span class="lb" style="background:#ffc917;color:#141a2b">Bus</span>';var p={SPR:"S"}[l.cat]||H.catTx(l.cat,fr());return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(p+(l.nr||""))+'</span>'}
 
 /* ---------- stations ---------- */
 var READY=false,G=null;
@@ -182,7 +182,7 @@ function show(S){var E=$("res");if(!S){E.innerHTML="";return}
    (i===OPEN?'<div class="det">'+j.legs.map(function(g,k){return legHtml(g,k,j.legs)}).join("")+tkLink(j)+'<div class="map" id="mp"></div></div>':"")+'</div>'}).join("")+moreBtns();
  [].forEach.call(E.querySelectorAll(".adv>button"),function(b){b.onclick=function(){OPEN=OPEN===+b.dataset.i?-1:+b.dataset.i;show(S)}});bindMore();
  if(OPEN>=0&&S.R[OPEN])drawMap(S.R[OPEN])}
-function tkLink(j){var d=new Date(j.dep),f=j.legs[0],q="hsvan="+encodeURIComponent(nm(f.from))+"&hsnaar="+encodeURIComponent(nm(j.legs[j.legs.length-1].to))+"&d="+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+(f.nr?"&tr="+encodeURIComponent(f.line.cat+" "+f.nr):"");
+function tkLink(j){var d=new Date(j.dep),f=j.legs[0],q="hsvan="+encodeURIComponent(nm(f.from))+"&hsnaar="+encodeURIComponent(nm(j.legs[j.legs.length-1].to))+"&d="+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+(f.nr?"&tr="+encodeURIComponent(H.catTx(f.line.cat,fr())+" "+f.nr):"");
  return '<a class="tkl" href="hs_qr_ticketing_styled.html?'+q+'">🎫 '+w("tk")+'</a>'}
 function moreBtns(){return '<div class="more"><button type="button" id="me">'+w("early")+'</button><button type="button" id="ml">'+w("late")+'</button></div>'}
 function bindMore(){var S=LAST;if(!S)return;$("me").onclick=function(){var t=S.R.length?S.R[0].dep:S.when;ARR=0;plan(new Date(t-90*6e4))};$("ml").onclick=function(){var t=S.R.length?S.R[S.R.length-1].dep:S.when;ARR=0;plan(new Date(t+6e4))}}

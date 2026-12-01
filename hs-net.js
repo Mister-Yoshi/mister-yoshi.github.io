@@ -49,7 +49,9 @@
   function st(id) { var s = IDX[id]; if (!s) { reindex(); s = IDX[id]; } return s || null; }
   function line(id) { for (var i = 0; i < NET.ln.length; i++) if (NET.ln[i].id === id) return NET.ln[i]; return null; }
   function name(s, fr) { return s ? (fr ? (s.nf || s.n) : s.n) : "?"; }
-  function lab(l) { return l.bus ? "Bus" : (l.cat || "") + (l.nr ? " " + l.nr : ""); }
+  /* hogesnelheidstreinen (categorie HS) heten HST in het Nederlands en TGV in het Frans; opgeslagen blijft "HS" */
+  function catTx(c, fr) { return c === "HS" ? (fr ? "TGV" : "HST") : (c || ""); }
+  function lab(l, fr) { return l.bus ? "Bus" : catTx(l.cat, fr) + (l.nr ? " " + l.nr : ""); }
   function scale() { return +NET.cfg.scale || 3; }
   function km(a, b) { return Math.hypot(a.x - b.x, a.y - b.y) * scale(); }
   function segKey(a, b) { return a < b ? a + "|" + b : b + "|" + a; }
@@ -88,11 +90,12 @@
     var p = pattern(l, date); if (!p || l.stops.length < 2) return [];
     var f = Math.max(5, +p.f || 60), a = mins(p.a), z = mins(p.z); if (a == null || z == null) return []; if (z < a) z += 1440;
     var o1 = offsets(l, 1), o2 = p.both !== false ? offsets(l, -1) : null, nr0 = parseInt(p.nr, 10), out = [], k = 0, d0 = dayStart(date).getTime();
+    var ra = mins(p.ra), sh = ra == null ? 0 : ra - a; /* terugrichting: eigen eerste vertrektijd (ra), zelfde interval */
     for (var t = a; t <= z && k < 300; t += f, k++) {
       [[1, o1], [-1, o2]].forEach(function (x) {
         if (!x[1]) return; var o = x[1], dir = x[0];
         out.push({ line: l, dir: dir, day: d0, nr: isNaN(nr0) ? "" : String(nr0 + 2 * k + (dir === -1 ? 1 : 0)),
-          stops: o.idx.map(function (si, j) { var s = l.stops[si]; return { s: s.s, i: si, arr: t + o.arr[j], dep: t + o.dep[j], tr: dir === 1 ? (s.tr || "") : (s.tb || s.tr || "") }; }) });
+          stops: o.idx.map(function (si, j) { var s = l.stops[si], t0 = t + (dir === -1 ? sh : 0); return { s: s.s, i: si, arr: t0 + o.arr[j], dep: t0 + o.dep[j], tr: dir === 1 ? (s.tr || "") : (s.tb || s.tr || "") }; }) });
       });
     }
     if (disOn()) out.forEach(function (tr) { for (var j = 0; j < tr.stops.length - 1; j++) { var x = tr.stops[j]; if (legHit(l, x.s, tr.stops[j + 1].s) && inWin(d0 + x.dep * 6e4)) { x.cx = 1; tr.cx = 1; } } });
@@ -186,7 +189,7 @@
   function tripKm(leg) { var d = 0; for (var i = 1; i < leg.stops.length; i++) { var a = st(leg.stops[i - 1].s), b = st(leg.stops[i].s); if (a && b) { var r = route(a.id, b.id); d += r ? r.km : km(a, b) * 1.2; } } return d; }
 
   w.HS = w.HS || {};
-  w.HS.net = { API: API, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, km: km, segKey: segKey, segMin: segMin,
+  w.HS.net = { API: API, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, segMin: segMin,
     route: route, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
     loadDis: loadDis, setDis: setDis, dis: disOn, legHit: legHit, busTrips: busTrips, BUS: BUS, disSegs: function () { disOn(); return DSEG; } };
 })(window);
