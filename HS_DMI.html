@@ -203,6 +203,13 @@ body.cab .topb{display:none}
     <div class="row"><button id="ebb" style="background:#bf0002;border-color:#bf0002;color:#fff;font-weight:700">Emergency brake</button><button id="ack" disabled>Acknowledge (brake / level transition)</button></div>
   </div>
 
+  <div class="card"><h2>Rit uit HS Net / Trajet CFH</h2>
+    <div class="row">Lijn <select id="rtl" style="flex:1"><option value="">HS Net laden…</option></select></div>
+    <div class="row">Richting <select id="rtd" style="flex:1"></select></div>
+    <div class="row"><button id="rts" class="p">Start rit</button><button id="rtx">Stop</button></div>
+    <div class="mu" id="rtm">Rijdt een lijn uit HS Net: snelheden per spoorstuk, HCTS/HTC-overgangen, spanningswissels en haltes (remcurve naar 0 bij de halte). Starten alleen bij stilstand.</div>
+  </div>
+
   <div class="card"><h2>Supervision</h2>
     <div class="row"><button id="lE">HCTS L2</button><button id="lH">HTC</button></div><div class="mu" id="lm" style="margin-bottom:10px"></div><div id="ro"></div>
     <div class="mu" style="margin-top:8px">Thresholds are indicative: the margins grow between 110 and 210 km/h. Service brake slows at 0.7 m/s², emergency brake at 1.2 m/s² until standstill.</div>
@@ -240,19 +247,19 @@ const msg=(t,q)=>{const d=new Date();msgs.unshift([pad(d.getHours())+':'+pad(d.g
 /* ---- languages (nl, fr, en) ---- */
 const DL={en:'HS Testbaan',nl:'HS Testbaan',fr:"CFH Voie d'essai"};
 const T={
- en:{b:'HS',ttl:'HS DMI',sub:'HCTS-style driver display for the Hoggynesische Spoorwegen (HS), with HCTS Level 2 and HTC (Hoggynesian Train Control)',
+ en:{rtarr:a=>`Station ${a}`,rtdep:a=>`Depart to ${a}`,rtend:a=>`Terminus ${a}`,rtskip:a=>`Missed stop ${a}`,rtstart:a=>`Route ${a}`,rtstop:'Route stopped',rtnone:'No overhead line ahead',b:'HS',ttl:'HS DMI',sub:'HCTS-style driver display for the Hoggynesische Spoorwegen (HS), with HCTS Level 2 and HTC (Hoggynesian Train Control)',
   menu:[['Main'],['Over-','Ride'],['Data','View'],['Spec'],[]],
   st:{NS:'Normal',IS:'Indication',OS:'Overspeed',WS:'Warning',SB:'Service brake',EB:'Emergency brake'},
   lim:a=>`Limit ${a} km/h`,next:(a,d)=>`Next ${a} in ${d} m`,nonext:'No HCTS next limit in HTC',ready:'HS-DMI ready',rel:'Brake released',eb:'Emergency brake',sb:'Service brake',ovw:'Overspeed warning',
   already:'Transition already announced',alreadyin:to=>`Already in ${to}`,aheadH:'Level HTC ahead',ahead2:'Level 2 ahead',ack:'Ack level transition',ackd:'Transition acknowledged',
   lvH:'Level HTC',lv2:'Level 2, FS',noack:'Brake: no acknowledge',bd:'HTC out of service (BD)',cab:v=>`Cab signal ${v} km/h`,cancel:'Transition cancelled',htconly:'Only available in HTC',lvst:'Level change at standstill',noetcs:'Train has no HCTS',trn:a=>`Train: ${a}`,trst:'Change train at standstill',tcah:'Lower pantograph ahead',tclow:'Lower pantograph',tcup:'Raise pantograph',panup:'Pantograph still up',sys:(v,t)=>`Line ${v} kV ${t}`,pdown:'Pantograph lowered',pupm:'Pantograph raised'},
- nl:{b:'HS',ttl:'HS DMI',sub:'Machinistendisplay in HCTS-stijl voor de Hoggynesische Spoorwegen (HS), met HCTS niveau 2 en HTC (Hoggynesian Train Control)',
+ nl:{rtarr:a=>`Station ${a}`,rtdep:a=>`Vertrek naar ${a}`,rtend:a=>`Eindpunt ${a}`,rtskip:a=>`Halte gemist: ${a}`,rtstart:a=>`Rit ${a}`,rtstop:'Rit gestopt',rtnone:'Geen bovenleiding verder',b:'HS',ttl:'HS DMI',sub:'Machinistendisplay in HCTS-stijl voor de Hoggynesische Spoorwegen (HS), met HCTS niveau 2 en HTC (Hoggynesian Train Control)',
   menu:[['Hoofd'],['Over-','brug'],['Gege-','vens'],['Spec'],[]],
   st:{NS:'Normaal',IS:'Indicatie',OS:'Te snel',WS:'Waarschuwing',SB:'Dienstrem',EB:'Noodrem'},
   lim:a=>`Limiet ${a} km/h`,next:(a,d)=>`Volgende ${a} over ${d} m`,nonext:'Geen HCTS-limiet in HTC',ready:'HS-DMI gereed',rel:'Rem opgeheven',eb:'Noodrem',sb:'Dienstrem',ovw:'Waarschuwing: te snel',
   already:'Overgang al aangekondigd',alreadyin:to=>`Al in ${to}`,aheadH:'Overgang naar HTC',ahead2:'Overgang naar HCTS L2',ack:'Bevestig niveauovergang',ackd:'Overgang bevestigd',
   lvH:'Niveau HTC',lv2:'Niveau 2, FS',noack:'Rem: niet bevestigd',bd:'HTC buiten dienst (BD)',cab:v=>`Cabinesein ${v} km/h`,cancel:'Overgang geannuleerd',htconly:'Alleen in HTC beschikbaar',lvst:'Wisselen alleen bij stilstand',noetcs:'Trein heeft geen HCTS',trn:a=>`Trein: ${a}`,trst:'Trein wisselen bij stilstand',tcah:'Straks pantograaf neer',tclow:'Pantograaf neer',tcup:'Pantograaf op',panup:'Pantograaf nog omhoog',sys:(v,t)=>`Bovenleiding ${v} kV ${t}`,pdown:'Pantograaf neer',pupm:'Pantograaf omhoog'},
- fr:{b:'CFH',ttl:'CFH DMI',sub:'Écran de conduite de type HCTS pour le Chemin de Fer Hoggynesiéns (CFH), avec HCTS niveau 2 et HTC (Hoggynesian Train Control)',
+ fr:{rtarr:a=>`Gare ${a}`,rtdep:a=>`Départ vers ${a}`,rtend:a=>`Terminus ${a}`,rtskip:a=>`Arrêt manqué : ${a}`,rtstart:a=>`Trajet ${a}`,rtstop:'Trajet arrêté',rtnone:'Plus de caténaire',b:'CFH',ttl:'CFH DMI',sub:'Écran de conduite de type HCTS pour le Chemin de Fer Hoggynesiéns (CFH), avec HCTS niveau 2 et HTC (Hoggynesian Train Control)',
   menu:[['Menu'],['Déro-','gation'],['Don-','nées'],['Spéc'],[]],
   st:{NS:'Normal',IS:'Indication',OS:'Excès vitesse',WS:'Avertissement',SB:'Frein de service',EB:"Frein d'urgence"},
   lim:a=>`Limite ${a} km/h`,next:(a,d)=>`Suivante ${a} dans ${d} m`,nonext:'Pas de limite HCTS en HTC',ready:'CFH-DMI prêt',rel:'Frein desserré',eb:"Freinage d'urgence",sb:'Freinage de service',ovw:'Alerte excès de vitesse',
@@ -460,7 +467,7 @@ document.addEventListener('pointerdown',()=>{try{ac&&ac.resume()}catch(e){}});
 let prev='NS';
 function loop(ts){
   const dt=Math.min(.1,(ts-last)/1000||0)*$('mu').value;last=ts;
-  step(dt);const c=calc();
+  step(dt);rtStep(dt);const c=calc();
   if(c.st!=prev){if(c.st=='WS')msg(['ovw'],1);if(c.st=='OS'&&!c.htc)play('s1');prev=c.st}
   if(c.htc&&!c.bd&&!eb){if(v>c.vp)ov=cab;else if(ov!=null){if(ov==cab)trings();ov=null}}else ov=null;
   draw(c);
@@ -485,7 +492,7 @@ function cabMode(on){
 }
 $('cabb').onclick=()=>cabMode(true);
 $('tex').onclick=()=>{tpOpen(false);openM(-1);setHide(false);cabMode(false)};
-const SEC=[4,0,0,0,3,3,3,1,2],TT=['Hoofdmenu','Over-Ride','Gegevens','Spec','Instellingen'];
+const SEC=[4,0,0,0,3,3,3,1,0,2],TT=['Hoofdmenu','Over-Ride','Gegevens','Spec','Instellingen'];
 document.querySelectorAll('aside .card').forEach((c,i)=>c.dataset.s=SEC[i]);
 let mi=-1;
 function openM(i){mi=i;const b=document.body;b.classList.toggle('menu',i>=0);if(i>=0){b.dataset.m=i;$('pt').textContent=TT[i];[...tabs.children].forEach((x,k)=>x.classList.toggle('on',k==i))}else delete b.dataset.m}
@@ -496,6 +503,60 @@ document.querySelectorAll('#tbar button').forEach(b=>b.addEventListener('pointer
 function setHide(h){document.body.classList.toggle('hide',h);if(h)openM(-1);$('hid').textContent=h?'Toon':'Verberg'}
 $('hid').onclick=()=>setHide(!document.body.classList.contains('hide'));
 function lvlTap(){if(v>=.5){msg(['lvst'],1);return}swLvl(lvl=='HTC'?'HCTS':'HTC')}
+/* ---- rit uit HS Net: het spoor van een lijn als route (snelheden, beveiliging, netspanning, haltes) ---- */
+let RT=null,RTL=0;
+(function(){const sc=document.createElement('script');sc.src='hs-net.js';sc.onload=()=>HS.net.load().then(rtFill).catch(()=>{$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'});sc.onerror=()=>{$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'};document.head.appendChild(sc)})();
+function rtFill(n){const L=n.ln.filter(l=>l.stops.length>1);$('rtl').innerHTML=L.length?L.map(l=>`<option value="${l.id}">${HS.net.lab(l,lang=='fr')}${l.n?' · '+l.n:''}</option>`).join(''):'<option value="">Nog geen HS-lijnen</option>';rtDirs()}
+function rtDirs(){const H=HS.net,l=H.line($('rtl').value);if(!l){$('rtd').innerHTML='';return}const nm=id=>H.name(H.st(id),lang=='fr'),a=nm(l.stops[0].s),b=nm(l.stops[l.stops.length-1].s);$('rtd').innerHTML=`<option value="1">${a} → ${b}</option><option value="-1">${b} → ${a}</option>`}
+$('rtl').onchange=rtDirs;
+function rtBuild(l,dir){const H=HS.net,N=H.get(),o=H.offsets(l,dir,0),S=o.idx.map(i=>l.stops[i].s),segs=[],stops=[{pos:0,id:S[0]}];let pos=0;
+  const seg=(a,b)=>N.sp.find(g=>H.segKey(g.a,g.b)==H.segKey(a,b));
+  for(let i=1;i<S.length;i++){const r=H.route(S[i-1],S[i]),P=r?r.path:[S[i-1],S[i]];
+    for(let j=1;j<P.length;j++){const g=seg(P[j-1],P[j]),A=H.st(P[j-1]),B=H.st(P[j]),len=A&&B?H.km(A,B)*1000:2000,hsl=g&&g.t=='hsl';
+      segs.push({a:pos,b:pos+len,v:g?(+g.v||(hsl?300:160)):160,e:g?(g.e||(hsl?'25':'3')):'3',p:g?(g.p||(hsl?'hcts':'htc')):'htc'});pos+=len}
+    stops.push({pos,id:S[i]})}
+  return{l,segs,stops,pos:0,si:0,ni:1,dw:0,on:1}}
+const cabFor=s=>{let k=0;CAB.forEach((c,i)=>{if(!c.bd&&c.v<=s&&c.v>=CAB[k].v)k=i});return k};
+const rtName=id=>HS.net.name(HS.net.st(id),lang=='fr');
+$('rts').onclick=()=>{if(!window.HS||!HS.net)return;if(v>=.5){msg(['lvst'],1);return}const l=HS.net.line($('rtl').value);if(!l)return;
+  const r=rtBuild(l,+$('rtd').value);if(!r.segs.length)return;
+  if(l.mt&&TRAINS[l.mt]&&l.mt!=trn)setTrain(l.mt);
+  tr=null;hn=null;nl=null;tc=null;tb=false;const s0=r.segs[0],L0=s0.p=='hcts'&&TR().etcs?'HCTS':'HTC';if(lvl!=L0)swLvl(L0);
+  if(s0.e=='25'||s0.e=='3'){vs=+s0.e;pg=1}
+  RT=r;setLim(Math.min(s0.v,TR().vmax));if(lvl=='HTC')setCab(cabFor(Math.min(s0.v,TR().vmax)));
+  msg(['rtstart',HS.net.lab(l,lang=='fr')]);rtInfo(true)};
+$('rtx').onclick=()=>{if(RT){RT=null;nl=null;hn=null;msg(['rtstop'],1);$('loc').value=DL[lang];$('rtm').textContent='Gestopt.'}};
+function rtInfo(force){if(!RT)return;const now=performance.now();if(!force&&now-RTL<400)return;RTL=now;const s=RT.stops[RT.ni];if(!s)return;
+  const d=Math.max(0,s.pos-RT.pos),txt=rtName(s.id)+' '+(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m');$('loc').value=RT.dw>0?rtName(RT.stops[RT.ni-1].id):'→ '+txt;
+  const seg=RT.segs[RT.si];$('rtm').textContent=(RT.dw>0?'Halteren nog '+Math.ceil(RT.dw)+' s · ':'')+'Volgende halte: '+txt+' · spoor '+seg.v+' km/h, '+(seg.e=='0'?'geen bovenleiding':seg.e+' kV')+', '+(seg.p=='hcts'?'HCTS':'HTC')}
+function rtStep(dt){if(!RT||!RT.on)return;const P=TR(),cap=s=>Math.min(s,P.vmax);
+  RT.pos+=v/3.6*dt;
+  while(RT.si<RT.segs.length-1&&RT.pos>=RT.segs[RT.si].b){RT.si++;const g=RT.segs[RT.si];if(lvl=='HCTS'&&cap(g.v)!=lim)setLim(cap(g.v));if(lvl=='HTC'&&hn==null&&cabFor(cap(g.v))!=cab)setCab(cabFor(cap(g.v)))}
+  const g=RT.segs[RT.si],s=RT.stops[RT.ni];
+  /* halte: aankomen, halteren, vertrekken */
+  if(RT.dw>0){RT.dw-=dt;if(RT.dw<=0){RT.dw=0;if(s){msg(['rtdep',rtName(s.id)]);setLim(cap(g.v))}}}
+  else if(s){if(v<.5&&RT.pos>=s.pos-40){const last=RT.ni==RT.stops.length-1;msg([last?'rtend':'rtarr',rtName(s.id)]);RT.pos=Math.max(RT.pos,s.pos-1);RT.ni++;nl=null;
+      if(last){RT.on=0;rtInfo(true);$('rtm').textContent='Eindpunt bereikt.';return}RT.dw=30;
+      /* netspanning wisselt bij deze halte: omschakelen tijdens het halteren (geen scheidingssectie op het perron) */
+      const nx=RT.segs.find(z=>z.a>=RT.pos-600&&z.a<=RT.pos+600&&(z.e=='25'||z.e=='3')&&+z.e!=vs);if(nx){tc=null;vs=+nx.e;pg=1;msg(['sys',vs,vs==3?'DC':'AC'],1)}
+      /* beveiliging wisselt bij deze halte: omschakelen bij stilstand */
+      const np=RT.segs.find(z=>z.a>=RT.pos-600&&z.a<=RT.pos+600),to=np&&(np.p=='hcts'&&P.etcs?'HCTS':'HTC');if(to&&to!=lvl){tr=null;swLvl(to)}}
+    else if(RT.pos>s.pos+150){msg(['rtskip',rtName(s.id)],1);RT.ni++;nl=null;if(lvl=='HCTS')setLim(cap(g.v))}}
+  /* vooruitkijken (4 km): laagste remcurve van lagere snelheden en de volgende halte */
+  if(lvl=='HCTS'){let best=null,bv=1e9;const sv=(vv,d)=>Math.sqrt((vv/3.6)**2+2*DEC*Math.max(0,d))*3.6;
+    for(let k=RT.si+1;k<RT.segs.length;k++){const d=RT.segs[k].a-RT.pos;if(d>4000)break;const vv=cap(RT.segs[k].v);if(vv<lim){const c=sv(vv,d);if(c<bv){bv=c;best=[vv,d]}}}
+    const st=RT.stops[RT.ni];if(st&&RT.dw<=0){const d=st.pos-RT.pos;if(d<=4000){const c=sv(0,d);if(c<bv){bv=c;best=[0,Math.max(25,d)]}}}
+    if(best){nl=best[0];nd=best[1]}else nl=null}
+  else{let best=null;for(let k=RT.si+1;k<RT.segs.length;k++){const d=RT.segs[k].a-RT.pos;if(d>2000)break;const ci=cabFor(cap(RT.segs[k].v));if(CAB[ci].v<CAB[cab].v){best=[ci,d];break}}if(best){hn=best[0];hd=Math.max(1,best[1])}}
+  /* vangnet: rijdt de trein op spoor met een ander systeem (bijv. halte gemist), dan alsnog een overgang over 400 m */
+  {const to=g.p=='hcts'&&P.etcs?'HCTS':'HTC';if(!tr&&to!=lvl&&v>=.5&&RT.dw<=0){$('td').value=400;startTr(to)}}
+  /* beveiliging en netspanning die verderop wisselen */
+  for(let k=RT.si+1;k<RT.segs.length;k++){const d=RT.segs[k].a-RT.pos;if(d>2000)break;const n=RT.segs[k],to=n.p=='hcts'?'HCTS':'HTC';
+    const nearStop=RT.stops.some(z=>Math.abs(z.pos-n.a)<600);
+    if(!tr&&!nearStop&&to!=lvl&&!(to=='HCTS'&&!P.etcs)){$('td').value=Math.max(400,Math.round(d));startTr(to)}
+    if(!tc&&!nearStop&&(n.e=='25'||n.e=='3')&&+n.e!=vs){tc={to:+n.e,d:Math.max(1,Math.round(d)),l:400,ph:0,w:0};msg(['tcah'])}
+    if(n.e!=RT.segs[k-1].e||n.p!=RT.segs[k-1].p)break}
+  rtInfo()}
 function swLvl(to){if(v>=.5||lvl==to)return;if(to=='HCTS'&&!TR().etcs){msg(['noetcs'],1);return}tr=null;hn=null;if(to=='HTC'){lvl='HTC';nl=null;msg(CAB[cab].bd?['bd']:['lvH'],1);CAB[cab].bd?beeps():play('b')}else{lvl='HCTS';msg(['lv2'])}}
 $('lE').onclick=()=>swLvl('HCTS');
 $('lH').onclick=()=>swLvl('HTC');

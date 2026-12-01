@@ -221,3 +221,10 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **Omloop**: hoe lang heen en terug duurt (met 2× keertijd) en hoeveel treinen (en treinstellen) nodig zijn bij het interval
 - **📖 Dienstregeling (boekje)**: opent een nette tabel per richting (stations × ritten, met spoor), werkdag en weekend, met knop *Afdrukken / PDF*
 
+## HS DMI: rit uit HS Net
+
+- Kaart **Rit uit HS Net / Trajet CFH** (in cabinemodus onder *Hoofdmenu*): kies een HS-lijn en richting en druk op *Start rit* (bij stilstand). Het treintype wordt dat van de lijn als het in de DMI bestaat
+- Onderweg volgt de DMI het spoor uit HS Net: snelheid per spoorstuk (begrensd door het treintype), lagere snelheden 4 km vooruit als *next limit* met remcurve; in HTC het cabinesein (40/60/80/130/140) en het volgende sein
+- **HCTS/HTC-overgangen** en **spanningswissels** (25 kV AC ⇄ 3 kV DC, met scheidingssectie) worden 2 km vooraf aangekondigd. Ligt een wissel bij een halte, dan gebeurt het tijdens het halteren (geen scheidingssectie op het perron)
+- **Haltes**: remcurve naar 0 bij de volgende halte, stoppen binnen 40 m = aangekomen, 30 s halteren, dan vertrek naar de volgende halte. Locatievak toont de volgende halte en afstand. Halte voorbij gereden (>150 m): melding, rit gaat door. Eindpunt: rit klaar
+
