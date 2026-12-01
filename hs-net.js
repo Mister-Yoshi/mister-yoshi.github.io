@@ -305,13 +305,31 @@
     });
     out.sort(function (a, b) { return a.t - b.t; }); return out.slice(0, n || 20);
   }
-  /* nachtonderbreking: als de dienst voor de nacht stopt (een gat van minstens 90 min waar 03:00 in valt, dus geen nachttreinen),
-     tonen borden geen tijden van morgenvroeg. Geeft de vertrekken vóór het gat terug, en night=true als er vóór het gat niets meer rijdt. */
-  function nightTrim(list, now) {
-    now = now ? +now : Date.now(); var prev = now, out = [];
-    var spans3 = function (a, b) { var d = new Date(a); d.setHours(3, 0, 0, 0); if (d.getTime() < a) d.setDate(d.getDate() + 1); return d.getTime() <= b; };
-    for (var i = 0; i < list.length; i++) { var t = list[i].t; if (t - prev >= 90 * 6e4 && spans3(prev, t)) return { list: out, night: !out.length }; out.push(list[i]); if (t > prev) prev = t; }
-    return { list: out, night: false };
+  /* dienstvensters van een station, precies volgens de lijntijden in HS Net: per lijn en per dienstdag loopt het venster van de
+     eerste tot de laatste vertrektijd op dit station. Vensters die elkaar raken of overlappen worden samengevoegd. */
+  function svcWin(stId, now) {
+    var d0 = dayStart(new Date(now)), W = [];
+    [-1, 0, 1].forEach(function (dd) {
+      var day = new Date(d0.getTime() + dd * 864e5), G = {};
+      allTrips(day).forEach(function (tr) {
+        if (tr.bus) return; var k = (tr.line && tr.line.id) || "?";
+        for (var j = 0; j < tr.stops.length - 1; j++) { var x = tr.stops[j]; if (x.s !== stId) continue; var t = ms(tr, x.dep);
+          if (!G[k]) G[k] = [t, t]; else { G[k][0] = Math.min(G[k][0], t); G[k][1] = Math.max(G[k][1], t); } }
+      });
+      for (var k in G) W.push(G[k]);
+    });
+    W.sort(function (a, b) { return a[0] - b[0]; }); var M = [];
+    W.forEach(function (w) { var L = M[M.length - 1]; if (L && w[0] <= L[1] + 6e4) L[1] = Math.max(L[1], w[1]); else M.push([w[0], w[1]]); });
+    return M;
+  }
+  /* nachtonderbreking: buiten de dienstvensters van het station (volgens de lijntijden) tonen borden niets; binnen een venster
+     alleen de vertrekken tot het einde van dat venster. Rijdt er een nachtlijn, dan loopt het venster door en blijven de tijden staan. */
+  function nightTrim(list, now, stId) {
+    now = now ? +now : Date.now(); if (!stId) return { list: list, night: false };
+    var cur = null; svcWin(stId, now).forEach(function (w) { if (w[0] - 6e4 <= now && now <= w[1] + 6e4) cur = w; });
+    if (!cur) return { list: [], night: true };
+    var out = list.filter(function (x) { return x.t <= cur[1] + 6e4; });
+    return { list: out, night: !out.length };
   }
   /* reisplanner: earliest-arrival via de Connection Scan Algorithm, met overstaptijd */
   function connections(from, hours) {
