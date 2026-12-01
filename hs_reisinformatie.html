@@ -309,7 +309,7 @@ var TS=("3800:RE20,7900:RS23,8000:RS20,8500:RS22,13800:RE20,16900:RE18,17800:RS3
  "11400:,11450:,11800:,12400:,12900:,13900:,14700:,14800:,15400:,15800:,16500:,18100:,18200:,18300:,18400:,21400:,21410:,21420:,21430:,21440:,21450:,21460:,21470:,25400:")
  .split(",").map(function(x){var p=x.split(":");return{s:+p[0],c:p[1]}}).sort(function(a,b){return a.s-b.s});
 function series(n){var r=null;for(var i=0;i<TS.length;i++){if(TS[i].s<=n&&n-TS[i].s<100)r=TS[i];if(TS[i].s>n)break}return r}
-var LINE={IC:"IC",ICD:"ICD",SPR:"S",ST:"ST",RE:"RE",RB:"RB",RS:"RS",HS:"HS",HSI:"HSI"};
+var LINE={IC:"IC",ICD:"ICD",SPR:"S",ST:"ST",NT:"NT",RE:"RE",RB:"RB",RS:"RS",HS:"HS",HSI:"HSI"};
 function lineTxt(d){if(d.hsl)return d.hsl.bus?"Bus":(d.hsl.cat==="HS"?(lang==="fr"?"TGV":"HST"):LINE[d.hsl.cat]||d.hsl.cat)+(d.hsl.nr||"");var c=cat(d),n=parseInt(tnr(d),10);if(isNaN(n))return c;
  if(!d.own){var t=series(n);if(t&&t.c)return t.c}
  if(!LINE[c]||n<100)return c;

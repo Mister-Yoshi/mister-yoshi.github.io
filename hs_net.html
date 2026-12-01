@@ -188,8 +188,8 @@ var G=null;                 // kaart (data/hsr-geo.json)
 var NET={st:[],sp:[],ln:[],poi:[],cfg:{}},REV="",DIRTY=false;
 var BURG={};                // burg-id -> plaats
 var SCALE=3;                // km per kaartpunt (uit Azgaar)
-var CATS=["IC","ICD","SPR","ST","HS","HSI"];
-var CATN={IC:["Intercity","Intercité"],ICD:["Intercity direct","Intercité direct"],SPR:["Sprinter","Sprinter"],ST:["Stoptrein","Omnibus"],HS:["Hogesnelheidstrein","Train à grande vitesse"],HSI:["HS International","CFH International"]};
+var CATS=["IC","ICD","SPR","ST","NT","HS","HSI"];
+var CATN={IC:["Intercity","Intercité"],ICD:["Intercity direct","Intercité direct"],SPR:["Sprinter","Sprinter"],ST:["Stoptrein","Omnibus"],NT:["Nachttrein","Train de nuit"],HS:["Hogesnelheidstrein","Train à grande vitesse"],HSI:["HS International","CFH International"]};
 var COLS=["#ff4136","#4d7cff","#ffc917","#1fd38a","#b06cff","#ff8a1f","#22c3d6","#ff5fa2","#a5a8ab"];
 
 function stById(id){for(var i=0;i<NET.st.length;i++)if(NET.st[i].id===id)return NET.st[i];return null}
@@ -475,7 +475,7 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="
  E.querySelectorAll("li[data-id]").forEach(function(li){li.onclick=function(){SEL.ln=SEL.ln===li.dataset.id?null:li.dataset.id;renderLn();draw()}});
  if(!l)return;
  if(l.stops.length>1&&l.stops.some(function(x){return !x.tr||!x.tb})){var ch=JSON.stringify(l.stops);autoTracks(l);if(JSON.stringify(l.stops)!==ch){mark();renderLn();return}}
- var u=function(){l.cat=$("lc").value;l.nr=$("lnr").value.trim();l.col=$("lcol").value;l.n=$("lnm").value.trim();l.mat=$("lmat").value.trim();mark();draw();preview(l);var h3=E.querySelector(".form h3");if(h3)h3.innerHTML=lab(l)+" "+esc(l.n||"")};
+ var u=function(){var wasNT=l.cat==="NT";l.cat=$("lc").value;/* nachttrein: standaard dienstregeling van de nacht (00:00–05:00, elk uur) als de lijn nog de standaardtijden heeft */if(l.cat==="NT"&&!wasNT&&l.tt&&l.tt.wk&&l.tt.wk.a==="06:00"&&l.tt.wk.z==="23:30"){l.tt.wk.a="00:00";l.tt.wk.z="05:00";l.tt.wk.f=60;l.nr=$("lnr").value.trim()||l.nr;mark();draw();renderLn();hint(T("Nachttrein: dienstregeling op 00:00–05:00, elk uur gezet. Pas het aan bij Dienstregeling.","Train de nuit : horaire réglé sur 00:00–05:00, toutes les heures. Modifiez-le dans Horaire."));return}l.nr=$("lnr").value.trim();l.col=$("lcol").value;l.n=$("lnm").value.trim();l.mat=$("lmat").value.trim();mark();draw();preview(l);var h3=E.querySelector(".form h3");if(h3)h3.innerHTML=lab(l)+" "+esc(l.n||"")};
  var nrHint=function(){var v=$("lnr").value.trim(),o=nrUsed(v,l),sg=nrSuggest($("lc").value,l),H=$("lnh");
   H.innerHTML=(o?'<span style="color:#ff8a80">⚠ '+T("Al in gebruik door ","Déjà utilisé par ")+esc(HS.net.catTx(o.cat,L.fr&&!L.nl)+" "+o.nr)+(o.n?" ("+esc(o.n)+")":"")+'</span> · ':(!v?'':'<span style="color:#1fd38a">✓ '+T("Vrij","Libre")+'</span>'+(v===sg?'':' · ')))+
    (v===sg&&!o?'':'<a href="#" id="lns">'+T("Suggestie: ","Suggestion : ")+'<b>'+esc(sg)+'</b></a>');
