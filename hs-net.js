@@ -7,7 +7,10 @@
   var API = "https://hs-trein.mitchell-middelbosch.workers.dev/";
   var NET = { st: [], sp: [], ln: [], cfg: {} }, IDX = {};
 
-  function use(net) { NET = net || { st: [], sp: [], ln: [], cfg: {} }; NET.cfg = NET.cfg || {}; NET.poi = NET.poi || []; IDX = {}; NET.st.forEach(function (s) { IDX[s.id] = s; }); disCalc(); return NET; }
+  /* caches: routes en ritten worden vaak opnieuw gevraagd (borden, planner); leeg bij elke wijziging van het net of de storing */
+  var RC = {}, TC = {}, BC = {};
+  function flush() { RC = {}; TC = {}; BC = {}; }
+  function use(net) { flush(); NET = net || { st: [], sp: [], ln: [], cfg: {} }; NET.cfg = NET.cfg || {}; NET.poi = NET.poi || []; IDX = {}; NET.st.forEach(function (s) { IDX[s.id] = s; }); disCalc(); return NET; }
 
   /* ---------- HS-storing uit Beheer (?hsstatus): uitval per traject en vervangende bussen ----------
      status = {type, nl, fr, t, until (ms, 0 = onbekend), dis:[{a,b}], ln:[lijn-ids]}
@@ -17,7 +20,7 @@
   var BUS = { id: "BUS", cat: "BUS", nr: "", col: "#ffc917", name: "Bus", bus: 1, stops: [] };
   function setDis(s) { STAT = s || null; disCalc(); return DIS; }
   function disCalc() {
-    DIS = null; DSEG = {}; LX = {}; var s = STAT;
+    DIS = null; DSEG = {}; LX = {}; TC = {}; BC = {}; var s = STAT;
     if (!s || !s.type || s.type === "operationeel" || (s.until && Date.now() > s.until && !s.rec) || (s.rec && Date.now() > s.norm)) return;
     DIS = s; (s.dis || []).forEach(function (d) { var r = st(d.a) && st(d.b) ? route(d.a, d.b) : null, p = r ? r.path : [d.a, d.b];
       for (var i = 1; i < p.length; i++) DSEG[segKey(p[i - 1], p[i])] = 1; });
@@ -72,6 +75,10 @@
   function segMin(sg) { var a = st(sg.a), b = st(sg.b); if (!a || !b) return 0; var v = sg.v || (sg.t === "hsl" ? 300 : 160); if (VCAP) v = Math.min(v, VCAP); return km(a, b) / (v * 0.82) * 60; }
   /* snelste route over het spoor (Dijkstra) */
   function route(a, b) {
+    var ck = a + "|" + b + "|" + VCAP; if (RC[ck] !== undefined) return RC[ck];
+    return (RC[ck] = routeRaw(a, b));
+  }
+  function routeRaw(a, b) {
     var D = {}, P = {}, Q = [a], seen = {}; D[a] = 0;
     while (Q.length) {
       Q.sort(function (x, y) { return D[x] - D[y]; }); var u = Q.shift(); if (seen[u]) continue; seen[u] = 1; if (u === b) break;
@@ -127,6 +134,10 @@
   }
   /* alle ritten van een lijn op een dag; tijden in minuten na middernacht van die dag (kan > 1440) */
   function trips(l, date) {
+    disOn(); var ck = l.id + "|" + dayStart(date).getTime(); if (TC[ck]) return TC[ck];
+    return (TC[ck] = tripsRaw(l, date));
+  }
+  function tripsRaw(l, date) {
     var p = pattern(l, date); if (!p || l.stops.length < 2) return [];
     var f = Math.max(5, +p.f || 60), a = mins(p.a), z = mins(p.z); if (a == null || z == null) return []; if (z < a) z += 1440;
     var hasHp = l.stops.some(function (x) { return x.hp; }), O = {};
@@ -204,6 +215,10 @@
   }
   /* vervangende bussen: per uitgevallen trein een bus over hetzelfde stuk, rijtijd × 1,6, 1 min halteren */
   function busTrips(date) {
+    var D = disOn(), ck = dayStart(date).getTime(); if (BC[ck]) return BC[ck];
+    return (BC[ck] = busTripsRaw(date));
+  }
+  function busTripsRaw(date) {
     var D = disOn(); if (!D || D.type === "staking" || D.mode === "vt") return []; var out = [], seen = {}; /* in de afbouw rijden bussen alleen nog voor de geannuleerde ritten */
     NET.ln.forEach(function (l) {
       trips(l, date).forEach(function (tr) {
