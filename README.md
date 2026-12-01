@@ -260,3 +260,4 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **Nachttrein (NT)** als soort in de lijnmaker (FR: Train de nuit); kies je NT bij een lijn met de standaardtijden, dan wordt de dienstregeling 00:00–05:00, elk uur
 - **Dienstregelingsboekje** staat op zwart en heeft een knop "Opslaan als PNG" (de pagina wordt in de pagina zelf op een canvas getekend, op 2× resolutie, zonder externe scripts)
 - **Lijnkaart-export** (PNG/SVG in Instellingen) toont alleen de lijnen en de stations, zonder kaal spoor en zonder tekst op de kaart zelf; kop en legenda blijven
+- **Nachtonderbreking-knop** in HS-storingen beheren: berekent uit de lijntijden van HS Net wanneer de laatste rit klaar is en de eerste rit weer begint, zet de status "Nachtonderbreking" (NL/FR-tekst met de tijden, blauwe balk op de borden) en de Worker zet hem op het tijdstip van de eerste trein vanzelf terug op operationeel (geen afbouw, geen uitval of bussen)

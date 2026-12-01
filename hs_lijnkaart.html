@@ -69,6 +69,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--dim)}
 .burg{font-family:Outfit,Arial,sans-serif;fill:#7d90bb;pointer-events:none}
 g.st{cursor:pointer}
 @media(max-width:820px){.app{grid-template-columns:1fr;grid-template-rows:1fr 42%}.side{border-left:0;border-top:1px solid var(--line)}}
+.bar.nacht{background:#22306b;color:#fff}
 </style>
 </head>
 <body>
@@ -91,11 +92,11 @@ var $=function(i){return document.getElementById(i)},esc=HS.esc,H=HS.net,L=HS.la
 var W=[{lines:"Lijnen",legend:"Legenda",hsl:"Hogesnelheidslijn (HSL)",norm:"Gewoon spoor",st:"Station",xf:"Overstapstation",cap:"Hoofdstad",intl:"HS International",
   every:"elke {n} min",hourly:"elk uur",we:"weekend",nowe:"niet in het weekend",rv:"Reservering verplicht",hit:"Door de storing rijdt deze lijn niet op het gestreepte deel; daar rijden vervangende bussen (niet bij een staking).",mat:"Materieel",next:"Volgende vertrekken",none:"Vandaag geen vertrekken meer.",
   board:"Stationsbord",planF:"Reis vanaf hier",planT:"Reis hierheen",served:"Lijnen hier",empty:"Er zijn nog geen HS-lijnen. Ze verschijnen hier zodra ze in <a href=\"hs_net.html\">HS Net</a> zijn opgeslagen.",net:"HS Net kon niet laden.",tip:"Tik op een lijn of station voor meer informatie.",
-  st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking",st_rec:"Herstel"},
+  st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking",st_nacht:"Nachtonderbreking",st_rec:"Herstel"},
  {lines:"Lignes",legend:"Légende",hsl:"Ligne à grande vitesse (LGV)",norm:"Voie normale",st:"Gare",xf:"Gare de correspondance",cap:"Capitale",intl:"CFH International",
   every:"toutes les {n} min",hourly:"toutes les heures",we:"week-end",nowe:"pas le week-end",rv:"Réservation obligatoire",hit:"En raison de la perturbation, cette ligne ne circule pas sur la partie hachurée ; des bus de remplacement y circulent (sauf en cas de grève).",mat:"Matériel",next:"Prochains départs",none:"Plus de départs aujourd’hui.",
   board:"Écran de gare",planF:"Partir d’ici",planT:"Aller ici",served:"Lignes ici",empty:"Il n’y a pas encore de lignes CFH. Elles apparaîtront ici dès leur enregistrement dans <a href=\"hs_net.html\">HS Net</a>.",net:"Le réseau CFH n’a pas pu être chargé.",tip:"Touchez une ligne ou une gare pour plus d’informations.",
-  st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_rec:"Rétablissement"}];
+  st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_nacht:"Interruption de nuit",st_rec:"Rétablissement"}];
 function w(k,o){var s=W[fr()?1:0][k]||k;if(o)for(var x in o)s=s.replace("{"+x+"}",o[x]);return s}
 function pad(n){return String(n).padStart(2,"0")}
 function hm(t){var d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())}

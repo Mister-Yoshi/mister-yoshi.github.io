@@ -106,7 +106,7 @@ async function handle(req, env) {
 
     if (q.has("hsstatus")) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
-      const TYPES = ["operationeel", "storing", "werkzaamheden", "staking"];
+      const TYPES = ["operationeel", "storing", "werkzaamheden", "staking", "nacht"]; // nacht = nachtonderbreking (geen uitval, geen afbouw)
       if (req.method === "POST") {
         const code = env.DIENSTEN_CODE;
         if (!code) return out({ ok: false, error: "nocode" }, 500);
@@ -126,9 +126,9 @@ async function handle(req, env) {
           if (b.mode === "vt" && b.type !== "staking") { st.mode = "vt"; st.dl = Math.max(1, Math.min(180, Math.round(+b.dl || 10))); if (b.vr) st.vr = 1; } // vertraging i.p.v. uitval
         }
         let prev = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "" };
-        if (prev.until && Date.now() > prev.until && !prev.rec) prev = hsRecover(prev, prev.until);
+        if (prev.until && Date.now() > prev.until && !prev.rec) prev = prev.type === "nacht" ? { type: "operationeel", nl: "", fr: "" } : hsRecover(prev, prev.until);
         /* opgelost: niet meteen normaal, maar afbouwen (vertraging neemt af), tenzij "meteen normaal" gekozen is */
-        if (b.type === "operationeel" && !b.now && prev.type !== "operationeel" && !(prev.rec && Date.now() > prev.norm)) {
+        if (b.type === "operationeel" && !b.now && prev.type !== "operationeel" && prev.type !== "nacht" && !(prev.rec && Date.now() > prev.norm)) {
           const rs = prev.rec ? prev : hsRecover(prev, Date.now());
           await env.HS_KV.put("hs-status", JSON.stringify(rs));
           const sent = prev.rec ? null : await pushAll(env.HS_KV, rs);
@@ -140,6 +140,7 @@ async function handle(req, env) {
         return out({ ok: true, status: st, sent });
       }
       let st = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "", t: 0 };
+      if (st.type === "nacht" && st.until && Date.now() > st.until) st = { type: "operationeel", nl: "", fr: "", t: st.until, ended: "nacht" }; // nachtonderbreking voorbij: meteen normaal
       if (st.until && Date.now() > st.until && !st.rec) st = hsRecover(st, st.until); // einde bereikt: eerst afbouwen
       if (st.rec && Date.now() > st.norm) st = { type: "operationeel", nl: "", fr: "", t: st.norm, ended: st.type }; // daarna vanzelf weer normaal
       return out({ ok: true, status: st }, 200, 15);
@@ -850,6 +851,7 @@ const PUSH_ST = {
   storing: ["Storing", "Perturbation", "Vertragingen op het netwerk", "Retards sur le réseau"],
   werkzaamheden: ["Werkzaamheden", "Travaux", "Aangepaste dienstregeling", "Horaires adaptés"],
   staking: ["Staking", "Grève", "Minder of geen treinen", "Trafic réduit ou interrompu"],
+  nacht: ["Nachtonderbreking", "Interruption de nuit", "Vannacht rijden er geen treinen", "Pas de trains cette nuit"],
 };
 function pushText(st, lang) {
   const d = PUSH_ST[st.type] || PUSH_ST.operationeel;

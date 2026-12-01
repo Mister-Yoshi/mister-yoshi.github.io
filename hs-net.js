@@ -322,6 +322,24 @@
     W.forEach(function (w) { var L = M[M.length - 1]; if (L && w[0] <= L[1] + 6e4) L[1] = Math.max(L[1], w[1]); else M.push([w[0], w[1]]); });
     return M;
   }
+  /* nachtonderbreking van het hele net, volgens de lijntijden: van het einde van de laatste rit tot het begin van de eerste rit erna.
+     Rijdt er nu nog een trein, dan begint de onderbreking als de laatste rit klaar is. Geeft {from, to} (ms) of null als er geen gat is. */
+  function netNight(now) {
+    now = now ? +now : Date.now(); var d0 = dayStart(new Date(now)), W = [];
+    [-1, 0, 1].forEach(function (dd) { var day = new Date(d0.getTime() + dd * 864e5);
+      /* per lijn en dienstdag één venster (eerste vertrek tot laatste aankomst), zodat de tijd tussen twee ritten geen "gat" is */
+      var G = {}; allTrips(day).forEach(function (tr) { if (tr.bus || tr.stops.length < 2) return; var k = (tr.line && tr.line.id) || "?", a = ms(tr, tr.stops[0].dep), b = ms(tr, tr.stops[tr.stops.length - 1].arr);
+        if (!G[k]) G[k] = [a, b]; else { G[k][0] = Math.min(G[k][0], a); G[k][1] = Math.max(G[k][1], b); } });
+      for (var k in G) W.push(G[k]); });
+    if (!W.length) return null;
+    W.sort(function (a, b) { return a[0] - b[0]; }); var M = [];
+    W.forEach(function (w) { var L = M[M.length - 1]; if (L && w[0] <= L[1] + 6e4) L[1] = Math.max(L[1], w[1]); else M.push([w[0], w[1]]); });
+    for (var i = 0; i < M.length; i++) {
+      if (now < M[i][0]) return { from: now, to: M[i][0] };
+      if (now <= M[i][1]) return M[i + 1] ? { from: M[i][1], to: M[i + 1][0] } : null;
+    }
+    return null;
+  }
   /* nachtonderbreking: buiten de dienstvensters van het station (volgens de lijntijden) tonen borden niets; binnen een venster
      alleen de vertrekken tot het einde van dat venster. Rijdt er een nachtlijn, dan loopt het venster door en blijven de tijden staan. */
   function nightTrim(list, now, stId) {
@@ -384,7 +402,7 @@
 
   w.HS = w.HS || {};
   w.HS.net = { API: API, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, segMin: segMin,
-    nightTrim: nightTrim, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(TYPES[l && l.mt]); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
+    nightTrim: nightTrim, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(TYPES[l && l.mt]); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },

@@ -660,7 +660,7 @@ body:not(.only-nl):not(.only-fr) .cta strong .fr{font-size:.7em;opacity:.8}
 </div></div>
 <dialog id="dm"><h3><span class="nl">HS-storingen beheren</span><span class="fr">Gérer les perturbations CFH</span></h3><div class="tg" id="tg"></div>
  <label class="mono">NL<input id="mn"></label><label class="mono">FR<input id="mf"></label>
- <div id="dhs" class="dhs"></div><p id="dme" class="mono" style="min-height:1.2em;margin:6px 0 0;font-size:12px;color:var(--dim)"></p><div class="ac"><button class="pr" id="sv">Opslaan</button><button id="rs">Opgelost</button><button id="rs0">Meteen normaal</button><button id="cl">Sluiten</button></div></dialog>
+ <div id="dhs" class="dhs"></div><p id="dme" class="mono" style="min-height:1.2em;margin:6px 0 0;font-size:12px;color:var(--dim)"></p><div class="ac"><button class="pr" id="sv">Opslaan</button><button id="rs">Opgelost</button><button id="rs0">Meteen normaal</button><button id="nob">🌙 <span class="nl">Nachtonderbreking</span><span class="fr">Interruption de nuit</span></button><button id="cl">Sluiten</button></div></dialog>
 <dialog id="jd" aria-labelledby="jdt"><div class="jdh"><div><b id="jdt"></b><span id="jds"></span></div><button id="jdx" aria-label="Sluiten">✕</button></div><div id="jdb"></div></dialog>
 <dialog id="tp"><h3 id="tt"></h3><p id="tb"></p><div class="ac"><button class="pr" id="tg2"></button><button id="tc"></button></div></dialog>
 <script>
@@ -670,7 +670,8 @@ var s0=ls("hsstart4");if(s0&&(s0.nl||s0.fr))L=s0;
 var ST={operationeel:{c:"#1fd38a",l:"Operationeel",lf:"Opérationnel",nl:"Operationeel — geen actuele storingen op het netwerk",fr:"Opérationnel — aucune perturbation sur le réseau"},
 storing:{c:"#ff4136",l:"Storing",lf:"Perturbation",nl:"Storing — vertragingen op het netwerk",fr:"Perturbation — retards sur le réseau"},
 werkzaamheden:{c:"#f5941f",l:"Werkzaamheden",lf:"Travaux",nl:"Werkzaamheden — aangepaste dienstregeling",fr:"Travaux — horaires adaptés"},
-staking:{c:"#b980ff",l:"Staking",lf:"Grève",nl:"Staking — minder of geen treinen",fr:"Grève — trafic réduit ou interrompu"}};
+staking:{c:"#b980ff",l:"Staking",lf:"Grève",nl:"Staking — minder of geen treinen",fr:"Grève — trafic réduit ou interrompu"},
+nacht:{c:"#5b7cff",l:"Nachtonderbreking",lf:"Interruption de nuit",nl:"Nachtonderbreking — vannacht rijden er geen treinen",fr:"Interruption de nuit — pas de trains cette nuit"}};
 var cfg=ls("hs_status3")||{type:"operationeel",nl:"",fr:""};if(!ST[cfg.type])cfg={type:"operationeel",nl:"",fr:""};
 /* ── data ── */
 var TABS=[["home","🏠","Start","Accueil"],["vertrek","🚉","Vertrek","Départs"],["grens","🌐","Grens","Frontière"],["plan","🧭","Reisplanner","Itinéraire"],["kaartjes","🎫","Kaartjes","Billets"],["intl","🌍","Internationaal","International"],["diensten","🧰","Diensten","Services"]];
@@ -809,7 +810,7 @@ addEventListener("hashchange",function(){go(location.hash.slice(1))});
 function applyStatus(){var c=ST[cfg.type],n=cfg.nl||c.nl,f=cfg.fr||cfg.nl||c.fr;document.documentElement.style.setProperty("--sc",c.c);
  $("at").innerHTML=T("HS · "+esc(n),"CFH · "+esc(f));$("sl").innerHTML=T(c.l,c.lf);$("sd").innerHTML=T("HS-storingen","Perturbations CFH")}
 var sel=cfg.type;
-$("tg").innerHTML=Object.keys(ST).map(function(k){return '<button data-k="'+k+'" style="--c:'+ST[k].c+'">'+ST[k].l+' / '+ST[k].lf+'</button>'}).join("");
+$("tg").innerHTML=Object.keys(ST).filter(function(k){return k!=="nacht"}).map(function(k){return '<button data-k="'+k+'" style="--c:'+ST[k].c+'">'+ST[k].l+' / '+ST[k].lf+'</button>'}).join("");
 function marks(){document.querySelectorAll("#tg button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.k===sel)})}
 $("tg").onclick=function(e){if(e.target.dataset.k){sel=e.target.dataset.k;marks();if(window.dhsDraw&&window.HS&&HS.net&&HS.net.get().st.length)dhsDraw()}};
 function openStatus(){if(!unl){go("diensten");return}$("dme").innerHTML="";sel=cfg.type;$("mn").value=cfg.nl;$("mf").value=cfg.fr;marks();dhsOpen();$("dm").showModal()}
@@ -881,7 +882,15 @@ function dhsRead(){dhsKeep();if(sel==="operationeel")return{dis:[],ln:[],until:0
  if(DHS.u){until=new Date(DHS.u).getTime();if(!(until>Date.now()))return{err:T("De eindtijd ligt in het verleden.","L’heure de fin est passée.")}}
  return{dis:dis,ln:DHS.ln,until:until}}
 /* Opgelost: de Worker bouwt af (vertraging neemt af, normaal rond xx:xx). Meteen normaal: direct operationeel. */
-$("rs").onclick=function(){stSave({type:"operationeel",nl:"",fr:""})};$("rs0").onclick=function(){stSave({type:"operationeel",nl:"",fr:"",now:1})};
+$("rs").onclick=function(){stSave({type:"operationeel",nl:"",fr:""})};
+/* Nachtonderbreking: uit de lijntijden van HS Net (einde laatste rit tot eerste rit erna). Geen uitval of bussen;
+   op het eindtijdstip (eerste trein) zet de Worker de status vanzelf terug op operationeel. */
+$("nob").onclick=function(){var e=$("dme");if(!window.HS||!HS.net){e.style.color="#ff4136";e.innerHTML=T("HS Net is nog niet geladen.","Le réseau CFH n’est pas encore chargé.");return}
+ var g=HS.net.netNight(Date.now());if(!g){e.style.color="#ff4136";e.innerHTML=T("Volgens de lijntijden in HS Net is er geen nachtonderbreking (er rijden nachttreinen of er zijn geen lijnen).","D’après les horaires du réseau CFH, il n’y a pas d’interruption de nuit (des trains de nuit circulent ou aucune ligne).");return}
+ var p2=function(n){return String(n).padStart(2,"0")},hm=function(t){var d=new Date(t);return p2(d.getHours())+":"+p2(d.getMinutes())},hf=function(t){var d=new Date(t);return d.getHours()+"h"+p2(d.getMinutes())},later=g.from>Date.now()+6e4;
+ var nl=later?"Nachtonderbreking van "+hm(g.from)+" tot "+hm(g.to)+": na de laatste trein rijden er geen treinen meer. De eerste trein rijdt weer rond "+hm(g.to)+".":"Nachtonderbreking: er rijden nu geen treinen. De eerste trein rijdt weer rond "+hm(g.to)+".",
+  fr=later?"Interruption de nuit de "+hf(g.from)+" à "+hf(g.to)+" : plus de trains après le dernier. Premier train vers "+hf(g.to)+".":"Interruption de nuit : aucun train ne circule actuellement. Premier train vers "+hf(g.to)+".";
+ stSave({type:"nacht",nl:nl,fr:fr,until:g.to})};$("rs0").onclick=function(){stSave({type:"operationeel",nl:"",fr:"",now:1})};
 hsLoad();setInterval(function(){if(!document.hidden)hsLoad()},6e4);document.addEventListener("visibilitychange",function(){if(!document.hidden)hsLoad()});
 $("cl").onclick=function(){$("dm").close()};
 /* tip-dialoog */
