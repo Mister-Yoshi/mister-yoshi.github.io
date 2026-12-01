@@ -290,9 +290,9 @@ function hsDeps(){if(!HSOK)return[];var fr=lang==="fr",H=HS.net;return H.departu
   return{plannedDateTime:new Date(x.dl?x.pt:x.t).toISOString(),actualDateTime:x.dl?new Date(x.t).toISOString():undefined,direction:H.name(H.st(x.dest),fr)+(air?" ✈":""),dx:x.cut?H.name(H.st(x.cut.dest),fr):"",plannedTrack:x.tr||"",product:{categoryCode:l.cat,number:x.nr,operatorName:"HS"},
    routeStations:x.via.map(function(v){return{mediumName:H.name(H.st(v),fr)}}),own:1,hsl:l,stock:parts.length&&!l.bus?{parts:parts}:null,
    cancelled:!!x.x,messages:l.bus?[{message:fr?"Bus de remplacement":"Vervangende bus",style:"INFO"}]:
-    x.cut?[{message:(fr?"Ne va pas plus loin que ":"Rijdt niet verder dan ")+H.name(H.st(x.dest),fr),style:"WARNING"}]:
-    x.ins?[{message:fr?"Train supplémentaire au départ d’ici":"Ingelegde trein, rijdt vanaf hier",style:"INFO"}]:
-    x.om?[{message:(fr?"Dévié, sans arrêt à ":"Rijdt om, stopt niet in ")+H.name(H.st(x.om.at),fr),style:"WARNING"}]:[]}}).sort(function(a,b){return a.plannedDateTime<b.plannedDateTime?-1:a.plannedDateTime>b.plannedDateTime?1:0})}
+    x.cut?[{message:(fr?"Pas au-delà de ":"Niet verder dan ")+H.name(H.st(x.dest),fr),style:"WARNING"}]:
+    x.ins?[{message:fr?"Train supplémentaire":"Ingelegde trein",style:"INFO"}]:
+    x.om?[{message:(fr?"Sans arrêt à ":"Stopt niet in ")+H.name(H.st(x.om.at),fr),style:"WARNING"}]:[]}}).sort(function(a,b){return a.plannedDateTime<b.plannedDateTime?-1:a.plannedDateTime>b.plannedDateTime?1:0})}
 function deps(){var now=Date.now(),L=HSM?hsDeps():OWN?ownDeps(OWN):((DATA&&DATA.payload&&DATA.payload.departures)||[]);return L.filter(function(d){return new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4})}
 function cat(d){var p=d.product||{};return(p.categoryCode||p.shortCategoryName||"").toUpperCase()}
 function tnr(d){return String((d.product&&d.product.number)||"")}
@@ -408,8 +408,21 @@ var HSSTAT=null;
    Past de tekst niet, dan schuift hij rustig van rechts naar links in een lus, zodat je het hele bericht kunt lezen.
    Wisselend NL/FR-bord: beide talen achter elkaar in de balk. */
 var SBK="";
+/* korte tekst voor de balk op het bord: alleen wat de reiziger op het perron nodig heeft (waar, gevolg, tot wanneer).
+   Zonder trajecten/station valt hij terug op de volledige tekst uit Beheer. */
+function shortTxt(S,fr){if(!window.HS||!HS.net)return null;var H=HS.net,nm=function(id){var x=H.st(id);return x?H.name(x,fr):""},p2=function(n){return String(n).padStart(2,"0")},
+ hm=function(t){var d=new Date(t);return fr?d.getHours()+"h"+p2(d.getMinutes()):p2(d.getHours())+":"+p2(d.getMinutes())};
+ if(S.rec)return (fr?"Retour à la normale vers ":"Treinen rijden weer normaal rond ")+hm(S.norm);
+ var tr=(S.dis||[]).filter(function(d){return nm(d.a)&&nm(d.b)}).map(function(d){return nm(d.a)+" – "+nm(d.b)}).join(", "),
+  ln=(S.ln||[]).map(function(id){var l=H.line(id);return l?H.lab(l,fr):""}).filter(Boolean).join(", "),
+  tot=S.until?(fr?" · jusqu’à ":" · tot ")+hm(S.until):"",bus=S.type!=="staking";
+ if(S.at&&nm(S.at))return (fr?"Pas de trains à ":"Geen treinen in ")+nm(S.at)+(fr?" · bus de remplacement":" · vervangende bussen")+tot;
+ if(S.mode==="vt"&&tr)return (fr?"Retards ":"Vertraging ")+(S.vr?(fr?"jusqu’à ":"tot ")+Math.round((+S.dl||10)*1.5):"+"+(+S.dl||10))+" min"+(ln?" "+ln:"")+" · "+tr+tot;
+ if(tr)return (ln?ln+" · ":"")+(fr?"Pas de trains ":"Geen treinen ")+tr+(bus?(fr?" · bus de remplacement":" · vervangende bussen"):"")+tot;
+ if(S.type==="staking")return (ln?ln+(fr?" ne circule pas":" rijdt niet"):(fr?"Peu ou pas de trains":"Weinig of geen treinen"))+tot;
+ return null}
 function statusBar(){var b=$("hsbar");if(!HSM||!HSSTAT||!HSSTAT.type||HSSTAT.type==="operationeel"){if(b)b.classList.add("hid");document.body.classList.remove("sbar");SBK="";return}
- var ty=HSSTAT.rec?"rec":HSSTAT.type,both=CFG.l==="w",nl=HSSTAT.nl||"",fr=HSSTAT.fr||nl,t=both?(nl&&fr&&nl!==fr?nl+"   •   "+fr:nl||fr):(lang==="fr"?fr:nl),lab=w("st_"+ty)||"";
+ var ty=HSSTAT.rec?"rec":HSSTAT.type,both=CFG.l==="w",nl=shortTxt(HSSTAT,false)||HSSTAT.nl||"",fr=shortTxt(HSSTAT,true)||HSSTAT.fr||nl,t=both?(nl&&fr&&nl!==fr?nl+"   •   "+fr:nl||fr):(lang==="fr"?fr:nl),lab=w("st_"+ty)||"";
  if(both){var o=lang;lang="nl";var a=w("st_"+ty);lang="fr";var c=w("st_"+ty);lang=o;lab=a===c?a:a+" / "+c}
  var key=ty+"|"+t+"|"+lab;document.body.classList.add("sbar");b.className="hsbar "+(HSSTAT.rec?"werkzaamheden":HSSTAT.type);if(key===SBK)return;SBK=key;
  b.innerHTML='<b>'+esc(lab)+'</b><span class="mqw"><span class="mqi">'+esc(t)+'</span></span>';
