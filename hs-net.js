@@ -203,6 +203,16 @@
         else { for (var q = 0; q < n - 1; q++) { useType(TYPES[tr.line.mt]); var r = route(S[q].s, S[q + 1].s); useType(null); if (r && r.path.indexOf(DD.at) > 0 && r.path.indexOf(DD.at) < r.path.length - 1) { A = q; B = q + 1; break; } } }
         if (A < 0 && B < 0) { res.push(tr); return; }
         var tt = d0 + (A >= 0 ? S[A].dep : S[B].arr) * 6e4; if (!inWin(tt)) { res.push(tr); return; }
+        /* gevolg bij één station: vertraging (vt) of doorrijden zonder te stoppen (ds); anders omleiden / inkorten (standaard) */
+        if (DD.mode === "vt" && +DD.dl > 0) {
+          var s0 = js >= 0 ? js : A, hh = Math.abs(Math.sin((+tr.nr || (S[Math.max(0, s0)].dep + s0)) * 12.9898) * 43758.5453) % 1, mv = Math.max(1, Math.round(+DD.dl * (DD.vr ? 0.5 + hh : 1)));
+          if (s0 < 0) s0 = 0; tr.dl = mv; for (var k5 = s0; k5 < n; k5++) { var y5 = S[k5]; y5.pa = y5.arr; y5.pd = y5.dep; if (k5 > s0) y5.arr += mv; y5.dep += mv; y5.dl = mv; } S[s0].dl0 = 1;
+          res.push(tr); return; }
+        if (DD.mode === "ds" && js > 0 && js < n - 1) {
+          var tS0 = S[js].arr, ds = { line: tr.line, dir: tr.dir, day: tr.day, nr: tr.nr, stops: S.slice(0, js).concat(S.slice(js + 1)), om: { at: DD.at, d: 0, ds: 1 } };
+          if (DD.type !== "staking") { ds.bseg = [S[A], DD.at, S[B]]; ds.bt = tS0; }
+          res.push(ds); return; }
+        if (DD.mode === "ds" && js < 0) { res.push(tr); return; } /* rijdt er alleen langs: geen gevolg */
         var mode = "full";
         /* afbouw bij een storing op één station: treinen blijven ingekort / omgeleid (met bussen) tot het herstel klaar is (norm) */
         if (mode !== "full") {
