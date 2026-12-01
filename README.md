@@ -143,3 +143,13 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **Pushmeldingen bij HS-storingen**: met *Meld storingen* in de statustegel op Start krijg je een melding zodra de HS-status verandert (in jouw taal). Op iPhone werkt dit alleen vanuit de app op het beginscherm. De Worker versleutelt en verstuurt de meldingen zelf (Web Push met VAPID; sleutels en abonnementen in KV `HS_KV`)
 - **Worker in de repo**: `worker/ns-worker.js` gaat bij elke push automatisch naar Cloudflare (`.github/workflows/worker.yml`). Eenmalig nodig: de geheimen `CF_API_TOKEN` (recht *Workers Scripts: Edit*) en `CF_ACCOUNT_ID`. Geheimen en koppelingen in Cloudflare (NS_KEY, DIENSTEN_CODE, HS_KV) blijven daarbij staan
 - **Gedeelde basis**: `hs.css` (merkkleuren en NL/FR-wissel) en `hs.js` (`T()`, `esc()`, `ls()`, `HS.lang()`, `HS.logo()`) worden gebruikt door de startpagina, HS Ticketing, HS Bijstand en In dienst
+
+## HS Reisinformatie (`hs_reisinformatie.html`)
+
+- Reisinformatieborden in stationsstijl voor HS-stations, met live vertrektijden van NS (elke 30 s ververst)
+- **Vertrekbord**: de volgende 7 treinen met tijd, vertraging, treinsoort, bestemming, via-stations, NS-meldingen, vervallen treinen en spoor (geel = gewijzigd spoor)
+- **Perronbord**: de eerstvolgende trein van één spoor, met via-stations, materieel als treintekening en onderin de volgende trein
+- Talen: NL, FR of om de 8 seconden wisselend; het HS-logo is nagetekend als witte lijntekening in de stijl van de stationsborden
+- Instellen via het startscherm, of direct met een link: `hs_reisinformatie.html?s=ASN&n=Assen&m=ov&l=w` (perronbord: `m=pr&t=2`). Tik op het bord voor volledig scherm of de instellingen
+- Gebruikt de Worker-route `?station=` met de nieuwe opties `n` (aantal vertrekken, max. 30) en `stock` (`0` = geen materieel, `t:2` = alleen voor spoor 2)
+

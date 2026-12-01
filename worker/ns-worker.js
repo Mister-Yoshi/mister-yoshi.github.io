@@ -417,8 +417,11 @@ async function handle(req, env) {
     // Vertrektijden (standaard Assen, of ?station=CODE voor HS In dienst)
     const UIC = (q.get("uic") || "").replace(/\D/g, "").slice(0, 9);
     const ST = encodeURIComponent((q.get("station") || "ASN").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || "ASN");
+    // ?n=1..30: aantal vertrekken (reisinformatieborden). ?stock=0: geen materieel; ?stock=t:4 alleen materieel voor spoor 4 (max. 2 treinen)
+    const NJ = Math.max(1, Math.min(30, parseInt(q.get("n") || "8", 10) || 8));
+    const SK = q.get("stock");
     const r = await fetch(
-      "https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/departures?" + (UIC ? "uicCode=" + UIC + "&maxJourneys=14" : "station=" + ST + "&maxJourneys=8"),
+      "https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/departures?" + (UIC ? "uicCode=" + UIC + "&maxJourneys=14" : "station=" + ST + "&maxJourneys=" + NJ),
       H
     );
     if (!r.ok) return new Response(await r.text(), { status: r.status, headers: cors });
@@ -448,7 +451,13 @@ async function handle(req, env) {
     }
 
     // Materieel per trein (Virtual Train API). Mislukt dit, dan komen de vertrektijden gewoon door.
-    await Promise.all(deps.concat(j.first ? [j.first] : []).map(async (d) => {
+    let sdeps = deps.concat(j.first ? [j.first] : []);
+    if (SK === "0") sdeps = [];
+    else if (SK && SK.startsWith("t:")) {
+      const tr = SK.slice(2).toUpperCase();
+      sdeps = deps.filter((d) => !d.cancelled && String(d.actualTrack || d.plannedTrack || "").toUpperCase() === tr).slice(0, 2);
+    }
+    await Promise.all(sdeps.map(async (d) => {
       const nr = d.product && d.product.number;
       if (!nr || UIC) return;
       try {
