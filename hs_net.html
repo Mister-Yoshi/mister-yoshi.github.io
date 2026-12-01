@@ -368,7 +368,7 @@ function ttForm(p,key){return '<div class="g3"><div><label>'+T("Elke","Toutes le
  '<div><label>'+T("Eerste","Premier")+'</label><input type="time" data-k="'+key+'.a" value="'+esc(p.a||"")+'"></div><div><label>'+T("Laatste","Dernier")+'</label><input type="time" data-k="'+key+'.z" value="'+esc(p.z||"")+'"></div></div>'+
  '<div class="g2"><div><label>'+T("Eerste treinnummer","Premier numéro de train")+'</label><input type="number" min="1" data-k="'+key+'.nr" value="'+esc(p.nr||"")+'" placeholder="1200"></div>'+
  '<label class="chk" style="margin-top:30px"><input type="checkbox" data-k="'+key+'.both"'+(p.both!==false?" checked":"")+'> '+T("Beide richtingen","Deux sens")+'</label></div>'}
-function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row"><button class="btn pri" type="button" id="lnew">＋ '+T("Nieuwe lijn","Nouvelle ligne")+'</button></div>';
+function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn pri" type="button" id="lnew">＋ '+T("Nieuwe lijn","Nouvelle ligne")+'</button><button class="btn" type="button" id="lbk" title="JSON">💾 '+T("Back-up","Sauvegarde")+'</button></div>';
  if(l){h+='<div class="form"><h3>'+lab(l)+' '+esc(l.n||"")+'</h3>'+
   '<div class="g3"><div><label for="lc">'+T("Soort","Type")+'</label><select id="lc">'+CATS.map(function(c){return '<option value="'+c+'"'+(l.cat===c?" selected":"")+'>'+HS.net.catTx(c,L.fr&&!L.nl)+' · '+(L.fr&&!L.nl?CATN[c][1]:CATN[c][0])+'</option>'}).join("")+'</select></div>'+
   '<div><label for="lnr">'+T("Lijnnummer","Numéro de ligne")+'</label><input id="lnr" value="'+esc(l.nr)+'" maxlength="5" placeholder="12"></div><div><label for="lcol">'+T("Kleur","Couleur")+'</label><input id="lcol" type="color" value="'+esc(l.col||"#4d7cff")+'"></div></div>'+
@@ -394,7 +394,7 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row"><button
  h+=NET.ln.length?'<ul class="list">'+NET.ln.map(function(x){var a=stById((x.stops[0]||{}).s),b=stById((x.stops[x.stops.length-1]||{}).s),f=x.tt&&x.tt.wk&&+x.tt.wk.f;
   return '<li data-id="'+x.id+'"'+(x.id===SEL.ln?' class="sel"':"")+'>'+lab(x)+'<div class="g"><b>'+(a&&b?esc(nm(a))+' – '+esc(nm(b)):T("nog geen haltes","pas encore d’arrêts"))+'</b><small>'+x.stops.length+' '+(L.fr&&!L.nl?"arrêts":"haltes")+(f?" · "+(f<60?(60/f)+"× "+(L.fr&&!L.nl?"par heure":"per uur"):f===60?(L.fr&&!L.nl?"1× par heure":"1× per uur"):(L.fr&&!L.nl?"toutes les 2 h":"elke 2 uur")):"")+'</small></div></li>'}).join("")+'</ul>'
   :(l?"":'<p class="empty">'+T("Nog geen lijnen. Maak eerst stations, leg spoor, en maak dan een lijn.","Pas encore de lignes. Créez des gares, posez la voie, puis créez une ligne.")+'</p>');
- E.innerHTML=h;$("lnew").onclick=newLine;
+ E.innerHTML=h;$("lnew").onclick=newLine;$("lbk").onclick=function(){tab("set");var f=$("bkdl");if(f)f.scrollIntoView({block:"center"})};
  E.querySelectorAll("li[data-id]").forEach(function(li){li.onclick=function(){SEL.ln=SEL.ln===li.dataset.id?null:li.dataset.id;renderLn();draw()}});
  if(!l)return;
  if(l.stops.length>1&&l.stops.some(function(x){return !x.tr||!x.tb})){var ch=JSON.stringify(l.stops);autoTracks(l);if(JSON.stringify(l.stops)!==ch){mark();renderLn();return}}
@@ -520,6 +520,7 @@ function renderSet(){var E=$("s-set"),sc=(NET.cfg&&+NET.cfg.scale)||SCALE,h="";
   '<label for="xt">'+T("Titel","Titre")+'</label><input id="xt" value="'+esc(L.fr&&!L.nl?"Carte des lignes CFH":"HS Lijnkaart")+'">'+
   '<label class="chk"><input type="checkbox" id="xb"> '+T("Ook plaatsen zonder station tonen","Afficher aussi les lieux sans gare")+'</label>'+
   '<div class="bt"><button class="btn pri" type="button" id="xpng">'+T("Downloaden als PNG","Télécharger en PNG")+'</button><button class="btn" type="button" id="xsvg">SVG</button></div><div class="msg" id="xm"></div></div>';
+ h+='<div class="form"><h3>'+T("Back-up (JSON)","Sauvegarde (JSON)")+'</h3>'+bkHtml()+'</div>';
  h+='<div class="form"><h3>'+T("Opnieuw beginnen","Recommencer")+'</h3>'+
   (DIRTY&&REV?'<p class="note">'+T("Je hebt wijzigingen die nog niet zijn opgeslagen.","Vous avez des modifications non enregistrées.")+'</p><div class="bt"><button class="btn" type="button" id="xrev">'+T("Terug naar de opgeslagen versie","Revenir à la version enregistrée")+'</button></div>':"")+
   '<p class="note">'+T("<b>Wis alles</b> haalt alle stations, spoor en lijnen weg (de kaartschaal blijft). Pas na <b>Opslaan</b> geldt het voor iedereen; tot dan kun je terug naar de opgeslagen versie.","<b>Tout effacer</b> supprime toutes les gares, voies et lignes (l’échelle reste). Ce n’est valable pour tous qu’après <b>Enregistrer</b> ; d’ici là, vous pouvez revenir à la version enregistrée.")+'</p>'+
@@ -529,7 +530,30 @@ function renderSet(){var E=$("s-set"),sc=(NET.cfg&&+NET.cfg.scale)||SCALE,h="";
  $("gsc").onchange=function(){var v=+this.value;if(v>0){NET.cfg=NET.cfg||{};NET.cfg.scale=v;mark();renderSet();renderSp();renderLn()}};
  $("xpng").onclick=function(){exportMap("png")};$("xsvg").onclick=function(){exportMap("svg")};
  if($("xrev"))$("xrev").onclick=function(){try{localStorage.removeItem("hsnet_draft")}catch(e){}DIRTY=false;location.reload()};
- $("xwipe").onclick=function(){arm(this,"wipe",function(){NET.st=[];NET.sp=[];NET.ln=[];SEL={st:null,sp:null,ln:null};SPA=null;mark();renderAll();$("xm")&&($("xm").textContent="")})}}
+ bkBind();
+ $("xwipe").onclick=function(){arm(this,"wipe",function(){bkLocal();NET.st=[];NET.sp=[];NET.ln=[];SEL={st:null,sp:null,ln:null};SPA=null;mark();renderAll();$("xm")&&($("xm").textContent="")})}}
+
+/* ---------- back-up: hele HS-net als JSON downloaden en weer laden ---------- */
+function bkHtml(){var lb=null;try{lb=JSON.parse(localStorage.getItem("hsnet_backup")||"null")}catch(e){}
+ return '<p class="note">'+T("Bewaar het hele HS-net (stations, spoor, lijnen, dienstregeling, instellingen) als bestand op je apparaat, en zet het later terug. Na laden staat het als concept klaar; druk op <b>Opslaan</b> om het voor iedereen te laten gelden.","Enregistrez tout le réseau CFH (gares, voies, lignes, horaires, réglages) dans un fichier sur votre appareil, et restaurez-le plus tard. Après chargement, c’est un brouillon ; appuyez sur <b>Enregistrer</b> pour l’appliquer à tous.")+'</p>'+
+  '<div class="bt"><button class="btn pri" type="button" id="bkdl">'+T("Opslaan als JSON","Enregistrer en JSON")+'</button><button class="btn" type="button" id="bkld">'+T("Laden uit JSON","Charger un JSON")+'</button><input type="file" id="bkf" accept=".json,application/json" hidden></div>'+
+  (lb&&lb.net?'<div class="bt"><button class="btn" type="button" id="bklc">'+T("Terugzetten van vóór Wis alles","Restaurer d’avant Tout effacer")+' ('+new Date(lb.t).toLocaleString(L.fr&&!L.nl?"fr-BE":"nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+')</button></div>':"")+
+  '<div class="msg" id="bkm"></div>'}
+function bkLocal(){try{localStorage.setItem("hsnet_backup",JSON.stringify({t:Date.now(),net:NET}))}catch(e){}}
+function bkCheck(n){if(n&&n.net&&!Array.isArray(n.st))n=n.net;if(!n||!Array.isArray(n.st)||!Array.isArray(n.sp)||!Array.isArray(n.ln))return null;
+ var ok=function(x){return x&&typeof x.id==="string"};if(!n.st.every(ok)||!n.sp.every(function(x){return ok(x)&&typeof x.a==="string"&&typeof x.b==="string"})||!n.ln.every(function(x){return ok(x)&&Array.isArray(x.stops)}))return null;
+ return {v:n.v||1,st:n.st,sp:n.sp,ln:n.ln.map(function(l){l.tt=l.tt||{wk:{f:60,a:"06:00",z:"22:00",nr:"",both:true},we:null};return l}),cfg:n.cfg&&typeof n.cfg==="object"?n.cfg:(NET.cfg||{})}}
+function bkUse(n,msg){var E=bkCheck(n);if(!E){$("bkm").innerHTML=T("Dit bestand is geen HS-net.","Ce fichier n’est pas un réseau CFH.");return false}
+ bkLocal();NET.st=E.st;NET.sp=E.sp;NET.ln=E.ln;NET.cfg=E.cfg;SEL={st:null,sp:null,ln:null};SPA=null;mark();renderAll();tab("set");
+ $("bkm").innerHTML=msg+" "+E.st.length+" "+T("stations","gares")+", "+E.sp.length+" "+T("spoorstukken","tronçons")+", "+E.ln.length+" "+T("lijnen","lignes")+". "+T("Druk op Opslaan om het voor iedereen te laten gelden.","Appuyez sur Enregistrer pour l’appliquer à tous.");return true}
+function bkBind(){if(!$("bkdl"))return;
+ $("bkdl").onclick=function(){var d=new Date(),f="hs-net-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+".json";
+  var b=new Blob([JSON.stringify({app:"hs-net",saved:d.toISOString(),rev:REV,net:{v:NET.v||1,st:NET.st,sp:NET.sp,ln:NET.ln,cfg:NET.cfg||{}}},null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+  $("bkm").innerHTML=T("Gedownload: ","Téléchargé : ")+esc(f)};
+ $("bkld").onclick=function(){$("bkf").click()};
+ $("bkf").onchange=function(){var f=this.files&&this.files[0];if(!f)return;if(f.size>5e6){$("bkm").innerHTML=T("Bestand is te groot.","Fichier trop volumineux.");return}
+  var r=new FileReader();r.onload=function(){var j=null;try{j=JSON.parse(r.result)}catch(e){}bkUse(j,T("Geladen uit "+esc(f.name)+":","Chargé depuis "+esc(f.name)+" :"))};r.readAsText(f);this.value=""};
+ if($("bklc"))$("bklc").onclick=function(){var lb=null;try{lb=JSON.parse(localStorage.getItem("hsnet_backup")||"null")}catch(e){}if(lb)bkUse(lb.net,T("Teruggezet:","Restauré :"))}}
 
 /* ---------- HS Lijnkaart als SVG/PNG ---------- */
 function freqTxt(p){if(!p)return"";var f=+p.f;var fr=L.fr&&!L.nl;return f<60?(60/f)+"× "+(fr?"par heure":"per uur"):f===60?(fr?"1× par heure":"1× per uur"):(fr?"toutes les 2 h":"elke 2 uur")}

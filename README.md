@@ -205,4 +205,5 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **Sporen automatisch kiezen**: zet alle sporen van de lijn opnieuw volgens de regel (ook zelf getypte)
 - **Ontbrekend spoor leggen**: legt rechtstreeks spoor tussen haltes van de lijn die nog niet verbonden zijn (HST/HSI: HSL, anders gewoon spoor)
 - **Opwaarderen naar HSL / LGV**: zet al het gewone spoor waar de lijn overheen rijdt om naar HSL (300 km/u, 25 kV AC, HCTS); twee keer tikken ter bevestiging. Rijtijden zonder eigen waarde worden vanzelf korter
+- **Back-up (JSON)** (Instellingen, of 💾 bij Lijnen): *Opslaan als JSON* downloadt het hele HS-net (stations, spoor, lijnen, dienstregeling, instellingen); *Laden uit JSON* zet het terug als concept (daarna Opslaan). Vóór *Wis alles* en vóór laden wordt automatisch een kopie op het apparaat bewaard: *Terugzetten van vóór Wis alles*
 
