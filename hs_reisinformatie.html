@@ -93,6 +93,7 @@ body{-webkit-font-smoothing:antialiased}
 .pr-none b{font-size:84px;font-weight:600}
 .pr-none small{font-size:42px;color:var(--dim)}
 .pr-tk{position:absolute;left:48px;bottom:118px;display:flex;align-items:center;gap:16px;font-size:34px;font-weight:600;color:var(--dim)}
+.pr-tk span{font-size:30px;color:var(--yel);max-width:900px}
 .pr-tk b{display:grid;place-items:center;min-width:76px;height:76px;padding:0 10px;background:#fff;color:var(--bink);font-size:52px;border-radius:4px}
 
 /* ---------- instellingen ---------- */
@@ -185,7 +186,18 @@ body{-webkit-font-smoothing:antialiased}
       <button type="button" data-v="ov" aria-pressed="true">Vertrekbord<br><small>Départs</small></button>
       <button type="button" data-v="pr" aria-pressed="false">Perronbord<br><small>Écran de quai</small></button>
     </div>
-    <div id="ftw" class="hid"><label for="ft">Spoor · Voie</label><input id="ft" placeholder="Bijv. 2"></div>
+    <div id="ftw" class="hid">
+      <div id="dvw" class="hid">
+        <span class="lbl">Schiphol Airport · dynamisch verkeersmanagement (DVM)</span>
+        <div class="seg three" id="fd">
+          <button type="button" data-v="1-2" aria-pressed="false">Perron 1/2<br><small>DVM</small></button>
+          <button type="button" data-v="5-6" aria-pressed="false">Perron 5/6<br><small>DVM</small></button>
+          <button type="button" data-v="" aria-pressed="true">Eén spoor<br><small>une voie</small></button>
+        </div>
+        <p class="note">Bij DVM toont het perronbord de treinen van beide sporen; het spoor verschijnt zodra het kort voor vertrek bekend is.<br>Avec le DVM, l’écran affiche les trains des deux voies ; la voie apparaît dès qu’elle est connue.</p>
+      </div>
+      <div id="ftone"><label for="ft">Spoor · Voie</label><input id="ft" placeholder="Bijv. 2"></div>
+    </div>
     <span class="lbl">Taal · Langue</span>
     <div class="seg three" id="fl">
       <button type="button" data-v="w" aria-pressed="true">NL ⇄ FR</button>
@@ -213,8 +225,8 @@ function logo(w){return '<svg viewBox="0 0 72 45" aria-label="HS"><g fill="none"
  '<path d="M15 3h18L21 42H3z"/><path d="M36 3h18L42 42H24z"/><path d="M57 3h12L57 42H45z"/></g></svg>'}
 $("slogo").outerHTML=logo(3.2).replace("<svg ",'<svg id="slogo" ');
 
-var W={nl:{trein:"Trein",best:"Bestemming",spoor:"Spoor",x:"Rijdt niet",ch:"Spoor gewijzigd",next:"Volgende trein:",none:"Geen vertrekkende treinen",nonesub:"Kijk later opnieuw",prnone:"Geen trein",err:"Geen live reisinformatie",errsub:"Probeer het later opnieuw",load:"Laden…",fs:"⛶ Volledig scherm",set:"⚙ Instellingen",bak:"{n} bakken",tr:"trein {n}",live:"Live · NS",own:"Dienstregeling HS",sp:"Spoor"},
-       fr:{trein:"Train",best:"Destination",spoor:"Voie",x:"Supprimé",ch:"Changement de voie",next:"Train suivant :",none:"Aucun départ",nonesub:"Revenez plus tard",prnone:"Aucun train",err:"Pas d’information en direct",errsub:"Réessayez plus tard",load:"Chargement…",fs:"⛶ Plein écran",set:"⚙ Réglages",bak:"{n} voitures",tr:"train {n}",live:"En direct · NS",own:"Horaire CFH",sp:"Voie"}};
+var W={nl:{trein:"Trein",best:"Bestemming",spoor:"Spoor",x:"Rijdt niet",ch:"Spoor gewijzigd",next:"Volgende trein:",none:"Geen vertrekkende treinen",nonesub:"Kijk later opnieuw",prnone:"Geen trein",err:"Geen live reisinformatie",errsub:"Probeer het later opnieuw",load:"Laden…",fs:"⛶ Volledig scherm",set:"⚙ Instellingen",bak:"{n} bakken",volgt:"Spoor wordt kort voor vertrek bepaald",tr:"trein {n}",live:"Live · NS",own:"Dienstregeling HS",sp:"Spoor"},
+       fr:{trein:"Train",best:"Destination",spoor:"Voie",x:"Supprimé",ch:"Changement de voie",next:"Train suivant :",none:"Aucun départ",nonesub:"Revenez plus tard",prnone:"Aucun train",err:"Pas d’information en direct",errsub:"Réessayez plus tard",load:"Chargement…",fs:"⛶ Plein écran",set:"⚙ Réglages",bak:"{n} voitures",volgt:"Voie communiquée peu avant le départ",tr:"train {n}",live:"En direct · NS",own:"Horaire CFH",sp:"Voie"}};
 
 var P=new URLSearchParams(location.search);
 var CFG={s:(P.get("s")||"").toUpperCase(),own:P.get("own")||"",n:P.get("n")||"",m:P.get("m")==="pr"?"pr":"ov",t:P.get("t")||"",l:/^(nl|fr)$/.test(P.get("l")||"")?P.get("l"):"w"};
@@ -268,8 +280,10 @@ function isHS(d){var o=opN(d);return !o||/^(ns|hs)\b/i.test(o)}
 function delay(d){if(!d.actualDateTime)return 0;return Math.max(0,Math.round((new Date(d.actualDateTime)-new Date(d.plannedDateTime))/6e4))}
 function via(d,max){var L=(d.routeStations||[]).map(function(r){return r.mediumName||""}).filter(function(n){return n&&n!==d.direction});return L.slice(0,max)}
 function warn(d){var m=(d.messages||[]).filter(function(x){return x.style==="WARNING"&&x.message});return m.length?m[0].message:""}
-function trk(d){return d.actualTrack||d.plannedTrack||""}
-function trkCh(d){return !!(d.actualTrack&&d.plannedTrack&&d.actualTrack!==d.plannedTrack)}
+function ntrk(t){return String(t||"").toUpperCase().replace(/\s+/g,"").replace(/[\/|]/g,"-")}
+function trk(d){return ntrk(d.actualTrack||d.plannedTrack||"")}
+function dvm(t){return /^\d+[A-Z]?-\d+[A-Z]?$/.test(t)}
+function trkCh(d){if(!(d.actualTrack&&d.plannedTrack))return false;var a=ntrk(d.actualTrack),p=ntrk(d.plannedTrack);if(a===p)return false;if(dvm(p)&&p.split("-").indexOf(a.replace(/[A-Z]+$/,""))>=0)return false;return true}  /* DVM: 1-2 -> 2 is geen spoorwijziging */
 function opSlot(d,big){return isHS(d)?logo(big?3.6:3.4):'<span class="opn">'+esc(opN(d))+'</span>'}
 function sub(d,max){var m=warn(d),v=via(d,max);
  if(d.cancelled)return{c:"x",h:w("x")};if(trkCh(d))return{c:"msg",h:w("ch")};if(m)return{c:"msg",h:esc(m)};if(v.length)return{c:"",h:"via "+esc(v.join(", ")),v:v};return null}
@@ -290,7 +304,9 @@ function drawOv(){[].forEach.call(document.querySelectorAll("[data-l]"),function
    '<span class="c-s"><span class="trk'+(x||!t?" no":trkCh(d)?" ch":"")+(t.length>2?" long":"")+'">'+(x?"":esc(t))+'</span></span></div>'}).join("")}
 
 /* ---------- perronbord ---------- */
-function onTrack(d){var t=trk(d).toUpperCase(),c=CFG.t.toUpperCase();if(!c)return true;if(t===c)return true;return /^\d+$/.test(c)&&t.replace(/[A-Z]+$/,"")===c}
+function onTrack(d){var t=trk(d),c=ntrk(CFG.t);if(!c)return true;if(t===c)return true;var base=function(x){return x.replace(/[A-Z]+$/,"")};
+ if(dvm(c)){var P=c.split("-");return t.split("-").some(function(x){return P.indexOf(x)>=0||P.indexOf(base(x))>=0})}  /* DVM-perron (Schiphol 1/2, 5/6): beide sporen */
+ return /^\d+$/.test(c)&&base(t)===c}
 function bays(type){var m=String(type||"").match(/(\d)\s*$/);return m?Math.max(2,Math.min(8,+m[1])):4}
 /* treinstel als lijntekening: neuzen, ramen per bak en deuren */
 function unitSvg(n){var bw=60,w=n*bw+60,h=104,s='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">';
@@ -309,7 +325,7 @@ function drawPr(){var E=$("pr");
  E.innerHTML='<div class="pr-main"><div class="pr-t"><b>'+hm(d.plannedDateTime)+'</b>'+(dl&&!x?'<i>+'+dl+'</i>':"")+(tnr(d)?'<span class="nr">'+w("tr",{n:esc(tnr(d))})+'</span>':"")+'</div>'+
   '<div class="pr-d'+(x?" cx":"")+'">'+esc(d.direction||"")+'</div>'+(s?'<div class="pr-v'+(s.c==="msg"?" msg":"")+'"'+(s.v?' data-v="'+esc(JSON.stringify(s.v))+'"':"")+'>'+(s.c==="x"?'<span class="x">'+s.h+'</span>':s.h)+'</div>':"")+'</div>'+
   '<div class="pr-id"><div class="r1">'+lineLab(d)+opSlot(d,1)+'</div></div>'+
-  (CFG.t?"":'<div class="pr-tk">'+w("sp")+'<b'+(trkCh(d)?' style="background:var(--yel)"':"")+'>'+esc(trk(d))+'</b></div>')+info+foot(n)}
+  (CFG.t&&!dvm(ntrk(CFG.t))?"":'<div class="pr-tk">'+w("sp")+'<b'+(trkCh(d)?' style="background:var(--yel)"':"")+'>'+esc(trk(d))+'</b>'+(dvm(trk(d))?'<span>'+w("volgt")+'</span>':"")+'</div>')+info+foot(n)}
 function foot(n){return '<div class="pr-foot">'+(n?'<span>'+w("next")+' '+hm(n.plannedDateTime)+'</span>'+lineLab(n)+'<span class="grow">'+esc(n.direction||"")+'</span>':'<span class="grow">'+esc(CFG.n||CFG.s)+(CFG.t?" · "+w("sp")+" "+esc(CFG.t):"")+'</span>')+'<span class="fclk clkv">'+hm(Date.now())+'</span></div>'}
 
 /* Tekst passend maken: eerst kleiner (tot een minimum), dan via-stations achteraan weglaten, berichten op 2 regels */
@@ -386,11 +402,16 @@ function setup(){$("setup").classList.remove("hid");$("stage").classList.add("hi
  ownList(CFG.own||(last&&last.o));kind(CFG.own||(last&&last.k==="own")?"own":"ns");
  seg("fm",(last&&last.m)||CFG.m);seg("fl",(last&&last.l)||CFG.l);$("ft").value=(last&&last.t)||CFG.t;$("ftw").classList.toggle("hid",segVal("fm")!=="pr");if(last&&last.n)$("fs").value=last.n;
  fetch(API+"?stations=1").then(function(r){return r.json()}).then(function(j){STN=(j.stations||[]).filter(function(s){return s.l==="NL"||!s.l});
-  $("fsl").innerHTML=STN.map(function(s){return '<option value="'+esc(s.n)+'">'}).join("")}).catch(function(){if(segVal("fk")==="ns")$("fe").textContent="Stationslijst niet beschikbaar · Liste des gares indisponible"})}
+  $("fsl").innerHTML=STN.map(function(s){return '<option value="'+esc(s.n)+'">'}).join("");dvmUI()}).catch(function(){if(segVal("fk")==="ns")$("fe").textContent="Stationslijst niet beschikbaar · Liste des gares indisponible"})}
 $("fk").addEventListener("click",function(e){var b=e.target.closest("button");if(b)kind(b.dataset.v)});
 $("fm").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;seg("fm",b.dataset.v);$("ftw").classList.toggle("hid",b.dataset.v!=="pr")});
+/* DVM-keuze alleen bij Schiphol Airport */
+function isShl(){var v=$("fs").value.trim().toLowerCase();if(segVal("fk")!=="ns")return false;var s=STN.find(function(x){return x.n.toLowerCase()===v});return s?s.c==="SHL":v==="schiphol airport"}
+function dvmUI(){var on=isShl();$("dvw").classList.toggle("hid",!on);if(!on){if(dvm(ntrk($("ft").value)))$("ft").value="";seg("fd","")}else seg("fd",dvm(ntrk($("ft").value))?ntrk($("ft").value):"");$("ftone").classList.toggle("hid",on&&!!segVal("fd"))}
+$("fd").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;seg("fd",b.dataset.v);$("ft").value=b.dataset.v;$("ftone").classList.toggle("hid",!!b.dataset.v)});
+$("fs").addEventListener("input",dvmUI);$("fs").addEventListener("change",dvmUI);$("fk").addEventListener("click",function(){setTimeout(dvmUI,0)});
 $("fl").addEventListener("click",function(e){var b=e.target.closest("button");if(b)seg("fl",b.dataset.v)});
-$("sf").onsubmit=function(e){e.preventDefault();var m=segVal("fm"),l=segVal("fl"),t=$("ft").value.trim().replace(/[^0-9a-zA-Z]/g,"").slice(0,4),q;
+$("sf").onsubmit=function(e){e.preventDefault();var m=segVal("fm"),l=segVal("fl"),t=ntrk($("ft").value).replace(/[^0-9A-Z-]/g,"").slice(0,7),q;
  if(segVal("fk")==="own"){var id=$("fo").value;if(!id){$("fe").textContent="Maak eerst een eigen station · Créez d’abord une gare";return}
   try{localStorage.setItem("hsri",JSON.stringify({k:"own",o:id,m:m,l:l,t:t}))}catch(x){}q=new URLSearchParams({own:id,m:m,l:l})}
  else{var v=$("fs").value.trim().toLowerCase();

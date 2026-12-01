@@ -454,8 +454,14 @@ async function handle(req, env) {
     let sdeps = deps.concat(j.first ? [j.first] : []);
     if (SK === "0") sdeps = [];
     else if (SK && SK.startsWith("t:")) {
-      const tr = SK.slice(2).toUpperCase();
-      sdeps = deps.filter((d) => !d.cancelled && String(d.actualTrack || d.plannedTrack || "").toUpperCase() === tr).slice(0, 2);
+      const nt = (x) => String(x || "").toUpperCase().replace(/\s+/g, "").replace(/[\/|]/g, "-");
+      const tr = nt(SK.slice(2)), P = tr.split("-");
+      // DVM-perron (bijv. Schiphol 1-2): treinen van beide sporen
+      sdeps = deps.filter((d) => {
+        if (d.cancelled) return false;
+        const t = nt(d.actualTrack || d.plannedTrack);
+        return t === tr || (P.length > 1 && t.split("-").some((x) => P.includes(x) || P.includes(x.replace(/[A-Z]+$/, ""))));
+      }).slice(0, 2);
     }
     await Promise.all(sdeps.map(async (d) => {
       const nr = d.product && d.product.number;
