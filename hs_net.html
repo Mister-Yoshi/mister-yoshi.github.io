@@ -135,6 +135,7 @@ label,.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--dim);margi
       <section class="sec" id="s-st"></section>
       <section class="sec" id="s-sp"></section>
       <section class="sec" id="s-ln"></section>
+      <section class="sec" id="s-set"></section>
     </div>
   </aside>
 </div>
@@ -222,8 +223,11 @@ function draw(){if(!G)return;var k=px(),h="";
  function free(x0,y0,x1,y1){for(var i=0;i<boxes.length;i++){var q=boxes[i];if(x0<q[2]&&x1>q[0]&&y0<q[3]&&y1>q[1])return false}return true}
  NET.st.forEach(function(s){var fs=15*k,w=(nm(s)||"").length*fs*.58;boxes.push([s.x-7*k,s.y-fs*.8,s.x+9*k+w,s.y+fs*.5])});
  var lbl="";
- G.burgs.forEach(function(b,i){if(used[b.i])return;var r=(b.cap?3.2:i<30?2.4:1.4)*k;h+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+r+'" fill="'+(b.cap?"#ffc917":"#7e93c4")+'" fill-opacity=".85"/>';
+ /* zoals op een echte kaart: uitgezoomd alleen de grote plaatsen, hoe verder je inzoomt hoe meer */
+ var zf=Math.max(1,1700/VB.w),LBL=Math.round(12*Math.pow(zf,2.2)),DOTS=Math.round(40*Math.pow(zf,2.2));
+ G.burgs.forEach(function(b,i){if(used[b.i])return;if(!b.cap&&i>=DOTS)return;var r=(b.cap?3.2:i<30?2.4:1.4)*k;h+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+r+'" fill="'+(b.cap?"#ffc917":"#7e93c4")+'" fill-opacity=".85"/>';
   if(b.x<vx0||b.x>vx1||b.y<vy0||b.y>vy1)return;
+  if(!b.cap&&i>=LBL)return;
   var fs=(b.cap?14:i<30?12.5:11)*k,w=b.n.length*fs*.56,hh=fs*1.05,g=4.5*k,P=[[b.x+g,b.y+hh*.35,"start",b.x+g,b.y-hh*.65,b.x+g+w,b.y+hh*.4],[b.x-g,b.y+hh*.35,"end",b.x-g-w,b.y-hh*.65,b.x-g,b.y+hh*.4],[b.x,b.y-g-1*k,"middle",b.x-w/2,b.y-g-hh,b.x+w/2,b.y-g],[b.x,b.y+g+hh*.8,"middle",b.x-w/2,b.y+g,b.x+w/2,b.y+g+hh]];
   for(var j=0;j<P.length;j++){var q=P[j];if(free(q[3],q[4],q[5],q[6])){boxes.push([q[3],q[4],q[5],q[6]]);
    lbl+='<text x="'+q[0]+'" y="'+q[1]+'" font-size="'+fs+'" text-anchor="'+q[2]+'" fill="'+(b.cap?"#ffd84d":i<30?"#c3d0ee":"#93a6cf")+'"'+(b.cap?' font-weight="700"':i<30?' font-weight="600"':"")+' class="bl">'+esc(b.n)+'</text>';break}}});
@@ -323,9 +327,6 @@ function centerOn(s){VB.x=s.x-VB.w/2;VB.y=s.y-VB.h/2;vbSet();draw()}
 
 /* ================= spoor ================= */
 function renderSp(){var E=$("s-sp"),h="",sg=null;for(var i=0;i<NET.sp.length;i++)if(NET.sp[i].id===SEL.sp)sg=NET.sp[i];
- var sc=(NET.cfg&&+NET.cfg.scale)||SCALE;
- h+='<div class="form" style="margin-top:0"><h3>'+T("Kaartschaal","Échelle")+'</h3><div class="row"><span style="white-space:nowrap">1 '+T("kaartpunt","point")+' =</span><input id="gsc" type="number" min="0.05" max="10" step="0.05" value="'+sc+'" style="width:96px"><span>km</span></div>'+
-  '<p class="note">'+T("Hoggynesië is dan ongeveer","L’Hoggynésie mesure alors environ")+' <b>'+Math.round(1540*sc)+' km</b> '+T("breed. Azgaar gebruikt 3 km; bepaalt de afstanden en voorgestelde rijtijden.","de large. Azgaar utilise 3 km ; cela détermine les distances et les temps proposés.")+'</p></div>';
  h+='<p class="note">'+T("Leg spoor met <b>Spoor</b> boven de kaart. Een HSL is apart hogesnelheidsspoor; de snelheid bepaalt de voorgestelde rijtijd.","Posez la voie avec <b>Voie</b> au-dessus de la carte. Une LGV est une ligne à grande vitesse ; la vitesse détermine le temps de parcours proposé.")+'</p>';
  if(sg){var a=stById(sg.a),b=stById(sg.b);
   h+='<div class="form"><h3>'+esc(nm(a))+' – '+esc(nm(b))+'</h3><p class="note">'+Math.round(km(a,b))+' km · ≈ '+Math.max(1,Math.round(segMin(sg)))+' min</p>'+
@@ -336,7 +337,6 @@ function renderSp(){var E=$("s-sp"),h="",sg=null;for(var i=0;i<NET.sp.length;i++
  h+=NET.sp.length?'<p class="note">'+Math.round(tot)+' km '+T("spoor, waarvan","de voie, dont")+' '+Math.round(hsl)+' km HSL</p><ul class="list">'+NET.sp.map(function(t){var a=stById(t.a),b=stById(t.b);return '<li data-id="'+t.id+'"'+(t.id===SEL.sp?' class="sel"':"")+'><div class="g"><b>'+esc(nm(a))+' – '+esc(nm(b))+'</b><small>'+(a&&b?Math.round(km(a,b))+" km · ":"")+(t.v||160)+' km/u</small></div>'+(t.t==="hsl"?'<span class="tag hsl">HSL</span>':"")+'</li>'}).join("")+'</ul>'
   :'<p class="empty">'+T("Nog geen spoor.","Pas encore de voie.")+'</p>';
  E.innerHTML=h;E.querySelectorAll("li[data-id]").forEach(function(li){li.onclick=function(){selSp(li.dataset.id)}});
- $("gsc").onchange=function(){var v=+this.value;if(v>0){NET.cfg=NET.cfg||{};NET.cfg.scale=v;mark();renderSp();renderLn()}};
  if(sg){var u=function(){sg.t=$("gt").value;sg.v=+$("gv").value||160;mark();draw()};$("gt").onchange=function(){$("gv").value=this.value==="hsl"?300:160;u()};$("gv").onchange=u;
   $("gok").onclick=function(){u();SEL.sp=null;renderSp();draw()};
   $("gdel").onclick=function(){arm(this,"sp"+sg.id,function(){NET.sp=NET.sp.filter(function(t){return t.id!==sg.id});SEL.sp=null;mark();renderAll()})}}}
@@ -391,16 +391,87 @@ function preview(l){var E=$("lpv");if(!E)return;if(l.stops.length<2){E.innerHTML
  E.innerHTML=T("Voorbeeld vandaag","Exemple aujourd’hui")+" ("+T0.length+" "+(L.fr&&!L.nl?"trains par sens":"ritten per richting")+", "+T("reistijd","durée")+" <b>"+Math.floor(tot/60)+":"+String(tot%60).padStart(2,"0")+"</b>):<br>"+
   T0.slice(0,5).map(function(t){return '<b>'+hm(t.times[0])+'</b> '+esc(nm(a))+' → <b>'+hm(t.times[t.times.length-1])+'</b> '+esc(nm(b))+(t.nr?' · '+(L.fr&&!L.nl?"train ":"trein ")+t.nr:"")}).join("<br>")+(T0.length>5?"<br>…":"")}
 
+/* ================= instellingen ================= */
+function renderSet(){var E=$("s-set"),sc=(NET.cfg&&+NET.cfg.scale)||SCALE,h="";
+ h+='<div class="form" style="margin-top:0"><h3>'+T("Kaartschaal","Échelle")+'</h3><div class="row"><span style="white-space:nowrap">1 '+T("kaartpunt","point")+' =</span><input id="gsc" type="number" min="0.05" max="10" step="0.05" value="'+sc+'" style="width:96px"><span>km</span></div>'+
+  '<p class="note">'+T("Hoggynesië is dan ongeveer","L’Hoggynésie mesure alors environ")+' <b>'+Math.round(1540*sc)+' km</b> '+T("breed. Azgaar gebruikt 3 km. Dit bepaalt de afstanden en voorgestelde rijtijden.","de large. Azgaar utilise 3 km. Cela détermine les distances et les temps proposés.")+'</p></div>';
+ h+='<div class="form"><h3>'+T("HS Lijnkaart exporteren","Exporter la carte des lignes")+'</h3><p class="note">'+T("Een kaart van je net met alle lijnen in hun kleur, de stations en een legenda. Taal volgt de knop NL/FR.","Une carte du réseau avec toutes les lignes, les gares et une légende. La langue suit le bouton NL/FR.")+'</p>'+
+  '<label for="xt">'+T("Titel","Titre")+'</label><input id="xt" value="'+esc(L.fr&&!L.nl?"Carte des lignes CFH":"HS Lijnkaart")+'">'+
+  '<label class="chk"><input type="checkbox" id="xb"> '+T("Ook plaatsen zonder station tonen","Afficher aussi les lieux sans gare")+'</label>'+
+  '<div class="bt"><button class="btn pri" type="button" id="xpng">'+T("Downloaden als PNG","Télécharger en PNG")+'</button><button class="btn" type="button" id="xsvg">SVG</button></div><div class="msg" id="xm"></div></div>';
+ h+='<div class="form"><h3>'+T("Opnieuw beginnen","Recommencer")+'</h3>'+
+  (DIRTY&&REV?'<p class="note">'+T("Je hebt wijzigingen die nog niet zijn opgeslagen.","Vous avez des modifications non enregistrées.")+'</p><div class="bt"><button class="btn" type="button" id="xrev">'+T("Terug naar de opgeslagen versie","Revenir à la version enregistrée")+'</button></div>':"")+
+  '<p class="note">'+T("<b>Wis alles</b> haalt alle stations, spoor en lijnen weg (de kaartschaal blijft). Pas na <b>Opslaan</b> geldt het voor iedereen; tot dan kun je terug naar de opgeslagen versie.","<b>Tout effacer</b> supprime toutes les gares, voies et lignes (l’échelle reste). Ce n’est valable pour tous qu’après <b>Enregistrer</b> ; d’ici là, vous pouvez revenir à la version enregistrée.")+'</p>'+
+  '<div class="bt"><button class="btn red" type="button" id="xwipe">'+T("Wis alles","Tout effacer")+'</button></div></div>';
+ E.innerHTML=h;
+ $("gsc").onchange=function(){var v=+this.value;if(v>0){NET.cfg=NET.cfg||{};NET.cfg.scale=v;mark();renderSet();renderSp();renderLn()}};
+ $("xpng").onclick=function(){exportMap("png")};$("xsvg").onclick=function(){exportMap("svg")};
+ if($("xrev"))$("xrev").onclick=function(){try{localStorage.removeItem("hsnet_draft")}catch(e){}DIRTY=false;location.reload()};
+ $("xwipe").onclick=function(){arm(this,"wipe",function(){NET.st=[];NET.sp=[];NET.ln=[];SEL={st:null,sp:null,ln:null};SPA=null;mark();renderAll();$("xm")&&($("xm").textContent="")})}}
+
+/* ---------- HS Lijnkaart als SVG/PNG ---------- */
+function freqTxt(p){if(!p)return"";var f=+p.f;var fr=L.fr&&!L.nl;return f<60?(60/f)+"× "+(fr?"par heure":"per uur"):f===60?(fr?"1× par heure":"1× per uur"):(fr?"toutes les 2 h":"elke 2 uur")}
+function lineMapSVG(title,withBurgs){var W=2400,H=1500,LW=600,M=40,HD=150,mx=M,my=HD+20,mw=W-LW-2*M,mh=H-HD-20-M,fr=L.fr&&!L.nl;
+ var pts=NET.st.map(function(s){return[s.x,s.y]});var x0=60,y0=20,x1=1720,y1=970;pts.forEach(function(p){x0=Math.min(x0,p[0]-40);y0=Math.min(y0,p[1]-40);x1=Math.max(x1,p[0]+160);y1=Math.max(y1,p[1]+40)});
+ var bw=x1-x0,bh=y1-y0,s=Math.min(mw/bw,mh/bh),ox=mx+(mw-bw*s)/2,oy=my+(mh-bh*s)/2,k=1/s,F="Outfit,Arial,Helvetica,sans-serif";
+ var o='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+F+'"><rect width="'+W+'" height="'+H+'" fill="#060b18"/>';
+ /* kop */
+ o+='<rect width="'+W+'" height="'+HD+'" fill="#0b1430"/><g transform="translate('+M+',38) scale(2.6)"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></g>';
+ o+='<text x="'+(M+150)+'" y="82" font-size="54" font-weight="800" fill="#fff">'+esc(title)+'</text><text x="'+(M+152)+'" y="118" font-size="26" fill="#9fb0d6">'+(fr?"Chemin de Fer Hoggynésien":"Hoggynesische Spoorwegen")+' · '+new Date().toLocaleDateString(fr?"fr-FR":"nl-NL",{day:"numeric",month:"long",year:"numeric"})+'</text>';
+ o+='<g transform="translate(0,'+(HD-5)+')"><rect width="'+(W*.45)+'" height="5" fill="#ff4136"/><rect x="'+(W*.45+6)+'" width="'+(W*.35)+'" height="5" fill="#4d7cff"/><rect x="'+(W*.8+12)+'" width="'+(W*.2)+'" height="5" fill="#a5a8ab"/></g>';
+ /* kaart */
+ o+='<svg x="'+ox+'" y="'+oy+'" width="'+(bw*s)+'" height="'+(bh*s)+'" viewBox="'+x0+' '+y0+' '+bw+' '+bh+'" overflow="hidden">';
+ o+='<path d="'+G.land+'" fill="#0f1830" stroke="#1d2946" stroke-width="'+(1.2*k)+'"/>';G.nb.forEach(function(n){o+='<path d="'+n.d+'" fill="#111b36"/>'});
+ o+='<path d="'+G.hsr+'" fill="#16224a" stroke="#ff4136" stroke-opacity=".55" stroke-width="'+(2*k)+'"/>';
+ G.rivers.forEach(function(r){o+='<path d="'+r.d+'" fill="none" stroke="#2b5a9e" stroke-opacity=".55" stroke-width="'+(Math.max(.6,r.w)*k*.8)+'"/>'});
+ if(withBurgs)G.burgs.slice(0,160).forEach(function(b){o+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+(2*k)+'" fill="#6d80ad"/><text x="'+(b.x+5*k)+'" y="'+(b.y+4*k)+'" font-size="'+(12*k)+'" fill="#7d90bb">'+esc(b.n)+'</text>'});
+ NET.sp.forEach(function(sg){var a=stById(sg.a),b=stById(sg.b);if(!a||!b)return;
+  if(sg.t==="hsl")o+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#ff4136" stroke-opacity=".55" stroke-width="'+(9*k)+'" stroke-linecap="round"/><line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#060b18" stroke-width="'+(3.5*k)+'" stroke-linecap="round"/>';
+  else o+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#5b6888" stroke-width="'+(3*k)+'" stroke-linecap="round"/>'});
+ var use=lineOffsets();
+ NET.ln.forEach(function(l){for(var i=1;i<l.stops.length;i++){var a=stById(l.stops[i-1].s),b=stById(l.stops[i].s);if(!a||!b)continue;var key=segKey(a.id,b.id),arr=use[key]||[l.id],n=arr.length,o2=(arr.indexOf(l.id)-(n-1)/2)*7*k,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,sg=a.id<b.id?1:-1;
+  o+='<line x1="'+(a.x-dy/len*o2*sg)+'" y1="'+(a.y+dx/len*o2*sg)+'" x2="'+(b.x-dy/len*o2*sg)+'" y2="'+(b.y+dx/len*o2*sg)+'" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+(5.5*k)+'" stroke-linecap="round"/>'}});
+ NET.st.forEach(function(st){var n=linesAt(st.id).length,r=(n>1?8:6.5)*k;
+  if(st.ext)o+='<path d="M'+(st.x-9*k)+' '+(st.y-8*k)+'L'+(st.x+9*k)+' '+st.y+'L'+(st.x-9*k)+' '+(st.y+8*k)+'Z" fill="#a9c0ff" stroke="#060b18" stroke-width="'+(2.5*k)+'"/>';
+  else o+='<circle cx="'+st.x+'" cy="'+st.y+'" r="'+(st.cap?r+2.5*k:r)+'" fill="'+(st.cap?"#ffc917":st.intl?"#a9c0ff":"#fff")+'" stroke="#060b18" stroke-width="'+(3*k)+'"/>';
+  var name=L.nl&&L.fr&&st.nf&&st.nf!==st.n?st.n+" / "+st.nf:nm(st);
+  o+='<text x="'+(st.x+11*k)+'" y="'+(st.y+5*k)+'" font-size="'+(17*k)+'" font-weight="700" fill="#fff" stroke="#060b18" stroke-width="'+(4*k)+'" paint-order="stroke" stroke-linejoin="round">'+esc(name)+'</text>'});
+ o+='</svg>';
+ /* legenda */
+ var lx=W-LW,ly=HD+50;o+='<rect x="'+lx+'" y="'+HD+'" width="'+LW+'" height="'+(H-HD)+'" fill="#0a1229"/><text x="'+(lx+36)+'" y="'+ly+'" font-size="30" font-weight="700" fill="#fff">'+(fr?"Lignes":"Lijnen")+'</text>';ly+=26;
+ var LN=NET.ln.slice().sort(function(a,b){return(a.cat+a.nr).localeCompare(b.cat+b.nr,undefined,{numeric:true})});
+ LN.slice(0,18).forEach(function(l){var a=stById((l.stops[0]||{}).s),b=stById((l.stops[l.stops.length-1]||{}).s),lb=l.cat+" "+l.nr,bw2=Math.max(96,lb.length*17+34);ly+=20;
+  o+='<path d="M'+(lx+36+10)+' '+ly+'h'+(bw2-10)+'l-10 36h-'+(bw2-10)+'z" fill="'+esc(l.col||"#4d7cff")+'"/><text x="'+(lx+36+bw2/2)+'" y="'+(ly+27)+'" font-size="24" font-weight="800" fill="#fff" text-anchor="middle">'+esc(lb)+'</text>';
+  o+='<text x="'+(lx+52+bw2)+'" y="'+(ly+16)+'" font-size="21" font-weight="600" fill="#fff">'+esc(a&&b?nm(a)+" – "+nm(b):"")+'</text><text x="'+(lx+52+bw2)+'" y="'+(ly+40)+'" font-size="17" fill="#9fb0d6">'+esc(freqTxt(l.tt&&l.tt.wk)+(l.tt&&l.tt.we?" · "+(fr?"week-end ":"weekend ")+freqTxt(l.tt.we):""))+'</text>';ly+=40});
+ if(LN.length>18){ly+=30;o+='<text x="'+(lx+36)+'" y="'+ly+'" font-size="18" fill="#9fb0d6">+'+(LN.length-18)+(fr?" autres lignes":" andere lijnen")+'</text>'}
+ ly=Math.max(ly+60,H-330);o+='<text x="'+(lx+36)+'" y="'+ly+'" font-size="26" font-weight="700" fill="#fff">'+(fr?"Légende":"Legenda")+'</text>';
+ var sym=[['<line x1="0" y1="0" x2="60" y2="0" stroke="#ff4136" stroke-opacity=".55" stroke-width="12"/><line x1="0" y1="0" x2="60" y2="0" stroke="#060b18" stroke-width="4"/>',fr?"Ligne à grande vitesse (LGV)":"Hogesnelheidslijn (HSL)"],
+  ['<line x1="0" y1="0" x2="60" y2="0" stroke="#5b6888" stroke-width="4"/>',fr?"Voie normale":"Gewoon spoor"],
+  ['<circle cx="30" cy="0" r="8" fill="#fff" stroke="#060b18" stroke-width="3"/>',fr?"Gare":"Station"],
+  ['<circle cx="30" cy="0" r="10" fill="#fff" stroke="#060b18" stroke-width="3"/>',fr?"Gare de correspondance":"Overstapstation"],
+  ['<circle cx="30" cy="0" r="10" fill="#ffc917" stroke="#060b18" stroke-width="3"/>',fr?"Capitale":"Hoofdstad"],
+  ['<circle cx="30" cy="0" r="8" fill="#a9c0ff" stroke="#060b18" stroke-width="3"/>',"HS International"]];
+ sym.forEach(function(x){ly+=38;o+='<g transform="translate('+(lx+36)+','+ly+')">'+x[0]+'</g><text x="'+(lx+116)+'" y="'+(ly+7)+'" font-size="20" fill="#dbe4f6">'+x[1]+'</text>'});
+ return o+'</svg>'}
+function download(blob,name){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000)}
+function exportMap(fmt){var m=$("xm");if(!NET.st.length){m.className="msg err";m.innerHTML=T("Maak eerst stations en lijnen.","Créez d’abord des gares et des lignes.");return}
+ var title=($("xt").value||"HS Lijnkaart").trim(),svgTxt=lineMapSVG(title,$("xb").checked),file=title.replace(/[^\w\-]+/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"")||"HS-Lijnkaart";
+ if(fmt==="svg"){download(new Blob([svgTxt],{type:"image/svg+xml"}),file+".svg");m.className="msg ok";m.innerHTML=T("SVG gedownload","SVG téléchargé");return}
+ var img=new Image();img.onload=function(){var c=document.createElement("canvas");c.width=2400;c.height=1500;c.getContext("2d").drawImage(img,0,0);c.toBlob(function(b){download(b,file+".png");m.className="msg ok";m.innerHTML=T("PNG gedownload","PNG téléchargé")},"image/png")};
+ img.onerror=function(){m.className="msg err";m.innerHTML=T("PNG maken mislukt; probeer SVG.","Échec du PNG ; essayez SVG.")};
+ img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgTxt)}
+window.__hsLineMap=lineMapSVG;
+
 /* ================= tabbladen ================= */
-function tab(t){[].forEach.call($("tabs").querySelectorAll("button"),function(b){b.classList.toggle("on",b.dataset.t===t)});["st","sp","ln"].forEach(function(x){$("s-"+x).classList.toggle("on",x===t)})}
+function tab(t){[].forEach.call($("tabs").querySelectorAll("button"),function(b){b.classList.toggle("on",b.dataset.t===t)});["st","sp","ln","set"].forEach(function(x){$("s-"+x).classList.toggle("on",x===t)})}
 $("tabs").onclick=function(e){var b=e.target.closest("button[data-t]");if(!b)return;tab(b.dataset.t)};
 function renderAll(){
- $("tabs").innerHTML='<button type="button" data-t="st">'+T("Stations","Gares")+'<b>'+NET.st.length+'</b></button><button type="button" data-t="sp">'+T("Spoor","Voies")+'<b>'+NET.sp.length+'</b></button><button type="button" data-t="ln">'+T("Lijnen","Lignes")+'<b>'+NET.ln.length+'</b></button>';
- var on=["st","sp","ln"].filter(function(x){return $("s-"+x).classList.contains("on")})[0]||"st";tab(on);
+ $("tabs").innerHTML='<button type="button" data-t="st">'+T("Stations","Gares")+'<b>'+NET.st.length+'</b></button><button type="button" data-t="sp">'+T("Spoor","Voies")+'<b>'+NET.sp.length+'</b></button><button type="button" data-t="ln">'+T("Lijnen","Lignes")+'<b>'+NET.ln.length+'</b></button><button type="button" data-t="set">⚙ '+T("Instellingen","Réglages")+'</button>';
+ var on=["st","sp","ln","set"].filter(function(x){return $("s-"+x).classList.contains("on")})[0]||"st";tab(on);
  var tb={view:T("Bekijken","Voir"),st:"＋ "+T("Station","Gare"),sp:"＋ "+T("Spoor","Voie"),ln:"＋ "+T("Lijn","Ligne"),ext:"＋ "+T("Buitenland","Étranger")};
  [].forEach.call($("tools").querySelectorAll("button"),function(b){b.innerHTML=tb[b.dataset.m];b.classList.toggle("on",b.dataset.m===MODE)});
  $("tty").options[0].text=L.fr&&!L.nl?"Voie normale":"Gewoon spoor";$("tty").options[1].text="HSL / LGV";
- renderSt();renderSp();renderLn();status();draw()}
+ renderSt();renderSp();renderLn();renderSet();status();draw()}
 
 /* ================= laden en opslaan (Worker, alleen met Diensten-toegang) ================= */
 var TOK="";try{TOK=sessionStorage.getItem("hs_tok")||""}catch(e){}

@@ -164,6 +164,8 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **Stations**: tik op een plaats; naam NL/FR, code, sporen, HS International-halte. Buitenlandse HS International-stations (NL/BE/FR/DE) zet je aan de rand van de kaart
 - **Spoor**: gewoon spoor of HSL met maximumsnelheid; voorgestelde rijtijden volgen de snelste route over het spoor en de kaartschaal (instelbaar, Azgaar: 3 km per kaartpunt)
 - **Lijnen**: soort (IC, ICD, SPR, ST, HS, HSI), eigen lijnnummer en kleur, haltes op volgorde, rijtijden (leeg = voorstel), dienstregeling per werkdag en eventueel afwijkend weekend (elke 10–120 min, eerste/laatste vertrek, treinnummers, beide richtingen)
+- Plaatsnamen zoals op een echte kaart: uitgezoomd alleen de hoofdstad en de grootste plaatsen, hoe verder je inzoomt hoe meer, zonder overlap
+- **⚙ Instellingen**: kaartschaal, **HS Lijnkaart** downloaden als PNG of SVG (kaart met alle lijnen, stations en legenda, in NL of FR), terug naar de opgeslagen versie, en **Wis alles** om opnieuw te beginnen
 - Opslag centraal in de Worker (`?hsnet`, KV): lezen mag iedereen, opslaan alleen met Diensten-toegang; tot het opslaan blijft een concept op het apparaat
 - **Puur HS-data**: het HS-net raakt nooit live NS-data, en In dienst blijft voor echte ritten
 
