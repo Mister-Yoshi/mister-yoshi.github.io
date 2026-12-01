@@ -55,7 +55,15 @@
   function scale() { return +NET.cfg.scale || 3; }
   function km(a, b) { return Math.hypot(a.x - b.x, a.y - b.y) * scale(); }
   function segKey(a, b) { return a < b ? a + "|" + b : b + "|" + a; }
-  function segMin(sg) { var a = st(sg.a), b = st(sg.b); if (!a || !b) return 0; var v = sg.v || (sg.t === "hsl" ? 300 : 160); return km(a, b) / (v * 0.82) * 60; }
+  /* treintypes (zelfde als in de HS DMI): max. snelheid, netspanningen en beveiliging die het type aankan */
+  var TYPES = {
+    icng: { n: "ICNG", v: 200, e: ["25", "3"], p: ["hcts", "htc"] },
+    tgvr: { n: "TGV Réseau", v: 320, e: ["25", "3"], p: ["hcts", "htc"] },
+    tgvd: { n: "TGV Duplex", v: 320, e: ["25", "3"], p: ["hcts", "htc"] },
+    icmm: { n: "ICMm", v: 140, e: ["3"], p: ["htc"] }
+  };
+  var VCAP = 0; /* tijdelijke snelheidsgrens van het treintype bij het rekenen */
+  function segMin(sg) { var a = st(sg.a), b = st(sg.b); if (!a || !b) return 0; var v = sg.v || (sg.t === "hsl" ? 300 : 160); if (VCAP) v = Math.min(v, VCAP); return km(a, b) / (v * 0.82) * 60; }
   /* snelste route over het spoor (Dijkstra) */
   function route(a, b) {
     var D = {}, P = {}, Q = [a], seen = {}; D[a] = 0;
@@ -68,7 +76,7 @@
     return { min: D[b], path: path, km: dist };
   }
   function autoMin(a, b) { var A = st(a), B = st(b); if (!A || !B || A.ext || B.ext) return null; var r = route(a, b); var m = r ? r.min : km(A, B) * 1.25 / 110 * 60; return Math.max(2, Math.round(m + 1.5)); }
-  function legMin(l, i) { var x = l.stops[i]; if (i === 0) return 0; if (x.rt != null && x.rt !== "") return +x.rt; var a = autoMin(l.stops[i - 1].s, x.s); return a == null ? 10 : a; }
+  function legMin(l, i) { var x = l.stops[i]; if (i === 0) return 0; if (x.rt != null && x.rt !== "") return +x.rt; var T = TYPES[l.mt]; VCAP = T ? T.v : 0; var a = autoMin(l.stops[i - 1].s, x.s); VCAP = 0; return a == null ? 10 : a; }
   function dwell(l, i) { var x = l.stops[i]; return x.dw != null && x.dw !== "" ? Math.max(0, +x.dw) : 1; }
   function legKm(l, i) { var a = st(l.stops[i - 1].s), b = st(l.stops[i].s); if (!a || !b) return 0; var r = route(a.id, b.id); return r ? r.km : km(a, b) * 1.2; }
 
@@ -195,6 +203,6 @@
 
   w.HS = w.HS || {};
   w.HS.net = { API: API, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, segMin: segMin,
-    route: route, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
+    route: route, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
     loadDis: loadDis, setDis: setDis, dis: disOn, legHit: legHit, busTrips: busTrips, BUS: BUS, disSegs: function () { disOn(); return DSEG; } };
 })(window);

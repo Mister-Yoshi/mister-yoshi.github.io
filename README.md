@@ -215,3 +215,9 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **Aantal sporen per station** (tabblad Stations, veld *Sporen*): het automatische spoor blijft binnen dat aantal; *Dienst* meldt "spoor bestaat niet" als een lijn een hoger spoornummer gebruikt, en toont welke sporen in gebruik zijn
 - **Stopt hier?** per tussenhalte in de lijneditor: *stopt altijd*, *elke 2e rit (1e, 3e…)*, *elke 2e rit (2e, 4e…)* of *rijdt door*. Overgeslagen haltes kosten geen stoptijd; borden, reisplanner, lijnkaart en OBIS volgen dit vanzelf (`stops[].hp`: `e`, `o`, `n`)
 
+## HS Net: materieel, omloop en dienstregelingboekje
+
+- **Materieel per lijn**: kies ICNG, TGV Réseau, TGV Duplex of ICMm (of eigen tekst), het aantal treinstellen en de keertijd. HS Net controleert langs de route of het type de netspanning en beveiliging aankan (ICNG/TGV: 25 kV AC + 3 kV DC, HCTS + HTC; ICMm: alleen 3 kV DC en HTC — aanname, aan te passen in `TYPES` in `hs-net.js`), en rekent rijtijden met de maximale snelheid van het type (ICNG 200, TGV 320, ICMm 140)
+- **Omloop**: hoe lang heen en terug duurt (met 2× keertijd) en hoeveel treinen (en treinstellen) nodig zijn bij het interval
+- **📖 Dienstregeling (boekje)**: opent een nette tabel per richting (stations × ritten, met spoor), werkdag en weekend, met knop *Afdrukken / PDF*
+
