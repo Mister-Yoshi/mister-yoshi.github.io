@@ -154,16 +154,21 @@
     disOn(); var ck = l.id + "|" + dayStart(date).getTime(); if (TC[ck]) return TC[ck];
     return (TC[ck] = tripsRaw(l, date));
   }
-  /* treintypes die niet op de HSL mogen: als de HSL onvermijdbaar is, rijdt de lijn alleen tot de halte vóór de HSL
-     (index in l.stops); daarna is de rit afgeschaft. null = rijdt de hele lijn. */
-  function hslCut(l) {
+  /* treintypes die niet op de HSL mogen: als de HSL tussen twee haltes onvermijdbaar is, wordt de lijn daar geknipt.
+     Geeft de stukken terug als [eerste, laatste] index in l.stops (alleen stukken met minstens 2 haltes), of null = hele lijn.
+     Het eerste stuk rijdt tot de halte vóór de HSL, de stukken erna rijden als losse pendel. */
+  function hslParts(l) {
     var T = TYPES[l && l.mt]; if (!T || !T.nohsl) return null;
+    var cuts = [];
     for (var i = 1; i < l.stops.length; i++) {
       useType(T); var r = route(l.stops[i - 1].s, l.stops[i].s); useType(null); if (!r) continue;
-      for (var j = 1; j < r.path.length; j++) { var g = NET.sp.find(function (x) { return segKey(x.a, x.b) === segKey(r.path[j - 1], r.path[j]); }); if (g && g.t === "hsl") return i - 1; }
+      for (var j = 1; j < r.path.length; j++) { var g = NET.sp.find(function (x) { return segKey(x.a, x.b) === segKey(r.path[j - 1], r.path[j]); }); if (g && g.t === "hsl") { cuts.push(i); break; } }
     }
-    return null;
+    if (!cuts.length) return null;
+    var parts = [], a = 0; cuts.concat([l.stops.length]).forEach(function (c) { if (c - 1 > a) parts.push([a, c - 1]); a = c; });
+    return parts;
   }
+  function hslCut(l) { var P = hslParts(l); return P ? (P.length && P[0][0] === 0 ? P[0][1] : 0) : null; }
   function tripsRaw(l, date) {
     var p = pattern(l, date); if (!p || l.stops.length < 2) return [];
     var f = Math.max(5, +p.f || 60), a = mins(p.a), z = mins(p.z); if (a == null || z == null) return []; if (z < a) z += 1440;
@@ -178,8 +183,14 @@
           stops: o.idx.map(function (si, j) { var s = l.stops[si], t0 = t + (dir === -1 ? sh : 0); return { s: s.s, i: si, arr: t0 + o.arr[j], dep: t0 + o.dep[j], tr: dir === 1 ? (s.tr || "") : (s.tb || s.tr || "") }; }) });
       });
     }
-    var HC = hslCut(l);
-    if (HC != null) out = out.map(function (tr) { tr.stops = tr.stops.filter(function (x) { return x.i <= HC; }); tr.hslx = 1; return tr; }).filter(function (tr) { return tr.stops.length > 1; });
+    var HP = hslParts(l);
+    if (HP) {
+      var o2 = []; out.forEach(function (tr) {
+        HP.forEach(function (pp, k) { var S = tr.stops.filter(function (x) { return x.i >= pp[0] && x.i <= pp[1]; }); if (S.length < 2) return;
+          var c = {}; for (var q in tr) c[q] = tr[q]; c.stops = S; c.hslx = 1; if (pp[0] > 0) c.pendel = 1; o2.push(c); });
+      });
+      out = o2;
+    }
     var DD = disOn();
     if (DD && DD.at && st(DD.at)) {
       /* storing op één station: treinen rijden om (zonder te stoppen) als dat kan, anders eindigen ze eerder en wordt er een trein ingelegd vanaf de volgende halte */
@@ -347,7 +358,7 @@
 
   w.HS = w.HS || {};
   w.HS.net = { API: API, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, segMin: segMin,
-    hslCut: hslCut, route: route, routeFor: function (l, a, b) { useType(TYPES[l && l.mt]); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
+    hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(TYPES[l && l.mt]); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },
