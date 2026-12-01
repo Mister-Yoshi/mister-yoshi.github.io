@@ -202,6 +202,7 @@ function draw(){if(!G)return;var k=px(),h="";
  G.rivers.forEach(function(r){h+='<path d="'+r.d+'" fill="none" stroke="#3567b0" stroke-width="'+(r.w*k)+'" stroke-opacity=".7"/>'});
  /* plaatsen */
  var used={};NET.st.forEach(function(s){if(s.b!=null)used[s.b]=1});
+ var BIG={"Merkzavelhazendal":1,"Tourcillesse":1,"Nouvelle Tourcillesse":1,"Gendtricht":1};
  /* namen van alle plaatsen: zoveel als er passen zonder overlap (hoofdstad en grote plaatsen eerst); inzoomen toont ze allemaal */
  var boxes=[],mg=40*k,vx0=VB.x-mg,vx1=VB.x+VB.w+mg,vy0=VB.y-mg,vy1=VB.y+VB.h+mg;
  function free(x0,y0,x1,y1){for(var i=0;i<boxes.length;i++){var q=boxes[i];if(x0<q[2]&&x1>q[0]&&y0<q[3]&&y1>q[1])return false}return true}
@@ -209,12 +210,14 @@ function draw(){if(!G)return;var k=px(),h="";
  var lbl="";
  /* zoals op een echte kaart: uitgezoomd alleen de grote plaatsen, hoe verder je inzoomt hoe meer */
  var zf=Math.max(1,1700/VB.w),LBL=Math.round(12*Math.pow(zf,2.2)),DOTS=Math.round(40*Math.pow(zf,2.2));
- G.burgs.forEach(function(b,i){if(used[b.i])return;if(!b.cap&&i>=DOTS)return;var r=(b.cap?3.2:i<30?2.4:1.4)*k;h+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+r+'" fill="'+(b.cap?"#ffc917":"#7e93c4")+'" fill-opacity=".85"/>';
+ /* grote plaatsen die de gebruiker altijd groot wil zien (ook uitgezoomd), direct na de hoofdstad geplaatst */
+ var ORD=G.burgs.map(function(b,i){return[b,i]}).sort(function(x,y){var f=function(o){return o[0].cap?0:BIG[o[0].n]?1:2};return f(x)-f(y)||x[1]-y[1]});
+ ORD.forEach(function(o){var b=o[0],i=o[1],big=!!BIG[b.n];if(used[b.i])return;if(!b.cap&&!big&&i>=DOTS)return;var r=(b.cap?3.2:big?2.8:i<30?2.4:1.4)*k;h+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+r+'" fill="'+(b.cap?"#ffc917":"#7e93c4")+'" fill-opacity=".85"/>';
   if(b.x<vx0||b.x>vx1||b.y<vy0||b.y>vy1)return;
-  if(!b.cap&&i>=LBL)return;
-  var fs=(b.cap?14:i<30?12.5:11)*k,w=b.n.length*fs*.56,hh=fs*1.05,g=4.5*k,P=[[b.x+g,b.y+hh*.35,"start",b.x+g,b.y-hh*.65,b.x+g+w,b.y+hh*.4],[b.x-g,b.y+hh*.35,"end",b.x-g-w,b.y-hh*.65,b.x-g,b.y+hh*.4],[b.x,b.y-g-1*k,"middle",b.x-w/2,b.y-g-hh,b.x+w/2,b.y-g],[b.x,b.y+g+hh*.8,"middle",b.x-w/2,b.y+g,b.x+w/2,b.y+g+hh]];
+  if(!b.cap&&!big&&i>=LBL)return;
+  var fs=(b.cap?14:big?15:i<30?12.5:11)*k,w=b.n.length*fs*.56,hh=fs*1.05,g=4.5*k,P=[[b.x+g,b.y+hh*.35,"start",b.x+g,b.y-hh*.65,b.x+g+w,b.y+hh*.4],[b.x-g,b.y+hh*.35,"end",b.x-g-w,b.y-hh*.65,b.x-g,b.y+hh*.4],[b.x,b.y-g-1*k,"middle",b.x-w/2,b.y-g-hh,b.x+w/2,b.y-g],[b.x,b.y+g+hh*.8,"middle",b.x-w/2,b.y+g,b.x+w/2,b.y+g+hh]];
   for(var j=0;j<P.length;j++){var q=P[j];if(free(q[3],q[4],q[5],q[6])){boxes.push([q[3],q[4],q[5],q[6]]);
-   lbl+='<text x="'+q[0]+'" y="'+q[1]+'" font-size="'+fs+'" text-anchor="'+q[2]+'" fill="'+(b.cap?"#ffd84d":i<30?"#c3d0ee":"#93a6cf")+'"'+(b.cap?' font-weight="700"':i<30?' font-weight="600"':"")+' class="bl">'+esc(b.n)+'</text>';break}}});
+   lbl+='<text x="'+q[0]+'" y="'+q[1]+'" font-size="'+fs+'" text-anchor="'+q[2]+'" fill="'+(b.cap?"#ffd84d":big?"#eef3fc":i<30?"#c3d0ee":"#93a6cf")+'"'+(b.cap||big?' font-weight="700"':i<30?' font-weight="600"':"")+' class="bl">'+esc(b.n)+'</text>';break}}});
  h+=lbl;
  G.nbcap.forEach(function(b){if(used[b.i])return;h+='<rect x="'+(b.x-3.5*k)+'" y="'+(b.y-3.5*k)+'" width="'+(7*k)+'" height="'+(7*k)+'" fill="#a9c0ff"/><text x="'+(b.x+6*k)+'" y="'+(b.y+4*k)+'" font-size="'+(12*k)+'" fill="#a9c0ff" class="bl">'+esc(b.n)+' ('+esc(b.land)+')</text>'});
  /* spoor */
