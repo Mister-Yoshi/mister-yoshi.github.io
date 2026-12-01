@@ -273,7 +273,7 @@ function draw(){if(!G)return;var k=px(),h="";
   if(s.ext){h+='<path d="M'+(s.x-7*k)+' '+(s.y-6*k)+'L'+(s.x+7*k)+' '+s.y+'L'+(s.x-7*k)+' '+(s.y+6*k)+'Z" fill="#a9c0ff" stroke="'+(sel?"#ffc917":"#0b1430")+'" stroke-width="'+(2*k)+'"/>'}
   else if(s.cap){h+='<circle cx="'+s.x+'" cy="'+s.y+'" r="'+(r+2*k)+'" fill="#ffc917" stroke="'+(sel?"#fff":"#0b1430")+'" stroke-width="'+(2.4*k)+'"/>'}
   else h+='<circle cx="'+s.x+'" cy="'+s.y+'" r="'+r+'" fill="'+(s.intl?"#a9c0ff":"#fff")+'" stroke="'+(sel?"#ffc917":"#0b1430")+'" stroke-width="'+(sel?3:2.2)*k+'"/>';
-  h+='<text x="'+(s.x+9*k)+'" y="'+(s.y+5*k)+'" font-size="'+(15*k)+'" font-weight="700" fill="#fff" class="sl">'+esc(nm(s))+'</text>'});
+  h+='<text x="'+(s.x+9*k)+'" y="'+(s.y+5*k)+'" font-size="'+(15*k)+'" font-weight="700" fill="#fff" class="sl">'+esc(nm(s))+(s.pt&&PTY[s.pt]?" "+PTY[s.pt].i:"")+'</text>'});
  /* locaties (POI's) */
  (NET.poi||[]).forEach(function(q){var t=PTY[q.t]||PTY.x,s0=stById(q.s),sel=SEL.poi===q.id;
   if(s0)h+='<line x1="'+q.x+'" y1="'+q.y+'" x2="'+s0.x+'" y2="'+s0.y+'" stroke="#a9c0ff" stroke-opacity=".55" stroke-width="'+(1.3*k)+'" stroke-dasharray="'+(3*k)+' '+(3*k)+'"/>';
@@ -313,13 +313,16 @@ function renderPoi(){var P=$("ppop"),q=(NET.poi||[]).filter(function(x){return x
   '<div class="g2"><div><label for="qt">'+T("Soort","Type")+'</label><select id="qt">'+Object.keys(PTY).map(function(k){return '<option value="'+k+'"'+(q.t===k?" selected":"")+'>'+PTY[k].i+' '+PTY[k].n[F?1:0]+'</option>'}).join("")+'</select></div>'+
   '<div><label for="qs">'+T("Bij station","Gare")+'</label><select id="qs"><option value="">'+TX("Geen","Aucune")+'</option>'+S.map(function(s){return '<option value="'+esc(s.id)+'"'+(q.s===s.id?" selected":"")+'>'+esc(nm(s))+' ('+Math.round(HS.net.km(s,q))+' km)</option>'}).join("")+'</select></div></div>'+
   '<p class="note">'+T("De locatie staat op de HS Lijnkaart en in de reisplanner kun je erop zoeken (je reist dan naar het gekoppelde station).","Le lieu apparaît sur la carte des lignes et peut être cherché dans le planificateur (le trajet va vers la gare reliée).")+'</p>'+
-  '<div class="bt"><button class="btn" type="button" id="qok">'+T("Klaar","OK")+'</button><button class="btn red" type="button" id="qdel">'+T("Verwijderen","Supprimer")+'</button></div></div>';
+  '<div class="bt"><button class="btn pri" type="button" id="qst">🚉 '+T("Station van maken","En faire une gare")+'</button><button class="btn" type="button" id="qok">'+T("Klaar","OK")+'</button><button class="btn red" type="button" id="qdel">'+T("Verwijderen","Supprimer")+'</button></div></div>';
  P.classList.remove("hid");
  var u=function(){var ot=q.t;q.n=$("qn").value.trim();q.nf=$("qf").value.trim();q.t=$("qt").value;q.s=$("qs").value;
   if(ot!==q.t){/* standaardnaam meeveranderen als die nog niet zelf is aangepast */var b=nearest(q,G.burgs,60);if(b){var o0=PTY[ot]||PTY.x,n0=PTY[q.t]||PTY.x;if(q.n===o0.n[0]+" "+b.n)q.n=n0.n[0]+" "+b.n;if(q.nf===o0.n[1]+" de "+b.n)q.nf=n0.n[1]+" de "+b.n}}
   mark();draw();renderPoi()};
  ["qn","qf","qt","qs"].forEach(function(i){$(i).onchange=u});
  $("qx").onclick=$("qok").onclick=function(){SEL.poi=null;renderPoi();draw()};
+ /* locatie wordt zelf een station (bijv. Luchthaven Stein): station op dezelfde plek, met het icoon van de locatie */
+ $("qst").onclick=function(){u();var b=nearest(q,G.burgs,4),s={id:"q"+Date.now().toString(36),b:null,n:q.n||pnm(q),nf:q.nf||q.n||pnm(q),c:code(q.n||pnm(q)),x:q.x,y:q.y,sp:2,cap:0,intl:0,land:"",pt:q.t};
+  NET.st.push(s);NET.poi=NET.poi.filter(function(x){return x.id!==q.id});SEL.poi=null;renderPoi();mark();selSt(s.id);hint(T("Locatie is nu een station. Leg er spoor naartoe en neem het op in een lijn.","Le lieu est maintenant une gare. Posez la voie et ajoutez-la à une ligne."))};
  $("qdel").onclick=function(){arm(this,"poi"+q.id,function(){NET.poi=NET.poi.filter(function(x){return x.id!==q.id});SEL.poi=null;mark();renderPoi();draw()})}}
 
 /* dichtstbijzijnde spoorstuk bij een tik (ook als er een lijn overheen getekend is) */
@@ -366,6 +369,7 @@ function renderSt(){var E=$("s-st"),q=(E.querySelector("#sq")||{}).value||"";
   '<div class="g2"><div><label for="fn">'+T("Naam (NL)","Nom (NL)")+'</label><input id="fn" value="'+esc(s.n)+'"></div><div><label for="ff">'+T("Naam (FR)","Nom (FR)")+'</label><input id="ff" value="'+esc(s.nf)+'"></div></div>'+
   '<div class="g3"><div><label for="fc">'+T("Code","Code")+'</label><input id="fc" value="'+esc(s.c)+'" maxlength="5"></div><div><label for="fsp">'+T("Sporen","Voies")+'</label><input id="fsp" type="number" min="0" max="30" value="'+(s.sp||0)+'"></div>'+
   (s.ext?'<div><label for="fl">'+T("Land","Pays")+'</label><select id="fl">'+["NL","BE","FR","DE"].map(function(c){return '<option'+(s.land===c?" selected":"")+'>'+c+'</option>'}).join("")+'</select></div>':'<div></div>')+'</div>'+
+  '<label for="fpt">'+T("Is ook een locatie","Est aussi un lieu")+'</label><select id="fpt"><option value="">'+TX("Nee, gewoon station","Non, gare normale")+'</option>'+Object.keys(PTY).map(function(k){return '<option value="'+k+'"'+(s.pt===k?" selected":"")+'>'+PTY[k].i+' '+PTY[k].n[L.fr&&!L.nl?1:0]+'</option>'}).join("")+'</select>'+
   (s.ext||s.land?"":'<label class="chk"><input type="checkbox" id="fi"'+(s.intl?" checked":"")+'> '+T("HS International-halte","Arrêt CFH International")+'</label>')+
   (s.cap?'<p class="note">'+T("Hoofdstad van Hoggynesië.","Capitale de l’Hoggynésie.")+'</p>':"")+
   (s.ext?'<p class="note">'+T("Ligt buiten je kaart: vul de rijtijd ernaartoe zelf in bij de lijn.","Hors de la carte : indiquez vous-même le temps de parcours dans la ligne.")+'</p>':"")+
@@ -378,8 +382,8 @@ function renderSt(){var E=$("s-st"),q=(E.querySelector("#sq")||{}).value||"";
  E.innerHTML=h;
  $("sq").oninput=function(){var v=this.value,pos=this.selectionStart;renderSt();var i=$("sq");i.focus();i.setSelectionRange(pos,pos)};
  E.querySelectorAll("li[data-id]").forEach(function(li){li.onclick=function(){var x=stById(li.dataset.id);selSt(li.dataset.id);if(x)centerOn(x)}});
- if(s){var upd=function(){s.n=$("fn").value.trim();s.nf=$("ff").value.trim()||s.n;s.c=$("fc").value.trim().toUpperCase().slice(0,5);s.sp=+$("fsp").value||0;if($("fl"))s.land=$("fl").value;if($("fi"))s.intl=$("fi").checked?1:0;mark();draw()};
-  ["fn","ff","fc","fsp","fl","fi"].forEach(function(i){var e=$(i);if(e)e.addEventListener("change",upd)});
+ if(s){var upd=function(){s.n=$("fn").value.trim();s.nf=$("ff").value.trim()||s.n;s.c=$("fc").value.trim().toUpperCase().slice(0,5);s.sp=+$("fsp").value||0;if($("fl"))s.land=$("fl").value;if($("fi"))s.intl=$("fi").checked?1:0;s.pt=$("fpt").value||undefined;if(!s.pt)delete s.pt;mark();draw()};
+  ["fn","ff","fc","fsp","fl","fi","fpt"].forEach(function(i){var e=$(i);if(e)e.addEventListener("change",upd)});
   $("fok").onclick=function(){upd();SEL.st=null;renderSt();draw()};
   $("fdel").onclick=function(){if(linesAt(s.id).length){$("fmsg").className="msg err";$("fmsg").innerHTML=T("Haal dit station eerst uit de lijnen.","Retirez d’abord cette gare des lignes.");return}
    arm(this,"st"+s.id,function(){NET.st=NET.st.filter(function(x){return x.id!==s.id});NET.sp=NET.sp.filter(function(t){return t.a!==s.id&&t.b!==s.id});SEL.st=null;mark();renderAll()})}}}

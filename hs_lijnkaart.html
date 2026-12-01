@@ -144,7 +144,7 @@ function draw(){var S=$("sv");if(!VB)return;S.setAttribute("viewBox",VB.x+" "+VB
  N.st.forEach(function(s){var n=linesAt(s.id).length,r0=(n>1?8:6.5)*k,sel=SEL&&SEL.t==="s"&&SEL.id===s.id;h+='<g class="st" data-s="'+esc(s.id)+'"><circle cx="'+s.x+'" cy="'+s.y+'" r="'+(16*k)+'" fill="transparent"/>';
   if(s.ext)h+='<path d="M'+(s.x-9*k)+' '+(s.y-8*k)+'L'+(s.x+9*k)+' '+s.y+'L'+(s.x-9*k)+' '+(s.y+8*k)+'Z" fill="#a9c0ff" stroke="#060b18" stroke-width="'+(2.5*k)+'"/>';
   else h+='<circle cx="'+s.x+'" cy="'+s.y+'" r="'+(s.cap?r0+2.5*k:r0)+'" fill="'+(s.cap?"#ffc917":s.intl?"#a9c0ff":"#fff")+'" stroke="'+(sel?"#ffc917":"#060b18")+'" stroke-width="'+((sel?4:3)*k)+'"/>';
-  var q=LB[s.id];h+=(q?'<text class="lbl" x="'+q.x+'" y="'+q.y+'" text-anchor="'+q.a+'" font-size="'+q.fs+'" stroke-width="'+(4*k)+'">'+esc(nm(s))+'</text>':'')+'</g>'});
+  var q=LB[s.id];h+=(q?'<text class="lbl" x="'+q.x+'" y="'+q.y+'" text-anchor="'+q.a+'" font-size="'+q.fs+'" stroke-width="'+(4*k)+'">'+esc(nm(s))+(s.pt&&H.POI[s.pt]?" "+H.POI[s.pt]:"")+'</text>':'')+'</g>'});
  S.innerHTML=h}
 
 /* pannen en zoomen (alleen op aanraking, geen eigen beweging) */
@@ -173,7 +173,7 @@ function side(){var E=$("side"),h="";if(!N.ln.length){E.innerHTML='<div class="e
    '<p>'+esc(freq(wk))+(we?"<br>"+w("we")+": "+esc(freq(we)):(wk&&l.tt&&l.tt.nowe?"<br>"+w("nowe"):""))+'</p>'+(l.mat?'<p>'+w("mat")+': '+esc(l.mat)+'</p>':"")+(l.cat==="HSI"?'<p class="rv">Ⓡ '+w("rv")+'</p>':"")+(H.dis()&&l.stops.some(function(x,i){return i&&H.legHit(l,l.stops[i-1].s,x.s)})?'<p class="rv" style="color:#ff8a80">⚠ '+w("hit")+'</p>':"")+
    '<ul class="stl" style="--c:'+esc(l.col||"#4d7cff")+'">'+l.stops.map(function(x){return '<li><button type="button" data-go="'+esc(x.s)+'">'+esc(nm(x.s))+'</button></li>'}).join("")+'</ul></div>'}}
  if(SEL&&SEL.t==="s"){var s=H.st(SEL.id);if(s){var D=H.departures(s.id,new Date(Date.now()-3e4),6);
-  var PQ=H.poiAt(s.id);h+='<div class="box"><button class="x" type="button" data-x aria-label="Sluiten">×</button><h3>'+esc(nm(s))+'</h3>'+(PQ.length?'<p>'+PQ.map(function(q){return (H.POI[q.t]||"📍")+" "+esc(H.poiName(q,fr()))}).join(" · ")+'</p>':"")+'<p>'+w("served")+': '+linesAt(s.id).map(function(l){return '<button type="button" data-gl="'+esc(l.id)+'" style="all:unset;cursor:pointer">'+lab(l)+'</button>'}).join(" ")+'</p>'+
+  var PQ=H.poiAt(s.id).filter(function(q){return !q.self});h+='<div class="box"><button class="x" type="button" data-x aria-label="Sluiten">×</button><h3>'+esc(nm(s))+'</h3>'+(PQ.length?'<p>'+PQ.map(function(q){return (H.POI[q.t]||"📍")+" "+esc(H.poiName(q,fr()))}).join(" · ")+'</p>':"")+'<p>'+w("served")+': '+linesAt(s.id).map(function(l){return '<button type="button" data-gl="'+esc(l.id)+'" style="all:unset;cursor:pointer">'+lab(l)+'</button>'}).join(" ")+'</p>'+
    '<p style="color:var(--ink);font-weight:600;margin-top:12px">'+w("next")+'</p>'+(D.length?D.map(function(x){return '<div class="dep"><span class="t">'+hm(x.t)+'</span>'+lab(x.line)+'<span>'+esc(nm(x.dest))+'</span>'+(x.tr?'<span class="trk">'+esc(x.tr)+'</span>':'<span></span>')+'</div>'}).join(""):'<p>'+w("none")+'</p>')+
    '<div class="acts"><a href="hs_reisinformatie.html?hs='+encodeURIComponent(s.id)+'&m=ov&l=w">'+w("board")+'</a><a href="hs_reisplanner.html?van='+encodeURIComponent(s.id)+'">'+w("planF")+'</a><a href="hs_reisplanner.html?naar='+encodeURIComponent(s.id)+'">'+w("planT")+'</a></div></div>'}}
  if(!SEL)h+='<p style="color:var(--dim);font-size:14px;margin:2px 0 12px">'+w("tip")+'</p>';

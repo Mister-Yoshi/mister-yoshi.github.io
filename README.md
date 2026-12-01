@@ -235,4 +235,5 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **HS Lijnkaart**: locaties met icoon en stippellijn naar hun station (naam bij inzoomen); bij een station staan de locaties erbij
 - **HS Reisplanner**: je kunt op een locatie zoeken (bijv. "✈ Luchthaven Stein"); de reis gaat naar het gekoppelde station
 - **Stationsborden (HS)**: een bestemming met een luchthaven krijgt ✈ achter de naam
+- **Locatie als station**: in de pop-up van een locatie maakt *🚉 Station van maken* er een echt station van op dezelfde plek (naam en icoon blijven). Elk station heeft ook *Is ook een locatie* (✈, ⚓, 🏟…): het icoon staat dan achter de naam op HS Net en de lijnkaart, en ✈ op de stationsborden (`st[].pt`)
 
