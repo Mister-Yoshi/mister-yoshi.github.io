@@ -139,7 +139,10 @@
         var tt = d0 + (A >= 0 ? S[A].dep : S[B].arr) * 6e4; if (!inWin(tt)) { res.push(tr); return; }
         var mode = "full";
         if (DD.rec && tt >= DD.end) { var rs = recState(tt); mode = rs && rs.cx ? "full" : rs && rs.dl > 0 ? "dl" : "none"; if (mode === "dl") { var m = rs.dl, k0 = Math.max(0, A); tr.dl = m; for (var k = k0; k < n; k++) { var y = S[k]; y.pa = y.arr; y.pd = y.dep; if (k > k0) y.arr += m; y.dep += m; y.dl = m; } } }
-        if (mode !== "full") { res.push(tr); return; }
+        if (mode !== "full") {
+          /* afbouw: de trein rijdt weer, maar de bussen blijven tot het herstel klaar is */
+          if (DD.rec && js >= 0) { tr.bseg = [A >= 0 ? S[A] : null, DD.at, B < n ? S[B] : null].filter(Boolean); tr.bt = js === 0 ? S[js].dep : S[js].arr; }
+          res.push(tr); return; }
         var cp = function (from, to) { return { line: tr.line, dir: tr.dir, day: tr.day, nr: tr.nr, stops: S.slice(from, to) }; };
         var tS = js >= 0 ? (js === 0 ? S[js].dep : S[js].arr) : null;
         if (A < 0) { var t2 = cp(B, n); t2.ins = { from: S[0].s }; t2.bseg = [S[js].s, S[B]]; t2.bt = tS; res.push(t2); return; }
@@ -165,6 +168,7 @@
           var r0 = t < DD.end ? (DD.mode === "vt" ? { dl: +DD.dl || 10 } : { cx: 1 }) : recState(t);
           if (!r0) continue;
           if (r0.cx) { for (var k = j; k < tr.stops.length - 1; k++) { var z = tr.stops[k]; if (legHit(l, z.s, tr.stops[k + 1].s)) { z.cx = 1; tr.cx = 1; } } break; }
+          if (DD.mode !== "vt" && DD.type !== "staking") { for (var k4 = j; k4 < tr.stops.length - 1; k4++) { var z4 = tr.stops[k4]; if (legHit(l, z4.s, tr.stops[k4 + 1].s)) { z4.bx = 1; tr.bx = 1; } } } /* bussen blijven tot het herstel klaar is */
           if (r0.dl > 0) { var m = r0.dl; tr.dl = m; for (var k2 = j; k2 < tr.stops.length; k2++) { var y = tr.stops[k2]; y.pa = y.arr; y.pd = y.dep; if (k2 > j) y.arr += m; y.dep += m; y.dl = m; } }
           break; }
       });
@@ -195,9 +199,9 @@
           if (bs.length > 1 && !seen[key]) { seen[key] = 1; out.push({ line: BUS, dir: tr.dir, day: tr.day, nr: "", bus: 1, of: tr, stops: bs }); }
           return;
         }
-        if (!tr.cx) return; var S = tr.stops, j = 0;
+        if (!tr.cx && !tr.bx) return; var S = tr.stops, j = 0, hit = function (z) { return z.cx || z.bx; };
         while (j < S.length - 1) {
-          if (!S[j].cx) { j++; continue; } var j0 = j; while (j < S.length - 1 && S[j].cx) j++;
+          if (!hit(S[j])) { j++; continue; } var j0 = j; while (j < S.length - 1 && hit(S[j])) j++;
           var bs = [], t = S[j0].dep;
           for (var k = j0; k <= j; k++) {
             if (k > j0) t += Math.max(3, Math.round((S[k].arr - S[k - 1].dep) * 1.6));
