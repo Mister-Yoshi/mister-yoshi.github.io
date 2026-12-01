@@ -2,7 +2,7 @@
 // Pagina's: eerst netwerk, bij geen verbinding de laatst bewaarde versie.
 // Live data (Worker, NS, kaarttegels, weer) wordt nooit bewaard: alleen eigen bestanden.
 const CACHE = 'hs-v5';
-const SHELL = ['./', 'index.html', 'hs.css', 'hs.js', 'manifest.json', 'images/icon-192.png', 'images/icon-512.png', 'images/apple-touch-icon.png'];
+const SHELL = ['./', 'index.html', 'hs.css', 'hs.js', 'hs-net.js', 'manifest.json', 'images/icon-192.png', 'images/icon-512.png', 'images/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

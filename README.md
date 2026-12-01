@@ -169,3 +169,10 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - Opslag centraal in de Worker (`?hsnet`, KV): lezen mag iedereen, opslaan alleen met Diensten-toegang; tot het opslaan blijft een concept op het apparaat
 - **Puur HS-data**: het HS-net raakt nooit live NS-data, en In dienst blijft voor echte ritten
 
+## HS-motor en HS Reisplanner
+
+- `hs-net.js` (laden na `hs.js`): de gedeelde rekenmotor voor het HS-net: ritten per lijn en dag (werkdag/weekend), vertrekken per station (ook na middernacht), rijtijden over het spoor, en een reisplanner (Connection Scan, minimale overstaptijd). Gebruikt door HS Net, de stationsborden en de reisplanner
+- In HS Net heeft elke halte nu een spoor heen, een spoor terug en een stoptijd (standaard 1 min)
+- **Stationsborden, HS-modus**: kies *HS-station* in het instelscherm (of `hs_reisinformatie.html?hs=<station-id>`). Alleen HS-data: lijnlabel en kleur uit HS Net, treinnummer, via, spoor per halte, materieel uit de lijn, "Reservering verplicht" bij HSI. Een HS-storing uit Beheer staat als balk onderaan
+- **HS Reisplanner** (`hs_reisplanner.html`): van/naar uit het HS-net (NL/FR), vertrek of aankomst, overstaptijd, tot 5 adviezen met overstappen, sporen, tussenstops, materieel, afstand en een kaartje van de reis; eerder/later; storingsbalk bovenaan
+
