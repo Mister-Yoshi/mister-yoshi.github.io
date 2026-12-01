@@ -75,7 +75,7 @@
        mogen niet op de HSL (nohsl); de MR08 heeft HCTS en mag op de HSL, met zijn eigen 160 km/u.
        "0" = niet-geëlektrificeerd spoor: alleen diesel- en bimodale treinen (GTW, WINK) kunnen daar rijden. */
     mr08: { n: "MR08 (Desiro ML)", v: 160, e: ["25", "3"], p: ["hcts", "htc"], mk: "Siemens", real: "NMBS AM08, 3-delig, origineel 3 kV DC (08501–08595 ook 25 kV AC)", hs: 1 },
-    mr80: { n: "MR80 (Break)", v: 160, e: ["3"], p: ["htc"], nohsl: 1, kw: 1420, mk: "BN / ACEC", real: "NMBS AM80, 3-delig, 3 kV DC (geen ETCS/HCTS in HS)", hs: 1 },
+    mr80: { n: "MR80 (Break)", v: 160, e: ["3"], p: ["hcts", "htc"], nohsl: 1, kw: 1420, mk: "BN / ACEC", real: "NMBS AM80, 3-delig, 3 kV DC, echt ETCS (HCTS in HS)", hs: 1 },
     slt: { n: "SLT (Sprinter Lighttrain)", v: 160, e: ["25", "3"], p: ["htc"], nohsl: 1, mk: "Bombardier / Siemens", seats: "232 (4-delig) / 344 (6-delig)", real: "NS 2400/2600, origineel 1,5 kV DC", hs: 1 },
     sng: { n: "SNG (Sprinter Nieuwe Generatie)", v: 160, e: ["25", "3"], p: ["htc"], nohsl: 1, mk: "CAF (Civity)", real: "NS 2300/2700, 3- en 4-delig, origineel 1,5 kV DC", hs: 1 },
     flirt: { n: "FLIRT 3 (NS)", v: 160, e: ["25", "3"], p: ["htc"], nohsl: 1, mk: "Stadler", real: "NS 2200/2500, 3- en 4-delig, origineel 1,5 kV DC", hs: 1 },
@@ -154,6 +154,16 @@
     disOn(); var ck = l.id + "|" + dayStart(date).getTime(); if (TC[ck]) return TC[ck];
     return (TC[ck] = tripsRaw(l, date));
   }
+  /* treintypes die niet op de HSL mogen: als de HSL onvermijdbaar is, rijdt de lijn alleen tot de halte vóór de HSL
+     (index in l.stops); daarna is de rit afgeschaft. null = rijdt de hele lijn. */
+  function hslCut(l) {
+    var T = TYPES[l && l.mt]; if (!T || !T.nohsl) return null;
+    for (var i = 1; i < l.stops.length; i++) {
+      useType(T); var r = route(l.stops[i - 1].s, l.stops[i].s); useType(null); if (!r) continue;
+      for (var j = 1; j < r.path.length; j++) { var g = NET.sp.find(function (x) { return segKey(x.a, x.b) === segKey(r.path[j - 1], r.path[j]); }); if (g && g.t === "hsl") return i - 1; }
+    }
+    return null;
+  }
   function tripsRaw(l, date) {
     var p = pattern(l, date); if (!p || l.stops.length < 2) return [];
     var f = Math.max(5, +p.f || 60), a = mins(p.a), z = mins(p.z); if (a == null || z == null) return []; if (z < a) z += 1440;
@@ -168,6 +178,8 @@
           stops: o.idx.map(function (si, j) { var s = l.stops[si], t0 = t + (dir === -1 ? sh : 0); return { s: s.s, i: si, arr: t0 + o.arr[j], dep: t0 + o.dep[j], tr: dir === 1 ? (s.tr || "") : (s.tb || s.tr || "") }; }) });
       });
     }
+    var HC = hslCut(l);
+    if (HC != null) out = out.map(function (tr) { tr.stops = tr.stops.filter(function (x) { return x.i <= HC; }); tr.hslx = 1; return tr; }).filter(function (tr) { return tr.stops.length > 1; });
     var DD = disOn();
     if (DD && DD.at && st(DD.at)) {
       /* storing op één station: treinen rijden om (zonder te stoppen) als dat kan, anders eindigen ze eerder en wordt er een trein ingelegd vanaf de volgende halte */
@@ -335,7 +347,7 @@
 
   w.HS = w.HS || {};
   w.HS.net = { API: API, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, segMin: segMin,
-    route: route, routeFor: function (l, a, b) { useType(TYPES[l && l.mt]); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
+    hslCut: hslCut, route: route, routeFor: function (l, a, b) { useType(TYPES[l && l.mt]); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },
