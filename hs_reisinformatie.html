@@ -236,7 +236,7 @@ function ownDeps(st){var out=[],now=new Date(),base=new Date(now.getFullYear(),n
  (st.r||[]).forEach(function(r){var t0=mins(r.t);if(t0==null)return;var ev=Math.max(0,+r.e||0),tu=mins(r.u),nr=parseInt(r.nr,10);
   var times=[t0];if(ev>=5&&tu!=null){var end=tu<t0?tu+1440:tu,tt=t0+ev;while(tt<=end&&times.length<200){times.push(tt);tt+=ev}}
   times.forEach(function(m,i){[-1,0,1].forEach(function(day){var d=new Date(base.getTime()+(day*1440+m)*6e4);
-   out.push({plannedDateTime:d.toISOString(),direction:r.to||"",plannedTrack:r.sp||"",product:{categoryCode:r.c||"",number:isNaN(nr)?"":String(nr+2*i),operatorName:"HS"},
+   out.push({plannedDateTime:d.toISOString(),direction:r.to||"",plannedTrack:r.sp||"",product:{categoryCode:r.c||"",number:isNaN(nr)?"":String(nr+2*i),operatorName:"HS"},own:1,
     routeStations:String(r.v||"").split(",").map(function(x){return{mediumName:x.trim()}}).filter(function(x){return x.mediumName})})})})});
  return out.sort(function(a,b){return new Date(a.plannedDateTime)-new Date(b.plannedDateTime)})}
 
@@ -248,9 +248,21 @@ addEventListener("resize",fit);
 function deps(){var now=Date.now(),L=OWN?ownDeps(OWN):((DATA&&DATA.payload&&DATA.payload.departures)||[]);return L.filter(function(d){return new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4})}
 function cat(d){var p=d.product||{};return(p.categoryCode||p.shortCategoryName||"").toUpperCase()}
 function tnr(d){return String((d.product&&d.product.number)||"")}
-/* lijnnummer (vanaf 13 december): treinnummer zonder de laatste 2 cijfers, 3612 -> 36, 712 -> 7 */
-var LINE={IC:"IC",ICD:"ICD",SPR:"S",ST:"ST",RE:"RE",RB:"RB"};
-function lineLab(d){var c=cat(d),n=parseInt(tnr(d),10);if(LINE[c]&&n>=100)return '<span class="lab">'+LINE[c]+Math.floor(n/100)+'</span>';return '<span class="lab">'+esc(c||"–")+'</span>'}
+/* Lijnnummers (vanaf 13 december).
+   Regionale vervoerders: de lijncode uit de treinserielijst van treinposities.nl (bijv. 8500 = Blauwnet RS22).
+   NS: soort + treinserie zonder de laatste 2 cijfers (3612 -> IC36, 712 -> IC7, 4235 -> S42); varianten 1xxxx/2xxxx tellen als de basisserie (11800 -> 18). */
+var TS=("3800:RE20,7900:RS23,8000:RS20,8500:RS22,13800:RE20,16900:RE18,17800:RS30,17900:IC23,18900:RE18,20000:RE19,20060:RE13,20100:RE6,20200:RB64,20250:RB51,20350:RB61,21200:RE19,22600:RE13,"+
+ "30400:RE30,30700:RS32,30800:RS31,30900:RS32,31000:RS21,31100:RS33,31200:RS24,31300:RS34,31400:RS34,32000:RS18,32200:RS11,32300:RS11,32400:RS12,32500:RS15,36900:RS32,"+
+ "37000:RS3,37100:RS3,37200:RS2,37300:RE1,37400:RS1,37500:RS7,37600:RS4,37700:RS6,37800:RS5,37900:RE6,38000:RE3,"+
+ "11400:,11450:,11800:,12400:,12900:,13900:,14700:,14800:,15400:,15800:,16500:,18100:,18200:,18300:,18400:,21400:,21410:,21420:,21430:,21440:,21450:,21460:,21470:,25400:")
+ .split(",").map(function(x){var p=x.split(":");return{s:+p[0],c:p[1]}}).sort(function(a,b){return a.s-b.s});
+function series(n){var r=null;for(var i=0;i<TS.length;i++){if(TS[i].s<=n&&n-TS[i].s<100)r=TS[i];if(TS[i].s>n)break}return r}
+var LINE={IC:"IC",ICD:"ICD",SPR:"S",ST:"ST",RE:"RE",RB:"RB",RS:"RS"};
+function lineTxt(d){var c=cat(d),n=parseInt(tnr(d),10);if(isNaN(n))return c;
+ if(!d.own){var t=series(n);if(t&&t.c)return t.c}
+ if(!LINE[c]||n<100)return c;
+ var b=Math.floor(n/100);if(!d.own&&n>=10000)b=Math.floor((n%10000)/100)||b;return LINE[c]+b}
+function lineLab(d){return '<span class="lab">'+esc(lineTxt(d)||"–")+'</span>'}
 function opN(d){return(d.product&&d.product.operatorName)||""}
 function isHS(d){var o=opN(d);return !o||/^(ns|hs)\b/i.test(o)}
 function delay(d){if(!d.actualDateTime)return 0;return Math.max(0,Math.round((new Date(d.actualDateTime)-new Date(d.plannedDateTime))/6e4))}
