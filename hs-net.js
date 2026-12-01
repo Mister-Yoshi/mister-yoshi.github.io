@@ -69,7 +69,13 @@
     icng: { n: "ICNG", v: 200, e: ["25", "3"], p: ["hcts", "htc"] },
     tgvr: { n: "TGV Réseau", v: 320, e: ["25", "3"], p: ["hcts", "htc"] },
     tgvd: { n: "TGV Duplex", v: 320, e: ["25", "3"], p: ["hcts", "htc"] },
-    icmm: { n: "ICMm", v: 140, e: ["3"], p: ["htc"] }
+    icmm: { n: "ICMm", v: 140, e: ["3"], p: ["htc"] },
+    /* echte treinen met hun echte specificaties (bron: Stadler, CAF, NMBS, Railway Gazette). NL-materieel rijdt op 1,5 kV DC;
+       ATB (NL) en TBL (BE) staan hier als "htc" (het nationale systeem), ETCS als "hcts". */
+    mr80: { n: "MR80 (Break)", v: 160, e: ["3"], p: ["htc"], kw: 1420, mk: "BN / ACEC", real: "NMBS AM80, 3-delig, 3 kV DC" },
+    slt: { n: "SLT (Sprinter Lighttrain)", v: 160, e: ["1.5"], p: ["htc"], mk: "Bombardier / Siemens", seats: "232 (4-delig) / 344 (6-delig)", real: "NS 2400/2600, 1,5 kV DC" },
+    sng: { n: "SNG (Sprinter Nieuwe Generatie)", v: 160, e: ["1.5"], p: ["htc"], mk: "CAF (Civity)", real: "NS 2300/2700, 3- en 4-delig, 1,5 kV DC, voorbereid op ETCS" },
+    flirt: { n: "FLIRT 3 (NS)", v: 160, e: ["1.5"], p: ["htc"], mk: "Stadler", real: "NS 2200/2500, 3- en 4-delig, 1,5 kV DC" }
   };
   var VCAP = 0; /* tijdelijke snelheidsgrens van het treintype bij het rekenen */
   function segMin(sg) { var a = st(sg.a), b = st(sg.b); if (!a || !b) return 0; var v = sg.v || (sg.t === "hsl" ? 300 : 160); if (VCAP) v = Math.min(v, VCAP); return km(a, b) / (v * 0.82) * 60; }
