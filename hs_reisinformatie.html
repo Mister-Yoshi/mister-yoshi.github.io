@@ -290,8 +290,10 @@ function lineLab(d){return '<span class="lab '+labC(d)+'">'+esc(lineTxt(d)||"–
    ICE alleen in de zomer van 2026 (26 juni t/m 31 augustus) voor internationale reizen */
 function resv(d){var c=cat(d);if(/^(EST|EUR|THA|NJ|EN|ES|TGV|OUI)$/.test(c))return true;
  if(c==="ICE"){var t=new Date(d.plannedDateTime);return t>=new Date(2026,5,26)&&t<new Date(2026,8,1)}return false}
-function opN(d){return(d.product&&d.product.operatorName)||""}
-function isHS(d){var o=opN(d);return !o||/^(ns|hs)\b/i.test(o)}
+/* Echte data en HS-data blijven gescheiden: alleen ritten uit een eigen (HS-)station zijn HS.
+   Bij live NS-data staat altijd de echte vervoerder (NS, NS International, Arriva, …). */
+function opN(d){var o=(d.product&&d.product.operatorName)||"";if(!d.own&&!o)o="NS";return /^ns\s*int/i.test(o)?"NS International":o}
+function isHS(d){return !!d.own}
 function delay(d){if(!d.actualDateTime)return 0;return Math.max(0,Math.round((new Date(d.actualDateTime)-new Date(d.plannedDateTime))/6e4))}
 function via(d,max){var L=(d.routeStations||[]).map(function(r){return r.mediumName||""}).filter(function(n){return n&&n!==d.direction});return L.slice(0,max)}
 function warn(d){var m=(d.messages||[]).filter(function(x){return x.style==="WARNING"&&x.message});return m.length?m[0].message:""}
@@ -300,7 +302,6 @@ function trk(d){return ntrk(d.actualTrack||d.plannedTrack||"")}
 function tshow(t){return String(t).replace(/(\d)([A-Z]+)/g,function(m,a,b){return a+b.toLowerCase()})}
 function dvm(t){return /^\d+[A-Z]?-\d+[A-Z]?$/.test(t)}
 function trkCh(d){if(!(d.actualTrack&&d.plannedTrack))return false;var a=ntrk(d.actualTrack),p=ntrk(d.plannedTrack);if(a===p)return false;if(dvm(p)&&p.split("-").indexOf(a.replace(/[A-Z]+$/,""))>=0)return false;return true}  /* DVM: 1-2 -> 2 is geen spoorwijziging */
-function opSlot(d){return isHS(d)?logoC():'<span class="opn">'+esc(opN(d))+'</span>'}
 function sub(d,max){var m=warn(d),v=via(d,max);
  if(d.cancelled)return{c:"x",h:w("x")};if(trkCh(d))return{c:"msg",h:w("ch")};if(m)return{c:"msg",h:esc(m)};var rp=resv(d)?w("res"):"";if(rp)return{c:"rsv",h:esc(rp)+(v.length?" · via "+esc(v.join(", ")):""),v:v.length?v:null,p:rp};if(v.length)return{c:"",h:"via "+esc(v.join(", ")),v:v};return null}
 function clocks(){var v=hm(Date.now());[].forEach.call(document.querySelectorAll(".clkv"),function(e){e.textContent=v})}
