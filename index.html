@@ -517,38 +517,51 @@ dialog{border-radius:14px}
 #pfm{align-items:stretch;border:1px solid var(--line);box-shadow:none}
 #pfm:focus-within{box-shadow:none;border-color:var(--line)}
 .cta strong span{font-size:inherit;opacity:1}
-.bdr{padding:22px 24px}
 #p-grens{animation:none}
-#p-grens .bds{grid-template-columns:200px 1fr;padding:14px 0}
-#p-grens .bds>b{font-size:17px}
-@media(max-width:600px){#p-grens .bds{grid-template-columns:1fr}}
-.bdh{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-.bdh>svg{width:34px;height:34px;flex:0 0 34px;fill:none;stroke:#9db7ff;stroke-width:1.5}
-.bdh h3{margin:0;font-size:20px;letter-spacing:-.01em}
-.bdh small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
-.bdh small .fr,.bdh h3 .fr{font-size:1em}
-body:not(.only-nl):not(.only-fr) .bdh h3 .fr{font-size:.7em;opacity:.75}
-.bdk{margin-left:auto;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+/* Grens: kopbalk, twee groepen, stationskaarten in een raster. Volledig stil (geen beweging). */
+.bdh{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:14px 18px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.04)}
+.bdh>svg{width:30px;height:30px;flex:0 0 30px;fill:none;stroke:#9db7ff;stroke-width:1.5}
+.bdh h3{margin:0;font-size:17px;letter-spacing:-.01em}
+.bdh small{display:block;font:500 12px "IBM Plex Mono",ui-monospace,monospace;opacity:.65;margin-top:2px}
+.bdh small .nl,.bdh small .fr,.bdh h3 .nl,.bdh h3 .fr{font-size:inherit}
+.bdk{margin-left:auto;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap}
 .bdk .nl,.bdk .fr{display:inline}body.only-nl .bdk .fr,body.only-fr .bdk .nl{display:none}body:not(.only-nl):not(.only-fr) .bdk .fr{display:none}
-.bdl{display:grid;gap:2px}
-.bds{display:grid;grid-template-columns:118px 1fr;gap:4px 12px;padding:9px 0;border-top:1px solid var(--line)}
-.bds>b{font-size:14px;font-weight:700;padding-top:2px}
-.bde{display:flex;flex-direction:column;gap:5px;min-width:0}
-.bdi{display:grid;grid-template-columns:48px 18px 1fr;gap:0 6px;align-items:baseline;min-width:0}
-.bdi .t{font:600 15px "IBM Plex Mono",ui-monospace,monospace;color:var(--yel)}
-.bdi.ar .t{color:#9db7ff}
-.bdi .a{font-weight:700;opacity:.8}
-.bdi .d{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:14.5px}
-.bdi .m{grid-column:3;font-size:12px;opacity:.7}
-.bdi .m .nl,.bdi .m .fr,.bdi .d .nl,.bdi .d .fr,.bdm .nl,.bdm .fr{display:inline;font-size:inherit}
+.bdl .nl,.bdl .fr{display:inline;font-size:inherit}
 body.only-nl .bdl .fr,body.only-fr .bdl .nl{display:none}
 body:not(.only-nl):not(.only-fr) .bdl .fr{display:none}
-.bdi .c{font:700 10px "IBM Plex Mono",monospace;padding:1px 5px;border-radius:4px;background:rgba(157,183,255,.18);color:#c9d7ff;margin-left:6px;vertical-align:1px}
-.bdi .x{color:#ff8a80;font-weight:700}
-.bdi .dl{color:#ff8a80;font-weight:700}
-.bdi .ch{background:var(--yel);color:#0a1232;padding:0 4px;border-radius:4px;font-weight:700}
+.bdg+.bdg{margin-top:28px}
+.bdg>h4{display:flex;align-items:baseline;gap:10px;margin:0 2px 12px;font-size:15px;font-weight:700}
+.bdg>h4 small{font-size:13px;font-weight:500;opacity:.6}
+.bdw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.bds{border:1px solid var(--line);border-radius:18px;background:rgba(10,18,40,.72);overflow:hidden;display:flex;flex-direction:column}
+.bdg.nsi .bds{border-top:3px solid var(--red)}
+.bdg.reg .bds{border-top:3px solid var(--blue)}
+.bsh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 16px 10px}
+.bsh b{font-size:18px;letter-spacing:-.01em;margin-right:auto}
+.bcc{font:700 11px "IBM Plex Mono",monospace;padding:2px 7px;border-radius:6px;background:rgba(157,183,255,.16);color:#c9d7ff}
+.bop{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);opacity:.85}
+.bsec{padding:2px 16px 12px}
+.bsec+.bsec{border-top:1px solid var(--line);padding-top:10px}
+.bsec>p{margin:0 0 6px;font-size:12px;font-weight:600;opacity:.6}
+.bdi{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:7px 0}
+.bdi+.bdi{border-top:1px dashed rgba(160,182,235,.14)}
+.bdi .t{font:600 17px "IBM Plex Mono",ui-monospace,monospace;color:var(--yel);line-height:1.1}
+.bdi.ar .t{color:#9db7ff}
+.bdi .t s{display:block;font-size:12px;color:#ff8a80;text-decoration:none;font-weight:700}
+.bdi .d{min-width:0}
+.bdi .d b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bdi .d b .c{margin-left:6px;vertical-align:1px}
+.bdi .d small{display:block;font-size:12.5px;opacity:.7;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bdi .x{color:#ff8a80;font-weight:700;opacity:1}
+.bdi.cx .d b{text-decoration:line-through;opacity:.6}
+.bpl{min-width:34px;height:34px;padding:0 6px;display:grid;place-items:center;border-radius:7px;background:var(--yel);color:#0a1232;font:700 15px "IBM Plex Mono",monospace}
+.bpl.ch{background:#fff}
+.bpl.no{background:transparent;border:1px solid var(--line);color:inherit;opacity:.5}
 .bdm{margin:0;font-size:13px;opacity:.6}
-@media(max-width:420px){.bds{grid-template-columns:1fr}.bds>b{padding:0}}
+.bdn{padding:4px 16px 16px}
+.bdq{margin:12px 2px 0;font-size:13px;opacity:.65}
+@media(max-width:1000px){.bdw{grid-template-columns:1fr}}
+@media(max-width:520px){.bdh{flex-wrap:wrap}.bdk{margin-left:0;width:100%;text-align:center}.bsh,.bsec,.bdn{padding-left:13px;padding-right:13px}.bdi{grid-template-columns:50px minmax(0,1fr) auto;gap:0 10px}}
 .cta.two{display:block}
 .cta .nx2{display:block;width:100%}
 .cta .nx2 span{opacity:1}
@@ -598,8 +611,8 @@ body:not(.only-nl):not(.only-fr) .cta strong .fr{font-size:.7em;opacity:.8}
  </div>
  <div class="sec mono"><span class="nl">Snelle links</span><span class="fr">Liens rapides</span></div><div class="grid" id="g-home"></div></section>
  <section class="panel" id="p-vertrek"><div class="ph"><h2><span class="nl">Vertrek <em>live</em></span><span class="fr">Départs <em>en direct</em></span></h2><p><span class="nl">Actuele treinen en bussen. Met 📍 GPS kies je het station waar je nu bent.</span><span class="fr">Trains et bus en temps réel. Avec 📍 GPS, choisissez la gare où vous êtes.</span></p></div><div id="bd"></div></section>
- <section class="panel" id="p-grens"><div class="ph"><h2><span class="nl">Grens<em>stations</em></span><span class="fr">Gares <em>frontalières</em></span></h2><p><span class="nl">Internationale treinen: NS International in Rotterdam Centraal en Breda, Arnhem Centraal (ook VIAS) en Hengelo (ook GoVolta), en alle grensoverschrijdende treinen bij de andere grensstations.</span><span class="fr">Trains internationaux : NS International à Rotterdam Centraal et Breda, Arnhem Centraal (aussi VIAS) et Hengelo (aussi GoVolta), et tous les trains transfrontaliers aux autres gares frontalières.</span></p></div>
-  <section class="card bdr" id="bdr" aria-label="Grensstations"><div class="bdh"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><div><h3><span class="nl">Live vanaf NS</span><span class="fr">En direct de NS</span></h3><small class="mono" id="bdt"></small></div><button class="bdk" data-go="intl"><span class="nl">Internationale kaartjes</span><span class="fr">Billets internationaux</span> →</button></div><div id="bdl" class="bdl"><p class="bdm"><span class="nl">Laden…</span><span class="fr">Chargement…</span></p></div></section></section>
+ <section class="panel" id="p-grens"><div class="ph"><h2><span class="nl">Grens<em>stations</em></span><span class="fr">Gares <em>frontalières</em></span></h2><p><span class="nl">Live vertrek en aankomst van treinen naar en uit het buitenland.</span><span class="fr">Départs et arrivées en direct des trains vers et depuis l’étranger.</span></p></div>
+  <section class="bdr" id="bdr" aria-label="Grensstations"><div class="bdh"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><div><h3><span class="nl">Live vanaf NS</span><span class="fr">En direct de NS</span></h3><small class="mono" id="bdt"></small></div><button class="bdk" data-go="intl"><span class="nl">Internationale kaartjes</span><span class="fr">Billets internationaux</span> →</button></div><div id="bdl" class="bdl"><p class="bdm"><span class="nl">Laden…</span><span class="fr">Chargement…</span></p></div></section></section>
  <section class="panel" id="p-plan"><div class="ph"><h2><span class="nl">Reis<em>planner</em></span><span class="fr">Planifier un <em>trajet</em></span></h2><p><span class="nl">Plan een reis met de trein of met bus, tram en metro (BTM). Treinen via NS, BTM via Transitous (open data).</span><span class="fr">Planifiez un trajet en train ou en bus, tram et métro. Trains via NS, bus, tram et métro via Transitous (open data).</span></p></div>
   <form class="card pln" id="pfm" autocomplete="off">
    <div class="ptg pmd" role="group" aria-label="Soort reis"><button type="button" class="pbt" id="pmn" aria-pressed="true">🚆 <span class="nl">Trein</span><span class="fr">Train</span></button><button type="button" class="pbt" id="pmo" aria-pressed="false">🚌 <span class="nl">Bus, tram en metro</span><span class="fr">Bus, tram et métro</span></button></div>
@@ -679,14 +692,28 @@ var VST={c:"ASN",n:"Assen"},vstMsg="";try{var _v=JSON.parse(localStorage.getItem
 /* grensstations: internationale vertrekken (→) en aankomsten (←), via de Worker (?border) */
 var bdata=null,bErr=false,CTRY={D:"DE",B:"BE",F:"FR",GB:"GB",CH:"CH",A:"AT",L:"LU"};
 function bdUp(){if(!$("p-grens").classList.contains("on")&&bdata&&Date.now()-bdata.t<5*6e4)return;fetch(TRAIN_API+"?border=1").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){bdata=j;bErr=false;bdDraw()}).catch(function(){bErr=true;bdDraw()})}
+var BDG=[{k:"nsi",nl:"NS International",fr:"NS International",snl:"ICE, Eurostar en EuroCity (Arnhem ook VIAS, Hengelo ook GoVolta)",sfr:"ICE, Eurostar et EuroCity (Arnhem aussi VIAS, Hengelo aussi GoVolta)",s:["Rotterdam Centraal","Breda","Hengelo","Arnhem Centraal"]},
+ {k:"reg",nl:"Regionaal over de grens",fr:"Régional transfrontalier",snl:"Stoptreinen naar België en Duitsland",sfr:"Trains régionaux vers la Belgique et l’Allemagne",s:[]}];
+var BDC={"Rotterdam Centraal":"BE FR GB","Breda":"BE","Roosendaal":"BE","Eygelshoven Markt":"DE","Eijsden":"BE","Coevorden":"DE","Bad Nieuweschans":"DE","Hengelo":"DE","Arnhem Centraal":"DE"};
+var BCAT={EST:"Eurostar",ECC:"EuroCity",ECD:"EuroCity Direct",ICE:"ICE",ST:"Stoptrein",S:"Stoptrein",SPR:"Sprinter",IC:"Intercity",GV:"GoVolta"};
+function bdOp(o){return /^ns\s*int/i.test(o||"")?"NS International":(o||"")}
 function bdDraw(){var el=$("bdl");if(!el)return;if($("bdt"))$("bdt").innerHTML=bdata?T("Bijgewerkt "+hm(bdata.t),"Mis à jour "+hm(bdata.t)):"";if(!bdata){el.innerHTML='<p class="bdm">'+(bErr?T("Geen live data","Pas de données en direct"):T("Laden…","Chargement…"))+'</p>';return}
  var now=Date.now(),live=function(x){return new Date(x.at||x.t).getTime()>now-3e4};
- function row(x,ar){var dl=Math.max(0,Math.round((new Date(x.at)-new Date(x.t))/6e4)),c=CTRY[x.l]||x.l||"",nm=ar?x.from:x.to,op=x.op&&!/^ns$/i.test(x.op)?" · "+esc(x.op):"";
-  var tr=x.tr?(x.ch?'<span class="ch">'+esc(x.tr)+'</span>':esc(x.tr)):"–";
-  return '<div class="bdi'+(ar?" ar":"")+'"><span class="t">'+hm(x.t)+'</span><span class="a">'+(ar?"←":"→")+'</span><span class="d">'+(ar?T("uit ","de "):"")+esc(String(nm||""))+(c&&c!=="NL"?'<span class="c">'+esc(c)+'</span>':"")+'</span>'+
-  '<span class="m">'+esc((x.cat+" "+x.nr).trim())+op+" · "+T("spoor ","voie ")+tr+(ar?" · "+T("aankomst","arrivée"):"")+(x.cx?' · <span class="x">'+T("vervalt","supprimé")+'</span>':dl?' · <span class="dl">+'+dl+' min</span>':"")+'</span></div>'}
- el.innerHTML=bdata.stations.map(function(s){var d=s.dep.filter(live).slice(0,3),a=s.arr.filter(live).slice(0,2);
-  return '<div class="bds"><b>'+esc(s.n)+'</b><div class="bde">'+(d.length||a.length?d.map(function(x){return row(x,0)}).join("")+a.map(function(x){return row(x,1)}).join(""):'<p class="bdm">'+T("Nu geen internationale treinen","Aucun train international pour le moment")+'</p>')+'</div></div>'}).join("")}
+ function row(x,ar,nsi){var dl=x.at?Math.max(0,Math.round((new Date(x.at)-new Date(x.t))/6e4)):0,c=CTRY[x.l]||x.l||"",nm=ar?x.from:x.to,cat=BCAT[x.cat]||x.cat||"",op=bdOp(x.op);
+  var pl=x.tr?'<span class="bpl'+(x.ch?" ch":"")+'" title="'+(x.ch?(L.fr&&!L.nl?"Voie modifiée":"Gewijzigd spoor"):(L.fr&&!L.nl?"Voie":"Spoor"))+'">'+esc(x.tr)+'</span>':'<span class="bpl no">–</span>';
+  return '<div class="bdi'+(ar?" ar":"")+(x.cx?" cx":"")+'"><span class="t">'+hm(x.t)+(dl&&!x.cx?'<s>+'+dl+'</s>':"")+'</span>'+
+  '<span class="d"><b>'+(ar?T("uit ","de "):"")+esc(String(nm||""))+(c&&c!=="NL"?'<span class="bcc c">'+esc(c)+'</span>':"")+'</b>'+
+  '<small>'+esc((cat+" "+(x.nr||"")).trim())+(op&&!/^ns$/i.test(op)&&!(nsi&&op==="NS International")?" · "+esc(op):"")+(x.cx?' · <span class="x">'+T("vervalt","supprimé")+'</span>':"")+'</small></span>'+pl+'</div>'}
+ function card(s,gi){var nsi=gi==="nsi";var d=s.dep.filter(live).slice(0,3),a=s.arr.filter(live).slice(0,2),ops={};
+  d.concat(a).forEach(function(x){var o=bdOp(x.op);if(o&&!/^ns$/i.test(o))ops[o]=1});
+  var h='<div class="bsh"><b>'+esc(s.n)+'</b>'+(BDC[s.n]||"").split(" ").filter(Boolean).map(function(c){return '<span class="bcc">'+c+'</span>'}).join("")+Object.keys(ops).map(function(o){return '<span class="bop">'+esc(o)+'</span>'}).join("")+'</div>';
+  if(!d.length&&!a.length)return '<div class="bds">'+h+'<div class="bdn"><p class="bdm">'+T("Nu geen internationale treinen","Aucun train international pour le moment")+'</p></div></div>';
+  return '<div class="bds">'+h+(d.length?'<div class="bsec"><p>'+T("Vertrek","Départs")+'</p>'+d.map(function(x){return row(x,0,nsi)}).join("")+'</div>':"")+(a.length?'<div class="bsec"><p>'+T("Aankomst","Arrivées")+'</p>'+a.map(function(x){return row(x,1,nsi)}).join("")+'</div>':"")+'</div>'}
+ var used={};BDG[0].s.forEach(function(n){used[n]=1});
+ var groups=BDG.map(function(g){var list=bdata.stations.filter(function(s){return g.k==="nsi"?used[s.n]:!used[s.n]});
+  if(g.k==="nsi")list.sort(function(a,b){return g.s.indexOf(a.n)-g.s.indexOf(b.n)});
+  return list.length?'<div class="bdg '+g.k+'"><h4>'+T(g.nl,g.fr)+'<small>'+T(g.snl,g.sfr)+'</small></h4><div class="bdw">'+list.map(function(s){return card(s,g.k)}).join("")+'</div></div>':""});
+ el.innerHTML=groups.join("")+'<p class="bdq">'+T("Gele spoornummers zijn gepland, witte zijn gewijzigd. Rode tijd = vertraging in minuten.","Voie en jaune : prévue ; en blanc : modifiée. Chiffre rouge = retard en minutes.")+'</p>'}
 function trainUp(){fetch(TRAIN_API+(VST.c!=="ASN"?"?station="+encodeURIComponent(VST.c):"")).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){tdata=j;tfetched=Date.now()}).catch(function(){tdata=null}).then(trainDraw)}
 function setH(id,html){var e=$(id);if(e&&e.dataset.h!==html){e.dataset.h=html;e.innerHTML=html}}
 function info(x){var dl=Math.max(0,Math.round((new Date(x.actualDateTime)-new Date(x.plannedDateTime))/6e4)),m=Math.round((new Date(x.actualDateTime)-Date.now())/6e4),tr=x.actualTrack||x.plannedTrack||"",o={dl:dl,tr:tr,chg:!!(x.plannedTrack&&x.actualTrack&&x.plannedTrack!==x.actualTrack),m:(x.messages||[])[0],
