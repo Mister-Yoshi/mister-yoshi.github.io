@@ -305,6 +305,14 @@
     });
     out.sort(function (a, b) { return a.t - b.t; }); return out.slice(0, n || 20);
   }
+  /* nachtonderbreking: als de dienst voor de nacht stopt (een gat van minstens 90 min waar 03:00 in valt, dus geen nachttreinen),
+     tonen borden geen tijden van morgenvroeg. Geeft de vertrekken vóór het gat terug, en night=true als er vóór het gat niets meer rijdt. */
+  function nightTrim(list, now) {
+    now = now ? +now : Date.now(); var prev = now, out = [];
+    var spans3 = function (a, b) { var d = new Date(a); d.setHours(3, 0, 0, 0); if (d.getTime() < a) d.setDate(d.getDate() + 1); return d.getTime() <= b; };
+    for (var i = 0; i < list.length; i++) { var t = list[i].t; if (t - prev >= 90 * 6e4 && spans3(prev, t)) return { list: out, night: !out.length }; out.push(list[i]); if (t > prev) prev = t; }
+    return { list: out, night: false };
+  }
   /* reisplanner: earliest-arrival via de Connection Scan Algorithm, met overstaptijd */
   function connections(from, hours) {
     var C = [], d0 = dayStart(from), lo = from.getTime() - 6e4, hi = from.getTime() + (hours || 14) * 36e5;
@@ -358,7 +366,7 @@
 
   w.HS = w.HS || {};
   w.HS.net = { API: API, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, segMin: segMin,
-    hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(TYPES[l && l.mt]); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
+    nightTrim: nightTrim, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(TYPES[l && l.mt]); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },

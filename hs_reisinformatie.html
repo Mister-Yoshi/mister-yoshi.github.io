@@ -254,8 +254,8 @@ function logoC(){return '<svg viewBox="0 0 48 30" aria-label="HS"><path d="M10 2
 function tri(){return '<div class="tri" aria-hidden="true"><i></i><i></i><i></i></div>'}
 $("slogo").outerHTML=logoC().replace("<svg ",'<svg id="slogo" ');$("hl").innerHTML=logoC();
 
-var W={nl:{pbus:"Vervangende bus",pbus2:"vertrekt bij het busstation",pnxt:"Eerstvolgende trein die wél rijdt",pallx:"Op dit spoor rijden voorlopig geen treinen",tijd:"Tijd",vertrek:"Vertrek",trein:"Trein",best:"Bestemming",spoor:"Spoor",x:"Rijdt niet",ch:"Spoor gewijzigd",next:"Volgende trein:",none:"Geen vertrekkende treinen",nonesub:"Kijk later opnieuw",prnone:"Geen trein",err:"Geen live reisinformatie",errsub:"Probeer het later opnieuw",load:"Laden…",fs:"⛶ Volledig scherm",set:"⚙ Instellingen",bak:"{n} bakken",st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking",st_rec:"Herstel",tgv:"10 bakken, waarvan 8 voor reizigers",res:"Reservering verplicht",volgt:"Spoor wordt kort voor vertrek bepaald",tr:"trein {n}",live:"Live · NS",own:"Dienstregeling HS",sp:"Spoor"},
-       fr:{pbus:"Bus de remplacement",pbus2:"départ à la gare routière",pnxt:"Prochain train qui circule",pallx:"Aucun train sur cette voie pour le moment",tijd:"Heure",vertrek:"Départs",trein:"Train",best:"Destination",spoor:"Voie",x:"Supprimé",ch:"Changement de voie",next:"Train suivant :",none:"Aucun départ",nonesub:"Revenez plus tard",prnone:"Aucun train",err:"Pas d’information en direct",errsub:"Réessayez plus tard",load:"Chargement…",fs:"⛶ Plein écran",set:"⚙ Réglages",bak:"{n} voitures",st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_rec:"Rétablissement",tgv:"10 véhicules, dont 8 voitures voyageurs",res:"Réservation obligatoire",volgt:"Voie communiquée peu avant le départ",tr:"train {n}",live:"En direct · NS",own:"Horaire CFH",sp:"Voie"}};
+var W={nl:{night:"Geen treinen vannacht",nightsub:"De treindienst begint morgenvroeg weer",pbus:"Vervangende bus",pbus2:"vertrekt bij het busstation",pnxt:"Eerstvolgende trein die wél rijdt",pallx:"Op dit spoor rijden voorlopig geen treinen",tijd:"Tijd",vertrek:"Vertrek",trein:"Trein",best:"Bestemming",spoor:"Spoor",x:"Rijdt niet",ch:"Spoor gewijzigd",next:"Volgende trein:",none:"Geen vertrekkende treinen",nonesub:"Kijk later opnieuw",prnone:"Geen trein",err:"Geen live reisinformatie",errsub:"Probeer het later opnieuw",load:"Laden…",fs:"⛶ Volledig scherm",set:"⚙ Instellingen",bak:"{n} bakken",st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking",st_rec:"Herstel",tgv:"10 bakken, waarvan 8 voor reizigers",res:"Reservering verplicht",volgt:"Spoor wordt kort voor vertrek bepaald",tr:"trein {n}",live:"Live · NS",own:"Dienstregeling HS",sp:"Spoor"},
+       fr:{night:"Pas de trains cette nuit",nightsub:"Le service reprend demain matin",pbus:"Bus de remplacement",pbus2:"départ à la gare routière",pnxt:"Prochain train qui circule",pallx:"Aucun train sur cette voie pour le moment",tijd:"Heure",vertrek:"Départs",trein:"Train",best:"Destination",spoor:"Voie",x:"Supprimé",ch:"Changement de voie",next:"Train suivant :",none:"Aucun départ",nonesub:"Revenez plus tard",prnone:"Aucun train",err:"Pas d’information en direct",errsub:"Réessayez plus tard",load:"Chargement…",fs:"⛶ Plein écran",set:"⚙ Réglages",bak:"{n} voitures",st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_rec:"Rétablissement",tgv:"10 véhicules, dont 8 voitures voyageurs",res:"Réservation obligatoire",volgt:"Voie communiquée peu avant le départ",tr:"train {n}",live:"En direct · NS",own:"Horaire CFH",sp:"Voie"}};
 
 var P=new URLSearchParams(location.search);
 var CFG={s:(P.get("s")||"").toUpperCase(),hs:P.get("hs")||"",own:P.get("own")||"",n:P.get("n")||"",m:P.get("m")==="pr"?"pr":"ov",t:P.get("t")||"",l:/^(nl|fr)$/.test(P.get("l")||"")?P.get("l"):"w"};
@@ -287,7 +287,8 @@ addEventListener("resize",fit);
 
 /* ---------- gegevens ---------- */
 /* HS-modus: vertrekken uit HS Net (puur HS-data) */
-function hsDeps(){if(!HSOK)return[];var fr=lang==="fr",H=HS.net;return H.departures(CFG.hs,new Date(Date.now()-6e4),40).map(function(x){var l=x.line,mat=l.mat||"",parts=[],m=/^(\d)\s*[×x]\s*(.+)$/.exec(mat.trim());
+var NIGHT=false; /* HS: treindienst voor de nacht onderbroken, dan geen tijden */
+function hsDeps(){if(!HSOK)return[];var fr=lang==="fr",H=HS.net;var NT=H.nightTrim(H.departures(CFG.hs,new Date(Date.now()-6e4),40),Date.now()-6e4);NIGHT=NT.night;return NT.list.map(function(x){var l=x.line,mat=l.mat||"",parts=[],m=/^(\d)\s*[×x]\s*(.+)$/.exec(mat.trim());
   if(m)for(var i=0;i<+m[1];i++)parts.push(m[2].trim());else if(mat)parts=[mat];
   var air=H.poiAt?H.poiAt(x.dest).some(function(q){return q.t==="air"}):false;
   return{plannedDateTime:new Date(x.dl?x.pt:x.t).toISOString(),actualDateTime:x.dl?new Date(x.t).toISOString():undefined,direction:H.name(H.st(x.dest),fr)+(air?" ✈":""),dx:x.cut?H.name(H.st(x.cut.dest),fr):"",plannedTrack:x.tr||"",product:{categoryCode:l.cat,number:x.nr,operatorName:"HS"},
@@ -340,7 +341,7 @@ function drawOv(){[].forEach.call(document.querySelectorAll("[data-l]"),function
  $("stn").textContent=HSM?HS.net.name(HSST,lang==="fr"):CFG.n||CFG.s;$("hsrc").textContent=HSM||OWN?w("own"):w("live");$("hsrc").classList.toggle("own",!!(HSM||OWN));
  var R=$("rows"),L=deps().slice(0,document.body.classList.contains("sbar")?5:6);
  if(!OWN&&!DATA){R.innerHTML='<div class="empty">'+logoC()+'<b>'+(ERR?w("err"):w("load"))+'</b>'+(ERR?'<small>'+w("errsub")+'</small>':"")+'</div>';return}
- if(!L.length){R.innerHTML='<div class="empty">'+logoC()+'<b>'+w("none")+'</b><small>'+w("nonesub")+'</small></div>';return}
+ if(!L.length){R.innerHTML='<div class="empty">'+logoC()+'<b>'+(HSM&&NIGHT?'🌙 '+w("night"):w("none"))+'</b><small>'+(HSM&&NIGHT?w("nightsub"):w("nonesub"))+'</small></div>';return}
  R.innerHTML=L.map(function(d){var dl=delay(d),x=d.cancelled,s=sub(d,4),t=trk(d);
   return '<div class="row'+(x?" cx":"")+'">'+
    '<span class="t1">'+hm(d.plannedDateTime)+'</span><span class="l1">'+lineLab(d)+'</span><span class="d1">'+esc(d.direction||"")+(d.dx?' <s class="odx">'+esc(d.dx)+'</s>':'')+'</span>'+
@@ -379,7 +380,7 @@ function drawPr(){var E=$("pr");
  var A0=deps(),L=A0.filter(onTrack),d=L[0],n=L[1];
  /* HS: is de eerste trein uitgevallen, dan in de voet de eerstvolgende trein die wél rijdt */
  if(HSM&&d&&d.cancelled){var nr=L.slice(1).filter(function(x){return !x.cancelled})[0];if(nr)n=nr}
- if(!d){E.innerHTML='<div class="pr-none">'+logoC()+'<b>'+w("prnone")+'</b><small>'+esc(CFG.n||CFG.s)+'</small></div>'+foot(null);return}
+ if(!d){E.innerHTML='<div class="pr-none">'+logoC()+'<b>'+(HSM&&NIGHT?'🌙 '+w("night"):w("prnone"))+'</b>'+(HSM&&NIGHT?'<small>'+w("nightsub")+'</small>':'')+'<small>'+esc(CFG.n||CFG.s)+'</small></div>'+foot(null);return}
  var dl=delay(d),x=d.cancelled,s=sub(d,7),st=d.stock&&d.stock.parts&&d.stock.parts.length?d.stock:null,info="";
  var hsb=null;if(HSM&&x){var tp=new Date(d.plannedDateTime).getTime();var bt=function(b){return new Date(b.plannedDateTime).getTime()};hsb=A0.filter(function(b){return b.hsl&&b.hsl.bus&&Math.abs(bt(b)-tp)<=20*6e4&&(b.direction===d.direction||(b.routeStations||[]).some(function(r){return r.mediumName===d.direction}))}).sort(function(a,b){return Math.abs(bt(a)-tp)-Math.abs(bt(b)-tp)})[0]||A0.filter(function(b){return b.hsl&&b.hsl.bus&&new Date(b.plannedDateTime).getTime()>=tp-5*6e4})[0]||null}
  if(hsb){info='<div class="pr-info pr-bus"><div class="pbx"><span class="pbi">🚌</span><div><b>'+w("pbus")+' · '+hm(hsb.plannedDateTime)+'</b><span>'+esc(hsb.direction)+' · '+w("pbus2")+'</span></div></div></div>'}
