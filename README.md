@@ -149,6 +149,8 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - Reisinformatieborden in stationsstijl voor HS-stations, met live vertrektijden van NS (elke 30 s ververst)
 - **Vertrekbord**: de volgende 7 treinen met tijd, vertraging, treinsoort, bestemming, via-stations, NS-meldingen, vervallen treinen en spoor (geel = gewijzigd spoor)
 - **Perronbord**: de eerstvolgende trein van één spoor, met via-stations, materieel als treintekening en onderin de volgende trein
+- Lijnnummers (vanaf 13 december): treinnummer zonder de laatste 2 cijfers, met de soort ervoor (IC 3612 → IC36, Sprinter 712 → S7); het treinnummer staat er klein onder
+- **Eigen stations**: maak een station met je eigen dienstregeling (tijd, soort, treinnummer, bestemming, via, spoor, en herhalen elke … min tot …; het treinnummer gaat dan per rit 2 omhoog). Bewaard op het apparaat; met *Link voor ander scherm* gaat het station mee in de link naar een ander scherm. Eigen stations tonen geen live vertraging
 - Talen: NL, FR of om de 8 seconden wisselend; het HS-logo is nagetekend als witte lijntekening in de stijl van de stationsborden
 - Instellen via het startscherm, of direct met een link: `hs_reisinformatie.html?s=ASN&n=Assen&m=ov&l=w` (perronbord: `m=pr&t=2`). Tik op het bord voor volledig scherm of de instellingen
 - Gebruikt de Worker-route `?station=` met de nieuwe opties `n` (aantal vertrekken, max. 30) en `stock` (`0` = geen materieel, `t:2` = alleen voor spoor 2)

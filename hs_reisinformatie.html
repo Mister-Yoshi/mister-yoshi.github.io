@@ -3,104 +3,139 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#08205e">
+<meta name="theme-color" content="#071d57">
 <title>HS Reisinformatie · Information voyageurs CFH</title>
 <script src="hs.js"></script>
 <style>
 :root{
-  --navy:#08205e;      /* donkere rij, perronbord */
-  --row2:#3c5080;      /* lichte rij */
-  --head:#0a1f55;      /* kopregel */
-  --badge:#d4dcea;     /* treinsoort-label */
+  --navy:#071d57;      /* bordkleur */
+  --row2:#36497a;      /* lichte rij */
+  --head:#05164a;      /* kopregel */
+  --badge:#d6deec;     /* lijnlabel */
+  --bink:#071d57;
+  --dim:#b9c5e2;
   --ink:#ffffff;
-  --foot:#5a6a90;      /* balk 'volgende trein' */
+  --foot:#56668e;
   --yel:#ffc917;
   --red:#e4202e;
   --font:"NS Sans","Frutiger","Frutiger LT Std","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:var(--font);overflow:hidden}
-body{-webkit-font-smoothing:antialiased;user-select:none}
-/* 16:9-scherm van 1600×900 eenheden, geschaald naar het venster (zoals een echt stationsscherm) */
-#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0;background:var(--navy);overflow:hidden}
+body{-webkit-font-smoothing:antialiased}
 .hid{display:none!important}
+/* 16:9-scherm van 1600×900 eenheden, geschaald naar het venster */
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0;background:var(--navy);overflow:hidden;user-select:none;font-variant-numeric:tabular-nums}
 
-/* ---------- vertrekbord (overzicht) ---------- */
-.ov-head{height:54px;display:grid;grid-template-columns:200px 170px 1fr 120px 130px;align-items:center;background:var(--head);font-size:24px;font-weight:600;padding:0 0 0 22px}
-.ov-head .clk{display:flex;align-items:center;gap:10px;font-size:26px}
-.ov-head .clk svg{width:26px;height:26px}
+/* ---------- vertrekbord ---------- */
+.ov-head{position:relative;height:58px;display:grid;grid-template-columns:206px 196px 1fr 112px 132px;align-items:center;background:var(--head);font-size:23px;font-weight:600;color:var(--dim);padding-left:24px}
+.ov-head .clk{display:flex;align-items:center;gap:10px;font-size:27px;color:#fff}
+.ov-head .clk svg{width:27px;height:27px}
 .ov-head .sp{text-align:center}
-.ov-head .stn{position:absolute;right:30px;top:0;line-height:54px;font-size:24px;font-weight:600;opacity:.85;display:none}
-.rows{height:846px;display:grid;grid-template-rows:repeat(7,1fr)}
-.row{display:grid;grid-template-columns:200px 170px 1fr 120px 130px;align-items:center;padding-left:22px;background:var(--navy);position:relative}
+.ov-head .stn{position:absolute;right:170px;top:0;line-height:58px;font-size:25px;color:#fff;font-weight:700;letter-spacing:.2px;white-space:nowrap;max-width:620px;overflow:hidden;text-overflow:ellipsis}
+.ov-head .stn small{font-size:19px;font-weight:600;color:var(--dim);margin-left:12px}
+.rows{height:842px;display:grid;grid-template-rows:repeat(7,1fr)}
+.row{display:grid;grid-template-columns:206px 196px 1fr 112px 132px;align-items:stretch;padding-left:24px;background:var(--navy);position:relative;min-height:0}
 .row:nth-child(even){background:var(--row2)}
-.row .t{font-size:60px;font-weight:600;letter-spacing:-.5px;line-height:1;align-self:center;display:flex;flex-direction:column;justify-content:center}
-.row .t i{font-style:normal;font-size:30px;color:var(--yel);font-weight:700;margin-top:4px}
-.badge{justify-self:start;background:var(--badge);color:var(--head);font-weight:700;font-size:36px;line-height:1;padding:6px 12px 5px;border-radius:6px;letter-spacing:.5px}
-.row .badge{margin-top:-30px}
-.row .d{min-width:0;padding-right:12px}
-.row .d b{display:block;font-size:56px;font-weight:600;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.3px}
-.row .d small{display:block;font-size:34px;font-weight:500;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.row .d small.msg{color:var(--yel)}
-.row .d small.x{display:inline-block;background:var(--red);color:#fff;font-weight:700;padding:1px 12px;border-radius:4px;margin-top:6px}
-.row.cx .t span,.row.cx .d b{text-decoration:line-through;text-decoration-thickness:4px}
-.op{justify-self:center;align-self:start;margin-top:24px;width:96px;height:56px;display:grid;place-items:center}
-.op svg{width:88px;height:55px}
-.op span{font-size:22px;font-weight:700;text-align:center;line-height:1.05}
-.trk{justify-self:end;align-self:stretch;width:100px;margin:16px 0 0;background:#fff;color:var(--head);display:grid;place-items:center;font-size:62px;font-weight:600;border-radius:2px 0 0 0;position:relative}
+.row>span{min-width:0}
+.c-t{display:flex;flex-direction:column;justify-content:center}
+.c-t b{font-size:62px;font-weight:600;letter-spacing:-1px;line-height:1}
+.c-t i{font-style:normal;font-size:30px;font-weight:700;color:var(--yel);line-height:1;margin-top:6px}
+.c-l{display:flex;flex-direction:column;justify-content:flex-start;padding-top:22px;gap:6px}
+.lab{align-self:flex-start;display:inline-flex;align-items:baseline;background:var(--badge);color:var(--bink);font-weight:700;font-size:38px;line-height:1;padding:6px 11px 5px;border-radius:7px;letter-spacing:-.3px;white-space:nowrap}
+.nr{font-size:22px;font-weight:600;color:var(--dim);letter-spacing:.5px;padding-left:2px}
+.c-d{display:flex;flex-direction:column;justify-content:center;padding-right:16px}
+.c-d b{font-size:58px;font-weight:600;line-height:1.05;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-d small{font-size:33px;font-weight:500;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;color:#eef2fb}
+.c-d small.msg{color:var(--yel)}
+.c-d small.x{align-self:flex-start;background:var(--red);color:#fff;font-weight:700;padding:2px 14px;border-radius:5px;margin-top:8px}
+.row.cx .c-t b,.row.cx .c-d b{text-decoration:line-through;text-decoration-thickness:4px;opacity:.8}
+.c-o{display:flex;justify-content:center;align-items:flex-start;padding-top:24px}
+.c-o svg{width:86px;height:54px}
+.c-o .opn{font-size:21px;font-weight:700;text-align:center;line-height:1.1;margin-top:6px}
+.c-s{display:flex;justify-content:flex-end;padding:12px 0}
+.trk{width:108px;background:#fff;color:var(--bink);display:grid;place-items:center;font-size:64px;font-weight:600;letter-spacing:-1px;border-radius:3px 0 0 3px}
 .trk.ch{background:var(--yel)}
+.trk.long{font-size:46px}
 .trk.no{background:transparent}
-.empty{display:grid;place-items:center;height:846px;text-align:center;font-size:52px;font-weight:600;gap:10px;align-content:center}
-.empty small{font-size:32px;font-weight:500;opacity:.8}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:842px;text-align:center;gap:16px}
+.empty svg{width:220px;height:138px;opacity:.9}
+.empty b{font-size:56px;font-weight:600}
+.empty small{font-size:32px;color:var(--dim)}
 
 /* ---------- perronbord ---------- */
 #pr{position:absolute;inset:0;background:var(--navy)}
-.pr-top{position:absolute;left:44px;top:26px;right:44px}
-.pr-t{font-size:140px;font-weight:600;line-height:1;letter-spacing:-1px;display:flex;align-items:baseline;gap:26px}
-.pr-t i{font-style:normal;font-size:70px;color:var(--yel);font-weight:700}
-.pr-d{font-size:150px;font-weight:600;line-height:1.08;letter-spacing:-1.5px;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pr-v{font-size:68px;font-weight:500;line-height:1.18;margin-top:12px;max-height:164px;overflow:hidden}
+.pr-main{position:absolute;left:48px;right:48px;top:30px}
+.pr-t{display:flex;align-items:baseline;gap:24px}
+.pr-t b{font-size:150px;font-weight:600;line-height:1;letter-spacing:-3px}
+.pr-t i{font-style:normal;font-size:72px;font-weight:700;color:var(--yel)}
+.pr-d{font-size:156px;font-weight:600;line-height:1.06;letter-spacing:-3px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
+.pr-d.cx{text-decoration:line-through;text-decoration-thickness:8px}
+.pr-v{font-size:64px;font-weight:500;line-height:1.2;margin-top:14px;max-height:154px;overflow:hidden}
 .pr-v.msg{color:var(--yel)}
-.pr-v .x{background:var(--red);color:#fff;font-weight:700;padding:0 18px;border-radius:6px}
-.pr-id{position:absolute;right:44px;top:40px;display:flex;align-items:center;gap:26px}
-.pr-id .badge{font-size:66px;padding:8px 18px 6px;border-radius:9px}
-.pr-id svg{width:190px;height:118px}
-.pr-id span.opn{font-size:44px;font-weight:700}
-.pr-trk{position:absolute;right:44px;top:200px;width:150px;height:150px;background:#fff;color:var(--head);display:grid;place-items:center;font-size:104px;font-weight:600;border-radius:4px}
-.pr-trk.ch{background:var(--yel)}
-.pr-train{position:absolute;left:0;right:0;bottom:118px;height:150px;display:flex;justify-content:center;align-items:flex-end;gap:16px}
-.pr-train svg{height:96px}
-.pr-train small{position:absolute;bottom:-4px;font-size:30px;opacity:.85}
-.pr-foot{position:absolute;left:0;right:0;bottom:0;height:96px;background:var(--foot);display:flex;align-items:center;gap:22px;padding:0 40px;font-size:56px;font-weight:600;white-space:nowrap;overflow:hidden}
-.pr-foot .badge{background:transparent;color:#fff;border:3px solid #fff;font-size:46px;padding:2px 12px 0}
-.pr-none{position:absolute;inset:0 0 96px;display:grid;place-items:center;align-content:center;gap:30px;text-align:center}
+.pr-v .x{background:var(--red);color:#fff;font-weight:700;padding:2px 22px;border-radius:8px}
+.pr-id{position:absolute;right:48px;top:40px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.pr-id .r1{display:flex;align-items:center;gap:26px}
+.pr-id .lab{font-size:72px;padding:9px 18px 7px;border-radius:10px}
+.pr-id svg{width:186px;height:116px}
+.pr-id .opn{font-size:46px;font-weight:700}
+.pr-id .nr{font-size:34px}
+.pr-info{position:absolute;left:0;right:0;bottom:112px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.pr-train{display:flex;align-items:flex-end;gap:14px}
+.pr-train svg{height:104px;display:block}
+.pr-cap{font-size:32px;color:var(--dim);font-weight:600;letter-spacing:.2px}
+.pr-foot{position:absolute;left:0;right:0;bottom:0;height:96px;background:var(--foot);display:flex;align-items:center;gap:22px;padding:0 0 0 44px;font-size:54px;font-weight:600;white-space:nowrap;overflow:hidden}
+.pr-foot .lab{background:transparent;color:#fff;box-shadow:inset 0 0 0 3px #fff;font-size:44px;padding:5px 12px 3px;align-self:center}
+.pr-foot .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pr-foot .fclk{align-self:stretch;display:grid;place-items:center;padding:0 34px;background:var(--head);font-size:50px}
+.pr-none{position:absolute;inset:0 0 96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center}
 .pr-none svg{width:300px;height:188px}
 .pr-none b{font-size:84px;font-weight:600}
-.pr-none small{font-size:44px;opacity:.8}
+.pr-none small{font-size:42px;color:var(--dim)}
+.pr-tk{position:absolute;left:48px;bottom:118px;display:flex;align-items:center;gap:16px;font-size:34px;font-weight:600;color:var(--dim)}
+.pr-tk b{display:grid;place-items:center;min-width:76px;height:76px;padding:0 10px;background:#fff;color:var(--bink);font-size:52px;border-radius:4px}
 
-/* ---------- instellingen (geen bord gekozen) ---------- */
-#setup{position:fixed;inset:0;background:radial-gradient(1200px 700px at 20% 0%,#16357f 0%,#08205e 55%,#051540 100%);overflow:auto;display:flex;align-items:center;justify-content:center;padding:24px;user-select:text}
-.sbox{width:min(560px,100%);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:28px}
-.sbox header{display:flex;align-items:center;gap:16px;margin-bottom:22px}
-.sbox header svg{width:76px;height:48px;flex:0 0 76px}
+/* ---------- instellingen ---------- */
+#setup{position:fixed;inset:0;background:radial-gradient(1200px 700px at 20% 0%,#16357f 0%,#071d57 55%,#04123c 100%);overflow:auto;padding:24px 16px 48px}
+.sbox{width:min(640px,100%);margin:0 auto;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:26px}
+.sbox header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.sbox header svg{width:72px;height:45px;flex:0 0 72px}
 .sbox h1{margin:0;font-size:clamp(20px,5.4vw,26px);line-height:1.15;min-width:0;overflow-wrap:anywhere}
 .sbox h1 small{display:block;font-size:15px;font-weight:500;opacity:.75;margin-top:4px}
-.sbox label{display:block;font-size:14px;font-weight:600;margin:16px 0 6px;opacity:.9}
-.sbox input,.sbox select{width:100%;font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff}
+.sbox label,.sbox .lbl{display:block;font-size:14px;font-weight:600;margin:16px 0 6px;opacity:.92}
+.sbox input,.sbox select{width:100%;font:inherit;font-size:17px;padding:11px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff}
+.sbox select option{color:#000}
 .sbox input:focus,.sbox select:focus,.sbox button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg.three{grid-template-columns:1fr 1fr 1fr}
-.seg button{font:inherit;font-size:15px;font-weight:600;padding:12px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;cursor:pointer}
+.seg button{font:inherit;font-size:15px;font-weight:600;padding:11px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;cursor:pointer;line-height:1.25}
+.seg button small{font-weight:500;opacity:.8}
 .seg button[aria-pressed="true"]{background:#fff;color:var(--navy);border-color:#fff}
-.go{margin-top:24px;width:100%;font:inherit;font-size:19px;font-weight:700;padding:15px;border:0;border-radius:14px;background:#fff;color:var(--navy);cursor:pointer}
-.note{font-size:13px;opacity:.7;margin:14px 0 0;line-height:1.45}
-.err{color:#ffb4b4;font-size:14px;min-height:1.2em;margin-top:8px}
+.go{margin-top:22px;width:100%;font:inherit;font-size:19px;font-weight:700;padding:15px;border:0;border-radius:14px;background:#fff;color:var(--navy);cursor:pointer}
+.sm{font:inherit;font-size:14px;font-weight:600;padding:9px 13px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;cursor:pointer}
+.sm:disabled{opacity:.4;cursor:default}
+.sm.red{border-color:#ff8a8a;color:#ffb4b4}
+.sm.sure{background:#e4202e;border-color:#e4202e;color:#fff}
+.sm.pri{background:#fff;color:#071d57;border-color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.note{font-size:13px;opacity:.72;margin:14px 0 0;line-height:1.45}
+.err{color:#ffb4b4;font-size:14px;min-height:1.2em;margin-top:8px;overflow-wrap:anywhere}
 .back{display:inline-block;margin-top:14px;color:#cfe0ff;font-size:14px}
+#ed{margin-top:16px;padding:16px;border:1px solid rgba(255,255,255,.22);border-radius:16px;background:rgba(0,0,0,.18)}
+#ed h2{margin:0 0 4px;font-size:18px}
+.erow{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;padding:12px 0;border-top:1px dashed rgba(255,255,255,.18)}
+.erow:first-child{border-top:0}
+.sbox .erow input,.sbox .erow select{font-size:15px;padding:9px 10px;border-radius:9px;min-width:0}
+.erow .et{grid-column:span 5;order:1}.erow .ec{grid-column:span 3;order:2}.erow .enr{grid-column:span 4;order:3}
+.erow .eto{grid-column:span 9;order:4}.erow .esp{grid-column:span 3;order:5}.erow .ev{order:6}.erow .rep{order:7}.erow .del{order:8}
+.erow .ev{grid-column:1/-1}
+.erow .rep{grid-column:span 10;display:flex;align-items:center;gap:6px;font-size:13px;opacity:.92;min-width:0}
+.sbox .erow .rep input{width:auto;flex:1 1 0}.sbox .erow .rep .ee{flex:0 0 64px}.sbox .erow .rep .eu{flex:1 1 140px}
+.erow .del{grid-column:span 2;justify-self:end;align-self:center}
 
-/* knoppenbalkje over het bord (verschijnt bij tikken of bewegen) */
 #tools{position:fixed;top:12px;right:12px;display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .2s}
 #tools.on{opacity:1;pointer-events:auto}
-#tools button{font:600 14px var(--font);padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(5,20,64,.85);color:#fff;cursor:pointer}
+#tools button{font:600 14px var(--font);padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(5,20,64,.88);color:#fff;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#tools{transition:none}}
 </style>
 </head>
@@ -109,8 +144,9 @@ body{-webkit-font-smoothing:antialiased;user-select:none}
 <div id="stage" class="hid" aria-live="polite">
   <section id="ov">
     <div class="ov-head">
-      <span class="clk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2.2" stroke-linecap="round"/></svg><span id="clk">--:--</span></span>
+      <span class="clk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2.2" stroke-linecap="round"/></svg><span class="clkv">--:--</span></span>
       <span data-l="trein"></span><span data-l="best"></span><span></span><span class="sp" data-l="spoor"></span>
+      <span class="stn" id="stn"></span>
     </div>
     <div class="rows" id="rows"></div>
   </section>
@@ -121,31 +157,49 @@ body{-webkit-font-smoothing:antialiased;user-select:none}
   <form class="sbox" id="sf" autocomplete="off">
     <header>
       <svg id="slogo" viewBox="0 0 72 45" aria-hidden="true"></svg>
-      <h1>Reisinformatieborden<small>Information voyageurs · HS / CFH</small></h1>
+      <h1>HS Reisinformatie<small>Stationsborden · Information voyageurs CFH</small></h1>
     </header>
-    <label for="fs">Station · Gare</label>
-    <input id="fs" list="fsl" placeholder="Bijv. Assen" required>
-    <datalist id="fsl"></datalist>
-    <label>Soort bord · Type d’écran</label>
+
+    <span class="lbl">Station · Gare</span>
+    <div class="seg" id="fk">
+      <button type="button" data-v="ns" aria-pressed="true">NS-station<br><small>live · en direct</small></button>
+      <button type="button" data-v="own" aria-pressed="false">Eigen station<br><small>eigen dienstregeling</small></button>
+    </div>
+    <div id="nsw"><input id="fs" list="fsl" placeholder="Bijv. Assen · p. ex. Assen" aria-label="NS-station" style="margin-top:10px"><datalist id="fsl"></datalist></div>
+    <div id="oww" class="hid">
+      <select id="fo" aria-label="Eigen station" style="margin-top:10px"></select>
+      <div class="btns"><button type="button" class="sm" id="onew">＋ Nieuw station</button><button type="button" class="sm" id="oedit">✎ Bewerken</button><button type="button" class="sm" id="olink">🔗 Link voor ander scherm</button><button type="button" class="sm red" id="odel">Verwijderen</button></div>
+      <div id="ed" class="hid">
+        <h2 id="edh">Eigen station</h2>
+        <label for="en">Naam · Nom</label><input id="en" placeholder="Bijv. Rutledge Centraal">
+        <span class="lbl">Vertrekken · Départs</span>
+        <div id="erows"></div>
+        <div class="btns"><button type="button" class="sm" id="eadd">＋ Vertrek toevoegen</button></div>
+        <p class="note">Herhaal een vertrek met “elke … min” tot een eindtijd; het treinnummer gaat dan per rit 2 omhoog (3612, 3614, …). Het lijnnummer is het treinnummer zonder de laatste 2 cijfers.<br>Répétez un départ avec « toutes les … min » jusqu’à une heure de fin ; le numéro de train augmente alors de 2 par course.</p>
+        <div class="btns"><button type="button" class="sm pri" id="esave">Opslaan · Enregistrer</button><button type="button" class="sm" id="ecancel">Annuleren</button></div>
+      </div>
+    </div>
+
+    <span class="lbl">Soort bord · Type d’écran</span>
     <div class="seg" id="fm">
       <button type="button" data-v="ov" aria-pressed="true">Vertrekbord<br><small>Départs</small></button>
       <button type="button" data-v="pr" aria-pressed="false">Perronbord<br><small>Écran de quai</small></button>
     </div>
-    <div id="ftw" class="hid"><label for="ft">Spoor · Voie</label><input id="ft" inputmode="text" placeholder="Bijv. 2"></div>
-    <label>Taal · Langue</label>
+    <div id="ftw" class="hid"><label for="ft">Spoor · Voie</label><input id="ft" placeholder="Bijv. 2"></div>
+    <span class="lbl">Taal · Langue</span>
     <div class="seg three" id="fl">
       <button type="button" data-v="w" aria-pressed="true">NL ⇄ FR</button>
       <button type="button" data-v="nl" aria-pressed="false">NL</button>
       <button type="button" data-v="fr" aria-pressed="false">FR</button>
     </div>
-    <div class="err" id="fe"></div>
+    <div class="err" id="fe" role="alert"></div>
     <button class="go" type="submit">Bord tonen · Afficher</button>
-    <p class="note">Live vertrektijden van NS, elke 30 seconden ververst. Tik op het bord voor instellingen of volledig scherm.<br>Horaires NS en direct, actualisés toutes les 30 secondes. Touchez l’écran pour les réglages ou le plein écran.</p>
+    <p class="note">NS-stations: live vertrektijden, elke 30 seconden ververst. Eigen stations: jouw dienstregeling, zonder live vertraging. Tik op het bord voor instellingen of volledig scherm.<br>Gares NS : horaires en direct. Gares propres : votre horaire, sans retards en direct.</p>
     <a class="back" href="index.html#diensten">‹ HS Diensten</a>
   </form>
 </div>
 
-<div id="tools"><button id="tfs" type="button">⛶ Volledig scherm</button><button id="tset" type="button">⚙ Instellingen</button></div>
+<div id="tools"><button id="tfs" type="button">⛶</button><button id="tset" type="button">⚙</button></div>
 
 <script>
 (function(){
@@ -154,100 +208,173 @@ var API="https://hs-trein.mitchell-middelbosch.workers.dev/";
 var $=function(i){return document.getElementById(i)};
 var esc=window.HS?HS.esc:function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
 
-/* HS-logo in de lijnstijl van de stationsborden: drie schuine blokken als witte omtrek */
+/* HS-logo als witte lijntekening, in de stijl van de stationsborden */
 function logo(w){return '<svg viewBox="0 0 72 45" aria-label="HS"><g fill="none" stroke="#fff" stroke-width="'+(w||3.4)+'" stroke-linejoin="round">'+
  '<path d="M15 3h18L21 42H3z"/><path d="M36 3h18L42 42H24z"/><path d="M57 3h12L57 42H45z"/></g></svg>'}
 $("slogo").outerHTML=logo(3.2).replace("<svg ",'<svg id="slogo" ');
 
-var W={nl:{trein:"Trein",best:"Bestemming",spoor:"Spoor",x:"Rijdt niet",ch:"Spoor gewijzigd",next:"Volgende trein:",none:"Geen vertrekkende treinen",nonesub:"Kijk later opnieuw",prnone:"Geen trein",prsub:"op spoor {t}",err:"Geen live reisinformatie",errsub:"Probeer het later opnieuw",load:"Laden…",fs:"⛶ Volledig scherm",set:"⚙ Instellingen",bakken:"{n} bakken"},
-       fr:{trein:"Train",best:"Destination",spoor:"Voie",x:"Supprimé",ch:"Changement de voie",next:"Train suivant :",none:"Aucun départ",nonesub:"Revenez plus tard",prnone:"Aucun train",prsub:"voie {t}",err:"Pas d’information en direct",errsub:"Réessayez plus tard",load:"Chargement…",fs:"⛶ Plein écran",set:"⚙ Réglages",bakken:"{n} voitures"}};
+var W={nl:{trein:"Trein",best:"Bestemming",spoor:"Spoor",x:"Rijdt niet",ch:"Spoor gewijzigd",next:"Volgende trein:",none:"Geen vertrekkende treinen",nonesub:"Kijk later opnieuw",prnone:"Geen trein",err:"Geen live reisinformatie",errsub:"Probeer het later opnieuw",load:"Laden…",fs:"⛶ Volledig scherm",set:"⚙ Instellingen",bak:"{n} bakken",tr:"trein {n}",live:"Live · NS",own:"Dienstregeling HS",sp:"Spoor"},
+       fr:{trein:"Train",best:"Destination",spoor:"Voie",x:"Supprimé",ch:"Changement de voie",next:"Train suivant :",none:"Aucun départ",nonesub:"Revenez plus tard",prnone:"Aucun train",err:"Pas d’information en direct",errsub:"Réessayez plus tard",load:"Chargement…",fs:"⛶ Plein écran",set:"⚙ Réglages",bak:"{n} voitures",tr:"train {n}",live:"En direct · NS",own:"Horaire CFH",sp:"Voie"}};
 
-var P=new URLSearchParams(location.search),CFG={s:(P.get("s")||"").toUpperCase(),n:P.get("n")||"",m:P.get("m")==="pr"?"pr":"ov",t:P.get("t")||"",l:/^(nl|fr)$/.test(P.get("l")||"")?P.get("l"):"w"};
-var lang=CFG.l==="fr"?"fr":"nl",DATA=null,ERR=0;
+var P=new URLSearchParams(location.search);
+var CFG={s:(P.get("s")||"").toUpperCase(),own:P.get("own")||"",n:P.get("n")||"",m:P.get("m")==="pr"?"pr":"ov",t:P.get("t")||"",l:/^(nl|fr)$/.test(P.get("l")||"")?P.get("l"):"w"};
+var lang=CFG.l==="fr"?"fr":"nl",DATA=null,ERR=0,OWN=null;
 function w(k,o){var s=W[lang][k];if(o)for(var x in o)s=s.replace("{"+x+"}",o[x]);return s}
-function hm(d){d=new Date(d);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function pad(n){return String(n).padStart(2,"0")}
+function hm(d){d=new Date(d);return pad(d.getHours())+":"+pad(d.getMinutes())}
 
-/* ---------- schalen naar het venster ---------- */
+/* ---------- eigen stations (lokaal bewaard, of meegegeven in de link) ---------- */
+function ownAll(){try{return JSON.parse(localStorage.getItem("hsri_own")||"[]")}catch(e){return[]}}
+function ownSave(L){try{localStorage.setItem("hsri_own",JSON.stringify(L))}catch(e){}}
+function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function b64d(s){s=s.replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(decodeURIComponent(escape(atob(s+"===".slice((s.length+3)%4)))))}
+var LINKED=null;
+if(P.get("d")){try{var inc=b64d(P.get("d"));if(inc&&inc.n&&Array.isArray(inc.r)){inc.id=String(inc.id||("o"+Date.now().toString(36))).slice(0,40);LINKED=inc;var L0=ownAll().filter(function(x){return x.id!==inc.id});L0.push(inc);ownSave(L0);CFG.own=inc.id}}catch(e){}}
+function mins(s){var m=/^(\d{1,2}):(\d{2})$/.exec(String(s||"").trim());return m?(+m[1])*60+(+m[2]):null}
+/* dienstregeling -> vertrekken in NS-vorm, vanaf nu (vandaag en morgen) */
+function ownDeps(st){var out=[],now=new Date(),base=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ (st.r||[]).forEach(function(r){var t0=mins(r.t);if(t0==null)return;var ev=Math.max(0,+r.e||0),tu=mins(r.u),nr=parseInt(r.nr,10);
+  var times=[t0];if(ev>=5&&tu!=null){var end=tu<t0?tu+1440:tu,tt=t0+ev;while(tt<=end&&times.length<200){times.push(tt);tt+=ev}}
+  times.forEach(function(m,i){[-1,0,1].forEach(function(day){var d=new Date(base.getTime()+(day*1440+m)*6e4);
+   out.push({plannedDateTime:d.toISOString(),direction:r.to||"",plannedTrack:r.sp||"",product:{categoryCode:r.c||"",number:isNaN(nr)?"":String(nr+2*i),operatorName:"HS"},
+    routeStations:String(r.v||"").split(",").map(function(x){return{mediumName:x.trim()}}).filter(function(x){return x.mediumName})})})})});
+ return out.sort(function(a,b){return new Date(a.plannedDateTime)-new Date(b.plannedDateTime)})}
+
+/* ---------- schalen ---------- */
 function fit(){var st=$("stage"),k=Math.min(innerWidth/1600,innerHeight/900);st.style.transform="translate("+(-800*k)+"px,"+(-450*k)+"px) scale("+k+")"}
 addEventListener("resize",fit);
 
 /* ---------- gegevens ---------- */
-function deps(){var now=Date.now();return((DATA&&DATA.payload&&DATA.payload.departures)||[]).filter(function(d){return new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4})}
+function deps(){var now=Date.now(),L=OWN?ownDeps(OWN):((DATA&&DATA.payload&&DATA.payload.departures)||[]);return L.filter(function(d){return new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4})}
 function cat(d){var p=d.product||{};return(p.categoryCode||p.shortCategoryName||"").toUpperCase()}
-function opN(d){var o=(d.product&&d.product.operatorName)||"";return o}
-function isNS(d){return /^ns\b/i.test(opN(d))||!opN(d)}
+function tnr(d){return String((d.product&&d.product.number)||"")}
+/* lijnnummer (vanaf 13 december): treinnummer zonder de laatste 2 cijfers, 3612 -> 36, 712 -> 7 */
+var LINE={IC:"IC",ICD:"ICD",SPR:"S",ST:"ST",RE:"RE",RB:"RB"};
+function lineLab(d){var c=cat(d),n=parseInt(tnr(d),10);if(LINE[c]&&n>=100)return '<span class="lab">'+LINE[c]+Math.floor(n/100)+'</span>';return '<span class="lab">'+esc(c||"–")+'</span>'}
+function opN(d){return(d.product&&d.product.operatorName)||""}
+function isHS(d){var o=opN(d);return !o||/^(ns|hs)\b/i.test(o)}
 function delay(d){if(!d.actualDateTime)return 0;return Math.max(0,Math.round((new Date(d.actualDateTime)-new Date(d.plannedDateTime))/6e4))}
 function via(d,max){var L=(d.routeStations||[]).map(function(r){return r.mediumName||""}).filter(function(n){return n&&n!==d.direction});return L.slice(0,max)}
 function warn(d){var m=(d.messages||[]).filter(function(x){return x.style==="WARNING"&&x.message});return m.length?m[0].message:""}
 function trk(d){return d.actualTrack||d.plannedTrack||""}
 function trkCh(d){return !!(d.actualTrack&&d.plannedTrack&&d.actualTrack!==d.plannedTrack)}
-function opSlot(d,big){return isNS(d)?logo(big?3.6:3.4):'<span class="opn">'+esc(opN(d))+'</span>'}
+function opSlot(d,big){return isHS(d)?logo(big?3.6:3.4):'<span class="opn">'+esc(opN(d))+'</span>'}
+function sub(d,max){var m=warn(d),v=via(d,max);
+ if(d.cancelled)return{c:"x",h:w("x")};if(trkCh(d))return{c:"msg",h:w("ch")};if(m)return{c:"msg",h:esc(m)};if(v.length)return{c:"",h:"via "+esc(v.join(", "))};return null}
+function clocks(){var v=hm(Date.now());[].forEach.call(document.querySelectorAll(".clkv"),function(e){e.textContent=v})}
 
 /* ---------- vertrekbord ---------- */
-function drawOv(){document.querySelectorAll("[data-l]").forEach(function(e){e.textContent=w(e.dataset.l)});
+function drawOv(){[].forEach.call(document.querySelectorAll("[data-l]"),function(e){e.textContent=w(e.dataset.l)});
+ $("stn").innerHTML=esc(CFG.n||CFG.s)+"<small>"+(OWN?w("own"):w("live"))+"</small>";
  var R=$("rows"),L=deps().slice(0,7);
- if(!DATA){R.innerHTML='<div class="empty">'+(ERR?w("err")+'<small>'+w("errsub")+'</small>':w("load"))+'</div>';return}
- if(!L.length){R.innerHTML='<div class="empty">'+w("none")+'<small>'+w("nonesub")+'</small></div>';return}
- R.innerHTML=L.map(function(d){var dl=delay(d),x=d.cancelled,m=warn(d),v=via(d,4),t=trk(d);
-  var sub=x?'<small class="x">'+w("x")+'</small>':trkCh(d)?'<small class="msg">'+w("ch")+'</small>':m?'<small class="msg">'+esc(m)+'</small>':v.length?'<small>via '+esc(v.join(", "))+'</small>':"";
-  return '<div class="row'+(x?" cx":"")+'"><span class="t"><span>'+hm(d.plannedDateTime)+'</span>'+(dl&&!x?'<i>+'+dl+'</i>':"")+'</span>'+
-   '<span class="badge">'+esc(cat(d))+'</span><span class="d"><b>'+esc(d.direction||"")+'</b>'+sub+'</span>'+
-   '<span class="op">'+opSlot(d)+'</span><span class="trk'+(x||!t?" no":trkCh(d)?" ch":"")+'">'+(x?"":esc(t))+'</span></div>'}).join("")}
+ if(!OWN&&!DATA){R.innerHTML='<div class="empty">'+logo(3)+'<b>'+(ERR?w("err"):w("load"))+'</b>'+(ERR?'<small>'+w("errsub")+'</small>':"")+'</div>';return}
+ if(!L.length){R.innerHTML='<div class="empty">'+logo(3)+'<b>'+w("none")+'</b><small>'+w("nonesub")+'</small></div>';return}
+ R.innerHTML=L.map(function(d){var dl=delay(d),x=d.cancelled,s=sub(d,4),t=trk(d);
+  return '<div class="row'+(x?" cx":"")+'">'+
+   '<span class="c-t"><b>'+hm(d.plannedDateTime)+'</b>'+(dl&&!x?'<i>+'+dl+'</i>':"")+'</span>'+
+   '<span class="c-l">'+lineLab(d)+(tnr(d)?'<span class="nr">'+esc(tnr(d))+'</span>':"")+'</span>'+
+   '<span class="c-d"><b>'+esc(d.direction||"")+'</b>'+(s?'<small class="'+s.c+'">'+s.h+'</small>':"")+'</span>'+
+   '<span class="c-o">'+opSlot(d)+'</span>'+
+   '<span class="c-s"><span class="trk'+(x||!t?" no":trkCh(d)?" ch":"")+(t.length>2?" long":"")+'">'+(x?"":esc(t))+'</span></span></div>'}).join("")}
 
 /* ---------- perronbord ---------- */
 function onTrack(d){var t=trk(d).toUpperCase(),c=CFG.t.toUpperCase();if(!c)return true;if(t===c)return true;return /^\d+$/.test(c)&&t.replace(/[A-Z]+$/,"")===c}
 function bays(type){var m=String(type||"").match(/(\d)\s*$/);return m?Math.max(2,Math.min(8,+m[1])):4}
-function unitSvg(n){var bw=56,w=n*bw+56,h=96,p='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round">'+
- '<path d="M30 14H'+(w-30)+'Q'+(w-6)+' 14 '+(w-4)+' 60V78H4V60Q6 14 30 14Z"/>';for(var i=1;i<n;i++){var x=28+i*bw;p+='<path d="M'+x+' 16V76"/>'}return p+'<path d="M4 82H'+(w-4)+'" stroke-width="3"/></svg>'}
+/* treinstel als lijntekening: neuzen, ramen per bak en deuren */
+function unitSvg(n){var bw=60,w=n*bw+60,h=104,s='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">';
+ s+='<path d="M34 12H'+(w-34)+'C'+(w-14)+' 12 '+(w-6)+' 34 '+(w-4)+' 62V84H4V62C6 34 14 12 34 12Z"/>';
+ for(var i=0;i<n;i++){var x0=30+i*bw;if(i>0)s+='<path d="M'+x0+' 14V82" stroke-width="3"/>';
+  s+='<rect x="'+(x0+10)+'" y="24" width="'+(bw-20)+'" height="14" rx="3" stroke-width="2.5"/>';
+  s+='<path d="M'+(x0+bw/2-7)+' 50V80M'+(x0+bw/2+7)+' 50V80" stroke-width="2.5"/>'}
+ s+='<path d="M14 94H'+(w-14)+'" stroke-width="3" opacity=".6"/></svg>';return s}
 function drawPr(){var E=$("pr");
- if(!DATA){E.innerHTML='<div class="pr-none">'+logo(3)+'<b>'+(ERR?w("err"):w("load"))+'</b>'+(ERR?'<small>'+w("errsub")+'</small>':"")+'</div>';return}
+ if(!OWN&&!DATA){E.innerHTML='<div class="pr-none">'+logo(3)+'<b>'+(ERR?w("err"):w("load"))+'</b>'+(ERR?'<small>'+w("errsub")+'</small>':"")+'</div>'+foot(null);return}
  var L=deps().filter(onTrack),d=L[0],n=L[1];
- if(!d){E.innerHTML='<div class="pr-none">'+logo(3)+'<b>'+w("prnone")+'</b><small>'+(CFG.t?w("prsub",{t:esc(CFG.t)}):esc(CFG.n))+'</small></div>'+foot(null);return}
- var dl=delay(d),x=d.cancelled,m=warn(d),v=via(d,7),st=d.stock&&d.stock.parts&&d.stock.parts.length?d.stock:null;
- var vh=x?'<div class="pr-v"><span class="x">'+w("x")+'</span></div>':trkCh(d)?'<div class="pr-v msg">'+w("ch")+'</div>':m?'<div class="pr-v msg">'+esc(m)+'</div>':v.length?'<div class="pr-v">via '+esc(v.join(", "))+'</div>':"";
- var tr="";if(st&&!x){tr='<div class="pr-train">'+st.parts.map(function(p){return unitSvg(bays(p))}).join("")+'</div>'}
- E.innerHTML='<div class="pr-top"><div class="pr-t"><span>'+hm(d.plannedDateTime)+'</span>'+(dl&&!x?'<i>+'+dl+'</i>':"")+'</div><div class="pr-d">'+esc(d.direction||"")+'</div>'+vh+'</div>'+
-  '<div class="pr-id"><span class="badge">'+esc(cat(d))+'</span>'+opSlot(d,1)+'</div>'+
-  (CFG.t?"":'<div class="pr-trk'+(trkCh(d)?" ch":"")+'">'+esc(trk(d))+'</div>')+tr+foot(n)}
-function foot(n){return '<div class="pr-foot">'+(n?'<span>'+w("next")+' '+hm(n.plannedDateTime)+'</span><span class="badge">'+esc(cat(n))+'</span><span>'+esc(n.direction||"")+'</span>':'<span>'+esc(CFG.n)+(CFG.t?" · "+w("spoor")+" "+esc(CFG.t):"")+'</span>')+'</div>'}
+ if(!d){E.innerHTML='<div class="pr-none">'+logo(3)+'<b>'+w("prnone")+'</b><small>'+esc(CFG.n||CFG.s)+(CFG.t?" · "+w("sp")+" "+esc(CFG.t):"")+'</small></div>'+foot(null);return}
+ var dl=delay(d),x=d.cancelled,s=sub(d,7),st=d.stock&&d.stock.parts&&d.stock.parts.length?d.stock:null,info="";
+ if(st&&!x){var nb=st.parts.reduce(function(a,p){return a+bays(p)},0);
+  info='<div class="pr-info"><div class="pr-train">'+st.parts.map(function(p){return unitSvg(bays(p))}).join("")+'</div><div class="pr-cap">'+esc(st.parts.join(" + "))+' · '+w("bak",{n:nb})+'</div></div>'}
+ E.innerHTML='<div class="pr-main"><div class="pr-t"><b>'+hm(d.plannedDateTime)+'</b>'+(dl&&!x?'<i>+'+dl+'</i>':"")+'</div>'+
+  '<div class="pr-d'+(x?" cx":"")+'">'+esc(d.direction||"")+'</div>'+(s?'<div class="pr-v'+(s.c==="msg"?" msg":"")+'">'+(s.c==="x"?'<span class="x">'+s.h+'</span>':s.h)+'</div>':"")+'</div>'+
+  '<div class="pr-id"><div class="r1">'+lineLab(d)+opSlot(d,1)+'</div>'+(tnr(d)?'<span class="nr">'+w("tr",{n:esc(tnr(d))})+'</span>':"")+'</div>'+
+  (CFG.t?"":'<div class="pr-tk">'+w("sp")+'<b'+(trkCh(d)?' style="background:var(--yel)"':"")+'>'+esc(trk(d))+'</b></div>')+info+foot(n)}
+function foot(n){return '<div class="pr-foot">'+(n?'<span>'+w("next")+' '+hm(n.plannedDateTime)+'</span>'+lineLab(n)+'<span class="grow">'+esc(n.direction||"")+'</span>':'<span class="grow">'+esc(CFG.n||CFG.s)+(CFG.t?" · "+w("sp")+" "+esc(CFG.t):"")+'</span>')+'<span class="fclk clkv">'+hm(Date.now())+'</span></div>'}
 
-function draw(){if(CFG.m==="pr")drawPr();else drawOv();$("tfs").textContent=w("fs");$("tset").textContent=w("set")}
-function load(){var u=API+"?station="+encodeURIComponent(CFG.s)+"&n="+(CFG.m==="pr"?30:12)+"&stock="+(CFG.m==="pr"&&CFG.t?"t:"+encodeURIComponent(CFG.t):"0");
+function draw(){if(CFG.m==="pr")drawPr();else drawOv();clocks();$("tfs").textContent=w("fs");$("tset").textContent=w("set")}
+function load(){if(OWN)return;var u=API+"?station="+encodeURIComponent(CFG.s)+"&n="+(CFG.m==="pr"?30:12)+"&stock="+(CFG.m==="pr"&&CFG.t?"t:"+encodeURIComponent(CFG.t):"0");
  fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DATA=j;ERR=0;draw()}).catch(function(){ERR=1;if(!DATA)draw()})}
-function clock(){var c=$("clk");if(c)c.textContent=hm(Date.now())}
 
-/* ---------- start ---------- */
-function startBoard(){$("setup").classList.add("hid");$("stage").classList.remove("hid");$("ov").classList.toggle("hid",CFG.m==="pr");$("pr").classList.toggle("hid",CFG.m!=="pr");
- document.title=(CFG.n||CFG.s)+" · HS Reisinformatie";fit();draw();clock();load();
- setInterval(load,3e4);setInterval(function(){clock();if(new Date().getSeconds()%15===0)draw()},1e3);
+/* ---------- start bord ---------- */
+function startBoard(){
+ if(CFG.own){OWN=LINKED||ownAll().find(function(x){return x.id===CFG.own})||null;if(!OWN){setup();$("fe").textContent="Dit eigen station staat niet op dit apparaat · Gare introuvable sur cet appareil";return}CFG.n=OWN.n}
+ $("setup").classList.add("hid");$("stage").classList.remove("hid");$("ov").classList.toggle("hid",CFG.m==="pr");$("pr").classList.toggle("hid",CFG.m!=="pr");
+ document.title=(CFG.n||CFG.s)+" · HS Reisinformatie";fit();draw();load();
+ setInterval(load,3e4);setInterval(function(){clocks();if(new Date().getSeconds()%15===0)draw()},1e3);
  if(CFG.l==="w")setInterval(function(){lang=lang==="nl"?"fr":"nl";document.documentElement.lang=lang;draw()},8e3);
  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){})}catch(e){}}
 
 var TT=0;function tools(){var t=$("tools");t.classList.add("on");clearTimeout(TT);TT=setTimeout(function(){t.classList.remove("on")},3500)}
-document.addEventListener("pointerdown",function(e){if(!$("setup").classList.contains("hid"))return;if(!e.target.closest("#tools"))tools()});
-document.addEventListener("mousemove",function(){if($("setup").classList.contains("hid"))tools()});
+function onBoard(){return $("setup").classList.contains("hid")}
+document.addEventListener("pointerdown",function(e){if(onBoard()&&!e.target.closest("#tools"))tools()});
+document.addEventListener("mousemove",function(){if(onBoard())tools()});
 $("tfs").onclick=function(){var d=document;if(d.fullscreenElement)d.exitFullscreen&&d.exitFullscreen();else d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen().catch(function(){})};
-$("tset").onclick=function(){location.search=""};
-document.addEventListener("keydown",function(e){if(!$("setup").classList.contains("hid"))return;if(e.key==="f"||e.key==="F")$("tfs").click();if(e.key==="Escape"&&!document.fullscreenElement)$("tset").click()});
+$("tset").onclick=function(){location.href=location.pathname};
+document.addEventListener("keydown",function(e){if(!onBoard())return;if(e.key==="f"||e.key==="F")$("tfs").click();if(e.key==="Escape"&&!document.fullscreenElement)$("tset").click()});
 
 /* ---------- instellingen ---------- */
-var STN=[];
-function seg(id,v){[].forEach.call($(id).querySelectorAll("button"),function(b){b.setAttribute("aria-pressed",b.dataset.v===v)})}
+var STN=[],EDIT=null,delArm=0;
+function seg(id,v){[].forEach.call($(id).querySelectorAll("button"),function(b){b.setAttribute("aria-pressed",String(b.dataset.v===v))})}
 function segVal(id){var b=$(id).querySelector('[aria-pressed="true"]');return b?b.dataset.v:""}
-function setup(){$("setup").classList.remove("hid");
- seg("fm",CFG.m);seg("fl",CFG.l);$("ftw").classList.toggle("hid",CFG.m!=="pr");$("ft").value=CFG.t;
- try{var last=JSON.parse(localStorage.getItem("hsri")||"null");if(last&&!CFG.s){seg("fm",last.m);seg("fl",last.l);$("ft").value=last.t||"";$("ftw").classList.toggle("hid",last.m!=="pr");$("fs").value=last.n||""}}catch(e){}
- fetch(API+"?stations=1").then(function(r){return r.json()}).then(function(j){STN=(j.stations||[]).filter(function(s){return s.l==="NL"||!s.l});
-  $("fsl").innerHTML=STN.map(function(s){return '<option value="'+esc(s.n)+'">'}).join("")}).catch(function(){$("fe").textContent="Stationslijst niet beschikbaar · Liste des gares indisponible"})}
-[["fm",function(v){$("ftw").classList.toggle("hid",v!=="pr")}],["fl",null]].forEach(function(a){$(a[0]).addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;seg(a[0],b.dataset.v);if(a[1])a[1](b.dataset.v)})});
-$("sf").onsubmit=function(e){e.preventDefault();var v=$("fs").value.trim().toLowerCase();
- var s=STN.find(function(x){return x.n.toLowerCase()===v})||STN.find(function(x){return (x.s||"").toLowerCase().split("|").indexOf(v)>=0})||STN.find(function(x){return x.c.toLowerCase()===v});
- if(!s){$("fe").textContent="Kies een station uit de lijst · Choisissez une gare dans la liste";return}
- var m=segVal("fm"),l=segVal("fl"),t=$("ft").value.trim().replace(/[^0-9a-zA-Z]/g,"").slice(0,4);
- try{localStorage.setItem("hsri",JSON.stringify({n:s.n,m:m,l:l,t:t}))}catch(e){}
- var q=new URLSearchParams({s:s.c,n:s.n,m:m,l:l});if(m==="pr"&&t)q.set("t",t);location.search=q.toString()};
+function kind(v){seg("fk",v);$("nsw").classList.toggle("hid",v!=="ns");$("oww").classList.toggle("hid",v!=="own");$("fe").textContent=""}
+function ownList(sel){var L=ownAll();$("fo").innerHTML=L.length?L.map(function(o){return '<option value="'+esc(o.id)+'">'+esc(o.n)+' ('+(o.r||[]).length+')</option>'}).join(""):'<option value="">— nog geen eigen stations · aucune gare —</option>';if(sel&&L.some(function(o){return o.id===sel}))$("fo").value=sel;
+ ["oedit","olink","odel"].forEach(function(i){$(i).disabled=!L.length})}
+var CATS=["IC","ICD","SPR","ST","RE","ICE","EC","EST","NJ","Bus"];
+function erow(r){r=r||{};var d=document.createElement("div");d.className="erow";
+ d.innerHTML='<input class="et" type="time" value="'+esc(r.t||"")+'" aria-label="Tijd">'+
+  '<select class="ec" aria-label="Soort">'+CATS.map(function(c){return '<option'+((r.c||"IC")===c?" selected":"")+'>'+c+'</option>'}).join("")+'</select>'+
+  '<input class="eto" placeholder="Bestemming" aria-label="Bestemming" value="'+esc(r.to||"")+'">'+
+  '<input class="esp" placeholder="Spoor" aria-label="Spoor" value="'+esc(r.sp||"")+'">'+
+  '<input class="enr w2" inputmode="numeric" placeholder="Treinnr. (3612)" aria-label="Treinnummer" value="'+esc(r.nr||"")+'">'+
+  '<input class="ev w3" placeholder="Via (met komma’s)" aria-label="Via" value="'+esc(r.v||"")+'">'+
+  '<span class="rep">elke <input class="ee" type="number" min="5" max="240" step="5" placeholder="–" aria-label="Herhaal elke minuten" value="'+esc(r.e||"")+'"> min tot <input class="eu" type="time" aria-label="Tot" value="'+esc(r.u||"")+'"></span>'+
+  '<button type="button" class="sm red del" aria-label="Vertrek verwijderen">✕</button>';
+ d.querySelector(".del").onclick=function(){d.remove()};$("erows").appendChild(d)}
+function edOpen(o){EDIT=o?o.id:null;$("ed").classList.remove("hid");$("edh").textContent=o?"Eigen station bewerken":"Nieuw eigen station";$("en").value=o?o.n:"";$("erows").innerHTML="";
+ (o&&o.r&&o.r.length?o.r:[{},{}]).forEach(erow);setTimeout(function(){$("en").focus()},30)}
+function edRead(){return[].map.call($("erows").querySelectorAll(".erow"),function(d){var g=function(c){return d.querySelector(c).value.trim()};
+  return{t:g(".et"),c:g(".ec"),to:g(".eto").slice(0,60),sp:g(".esp").slice(0,4),nr:g(".enr").replace(/\D/g,"").slice(0,6),v:g(".ev").slice(0,160),e:g(".ee"),u:g(".eu")}}).filter(function(r){return r.t&&r.to})}
+$("onew").onclick=function(){edOpen(null)};
+$("oedit").onclick=function(){var o=ownAll().find(function(x){return x.id===$("fo").value});if(o)edOpen(o)};
+$("ecancel").onclick=function(){$("ed").classList.add("hid")};
+$("eadd").onclick=function(){erow({})};
+$("esave").onclick=function(){var n=$("en").value.trim(),r=edRead();if(!n){$("fe").textContent="Geef het station een naam · Donnez un nom à la gare";return}if(!r.length){$("fe").textContent="Vul minstens één vertrek in (tijd en bestemming) · Au moins un départ";return}
+ var L=ownAll(),id=EDIT||("o"+Date.now().toString(36)),o={id:id,n:n.slice(0,60),r:r};L=L.filter(function(x){return x.id!==id});L.push(o);ownSave(L);$("ed").classList.add("hid");$("fe").textContent="";ownList(id)};
+$("odel").onclick=function(){var b=$("odel");if(!delArm){delArm=1;b.classList.add("sure");b.textContent="Tik nogmaals";setTimeout(function(){delArm=0;b.classList.remove("sure");b.textContent="Verwijderen"},4000);return}
+ delArm=0;b.classList.remove("sure");b.textContent="Verwijderen";ownSave(ownAll().filter(function(x){return x.id!==$("fo").value}));ownList()};
+$("olink").onclick=function(){var o=ownAll().find(function(x){return x.id===$("fo").value});if(!o)return;
+ var q=new URLSearchParams({own:o.id,m:segVal("fm"),l:segVal("fl"),d:b64e(o)}),t=$("ft").value.trim();if(segVal("fm")==="pr"&&t)q.set("t",t);
+ var u=location.origin+location.pathname+"?"+q.toString(),fe=$("fe");
+ (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){fe.style.color="#bff2d4";fe.textContent="Link gekopieerd · Lien copié"},function(){fe.style.color="";fe.textContent=u});setTimeout(function(){fe.style.color=""},4000)};
 
-if(CFG.s)startBoard();else setup();
+function setup(){$("setup").classList.remove("hid");$("stage").classList.add("hid");
+ var last=null;try{last=JSON.parse(localStorage.getItem("hsri")||"null")}catch(e){}
+ ownList(CFG.own||(last&&last.o));kind(CFG.own||(last&&last.k==="own")?"own":"ns");
+ seg("fm",(last&&last.m)||CFG.m);seg("fl",(last&&last.l)||CFG.l);$("ft").value=(last&&last.t)||CFG.t;$("ftw").classList.toggle("hid",segVal("fm")!=="pr");if(last&&last.n)$("fs").value=last.n;
+ fetch(API+"?stations=1").then(function(r){return r.json()}).then(function(j){STN=(j.stations||[]).filter(function(s){return s.l==="NL"||!s.l});
+  $("fsl").innerHTML=STN.map(function(s){return '<option value="'+esc(s.n)+'">'}).join("")}).catch(function(){if(segVal("fk")==="ns")$("fe").textContent="Stationslijst niet beschikbaar · Liste des gares indisponible"})}
+$("fk").addEventListener("click",function(e){var b=e.target.closest("button");if(b)kind(b.dataset.v)});
+$("fm").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;seg("fm",b.dataset.v);$("ftw").classList.toggle("hid",b.dataset.v!=="pr")});
+$("fl").addEventListener("click",function(e){var b=e.target.closest("button");if(b)seg("fl",b.dataset.v)});
+$("sf").onsubmit=function(e){e.preventDefault();var m=segVal("fm"),l=segVal("fl"),t=$("ft").value.trim().replace(/[^0-9a-zA-Z]/g,"").slice(0,4),q;
+ if(segVal("fk")==="own"){var id=$("fo").value;if(!id){$("fe").textContent="Maak eerst een eigen station · Créez d’abord une gare";return}
+  try{localStorage.setItem("hsri",JSON.stringify({k:"own",o:id,m:m,l:l,t:t}))}catch(x){}q=new URLSearchParams({own:id,m:m,l:l})}
+ else{var v=$("fs").value.trim().toLowerCase();
+  var s=STN.find(function(x){return x.n.toLowerCase()===v})||STN.find(function(x){return (x.s||"").toLowerCase().split("|").indexOf(v)>=0})||STN.find(function(x){return x.c.toLowerCase()===v});
+  if(!s){$("fe").textContent="Kies een station uit de lijst · Choisissez une gare dans la liste";return}
+  try{localStorage.setItem("hsri",JSON.stringify({k:"ns",n:s.n,m:m,l:l,t:t}))}catch(x){}q=new URLSearchParams({s:s.c,n:s.n,m:m,l:l})}
+ if(m==="pr"&&t)q.set("t",t);location.search=q.toString()};
+
+if(CFG.s||CFG.own)startBoard();else setup();
 })();
 </script>
 </body>
