@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060b18">
+<title>HS Lijnkaart · Carte des lignes CFH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js"></script>
+<style>
+:root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.nl,.fr{display:inline}
+body:not(.only-nl):not(.only-fr) .fr{display:none}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.hid{display:none!important}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:#0a1229;flex:0 0 auto}
+header a.bk{color:var(--dim);text-decoration:none;font-size:24px;padding:2px 8px;border-radius:8px}
+header svg{width:40px;height:25px;flex:0 0 40px}
+header h1{margin:0;font-size:20px;flex:1;line-height:1.1}
+header h1 small{display:block;font-size:12px;font-weight:500;color:var(--dim)}
+.lg2{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lg2 button{border:0;background:transparent;padding:6px 10px;font-size:13px;font-weight:700;color:var(--dim)}
+.lg2 button.on{background:var(--ink);color:var(--bg)}
+.bar{display:flex;gap:10px;align-items:center;padding:9px 14px;background:var(--yel);color:#141a2b;font-weight:600;font-size:14px;flex:0 0 auto}
+.bar.storing,.bar.staking{background:var(--red);color:#fff}
+.bar b{background:rgba(0,0,0,.2);padding:1px 8px;border-radius:6px}
+.app{flex:1;display:grid;grid-template-columns:1fr 340px;min-height:0}
+#map{position:relative;overflow:hidden;background:#07122b;touch-action:none;cursor:grab}
+#map.drag{cursor:grabbing}
+#map svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.zm{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+.zm button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(10,18,41,.9);font-size:20px;font-weight:700}
+.side{border-left:1px solid var(--line);background:#0a1229;overflow:auto;padding:14px}
+.side h2{font-size:15px;color:var(--dim);font-weight:600;margin:6px 0 10px}
+.ln{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:12px;padding:9px 8px}
+.ln:hover{background:rgba(255,255,255,.04)}
+.ln.on{border-color:rgba(77,124,255,.7);background:rgba(77,124,255,.1)}
+.ln b{font-size:15px}
+.ln small{grid-column:2;color:var(--dim);font-size:13px}
+.lb{display:inline-block;font-weight:800;font-size:14px;padding:4px 12px 3px 10px;color:#fff;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);white-space:nowrap;min-width:54px;text-align:center}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.box h3{margin:0 0 4px;font-size:19px}
+.box .x{float:right;border:0;background:transparent;color:var(--dim);font-size:20px;padding:0 4px}
+.box p{margin:6px 0;color:var(--dim);font-size:14px;line-height:1.45}
+.box .rv{color:var(--yel);font-weight:600}
+.stl{list-style:none;margin:8px 0 0;padding:0}
+.stl li{position:relative;padding:4px 0 4px 22px;font-size:15px}
+.stl li::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:4px;background:var(--c)}
+.stl li::after{content:"";position:absolute;left:-1px;top:10px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #060b18}
+.stl li:first-child::before{top:12px}.stl li:last-child::before{bottom:calc(100% - 12px)}
+.stl button{all:unset;cursor:pointer}.stl button:hover{text-decoration:underline}
+.dep{display:grid;grid-template-columns:52px auto 1fr auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.dep:first-of-type{border-top:0}
+.dep .t{font-weight:700;font-variant-numeric:tabular-nums}
+.trk{background:var(--yel);color:#141a2b;font-weight:800;border-radius:6px;padding:1px 7px;font-size:13px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acts a{font-size:14px;font-weight:600;color:#a9c0ff;text-decoration:none;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.lgd{display:grid;grid-template-columns:44px 1fr;gap:8px 10px;align-items:center;font-size:13px;color:var(--dim)}
+.lgd svg{width:44px;height:16px}
+.empty{color:var(--dim);padding:30px 16px;text-align:center;line-height:1.5}
+.empty a{color:#a9c0ff}
+.lbl{font-family:Outfit,Arial,sans-serif;font-weight:700;fill:#fff;paint-order:stroke;stroke:#07122b;stroke-linejoin:round;pointer-events:none}
+.burg{font-family:Outfit,Arial,sans-serif;fill:#7d90bb;pointer-events:none}
+g.st{cursor:pointer}
+@media(max-width:820px){.app{grid-template-columns:1fr;grid-template-rows:1fr 42%}.side{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="bk" href="index.html#diensten" aria-label="Terug">‹</a>
+  <svg viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg>
+  <h1><span class="nl">HS Lijnkaart</span><span class="fr">Carte des lignes CFH</span><small><span class="nl">Alle lijnen van de Hoggynesische Spoorwegen</span><span class="fr">Toutes les lignes du Chemin de Fer Hoggynésien</span></small></h1>
+  <div class="lg2"><button id="bnl" type="button">NL</button><button id="bfr" type="button">FR</button></div>
+</header>
+<div class="bar hid" id="bar" role="status"></div>
+<div class="app">
+  <div id="map" aria-label="Kaart"><svg id="sv" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="zm"><button type="button" id="zi" aria-label="Inzoomen">+</button><button type="button" id="zo" aria-label="Uitzoomen">−</button><button type="button" id="zf" aria-label="Hele kaart">⤢</button></div></div>
+  <aside class="side" id="side"></aside>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},esc=HS.esc,H=HS.net,L=HS.lang(),fr=function(){return L.fr&&!L.nl};
+var W=[{lines:"Lijnen",legend:"Legenda",hsl:"Hogesnelheidslijn (HSL)",norm:"Gewoon spoor",st:"Station",xf:"Overstapstation",cap:"Hoofdstad",intl:"HS International",
+  every:"elke {n} min",hourly:"elk uur",we:"weekend",nowe:"niet in het weekend",rv:"Reservering verplicht",mat:"Materieel",next:"Volgende vertrekken",none:"Vandaag geen vertrekken meer.",
+  board:"Stationsbord",planF:"Reis vanaf hier",planT:"Reis hierheen",served:"Lijnen hier",empty:"Er zijn nog geen HS-lijnen. Ze verschijnen hier zodra ze in <a href=\"hs_net.html\">HS Net</a> zijn opgeslagen.",net:"HS Net kon niet laden.",tip:"Tik op een lijn of station voor meer informatie.",
+  st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking"},
+ {lines:"Lignes",legend:"Légende",hsl:"Ligne à grande vitesse (LGV)",norm:"Voie normale",st:"Gare",xf:"Gare de correspondance",cap:"Capitale",intl:"CFH International",
+  every:"toutes les {n} min",hourly:"toutes les heures",we:"week-end",nowe:"pas le week-end",rv:"Réservation obligatoire",mat:"Matériel",next:"Prochains départs",none:"Plus de départs aujourd’hui.",
+  board:"Écran de gare",planF:"Partir d’ici",planT:"Aller ici",served:"Lignes ici",empty:"Il n’y a pas encore de lignes CFH. Elles apparaîtront ici dès leur enregistrement dans <a href=\"hs_net.html\">HS Net</a>.",net:"Le réseau CFH n’a pas pu être chargé.",tip:"Touchez une ligne ou une gare pour plus d’informations.",
+  st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève"}];
+function w(k,o){var s=W[fr()?1:0][k]||k;if(o)for(var x in o)s=s.replace("{"+x+"}",o[x]);return s}
+function pad(n){return String(n).padStart(2,"0")}
+function hm(t){var d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())}
+function nm(s){return H.name(typeof s==="string"?H.st(s):s,fr())}
+function sh(l){return({SPR:"S"}[l.cat]||l.cat)+(l.nr||"")}
+function lab(l){return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(sh(l))+'</span>'}
+function freq(p){if(!p)return"";var f=+p.f||60;return(f>=60?w("hourly"):w("every",{n:f}))+(p.a&&p.z?" · "+p.a+"–"+p.z:"")}
+function applyLang(){document.body.classList.toggle("only-nl",L.nl&&!L.fr);document.body.classList.toggle("only-fr",L.fr&&!L.nl);$("bnl").classList.toggle("on",!fr());$("bfr").classList.toggle("on",fr());document.documentElement.lang=fr()?"fr":"nl";if(READY){draw();side()}loadStatus()}
+function setLang(nl){var c=HS.ls("hsstart4")||{};L={nl:nl,fr:!nl};c.nl=L.nl;c.fr=L.fr;HS.ls("hsstart4",c);applyLang()}
+$("bnl").onclick=function(){setLang(true)};$("bfr").onclick=function(){setLang(false)};
+
+var READY=false,G=null,N=null,VB=null,FULL=null,SEL=null; /* SEL = {t:"l"|"s", id} */
+function lineOffsets(){var u={};N.ln.forEach(function(l){for(var i=1;i<l.stops.length;i++){var k=H.segKey(l.stops[i-1].s,l.stops[i].s);(u[k]=u[k]||[]);if(u[k].indexOf(l.id)<0)u[k].push(l.id)}});return u}
+function linesAt(id){return N.ln.filter(function(l){return l.stops.some(function(x){return x.s===id})})}
+
+/* ---------- kaart ---------- */
+function fit(){var P=N.st.map(function(s){return[s.x,s.y]});if(!P.length)P=[[0,0],[G.w,G.h]];
+ var x0=Math.min.apply(0,P.map(function(p){return p[0]}))-200,x1=Math.max.apply(0,P.map(function(p){return p[0]}))+200,y0=Math.min.apply(0,P.map(function(p){return p[1]}))-80,y1=Math.max.apply(0,P.map(function(p){return p[1]}))+80;
+ var r=$("map").getBoundingClientRect(),a=r.width/r.height,bw=x1-x0,bh=y1-y0;if(bw/bh<a){var nw=bh*a;x0-=(nw-bw)/2;bw=nw}else{var nh=bw/a;y0-=(nh-bh)/2;bh=nh}
+ FULL={x:x0,y:y0,w:bw,h:bh};VB=Object.assign({},FULL)}
+function draw(){var S=$("sv");if(!VB)return;S.setAttribute("viewBox",VB.x+" "+VB.y+" "+VB.w+" "+VB.h);var r=$("map").getBoundingClientRect(),k=VB.w/Math.max(1,r.width),h="";
+ h+='<path d="'+G.land+'" fill="#0f1830" stroke="#1d2946" stroke-width="'+(1.2*k)+'"/>';(G.nb||[]).forEach(function(n){h+='<path d="'+n.d+'" fill="#111b36"/>'});
+ h+='<path d="'+G.hsr+'" fill="#16224a" stroke="#ff4136" stroke-opacity=".5" stroke-width="'+(2*k)+'"/>';
+ (G.rivers||[]).forEach(function(rv){h+='<path d="'+rv.d+'" fill="none" stroke="#2b5a9e" stroke-opacity=".5" stroke-width="'+(Math.max(.6,rv.w)*k*.8)+'"/>'});
+ /* plaatsen zonder station: pas bij inzoomen, zoals een echte kaart */
+ var zoom=FULL.w/VB.w,nb=zoom<1.6?0:zoom<3?40:zoom<6?160:zoom<12?400:900,taken={};N.st.forEach(function(s){if(s.b!=null)taken[s.b]=1});
+ G.burgs.slice(0,nb).forEach(function(b){if(taken[b.i]||b.x<VB.x||b.x>VB.x+VB.w||b.y<VB.y||b.y>VB.y+VB.h)return;h+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+(2*k)+'" fill="#6d80ad"/><text class="burg" x="'+(b.x+5*k)+'" y="'+(b.y+4*k)+'" font-size="'+(12*k)+'">'+esc(b.n)+'</text>'});
+ N.sp.forEach(function(sg){var a=H.st(sg.a),b=H.st(sg.b);if(!a||!b)return;
+  if(sg.t==="hsl")h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#ff4136" stroke-opacity=".5" stroke-width="'+(9*k)+'" stroke-linecap="round"/><line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#07122b" stroke-width="'+(3.5*k)+'" stroke-linecap="round"/>';
+  else h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#4b5878" stroke-width="'+(3*k)+'" stroke-linecap="round"/>'});
+ var use=lineOffsets(),hl=SEL&&SEL.t==="l"?SEL.id:SEL&&SEL.t==="s"?linesAt(SEL.id).map(function(l){return l.id}):null;
+ N.ln.forEach(function(l){var on=!hl||(Array.isArray(hl)?hl.indexOf(l.id)>=0:hl===l.id);
+  for(var i=1;i<l.stops.length;i++){var a=H.st(l.stops[i-1].s),b=H.st(l.stops[i].s);if(!a||!b)continue;var key=H.segKey(a.id,b.id),arr=use[key]||[l.id],n=arr.length,o=(arr.indexOf(l.id)-(n-1)/2)*7*k,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,sg=a.id<b.id?1:-1;
+   h+='<line data-l="'+esc(l.id)+'" x1="'+(a.x-dy/len*o*sg)+'" y1="'+(a.y+dx/len*o*sg)+'" x2="'+(b.x-dy/len*o*sg)+'" y2="'+(b.y+dx/len*o*sg)+'" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+((on&&hl?7:5.5)*k)+'" stroke-linecap="round" opacity="'+(on?1:.18)+'" style="cursor:pointer"/>'}});
+ /* namen zonder overlap: hoofdstad en overstapstations eerst, dan rechts, links, boven of onder; past het nergens, dan pas bij inzoomen */
+ var boxes=[],LB={},ord=N.st.slice().sort(function(a,b){return(b.cap?9:0)+linesAt(b.id).length-((a.cap?9:0)+linesAt(a.id).length)});
+ N.st.forEach(function(s){boxes.push([s.x-9*k,s.y-9*k,s.x+9*k,s.y+9*k])});
+ ord.forEach(function(s){var fs=(s.cap?19:16)*k,tw=nm(s).length*fs*.56,th=fs,c=[[s.x+11*k,s.y+5*k,"start"],[s.x-11*k,s.y+5*k,"end"],[s.x,s.y-13*k,"middle"],[s.x,s.y+13*k+th*.8,"middle"]],sel=SEL&&SEL.t==="s"&&SEL.id===s.id;
+  for(var i=0;i<c.length;i++){var x=c[i][0],y=c[i][1],a=c[i][2],x0=a==="start"?x:a==="end"?x-tw:x-tw/2,b=[x0,y-th*.8,x0+tw,y+th*.25];
+   if(sel||!boxes.some(function(o){return b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]})){boxes.push(b);LB[s.id]={x:x,y:y,a:a,fs:fs};return}}});
+ N.st.forEach(function(s){var n=linesAt(s.id).length,r0=(n>1?8:6.5)*k,sel=SEL&&SEL.t==="s"&&SEL.id===s.id;h+='<g class="st" data-s="'+esc(s.id)+'"><circle cx="'+s.x+'" cy="'+s.y+'" r="'+(16*k)+'" fill="transparent"/>';
+  if(s.ext)h+='<path d="M'+(s.x-9*k)+' '+(s.y-8*k)+'L'+(s.x+9*k)+' '+s.y+'L'+(s.x-9*k)+' '+(s.y+8*k)+'Z" fill="#a9c0ff" stroke="#060b18" stroke-width="'+(2.5*k)+'"/>';
+  else h+='<circle cx="'+s.x+'" cy="'+s.y+'" r="'+(s.cap?r0+2.5*k:r0)+'" fill="'+(s.cap?"#ffc917":s.intl?"#a9c0ff":"#fff")+'" stroke="'+(sel?"#ffc917":"#060b18")+'" stroke-width="'+((sel?4:3)*k)+'"/>';
+  var q=LB[s.id];h+=(q?'<text class="lbl" x="'+q.x+'" y="'+q.y+'" text-anchor="'+q.a+'" font-size="'+q.fs+'" stroke-width="'+(4*k)+'">'+esc(nm(s))+'</text>':'')+'</g>'});
+ S.innerHTML=h}
+
+/* pannen en zoomen (alleen op aanraking, geen eigen beweging) */
+var P={},pd=null;
+function zoomAt(f,cx,cy){var r=$("map").getBoundingClientRect(),px=VB.x+(cx-r.left)/r.width*VB.w,py=VB.y+(cy-r.top)/r.height*VB.h,nw=Math.max(FULL.w/24,Math.min(FULL.w*1.6,VB.w*f)),nh=nw*VB.h/VB.w;
+ VB={x:px-(px-VB.x)*nw/VB.w,y:py-(py-VB.y)*nh/VB.h,w:nw,h:nh};draw()}
+var M=$("map");
+M.addEventListener("wheel",function(e){e.preventDefault();zoomAt(e.deltaY>0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
+M.addEventListener("pointerdown",function(e){if(e.target.closest(".zm"))return;M.setPointerCapture(e.pointerId);P[e.pointerId]={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};pd=null;M.classList.add("drag")});
+M.addEventListener("pointermove",function(e){var p=P[e.pointerId];if(!p)return;var ids=Object.keys(P),r=M.getBoundingClientRect();
+ if(ids.length===2){var a=P[ids[0]],b=P[ids[1]];var d0=Math.hypot(a.x-b.x,a.y-b.y);p.x=e.clientX;p.y=e.clientY;var d1=Math.hypot(a.x-b.x,a.y-b.y);if(d0>0&&d1>0)zoomAt(d0/d1,(a.x+b.x)/2,(a.y+b.y)/2);return}
+ VB.x-=(e.clientX-p.x)/r.width*VB.w;VB.y-=(e.clientY-p.y)/r.height*VB.h;p.x=e.clientX;p.y=e.clientY;draw()});
+function up(e){var p=P[e.pointerId];delete P[e.pointerId];M.classList.remove("drag");if(p&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<6&&!Object.keys(P).length){var el=document.elementFromPoint(e.clientX,e.clientY),g=el&&el.closest&&el.closest("[data-s],[data-l]");
+  if(g)select(g.dataset.s?{t:"s",id:g.dataset.s}:{t:"l",id:g.dataset.l});else if(SEL)select(null)}}
+M.addEventListener("pointerup",up);M.addEventListener("pointercancel",function(e){delete P[e.pointerId];M.classList.remove("drag")});
+$("zi").onclick=function(){var r=M.getBoundingClientRect();zoomAt(1/1.5,r.left+r.width/2,r.top+r.height/2)};
+$("zo").onclick=function(){var r=M.getBoundingClientRect();zoomAt(1.5,r.left+r.width/2,r.top+r.height/2)};
+$("zf").onclick=function(){fit();draw()};
+addEventListener("resize",function(){if(READY){fit();draw()}});
+
+/* ---------- zijpaneel ---------- */
+function select(s){SEL=s;draw();side();try{history.replaceState(null,"",s?"#"+s.t+"="+encodeURIComponent(s.id):location.pathname)}catch(e){}}
+function side(){var E=$("side"),h="";if(!N.ln.length){E.innerHTML='<div class="empty">'+w("empty")+'</div>';return}
+ if(SEL&&SEL.t==="l"){var l=H.line(SEL.id);if(l){var wk=l.tt&&l.tt.wk,we=l.tt&&l.tt.we;
+  h+='<div class="box"><button class="x" type="button" data-x aria-label="Sluiten">×</button><h3>'+lab(l)+' '+esc(l.name||(nm(l.stops[0].s)+" – "+nm(l.stops[l.stops.length-1].s)))+'</h3>'+
+   '<p>'+esc(freq(wk))+(we?"<br>"+w("we")+": "+esc(freq(we)):(wk&&l.tt&&l.tt.nowe?"<br>"+w("nowe"):""))+'</p>'+(l.mat?'<p>'+w("mat")+': '+esc(l.mat)+'</p>':"")+(l.cat==="HSI"?'<p class="rv">Ⓡ '+w("rv")+'</p>':"")+
+   '<ul class="stl" style="--c:'+esc(l.col||"#4d7cff")+'">'+l.stops.map(function(x){return '<li><button type="button" data-go="'+esc(x.s)+'">'+esc(nm(x.s))+'</button></li>'}).join("")+'</ul></div>'}}
+ if(SEL&&SEL.t==="s"){var s=H.st(SEL.id);if(s){var D=H.departures(s.id,new Date(Date.now()-3e4),6);
+  h+='<div class="box"><button class="x" type="button" data-x aria-label="Sluiten">×</button><h3>'+esc(nm(s))+'</h3><p>'+w("served")+': '+linesAt(s.id).map(function(l){return '<button type="button" data-gl="'+esc(l.id)+'" style="all:unset;cursor:pointer">'+lab(l)+'</button>'}).join(" ")+'</p>'+
+   '<p style="color:var(--ink);font-weight:600;margin-top:12px">'+w("next")+'</p>'+(D.length?D.map(function(x){return '<div class="dep"><span class="t">'+hm(x.t)+'</span>'+lab(x.line)+'<span>'+esc(nm(x.dest))+'</span>'+(x.tr?'<span class="trk">'+esc(x.tr)+'</span>':'<span></span>')+'</div>'}).join(""):'<p>'+w("none")+'</p>')+
+   '<div class="acts"><a href="hs_reisinformatie.html?hs='+encodeURIComponent(s.id)+'&m=ov&l=w">'+w("board")+'</a><a href="hs_reisplanner.html?van='+encodeURIComponent(s.id)+'">'+w("planF")+'</a><a href="hs_reisplanner.html?naar='+encodeURIComponent(s.id)+'">'+w("planT")+'</a></div></div>'}}
+ if(!SEL)h+='<p style="color:var(--dim);font-size:14px;margin:2px 0 12px">'+w("tip")+'</p>';
+ var LN=N.ln.slice().sort(function(a,b){return(a.cat+a.nr).localeCompare(b.cat+b.nr,undefined,{numeric:true})});
+ h+='<h2>'+w("lines")+'</h2>'+LN.map(function(l){var a=l.stops[0],b=l.stops[l.stops.length-1];return '<button type="button" class="ln'+(SEL&&SEL.t==="l"&&SEL.id===l.id?" on":"")+'" data-gl="'+esc(l.id)+'">'+lab(l)+'<b>'+esc(a&&b?nm(a.s)+" – "+nm(b.s):"")+'</b><small>'+esc(freq(l.tt&&l.tt.wk))+'</small></button>'}).join("");
+ h+='<h2 style="margin-top:18px">'+w("legend")+'</h2><div class="lgd">'+
+  '<svg viewBox="0 0 44 16"><line x1="2" y1="8" x2="42" y2="8" stroke="#ff4136" stroke-opacity=".55" stroke-width="9"/><line x1="2" y1="8" x2="42" y2="8" stroke="#07122b" stroke-width="3"/></svg><span>'+w("hsl")+'</span>'+
+  '<svg viewBox="0 0 44 16"><line x1="2" y1="8" x2="42" y2="8" stroke="#4b5878" stroke-width="3"/></svg><span>'+w("norm")+'</span>'+
+  '<svg viewBox="0 0 44 16"><circle cx="22" cy="8" r="5" fill="#fff" stroke="#060b18" stroke-width="2"/></svg><span>'+w("st")+'</span>'+
+  '<svg viewBox="0 0 44 16"><circle cx="22" cy="8" r="6.5" fill="#fff" stroke="#060b18" stroke-width="2"/></svg><span>'+w("xf")+'</span>'+
+  '<svg viewBox="0 0 44 16"><circle cx="22" cy="8" r="6.5" fill="#ffc917" stroke="#060b18" stroke-width="2"/></svg><span>'+w("cap")+'</span>'+
+  '<svg viewBox="0 0 44 16"><path d="M16 2L30 8L16 14Z" fill="#a9c0ff"/></svg><span>'+w("intl")+'</span></div>';
+ E.innerHTML=h;E.scrollTop=0}
+$("side").addEventListener("click",function(e){var b=e.target.closest("[data-x],[data-gl],[data-go]");if(!b)return;
+ if(b.hasAttribute("data-x"))select(null);else if(b.dataset.gl)select(SEL&&SEL.t==="l"&&SEL.id===b.dataset.gl?null:{t:"l",id:b.dataset.gl});else select({t:"s",id:b.dataset.go})});
+
+/* ---------- storing ---------- */
+function loadStatus(){fetch(H.API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var s=j.status,b=$("bar");if(!s||!s.type||s.type==="operationeel"){b.classList.add("hid");return}
+ b.className="bar "+s.type;b.innerHTML='<b>'+esc(w("st_"+s.type))+'</b><span>'+esc(fr()?(s.fr||s.nl||""):(s.nl||""))+'</span>'}).catch(function(){})}
+
+/* ---------- start ---------- */
+applyLang();
+Promise.all([H.load(true),fetch("data/hsr-geo.json").then(function(r){return r.json()})]).then(function(a){N=a[0];G=a[1];READY=true;fit();
+ var m=/^#([ls])=(.+)$/.exec(location.hash);if(m){var id=decodeURIComponent(m[2]);if(m[1]==="l"?H.line(id):H.st(id))SEL={t:m[1],id:id}}
+ draw();side();setInterval(function(){if(!document.hidden&&SEL&&SEL.t==="s")side()},6e4)})
+ .catch(function(){$("side").innerHTML='<div class="empty">'+w("net")+'</div>'});
+})();
+</script>
+</body>
+</html>
