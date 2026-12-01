@@ -141,17 +141,20 @@
         if (DD.rec && tt >= DD.end) { var rs = recState(tt); mode = rs && rs.cx ? "full" : rs && rs.dl > 0 ? "dl" : "none"; if (mode === "dl") { var m = rs.dl, k0 = Math.max(0, A); tr.dl = m; for (var k = k0; k < n; k++) { var y = S[k]; y.pa = y.arr; y.pd = y.dep; if (k > k0) y.arr += m; y.dep += m; y.dl = m; } } }
         if (mode !== "full") { res.push(tr); return; }
         var cp = function (from, to) { return { line: tr.line, dir: tr.dir, day: tr.day, nr: tr.nr, stops: S.slice(from, to) }; };
-        if (A < 0) { var t2 = cp(B, n); t2.ins = { from: S[0].s }; t2.bseg = [S[js].s, S[B]]; res.push(t2); return; }
-        if (B >= n) { var t1 = cp(0, A + 1); t1.cut = { dest: S[n - 1].s }; t1.bseg = [S[A], S[js].s]; res.push(t1); return; }
+        var tS = js >= 0 ? (js === 0 ? S[js].dep : S[js].arr) : null;
+        if (A < 0) { var t2 = cp(B, n); t2.ins = { from: S[0].s }; t2.bseg = [S[js].s, S[B]]; t2.bt = tS; res.push(t2); return; }
+        if (B >= n) { var t1 = cp(0, A + 1); t1.cut = { dest: S[n - 1].s }; t1.bseg = [S[A], S[js].s]; t1.bt = tS; res.push(t1); return; }
         var T0 = TYPES[tr.line.mt]; VCAP = T0 ? T0.v : 0; var rv = routeAvoid(S[A].s, S[B].s, DD.at); VCAP = 0;
         var normal = S[B].arr - S[A].dep, det = rv ? Math.max(2, Math.round(rv.min + 1.5)) : null;
         if (rv && det - normal <= 30) {
           var d = Math.max(0, det - normal), nt = cp(0, A + 1).stops.concat(S.slice(B));
           nt.forEach(function (y, k) { if (k > A) { y.pa = y.arr; y.pd = y.dep; y.arr += d; y.dep += d; if (d) y.dl = d; } });
-          res.push({ line: tr.line, dir: tr.dir, day: tr.day, nr: tr.nr, stops: nt, om: { at: DD.at, d: d }, dl: d || undefined }); return;
+          var omt = { line: tr.line, dir: tr.dir, day: tr.day, nr: tr.nr, stops: nt, om: { at: DD.at, d: d }, dl: d || undefined };
+          if (js >= 0) { omt.bseg = [S[A], DD.at, S[B]]; omt.bt = tS; } /* station wordt overgeslagen: bus in plaats van de trein */
+          res.push(omt); return;
         }
         var a1 = cp(0, A + 1), b1 = cp(B, n); a1.cut = { dest: S[n - 1].s }; b1.ins = { from: S[0].s };
-        a1.bseg = js >= 0 ? [S[A], DD.at, S[B]] : [S[A], S[B]]; res.push(a1, b1);
+        a1.bseg = js >= 0 ? [S[A], DD.at, S[B]] : [S[A], S[B]]; a1.bt = tS; res.push(a1, b1);
       });
       return res;
     }
@@ -182,9 +185,12 @@
       trips(l, date).forEach(function (tr) {
         if (tr.bseg) {
           /* storing op één station: bus van de laatste halte vóór het station, langs het station, naar de eerste halte erna */
-          var g = tr.bseg, first = typeof g[0] === "object" ? g[0] : null, t0 = first ? first.dep : (typeof g[1] === "object" ? g[1].arr - 20 : 0), bs = [], tt = t0;
-          g.forEach(function (x, k) { var id = typeof x === "object" ? x.s : x; if (k > 0) { var A0 = st(typeof g[k - 1] === "object" ? g[k - 1].s : g[k - 1]), B0 = st(id); tt += Math.max(4, Math.round((A0 && B0 ? km(A0, B0) : 10) / 40 * 60)); }
-            bs.push({ s: id, i: -1, arr: tt, dep: tt + (k > 0 && k < g.length - 1 ? 1 : 0), tr: "" }); if (k > 0 && k < g.length - 1) tt += 1; });
+          /* bus in plaats van de trein: hij is op het gestoorde station op de tijd van de trein (vertrek 1 min later) */
+          var g = tr.bseg, ids = g.map(function (x) { return typeof x === "object" ? x.s : x; }), drv = function (a, b) { var A0 = st(a), B0 = st(b); return Math.max(4, Math.round((A0 && B0 ? km(A0, B0) : 10) / 40 * 60)); };
+          var si = ids.indexOf(tr.bseg_at || (DIS && DIS.at)), T = [], bs = [];
+          if (tr.bt != null && si >= 0) { T[si] = tr.bt; for (var k1 = si - 1; k1 >= 0; k1--) T[k1] = T[k1 + 1] - drv(ids[k1], ids[k1 + 1]) - 1; for (var k2 = si + 1; k2 < ids.length; k2++) T[k2] = T[k2 - 1] + 1 + drv(ids[k2 - 1], ids[k2]); }
+          else { var f0 = typeof g[0] === "object" ? g[0].dep : (typeof g[1] === "object" ? g[1].arr - 20 : 0); T[0] = f0; for (var k3 = 1; k3 < ids.length; k3++) T[k3] = T[k3 - 1] + (k3 > 1 ? 1 : 0) + drv(ids[k3 - 1], ids[k3]); }
+          ids.forEach(function (id, k) { bs.push({ s: id, i: -1, arr: T[k], dep: T[k] + (k > 0 && k < ids.length - 1 ? 1 : 0), tr: "" }); });
           var key = tr.day + ":" + bs[0].dep + ":" + bs.map(function (x) { return x.s; }).join(">");
           if (bs.length > 1 && !seen[key]) { seen[key] = 1; out.push({ line: BUS, dir: tr.dir, day: tr.day, nr: "", bus: 1, of: tr, stops: bs }); }
           return;
