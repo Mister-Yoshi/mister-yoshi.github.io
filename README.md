@@ -198,3 +198,11 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **HST / TGV**: de soort *HS* heet nu overal **HST** (NL) en **TGV** (FR); opgeslagen blijft `HS`
 - **HS DMI**: ETCS heet nu **HCTS**
 
+## HS Net: Dienst, aansluitingen, spoor leggen en HSL
+
+- **Tabblad 🕒 Dienst**: kies een station en werkdag/weekend en zie alle treinen daar (aankomst, vertrek, lijn, richting, treinnummer, spoor). **Spoorconflicten** (twee treinen tegelijk op hetzelfde spoor, 2 min marge; keren op het eindpunt telt niet) staan rood, in een lijst bovenaan en als rood getal op het tabblad
+- **Aansluitingen** (lijneditor): kies op een gedeelde halte op welke trein deze lijn wacht (lijn + richting), welke richting van deze lijn, en de overstaptijd. *Aansluiting maken* schuift de vertrektijd van deze lijn (heen: `tt.wk.a`, terug: `tt.wk.ra`) zodat de overstap precies klopt; andere lijnen blijven gelijk. Bewaard in `ln[].cn`; met *Afstemmen* opnieuw toepassen na wijzigingen
+- **Sporen automatisch kiezen**: zet alle sporen van de lijn opnieuw volgens de regel (ook zelf getypte)
+- **Ontbrekend spoor leggen**: legt rechtstreeks spoor tussen haltes van de lijn die nog niet verbonden zijn (HST/HSI: HSL, anders gewoon spoor)
+- **Opwaarderen naar HSL / LGV**: zet al het gewone spoor waar de lijn overheen rijdt om naar HSL (300 km/u, 25 kV AC, HCTS); twee keer tikken ter bevestiging. Rijtijden zonder eigen waarde worden vanzelf korter
+
