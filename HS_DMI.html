@@ -240,6 +240,7 @@ const $=i=>document.getElementById(i),cv=$('c'),x=cv.getContext('2d');x.scale(2,
 const BG='#031122',PN='#020c18',G='#c3c3c3',Y='#dfdf00',O='#ea9100',R='#bf0002',DEC=.7,CX=193,CY=163;
 /* treintypes: vmax km/h, a0 aanzetversnelling m/s², k vermogen/massa (a=k/u), r0+r2·u² rijweerstand; benaderingen */
 const TRAINS={icng:{n:'ICNG',vmax:200,a0:1.2,k:23.33,r0:.01,r2:.00004,etcs:1},tgvr:{n:'TGV Réseau',vmax:320,a0:.55,k:22.8,r0:.006,r2:.00003,etcs:1},tgvd:{n:'TGV Duplex',vmax:320,a0:.5,k:20.8,r0:.006,r2:.0000275,etcs:1},icmm:{n:'ICMm',vmax:140,a0:.7,k:8,r0:.012,r2:.00006,etcs:0}};
+TRAINS.icng8=Object.assign({},TRAINS.icng,{n:'ICNG 8'}); /* HS Net kent ICNG 5 (icng) en ICNG 8 */
 let trn='icng';const TR=()=>TRAINS[trn];
 let lang='nl',lvl='HCTS',cab=2,hn=null,hd=0,vs=25,pp=1,pg=1,tc=null,nr=0,tr=null,tb=false,ow=0,ov=null,lim=140,set=0,v=0,nl=null,nd=0,sb=false,eb=false,msgs=[],last=0,ac,warn=null;const buf={};
 const pad=n=>String(n).padStart(2,'0'),clamp=(a,l,h)=>Math.min(h,Math.max(l,a)),mix=(a,b,p)=>a+(b-a)*clamp((p-110)/100,0,1);
@@ -506,7 +507,7 @@ $('hid').onclick=()=>setHide(!document.body.classList.contains('hide'));
 function lvlTap(){if(v>=.5){msg(['lvst'],1);return}swLvl(lvl=='HTC'?'HCTS':'HTC')}
 /* ---- rit uit HS Net: het spoor van een lijn als route (snelheden, beveiliging, netspanning, haltes) ---- */
 let RT=null,RTL=0;
-(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261202p';sc.onload=()=>HS.net.load().then(rtFill).catch(()=>{$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'});sc.onerror=()=>{$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'};document.head.appendChild(sc)})();
+(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261202q';sc.onload=()=>HS.net.load().then(rtFill).catch(()=>{$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'});sc.onerror=()=>{$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'};document.head.appendChild(sc)})();
 function rtFill(n){const L=n.ln.filter(l=>l.stops.length>1);$('rtl').innerHTML=L.length?L.map(l=>`<option value="${l.id}">${HS.net.lab(l,lang=='fr')}${l.n?' · '+l.n:''}</option>`).join(''):'<option value="">Nog geen HS-lijnen</option>';rtDirs()}
 function rtDirs(){const H=HS.net,l=H.line($('rtl').value);if(!l){$('rtd').innerHTML='';return}const nm=id=>H.name(H.st(id),lang=='fr'),a=nm(l.stops[0].s),b=nm(l.stops[l.stops.length-1].s);$('rtd').innerHTML=`<option value="1">${a} → ${b}</option><option value="-1">${b} → ${a}</option>`}
 $('rtl').onchange=rtDirs;

@@ -35,6 +35,14 @@ function deps(st, n, o) { return N.departures(st, new Date(NOW), n || 20, o); }
 function count(list, f) { return list.filter(f).length; }
 
 /* ---------- basis ---------- */
+test("materieel: ICNG 5/8 en gekoppelde soorten (laagste snelheid, alleen waar beide mogen)", () => {
+  setup();
+  eq([N.TYPES.icng.n, N.TYPES.icng.rt, N.TYPES.icng8.n, N.TYPES.icng8.rt, N.TYPES.tgvd.rt, N.TYPES.tgvr.rt], ["ICNG 5", 5, "ICNG 8", 8, 8, 8]);
+  const c = N.tyOf({ mt: "icng8", mt2: "icng" }); eq([c.n, c.v], ["ICNG 8 + ICNG 5", 200]);
+  const d = N.tyOf({ mt: "tgvd", mt2: "slt" }); eq([d.v, d.nohsl, d.p], [160, 1, ["htc"]], "TGV + sprinter: 160, niet op HSL, alleen HTC");
+  eq(N.tyOf({ mt: "icng" }), N.TYPES.icng);
+});
+
 test("Nimbus TGV: 450 km/u alleen waar de HSL het toelaat", () => {
   setup();
   const net = makeNet(); const l = net.ln.find(x => x.stops.length > 1);

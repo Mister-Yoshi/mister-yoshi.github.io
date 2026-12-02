@@ -7,7 +7,7 @@
 <title>HS Reisinformatie · Information voyageurs CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261202p"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261202q"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -339,7 +339,8 @@ addEventListener("resize",fit);
 /* HS-modus: vertrekken uit HS Net (puur HS-data) */
 var NIGHT=false; /* HS: treindienst voor de nacht onderbroken, dan geen tijden */
 function hsDeps(){if(!HSOK)return[];var fr=lang==="fr",H=HS.net;var NT=H.nightTrim(H.departures(CFG.hs,new Date(Date.now()-6e4),40,{pass:1}),Date.now()-6e4,CFG.hs);NIGHT=NT.night;return NT.list.map(function(x){var l=x.line,mat=l.mat||"",parts=[],m=/^(\d)\s*[×x]\s*(.+)$/.exec(mat.trim());
-  if(m)for(var i=0;i<+m[1];i++)parts.push(m[2].trim());else if(mat)parts=[mat];
+  var TY=H.TYPES||{};if(TY[l.mt]){for(var i=0;i<(+l.mtn||1);i++)parts.push(TY[l.mt].n);if(TY[l.mt2])for(i=0;i<(+l.mtn2||1);i++)parts.push(TY[l.mt2].n)} /* materieel uit HS Net (ook gekoppeld, bijv. ICNG 8 + ICNG 5) */
+  else if(m)for(var i=0;i<+m[1];i++)parts.push(m[2].trim());else if(mat)parts=mat.split(/\s*\+\s*/).filter(Boolean);
   var air=H.poiAt?H.poiAt(x.dest).some(function(q){return q.t==="air"}):false;
   return{plannedDateTime:new Date(x.dl?x.pt:x.t).toISOString(),actualDateTime:x.dl?new Date(x.t).toISOString():undefined,direction:x.pass?(fr?"Train sans arrêt":"Doorrijdende trein"):x.np?(fr?"Ne pas monter":"Niet instappen"):H.name(H.st(x.dest),fr)+(air?" ✈":""),pass:!!x.pass,np:!!x.np,ab:!!x.ab,standUntil:x.stand||0,npr:x.np?((fr?x.nprf||x.npr:x.npr||x.nprf)||""):"",dx:x.cut?H.name(H.st(x.cut.dest),fr):"",plannedTrack:x.tr||"",product:{categoryCode:l.cat,number:x.nr,operatorName:"HS"},
    routeStations:x.via.map(function(v){return{mediumName:H.name(H.st(v),fr)}}),own:1,hsl:l,stock:parts.length&&!l.bus?{parts:parts}:null,
