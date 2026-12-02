@@ -238,6 +238,12 @@ test("storing op één station: een trein die al onderweg is, rijdt ook niet mee
   ok(inC.every((x) => x.x), "geen gewone SPR-vertrekken meer in C, kreeg " + inC.map((x) => hm(x.t) + (x.x ? "✗" : "")).join(","));
 });
 
+test("combinatietest: alle soorten × plekken × gevolgen × filters × eindtijden volgen de regels", () => {
+  const r = require("./matrix.js")(N, { at, hm, makeNet, setNow: (t) => { NOW = t; } });
+  if (r.fails.length) throw new Error(r.fails.length + " fout(en) in " + r.n + " combinaties:\n      " + r.fails.slice(0, 25).join("\n      "));
+  console.log("    (" + r.n + " combinaties gecontroleerd)");
+});
+
 /* ---------- draaien ---------- */
 let fail = 0;
 for (const t of tests) {

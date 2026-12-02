@@ -270,7 +270,9 @@
   }
   /* één storing (de context die nu actief is) toepassen op de ritten van lijn l; elke rit onthoudt welke storing hem raakte (dk) */
   function applyDis(out, l, d0) {
-    out = applyDis1(out, l, d0); var DD = DIS;
+    /* stukken die door een eerdere storing al uitvallen, laat een volgende storing met rust */
+    var gone = out.filter(function (tr) { return tr.cx; });
+    out = applyDis1(out.filter(function (tr) { return !tr.cx; }), l, d0).concat(gone); var DD = DIS;
     out.forEach(function (tr) { if ((tr.cx || tr.bx || tr.bseg) && !tr.dk) tr.dk = DD; });
     return out;
   }
