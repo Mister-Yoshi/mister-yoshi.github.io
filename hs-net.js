@@ -290,7 +290,7 @@
      op het spoor staan ("Niet instappen") tot hij in HS Net wordt weggehaald (x.ab.w), en anders hoogstens 5 min (AB_STAND),
      zodat hij het overige verkeer niet in de weg staat.
      Geeft {j: index van dat station, s, tr, arr (ms), until (ms), d0} of null. */
-  var AB_STAND = 5;
+  var AB_STAND = 5, END_PRE = 15;
   function sxAbort(x) {
     var ab = x && x.ab; if (!ab || !ab.d || !(+ab.t > 0)) return null; var date = new Date(ab.d + "T12:00:00"); if (isNaN(date) || !sxOn(x, date)) return null;
     var tm = sxTimes(x); if (!tm) return null; var d0 = dayStart(date).getTime(), tr = { day: d0, t0: tm[0].dep }, n = tm.length, J = n - 1;
@@ -536,8 +536,13 @@
   out.push({ pass: x.ps ? 1 : 0, np: np && !x.ps ? 1 : 0, npr: np ? (tr.line.sx.npr || "") : "", nprf: np ? (tr.line.sx.nprf || "") : "", why: tr.dk || (tr.of && tr.of.dk) || null, t: t, trip: tr, j: j, line: tr.line, nr: tr.nr, tr: x.tr, x: !!x.cx, bus: !!tr.bus, dl: x.dl || 0, om: tr.om || null, cut: tr.cut || null, ins: tr.ins || null, pt: x.pd != null ? ms(tr, x.pd) : t, dest: tr.dest0 || tr.stops[tr.stops.length - 1].s, via: tr.stops.slice(j + 1, -1).map(function (y) { return y.s; }) });
       }
     });
-    if (withPass) SXL.forEach(function (l) { var x = l.sx; if (!x.np) return; var A = sxAbort(x); if (!A || A.last || A.s !== stId || A.until < lo || A.arr > from.getTime() + 864e5) return;
-      out.push({ pass: 0, np: 1, ab: 1, stand: A.until, npr: x.npr || "", nprf: x.nprf || "", why: null, t: A.arr, trip: { line: l, day: A.d0, t0: 0, nr: x.nr || "", stops: [] }, j: 0, line: l, nr: x.nr || "", tr: A.tr, x: false, bus: false, dl: 0, om: null, cut: null, ins: null, pt: A.arr, dest: A.s, via: [] }); });
+    if (withPass) SXL.forEach(function (l) { var x = l.sx; if (!x.np) return; var A = sxAbort(x); if (!A || A.last || A.s !== stId || A.until < lo || from.getTime() < A.arr - END_PRE * 6e4) return;
+      out.push({ pass: 0, np: 1, ab: 1, end: 1, stand: A.until, npr: x.npr || "", nprf: x.nprf || "", why: null, t: A.arr, trip: { line: l, day: A.d0, t0: 0, nr: x.nr || "", stops: [] }, j: 0, line: l, nr: x.nr || "", tr: A.tr, x: false, bus: false, dl: 0, om: null, cut: null, ins: null, pt: A.arr, dest: A.s, via: [] }); });
+    /* testrit op zijn eindstation: vanaf END_PRE min voor aankomst "komt aan", daarna AB_STAND min "rangeren" (Niet instappen), dan leeg weg */
+    if (withPass) SXL.forEach(function (l) { var x = l.sx; if (!x.np) return; [-1, 0].forEach(function (dd) {
+      var P = trips(l, addDay(from, dd)); if (!P.length || P.some(function (t) { return t.ab; })) return; var tr = null; P.forEach(function (t) { if (!t.bus && !t.cx) tr = t; }); if (!tr) return;
+      var S = tr.stops, e = S[S.length - 1]; if (e.s !== stId) return; var arr = ms(tr, e.arr), until = arr + AB_STAND * 6e4; if (until < lo || from.getTime() < arr - END_PRE * 6e4) return;
+      out.push({ pass: 0, np: 1, end: 1, stand: until, npr: x.npr || "", nprf: x.nprf || "", why: null, t: arr, trip: tr, j: S.length - 1, line: l, nr: tr.nr || x.nr || "", tr: e.tr || "", x: false, bus: false, dl: e.dl || 0, om: null, cut: null, ins: null, pt: arr, dest: e.s, via: [] }); }); });
     out.sort(function (a, b) { return a.t - b.t; }); return out.slice(0, n || 20);
   }
   /* dienstvensters van een station, precies volgens de lijntijden in HS Net: per lijn en per dienstdag loopt het venster van de

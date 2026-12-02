@@ -240,6 +240,15 @@ test("testrit onderweg geannuleerd: stopt op het volgende station (ook doorrijds
   ok(deps("A", 10, { pass: 1 }).some((x) => x.line.sx && x.ab && x.tr === "1"), "staat in A op spoor 1");
 });
 
+test("testrit op eindstation: 15 min voor aankomst tot 5 min erna (komt aan / rangeren)", () => {
+  setup({ extra: (n) => { n.sx = [{ id: "x4", cat: "HS", nr: "90", mt: "nimbus", d0: "2026-12-09", t: "10:00", np: 1, npr: "Proef", stops: [{ s: "A", tr: "1" }, { s: "C", tr: "4" }, { s: "D", tr: "7" }] }]; } });
+  const tm = N.sxTimes(N.get().sx[0]), tD = at(2026, 12, 9, 0, 0) + tm[2].arr * 6e4, f = (m) => { NOW = tD + m * 6e4; return deps("D", 10, { pass: 1 }).filter((x) => x.line.sx); };
+  eq(f(-20).length, 0, "te vroeg");
+  const a = f(-10)[0]; ok(a && a.end && a.np && a.tr === "7" && a.t === tD && a.stand === tD + 5 * 6e4, "komt aan op spoor 7");
+  ok(f(4).length === 1, "staat er nog"); eq(f(6).length, 0, "na 5 min weg");
+  NOW = tD - 10 * 6e4; ok(!deps("D", 10).some((x) => x.line.sx), "niet op het vertrekbord");
+});
+
 /* ---------- zomer- en wintertijd ---------- */
 test("zomertijd (28 maart 2027): ritten na 03:00 staan op hun echte kloktijd", () => {
   setup({ now: at(2027, 3, 28, 0, 0), extra: (n) => { n.ln = [{ id: "NT", cat: "NT", nr: "9", mt: "icng", stops: [{ s: "A" }, { s: "D" }], tt: { wk: { a: "00:00", z: "06:00", f: 60, nr: "900", both: false }, we: { a: "00:00", z: "06:00", f: 60, nr: "900", both: false } } }]; } });
