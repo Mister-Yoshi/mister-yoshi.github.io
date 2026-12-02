@@ -619,6 +619,55 @@ body:not(.only-nl):not(.only-fr) .cta strong .fr{font-size:.7em;opacity:.8}
 .stt .nfm{display:block;margin-top:6px;font-size:12px}
 .stt .nfm:empty{display:none}
 .dhp.ok{color:#1fd38a;font-weight:600}.dhp.bad{color:#ffb020;font-weight:600}
+
+/* storingsvenster */
+dialog.dmx{width:min(780px,95vw);max-height:min(92vh,980px);padding:0;border-radius:22px;overflow:hidden;display:none;flex-direction:column;background:linear-gradient(180deg,#0e1730,#0a1124);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog.dmx[open]{display:flex}
+.dmh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 22px 16px;border-bottom:1px solid var(--line);position:relative}
+.dmh::after{content:"";position:absolute;left:22px;bottom:-1px;width:120px;height:3px;background:linear-gradient(90deg,var(--red) 0 33%,#4d7cff 33% 66%,#a5a8ab 66%);transform:skewX(-20deg)}
+.dmh h3{margin:0;font-size:20px}.dmh h3 .fr{font-size:.75em}
+.dms{margin:4px 0 0!important;font-size:13px}
+dialog .dmxx{flex:0 0 auto;width:38px;height:38px;padding:0;border-radius:50%;font-size:15px;line-height:1}
+.dmb{overflow:auto;padding:16px 22px;display:flex;flex-direction:column;gap:14px}
+.dsec{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:16px;padding:14px}
+.dsec h4{margin:0 0 10px;font-size:12px;letter-spacing:.04em;color:var(--dim);font-weight:600}
+.dsec h4 .nl{display:inline}.dsec h4 .fr{display:inline;font-size:1em;opacity:.7;margin-left:6px}body:not(.only-fr) .dsec h4 .nl+.fr::before{content:"· ";}body.only-fr .dsec h4 .fr{margin:0;opacity:1}
+.dsh{display:flex;justify-content:space-between;align-items:center;gap:8px}.dsh h4{margin:0}
+dialog .dhg{padding:6px 12px;font-size:13px;border-radius:999px;margin-bottom:8px}.dhg .nl,.dhg .fr{display:inline;font-size:1em;opacity:1}body.only-nl .dhg .fr,body.only-fr .dhg .nl,body:not(.only-nl):not(.only-fr) .dhg .fr{display:none}
+.dmx .tg{grid-template-columns:repeat(4,1fr);margin:0}
+.dmx .tg button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:14px;transition:background .15s,border-color .15s}
+.dmx .tg button i{font-style:normal;font-size:20px;line-height:1;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.dmx .tg button .nl{font-weight:600;font-size:14px}.dmx .tg button .fr{font-size:11px}
+.dmx .tg button:hover{border-color:color-mix(in srgb,var(--c) 60%,var(--line))}
+.dmx .tg button[aria-pressed=true] i{background:var(--c);color:#0b1226}
+.dmx .dhs{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dmx .dhs>p.dhm{grid-column:1/-1;margin:0}
+.dfi{display:flex;flex-direction:column;gap:6px;min-width:0}.dfi.wide,.dmx .dhelp{grid-column:1/-1}
+.dmx .dht{margin:0;font-size:12px;color:var(--dim);font-weight:600}
+.dmx .dhr select,.dmx .dhr input{background:#081022;border-radius:10px;padding:9px 10px;margin:0;width:auto}.dmx input[type=checkbox]{width:auto;display:inline-block;margin:0;padding:0;flex:0 0 auto}
+.dmx .dhr button,.dmx .dha{border-radius:10px;padding:8px 12px}
+.dmx .dha{display:inline-flex;gap:4px;align-items:center;padding:7px 14px;border-style:dashed;margin:0}
+.dmx .dhl{gap:6px}.dmx .dhl label{padding:5px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.dmx .dhm{margin:0}
+.dhelp summary{cursor:pointer;color:var(--dim);font-size:13px}.dhelp summary .nl,.dhelp summary .fr{display:inline;font-size:1em}body:not(.only-fr) .dhelp summary .nl+.fr::before{content:" · "}.dhelp p{margin-top:6px!important}
+.dtx{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:start;margin:0 0 8px}
+.dtx b{font-size:11px;letter-spacing:.06em;text-align:center;padding:7px 0;border-radius:8px;background:rgba(255,255,255,.07)}
+.dtx textarea{width:100%;font:inherit;font-size:14px;line-height:1.45;color:var(--ink);background:#081022;border:1px solid var(--line);border-radius:10px;padding:9px 11px;resize:vertical;min-height:62px}
+.dtx textarea:focus,.dmx .dhr select:focus,.dmx .dhr input:focus{outline:2px solid #4d7cff;outline-offset:0;border-color:transparent}
+.dmf{border-top:1px solid var(--line);padding:12px 22px 16px;background:rgba(0,0,0,.25);display:flex;flex-direction:column;gap:8px}
+.dhp{margin:0!important;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px}
+.dhp:empty{display:none}
+.dhp b{font-weight:700}.dhp>span{color:var(--dim)}
+.dhp.ok b{color:#1fd38a}.dhp.bad b{color:#ffb020}
+.dhp i{font-style:normal;font-size:12px;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.07)}
+.dhp i.u{background:rgba(255,65,54,.18);color:#ff8a80}.dhp i.k{background:rgba(255,176,32,.16);color:#ffc966}.dhp i.o{background:rgba(77,124,255,.18);color:#9db5ff}.dhp i.v{background:rgba(255,201,23,.15);color:#ffd95e}.dhp i.b{background:rgba(255,201,23,.12);color:#ffc917}
+.dme{margin:0!important;font-size:12px;min-height:0}.dme:empty{display:none}
+.dma{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.dma .sp{flex:1}
+.dma button{padding:10px 14px}.dma button .nl,.dma button .fr{display:inline;font-size:1em;opacity:1}
+body.only-nl .dma .fr,body.only-fr .dma .nl,body:not(.only-nl):not(.only-fr) .dma .fr{display:none}
+.dma .pr{background:linear-gradient(135deg,var(--red),#ff6a3d);border:0;font-weight:700;padding:10px 22px}
+.dma .gh{background:transparent;border-color:transparent;color:var(--dim)}
+@media(max-width:640px){.dmx .tg{grid-template-columns:1fr 1fr}.dmx .dhs{grid-template-columns:1fr}.dmb{padding:12px}.dmh,.dmf{padding-left:14px;padding-right:14px}.dma .sp{display:none}}
 </style></head><body>
 <div class="bg"><i></i><i></i><i></i></div>
 <div class="app">
@@ -659,9 +708,20 @@ body:not(.only-nl):not(.only-fr) .cta strong .fr{font-size:.7em;opacity:.8}
   <div class="grid" id="g-diensten" hidden></div><div class="lko" id="lko" hidden><button class="pbt" id="lkx"><span class="nl">Vergrendel</span><span class="fr">Verrouiller</span></button><div class="pkc card" id="pkc" hidden><div class="pkh"><b><span class="nl">Passkeys</span><span class="fr">Clés d’accès</span></b><button type="button" class="pbt" id="pka">+ <span class="nl">Passkey toevoegen</span><span class="fr">Ajouter une clé d’accès</span></button></div><p class="pki"><span class="nl">Ontgrendel Diensten met je vingerafdruk, gezicht of schermvergrendeling. De code blijft werken als reserve.</span><span class="fr">Déverrouillez les services avec votre empreinte, votre visage ou le verrouillage de l’écran. Le code reste valable en secours.</span></p><div id="pkl"></div><p class="lke" id="pke" role="alert"></p></div></div></section>
  <footer class="mono">© 2026 Hoggynesische Spoorwegen · Chemin de fer Hoggynésiens · Protocol HS-X · <span class="nl" style="display:inline">Gemaakt met Gemini &amp; Claude</span></footer>
 </div></div>
-<dialog id="dm"><h3><span class="nl">HS-storingen beheren</span><span class="fr">Gérer les perturbations CFH</span></h3><div class="tg" id="tg"></div>
- <label class="mono">NL<input id="mn"></label><label class="mono">FR<input id="mf"></label>
- <div id="dhs" class="dhs"></div><p id="dme" class="mono" style="min-height:1.2em;margin:6px 0 0;font-size:12px;color:var(--dim)"></p><div class="ac"><button class="pr" id="sv">Opslaan</button><button id="rs">Opgelost</button><button id="rs0">Meteen normaal</button><button id="nob">🌙 <span class="nl">Nachtonderbreking</span><span class="fr">Interruption de nuit</span></button><button id="cl">Sluiten</button></div></dialog>
+<dialog id="dm" class="dmx" aria-labelledby="dmt">
+ <header class="dmh"><div><h3 id="dmt"><span class="nl">HS-storingen beheren</span><span class="fr">Gérer les perturbations CFH</span></h3>
+  <p class="dms"><span class="nl">Borden, reisplanner, lijnkaart en DMI passen zich vanzelf aan.</span><span class="fr">Écrans, planificateur, carte et DMI s’adaptent automatiquement.</span></p></div>
+  <button type="button" class="dmxx" id="clx" aria-label="Sluiten">✕</button></header>
+ <div class="dmb">
+  <section class="dsec"><h4><span class="nl">Soort</span><span class="fr">Type</span></h4><div class="tg" id="tg"></div></section>
+  <section class="dsec" id="dsw"><h4><span class="nl">Wat en waar</span><span class="fr">Quoi et où</span></h4><div id="dhs" class="dhs"></div></section>
+  <section class="dsec"><div class="dsh"><h4><span class="nl">Bericht voor reizigers</span><span class="fr">Message aux voyageurs</span></h4><button type="button" class="dhg" id="dhg">↻ <span class="nl">Opnieuw maken</span><span class="fr">Refaire</span></button></div>
+   <label class="dtx"><b>NL</b><textarea id="mn" rows="3"></textarea></label><label class="dtx"><b>FR</b><textarea id="mf" rows="3"></textarea></label>
+   <p class="dhm"><span class="nl">De tekst wordt vanzelf gemaakt. Pas je hem zelf aan, dan blijft jouw tekst staan tot je op ↻ tikt.</span><span class="fr">Le texte est créé automatiquement. Si vous le modifiez, votre texte est conservé jusqu’à ↻.</span></p></section>
+ </div>
+ <footer class="dmf"><p class="dhp" id="dhp"></p><p id="dme" class="dme"></p>
+  <div class="dma"><button class="pr" id="sv">Opslaan</button><button id="rs">Opgelost</button><button id="rs0"><span class="nl">Meteen normaal</span><span class="fr">Retour immédiat</span></button><button id="nob">🌙 <span class="nl">Nachtonderbreking</span><span class="fr">Interruption de nuit</span></button><span class="sp"></span><button id="cl" class="gh">Sluiten</button></div></footer>
+</dialog>
 <dialog id="jd" aria-labelledby="jdt"><div class="jdh"><div><b id="jdt"></b><span id="jds"></span></div><button id="jdx" aria-label="Sluiten">✕</button></div><div id="jdb"></div></dialog>
 <dialog id="tp"><h3 id="tt"></h3><p id="tb"></p><div class="ac"><button class="pr" id="tg2"></button><button id="tc"></button></div></dialog>
 <script>
@@ -811,7 +871,8 @@ addEventListener("hashchange",function(){go(location.hash.slice(1))});
 function applyStatus(){var c=ST[cfg.type],n=cfg.nl||c.nl,f=cfg.fr||cfg.nl||c.fr;document.documentElement.style.setProperty("--sc",c.c);
  $("at").innerHTML=T("HS · "+esc(n),"CFH · "+esc(f));$("sl").innerHTML=T(c.l,c.lf);$("sd").innerHTML=T("HS-storingen","Perturbations CFH")}
 var sel=cfg.type;
-$("tg").innerHTML=Object.keys(ST).filter(function(k){return k!=="nacht"}).map(function(k){return '<button data-k="'+k+'" style="--c:'+ST[k].c+'">'+ST[k].l+' / '+ST[k].lf+'</button>'}).join("");
+var STI={operationeel:"✓",storing:"⚠",werkzaamheden:"🚧",staking:"✊"};
+$("tg").innerHTML=Object.keys(ST).filter(function(k){return k!=="nacht"}).map(function(k){return '<button type="button" data-k="'+k+'" style="--c:'+ST[k].c+'"><i>'+STI[k]+'</i><span class="nl">'+ST[k].l+'</span><span class="fr">'+ST[k].lf+'</span></button>'}).join("");
 function marks(){document.querySelectorAll("#tg button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.k===sel)})}
 $("tg").onclick=function(e){var bt=e.target.closest&&e.target.closest("button");if(bt&&bt.dataset.k){sel=bt.dataset.k;marks();if(window.dhsDraw&&window.HS&&HS.net&&HS.net.get().st.length)dhsDraw()}};
 function openStatus(){if(!unl){go("diensten");return}$("dme").innerHTML="";sel=cfg.type;$("mn").value=cfg.nl;$("mf").value=cfg.fr;marks();dhsOpen();$("dm").showModal()}
@@ -852,13 +913,14 @@ function dhsText(){var t=sel;if(t==="operationeel"||!window.HS||!HS.net)return n
   return head+(fr?" : pas de trains"+(L0?" "+L0:"")+" "+T0+why+". Des bus de remplacement circulent.":": geen treinen"+(L0?" ("+L0+")":"")+" "+T0+why+". Er rijden vervangende bussen.")+ut(fr)};
  return {nl:mk(false),fr:mk(true)}}
 /* live voorbeeld onder het formulier: hoeveel ritten de storing de komende 3 uur aanpast */
-function dhsPrev(){var E=$("dhp");if(!E||!window.HS||!HS.net||!HS.net.disPreview)return;if(sel==="operationeel"){E.innerHTML="";return}
- var x=dhsRead();if(x.err){E.innerHTML="";return}var mo=sel==="staking"?"":(DHS.mo==="vt"?"vt":DHS.at&&(DHS.mo==="ds"||DHS.mo==="ux")?DHS.mo:"");
+function dhsPrev(){var E=$("dhp");if(!E||!window.HS||!HS.net||!HS.net.disPreview)return;var F=!!(L.fr&&!L.nl),W=function(a,b){return F?b:a};if(sel==="operationeel"){E.className="dhp";E.innerHTML="";return}
+ var x=dhsRead();if(x.err){E.className="dhp";E.innerHTML="";return}var mo=sel==="staking"?"":(DHS.mo==="vt"?"vt":DHS.at&&(DHS.mo==="ds"||DHS.mo==="ux")?DHS.mo:"");
  var r=HS.net.disPreview({type:sel,dis:x.dis,ln:x.ln,until:x.until,at:DHS.at||"",mode:mo,dl:+DHS.dl||10,vr:DHS.vr?1:0});
- if(r.err){E.className="dhm dhp bad";E.innerHTML="⚠ "+T("Voorbeeld mislukt: ","Aperçu impossible : ")+esc(r.err);return}
- if(!r.ritten){E.className="dhm dhp bad";E.innerHTML="⚠ "+T("Deze storing past de komende 3 uur geen enkele rit aan. Kies een traject, een station of treinseries (of controleer of er nu treinen rijden).","Cette perturbation ne modifie aucun trajet dans les 3 prochaines heures. Choisissez un tronçon, une gare ou des lignes (ou vérifiez que des trains circulent).");return}
- var p=[];if(r.uit)p.push(r.uit+T(" uitgevallen"," supprimé(s)"));if(r.kort)p.push(r.kort+T(" ingekort"," limité(s)"));if(r.om)p.push(r.om+T(" omgeleid / stopt niet"," dévié(s) / sans arrêt"));if(r.vt)p.push(r.vt+T(" vertraagd"," en retard"));if(r.bus)p.push(r.bus+T(" bussen"," bus"));
- E.className="dhm dhp ok";E.innerHTML="✓ "+T("Komende 3 uur: "+r.ritten+" ritten aangepast op "+r.ln+(r.ln>1?" lijnen":" lijn"),"3 prochaines heures : "+r.ritten+" trajets modifiés sur "+r.ln+(r.ln>1?" lignes":" ligne"))+(p.length?" ("+p.join(", ")+")":"")}
+ if(r.err){E.className="dhp bad";E.innerHTML="⚠ "+W("Voorbeeld mislukt: ","Aperçu impossible : ")+esc(r.err);return}
+ if(!r.ritten){E.className="dhp bad";E.innerHTML="<b>⚠ "+W("Geen ritten aangepast","Aucun trajet modifié")+"</b><span>"+W("Kies een traject, een station of treinseries (of er rijden de komende 3 uur geen treinen).","Choisissez un tronçon, une gare ou des lignes (ou aucun train ne circule dans les 3 prochaines heures).")+"</span>";return}
+ var c=function(n,t,k){return n?'<i class="'+k+'">'+n+" "+t+"</i>":""};
+ E.className="dhp ok";E.innerHTML="<b>✓ "+W(r.ritten+" ritten aangepast",r.ritten+" trajets modifiés")+"</b><span>"+W("komende 3 uur · "+r.ln+(r.ln>1?" lijnen":" lijn"),"3 prochaines heures · "+r.ln+(r.ln>1?" lignes":" ligne"))+"</span>"+
+  c(r.uit,W("uitgevallen","supprimés"),"u")+c(r.kort,W("ingekort","limités"),"k")+c(r.om,W("omgeleid","déviés"),"o")+c(r.vt,W("vertraagd","en retard"),"v")+c(r.bus,W("bussen","bus"),"b")}
 function dhsGen(force){setTimeout(dhsPrev,0);if(DHS.man&&!force)return;var x=dhsText();if(!x)return;$("mn").value=x.nl;$("mf").value=x.fr;DHS.man=false}
 $("mn").addEventListener("input",function(){DHS.man=true});$("mf").addEventListener("input",function(){DHS.man=true});
 function dhsOpen(){var E=$("dhs");DHS={dis:(cfg.dis||[]).map(function(d){return{a:d.a,b:d.b}}),ln:(cfg.ln||[]).slice(),r:cfg.r||"",mo:cfg.mode||"",dl:cfg.dl||0,vr:!!cfg.vr,at:cfg.at||"",man:!!(cfg.nl||cfg.fr)};
@@ -880,10 +942,11 @@ function dhsDraw(){var E=$("dhs"),N=HS.net,n=N.get(),fr=!!(L.fr&&!L.nl);if(!n.st
  h+='<button type="button" class="dha" id="dhadd">＋ '+T("Traject","Tronçon")+'</button>';
  h+='<b class="dht">'+T("Alleen deze lijnen (leeg = alle)","Seulement ces lignes (vide = toutes)")+'</b><div class="dhl'+(DHS.ln.length?" any":"")+'">'+n.ln.map(function(l){return '<label class="'+(DHS.ln.indexOf(l.id)>=0?"on":"")+'"><input type="checkbox" value="'+esc(l.id)+'"'+(DHS.ln.indexOf(l.id)>=0?" checked":"")+'> <span class="hlb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(({SPR:"S"}[l.cat]||N.catTx(l.cat,fr))+(l.nr||""))+'</span></label>'}).join("")+'</div>';
  h+='<b class="dht">'+T("Duurt tot","Jusqu’à")+'</b><div class="dhr"><input type="datetime-local" id="dhu" value="'+DHS.u+'"><button type="button" id="dhu0">'+T("Onbekend","Inconnu")+'</button></div>';
- h+='<p class="dhm dhp" id="dhp"></p>';h+='<div class="dhr"><button type="button" id="dhg">↻ '+T("Tekst NL/FR opnieuw maken","Refaire le texte NL/FR")+'</button></div>';
- h+='<p class="dhm">'+T("De tekst in NL en FR wordt vanzelf gemaakt uit soort, reden, trajecten, lijnen en eindtijd. Pas je hem zelf aan, dan blijft jouw tekst staan (tot je op ↻ tikt).","Le texte NL et FR est créé automatiquement à partir du type, de la raison, des tronçons, des lignes et de l’heure de fin. Si vous le modifiez, votre texte est conservé (jusqu’à ↻).")+'</p>';
- h+='<p class="dhm">'+T("Storing en werkzaamheden: de HS-ritten op deze trajecten vallen uit en er rijden vervangende bussen. Staking: zonder trajecten vallen alle (gekozen) lijnen uit, zonder bussen. Na de eindtijd is alles vanzelf weer normaal.","Perturbation et travaux : les trains CFH sur ces tronçons sont supprimés et des bus de remplacement circulent. Grève : sans tronçon, toutes les lignes (choisies) sont supprimées, sans bus. Après l’heure de fin, tout redevient normal.")+'</p>';
- E.innerHTML=h;setTimeout(dhsPrev,0);clearInterval(window.DHP);window.DHP=setInterval(function(){if($("dm").open)dhsPrev();else clearInterval(window.DHP)},3000);var first=S[0]&&S[0].id,sec=S[1]&&S[1].id;
+ 
+ 
+ h+='<details class="dhelp"><summary>'+T("Hoe werkt het?","Comment ça marche ?")+'</summary><p class="dhm">'+T("Storing en werkzaamheden: de HS-ritten op deze trajecten vallen uit en er rijden vervangende bussen. Staking: zonder trajecten vallen alle (gekozen) lijnen uit, zonder bussen. Na de eindtijd is alles vanzelf weer normaal.","Perturbation et travaux : les trains CFH sur ces tronçons sont supprimés et des bus de remplacement circulent. Grève : sans tronçon, toutes les lignes (choisies) sont supprimées, sans bus. Après l’heure de fin, tout redevient normal.")+'</p></details>';
+ E.innerHTML=h;(function(){var cur=null;[].slice.call(E.children).forEach(function(c){if(c.classList.contains("dht")){cur=document.createElement("div");cur.className="dfi";E.insertBefore(cur,c)}if(cur&&c.tagName!=="DETAILS")cur.appendChild(c)});
+  E.querySelectorAll(".dfi").forEach(function(f){if(f.querySelector(".dhl,[data-rm],#dhadd,#dhu,.dhm"))f.classList.add("wide")})})();setTimeout(dhsPrev,0);clearInterval(window.DHP);window.DHP=setInterval(function(){if($("dm").open)dhsPrev();else clearInterval(window.DHP)},3000);var first=S[0]&&S[0].id,sec=S[1]&&S[1].id;
  E.querySelectorAll("select[data-i]").forEach(function(x){x.onchange=function(){DHS.dis[+x.dataset.i][x.dataset.k]=x.value;dhsGen()}});
  if($("dhr"))$("dhr").onchange=function(){DHS.r=this.value;dhsGen()};
  if($("dhat"))$("dhat").onchange=function(){dhsKeep();DHS.at=this.value;if(!DHS.at&&(DHS.mo==="ds"||DHS.mo==="ux"))DHS.mo="";dhsDraw();dhsGen()};
@@ -915,7 +978,7 @@ function nobGo(e){if(window.HS&&HS.net&&!HS.net.netNight){e.style.color="#ff4136
  if(nt){nl+=" De nachttreinen rijden vannacht niet.";fr+=" Les trains de nuit ne circulent pas cette nuit."}
  stSave({type:"nacht",nl:nl,fr:fr,until:g.to,from:g.from})}$("rs0").onclick=function(){stSave({type:"operationeel",nl:"",fr:"",now:1})};
 hsLoad();setInterval(function(){if(!document.hidden)hsLoad()},6e4);document.addEventListener("visibilitychange",function(){if(!document.hidden)hsLoad()});
-$("cl").onclick=function(){$("dm").close()};
+$("cl").onclick=$("clx").onclick=function(){$("dm").close()};
 /* tip-dialoog */
 var tipUrl="";
 function tip(k){var c=TIPS[k],i=L.fr&&!L.nl?1:0;tipUrl=c.u;$("tt").textContent=c.ic+" "+c.t[i];$("tb").textContent=c.b[i];$("tg2").textContent=both("Doorgaan naar website →","Accéder au site →");$("tc").textContent=both("Sluiten","Fermer");$("tp").showModal()}
