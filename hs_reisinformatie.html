@@ -136,6 +136,11 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 #fk{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .seg button{font:inherit;font-size:15px;font-weight:600;padding:11px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;cursor:pointer;line-height:1.25}
 .seg button small{font-weight:500;opacity:.8}
+.tkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}
+.tkg button{font:inherit;text-align:left;padding:9px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;cursor:pointer;line-height:1.25;min-height:64px}
+.tkg button b{display:flex;align-items:center;gap:8px;font-size:16px}.tkg button b i{font-style:normal;min-width:30px;height:30px;padding:0 6px;border-radius:7px;background:#ffc917;color:#141a2b;display:grid;place-items:center;font-size:17px;font-weight:800}
+.tkg button small{display:block;margin-top:5px;font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tkg button small.np{color:#ffb3ad}.tkg button small.ps{color:#ffe08a}.tkg button small.no{opacity:.55}
+.tkg button[aria-pressed="true"]{background:#fff;color:var(--navy);border-color:#fff}.tkg button[aria-pressed="true"] small.np{color:#c8102e}.tkg button[aria-pressed="true"] small.ps{color:#8a5a00}
 .seg button[aria-pressed="true"]{background:#fff;color:var(--navy);border-color:#fff}
 .go{margin-top:22px;width:100%;font:inherit;font-size:19px;font-weight:700;padding:15px;border:0;border-radius:14px;background:#fff;color:var(--navy);cursor:pointer}
 .sm{font:inherit;font-size:14px;font-weight:600;padding:9px 13px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;cursor:pointer}
@@ -351,6 +356,7 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
         </div>
         <p class="note">Bij DVM toont het perronbord de treinen van beide sporen; het spoor verschijnt zodra het kort voor vertrek bekend is.<br>Avec le DVM, l’écran affiche les trains des deux voies ; la voie apparaît dès qu’elle est connue.</p>
       </div>
+      <div id="fhtw" class="hid"><span class="lbl">Spoor · Voie</span><div id="fhtk" class="tkg" role="group" aria-label="Spoor · Voie"></div><p class="note">De sporen van dit station in HS Net, met wat er nu als eerste vertrekt. · Les voies de cette gare dans HS Net, avec le prochain départ.</p></div>
       <div id="ftone"><label for="ft">Spoor · Voie</label><input id="ft" placeholder="Bijv. 2"></div>
     </div>
     <span class="lbl">Taal · Langue</span>
@@ -717,11 +723,25 @@ document.addEventListener("keydown",function(e){if(!onBoard())return;if(e.key===
 var STN=[],EDIT=null,delArm=0;
 function seg(id,v){[].forEach.call($(id).querySelectorAll("button"),function(b){b.setAttribute("aria-pressed",String(b.dataset.v===v))})}
 function segVal(id){var b=$(id).querySelector('[aria-pressed="true"]');return b?b.dataset.v:""}
-function kind(v){seg("fk",v);$("nsw").classList.toggle("hid",v!=="ns");$("hsw").classList.toggle("hid",v!=="hs");$("oww").classList.toggle("hid",v!=="own");$("fe").textContent="";if(v==="hs")hsList()}
+function kind(v){seg("fk",v);setTimeout(hsTracks,0);$("nsw").classList.toggle("hid",v!=="ns");$("hsw").classList.toggle("hid",v!=="hs");$("oww").classList.toggle("hid",v!=="own");$("fe").textContent="";if(v==="hs")hsList()}
 var HSL=false;function hsList(sel){if(HSL&&!sel)return;HSL=true;$("fh").innerHTML='<option>Laden… · Chargement…</option>';
  HS.net.load(true).then(function(n){var L=n.st.filter(function(s){return !s.ext}).sort(function(a,b){return(b.cap||0)-(a.cap||0)||a.n.localeCompare(b.n)});
   $("fh").innerHTML=L.length?L.map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.n)+(s.nf&&s.nf!==s.n?" / "+esc(s.nf):"")+'</option>'}).join(""):'<option value="">— nog geen HS-stations · aucune gare CFH —</option>';
-  if(sel)$("fh").value=sel;$("fhn").innerHTML=L.length?"":'Maak eerst stations en lijnen in <a href="hs_net.html" style="color:#cfe0ff">HS Net</a>. · Créez d’abord des gares dans HS Net.'}).catch(function(){$("fh").innerHTML='<option value="">HS Net niet bereikbaar · Réseau indisponible</option>';HSL=false})}
+  if(sel)$("fh").value=sel;hsTracks();$("fhn").innerHTML=L.length?"":'Maak eerst stations en lijnen in <a href="hs_net.html" style="color:#cfe0ff">HS Net</a>. · Créez d’abord des gares dans HS Net.'}).catch(function(){$("fh").innerHTML='<option value="">HS Net niet bereikbaar · Réseau indisponible</option>';HSL=false})}
+/* HS-station: sporen precies zoals het station in HS Net heeft (aantal sporen + sporen die lijnen gebruiken), met wat er per spoor als eerste vertrekt */
+function hsTracks(){var on=segVal("fk")==="hs"&&isPrV(segVal("fm")),hid=$("fh").value,st=on&&hid&&HS.net.st(hid),W=$("fhtw");
+ if(!st){W.classList.add("hid");$("ftone").classList.remove("hid");return}
+ var T={},n=+st.sp||0,i;for(i=1;i<=n;i++)T[String(i)]=1;
+ HS.net.lines().forEach(function(l){(l.stops||[]).forEach(function(x){if(x.s!==hid)return;[x.tr,x.tb].forEach(function(t){if(t)T[ntrk(t)]=1})})});
+ var K=Object.keys(T).sort(function(a,b){return(parseInt(a)||999)-(parseInt(b)||999)||a.localeCompare(b)});
+ if(!K.length){W.classList.add("hid");$("ftone").classList.remove("hid");return}
+ var nx={};try{HS.net.departures(hid,new Date(Date.now()-6e4),80,{pass:1}).forEach(function(x){var k=ntrk(x.tr);if(!k||nx[k]||x.line.bus)return;nx[k]=x})}catch(e){}
+ var cur=ntrk($("ft").value),H=HS.net;
+ $("fhtk").innerHTML=K.map(function(k){var x=nx[k],d="";if(x){var t=new Date(x.np&&x.stand?x.t:x.t);d=x.np?'<small class="np">⛔ '+hm(t)+' testrit · niet instappen</small>':x.pass?'<small class="ps">» '+hm(t)+' doorrijdende trein</small>':'<small>'+hm(t)+' '+esc(H.catTx?H.catTx(x.line.cat,false)+(x.line.nr||""):x.line.cat)+' '+esc(H.name(H.st(x.dest),false))+(x.cx?' · vervalt':'')+'</small>'}else d='<small class="no">geen vertrek · aucun départ</small>';
+  return '<button type="button" data-tk="'+esc(k)+'" aria-pressed="'+(k===cur)+'"><b><i>'+esc(tshow(k))+'</i>Spoor<span style="opacity:.6;font-weight:500">· voie</span></b>'+d+'</button>'}).join("");
+ W.classList.remove("hid");$("ftone").classList.add("hid")}
+setInterval(function(){var W=$("fhtw");if(W&&!W.classList.contains("hid")&&W.offsetParent)hsTracks()},30000);
+$("fhtk")&&$("fhtk").addEventListener("click",function(e){var b=e.target.closest("[data-tk]");if(!b)return;$("ft").value=b.dataset.tk;[].forEach.call($("fhtk").children,function(c){c.setAttribute("aria-pressed",String(c===b))})});
 function ownList(sel){var L=ownAll();$("fo").innerHTML=L.length?L.map(function(o){return '<option value="'+esc(o.id)+'">'+esc(o.n)+' ('+(o.r||[]).length+')</option>'}).join(""):'<option value="">— nog geen eigen stations · aucune gare —</option>';if(sel&&L.some(function(o){return o.id===sel}))$("fo").value=sel;
  ["oedit","olink","odel"].forEach(function(i){$(i).disabled=!L.length})}
 var CATS=["IC","ICD","SPR","ST","RE","ICE","EC","EST","NJ","Bus"];
@@ -760,7 +780,8 @@ function setup(){$("setup").classList.remove("hid");$("stage").classList.add("hi
  fetch(API+"?stations=1").then(function(r){return r.json()}).then(function(j){STN=(j.stations||[]).filter(function(s){return s.l==="NL"||!s.l});
   $("fsl").innerHTML=STN.map(function(s){return '<option value="'+esc(s.n)+'">'}).join("");dvmUI()}).catch(function(){if(segVal("fk")==="ns")$("fe").textContent="Stationslijst niet beschikbaar · Liste des gares indisponible"})}
 $("fk").addEventListener("click",function(e){var b=e.target.closest("button");if(b)kind(b.dataset.v)});
-$("fm").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;seg("fm",b.dataset.v);$("ftw").classList.toggle("hid",!isPrV(b.dataset.v))});
+$("fm").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;seg("fm",b.dataset.v);$("ftw").classList.toggle("hid",!isPrV(b.dataset.v));hsTracks()});
+$("fh").addEventListener("change",function(){$("ft").value="";hsTracks()});
 /* DVM-keuze alleen bij Schiphol Airport */
 function isShl(){var v=$("fs").value.trim().toLowerCase();if(segVal("fk")!=="ns")return false;var s=STN.find(function(x){return x.n.toLowerCase()===v});return s?s.c==="SHL":v==="schiphol airport"}
 function dvmUI(){var on=isShl();$("dvw").classList.toggle("hid",!on);if(!on){if(dvm(ntrk($("ft").value)))$("ft").value="";seg("fd","")}else seg("fd",dvm(ntrk($("ft").value))?ntrk($("ft").value):"");$("ftone").classList.toggle("hid",on&&!!segVal("fd"))}
