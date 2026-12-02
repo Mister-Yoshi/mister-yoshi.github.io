@@ -242,14 +242,16 @@
   function sxOn(x, date) { var k = ymd(date); return !!x.d0 && k >= x.d0 && k <= (x.d1 || x.d0); }
   /* testrit onderweg geannuleerd (x.ab = {d: datum, t: tijdstip, w: weggehaald}): de trein rijdt nog tot het eerstvolgende station
      (ook een station waar hij volgens plan doorrijdt; of blijft staan als hij daar al staat of nog niet vertrokken is) en blijft daar
-     op het spoor staan ("Niet instappen") tot hij in HS Net wordt weggehaald (x.ab.w).
-     Geeft {j: index van dat station, s, tr, arr (ms), until (ms, Infinity zolang hij er staat), d0} of null. */
+     op het spoor staan ("Niet instappen") tot hij in HS Net wordt weggehaald (x.ab.w), en anders hoogstens 5 min (AB_STAND),
+     zodat hij het overige verkeer niet in de weg staat.
+     Geeft {j: index van dat station, s, tr, arr (ms), until (ms), d0} of null. */
+  var AB_STAND = 5;
   function sxAbort(x) {
     var ab = x && x.ab; if (!ab || !ab.d || !(+ab.t > 0)) return null; var date = new Date(ab.d + "T12:00:00"); if (isNaN(date) || !sxOn(x, date)) return null;
     var tm = sxTimes(x); if (!tm) return null; var d0 = dayStart(date).getTime(), tr = { day: d0, t0: tm[0].dep }, n = tm.length, J = n - 1;
     for (var j = 0; j < n; j++) { if (j === n - 1 || ms(tr, tm[j].dep) >= +ab.t) { J = j; break; } }
     var arr = J === 0 ? +ab.t : ms(tr, tm[J].arr);
-    return { j: J, s: tm[J].s, tr: x.stops[J].tr || "", arr: arr, until: +ab.w > 0 ? Math.max(arr, +ab.w) : Infinity, gone: +ab.w > 0 ? 1 : 0, d0: d0, last: J === n - 1 && ms(tr, tm[n - 1].arr) <= +ab.t };
+    return { j: J, s: tm[J].s, tr: x.stops[J].tr || "", arr: arr, until: +ab.w > 0 ? Math.min(Math.max(arr, +ab.w), Math.max(arr, +ab.t) + AB_STAND * 6e4) : Math.max(arr, +ab.t) + AB_STAND * 6e4, gone: +ab.w > 0 ? 1 : 0, d0: d0, last: J === n - 1 && ms(tr, tm[n - 1].arr) <= +ab.t };
   }
   function sxTripsRaw(l, date) {
     var x = l.sx; if (!sxOn(x, date)) return []; var tm = sxTimes(x); if (!tm) return []; var d0 = dayStart(date).getTime(), npf = function (L) { return x.np ? L.filter(function (t) { return !t.bus; }) : L; }; /* testrit: geen vervangende bussen */

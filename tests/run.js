@@ -186,7 +186,7 @@ test("testrit (niet voor reizigers): alleen op het perronbord, niet in de reispl
   ok(!N.lines().filter((l) => l.sx).some((l) => N.trips(l, new Date(NOW)).some((t) => t.bus)), "geen vervangende bussen");
 });
 
-test("testrit onderweg geannuleerd: stopt op het volgende station (ook doorrijdstation) en staat daar tot hij wordt weggehaald", () => {
+test("testrit onderweg geannuleerd: stopt op het volgende station (ook doorrijdstation), staat daar tot hij wordt weggehaald of 5 min", () => {
   const mk = (ab) => setup({ extra: (n) => { n.sx = [{ id: "x3", cat: "IC", nr: "9903", mt: "icng", d0: "2026-12-09", t: "10:00", np: 1, npr: "Proefrit", ab: ab, stops: [{ s: "A", tr: "1" }, { s: "B", p: 1, tr: "6" }, { s: "C", tr: "4" }, { s: "D", tr: "2" }] }]; } });
   mk(undefined); const tm = N.sxTimes(N.get().sx[0]), day = at(2026, 12, 9, 0, 0);
   const tA = day + tm[0].dep * 6e4, tB = day + tm[1].arr * 6e4, tC = day + tm[2].arr * 6e4;
@@ -197,12 +197,13 @@ test("testrit onderweg geannuleerd: stopt op het volgende station (ook doorrijds
   const T = N.trips(N.lines().find((x) => x.sx), new Date(NOW))[0];
   eq(T.stops.map((x) => [x.s, x.ps]), [["A", 0], ["B", 0]], "rit eindigt in B en stopt daar");
   NOW = tB - 2 * 6e4; eq(deps("B", 10, { pass: 1 }).filter((x) => x.line.sx).length, 1, "één regel in B (geen dubbele)");
-  NOW = tB + 3 * 3600e3;
+  NOW = tB + 4 * 6e4;
   const d = deps("B", 10, { pass: 1 }).find((x) => x.line.sx);
-  ok(d && d.np && d.ab && d.tr === "6" && d.stand === Infinity, "staat na uren nog op spoor 6 met Niet instappen");
+  ok(d && d.np && d.ab && d.tr === "6" && d.stand === tB + 5 * 6e4, "staat op spoor 6 met Niet instappen, hoogstens 5 min");
+  NOW = tB + 5 * 6e4 + 31e3; ok(!deps("B", 10, { pass: 1 }).some((x) => x.line.sx), "na 5 min vanzelf weg");
   ok(!deps("C", 30, { pass: 1 }).some((x) => x.line.sx), "niet meer in C");
   /* weggehaald */
-  mk({ d: "2026-12-09", t: tA + 6e4, w: tB + 3 * 3600e3 }); NOW = tB + 3 * 3600e3 + 6e4;
+  mk({ d: "2026-12-09", t: tA + 6e4, w: tB + 2 * 6e4 }); NOW = tB + 2 * 6e4 + 31e3;
   ok(!deps("B", 10, { pass: 1 }).some((x) => x.line.sx), "weggehaald: weg van het bord");
   /* geannuleerd terwijl hij in C staat: blijft in C */
   mk({ d: "2026-12-09", t: tC + 30e3 }); ok(N.sxAbort(N.get().sx[0]).s === "C", "staat al in C");
