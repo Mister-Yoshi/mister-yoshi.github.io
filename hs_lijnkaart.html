@@ -7,7 +7,7 @@
 <title>HS Lijnkaart · Carte des lignes CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202b"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202c"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -248,17 +248,17 @@ $("side").addEventListener("click",function(e){var b=e.target.closest("[data-x],
  if(b.hasAttribute("data-x"))select(null);else if(b.dataset.gl)select(SEL&&SEL.t==="l"&&SEL.id===b.dataset.gl?null:{t:"l",id:b.dataset.gl});else select({t:"s",id:b.dataset.go})});
 
 /* ---------- storing ---------- */
-function loadStatus(){fetch(H.API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var s=j.status,b=$("bar");if(!s||!s.type||s.type==="operationeel"){b.classList.add("hid");return}
- b.className="bar "+(s.rec?"werkzaamheden":s.type);b.innerHTML='<b>'+esc(w("st_"+(s.rec?"rec":s.type)))+'</b><span>'+esc(fr()?(s.fr||s.nl||""):(s.nl||""))+'</span>'}).catch(function(){})}
+function loadStatus(){fetch(H.API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var s=j.status,b=$("bar"),up=false;if(!s||!s.type||s.type==="operationeel"){s=null;var pn=H.planNow?H.planNow():[];if(pn.length)s=H.planStat(pn[0]);else{var nx=H.planNext?H.planNext(Date.now(),2):[];if(nx.length){s=H.planStat(nx[0]);up=true}}}if(!s){b.classList.add("hid");return}
+ b.className="bar "+(up||s.rec?"werkzaamheden":s.type);b.innerHTML='<b>'+esc(up?(fr()?"Prévu":"Gepland"):w("st_"+(s.rec?"rec":s.type)))+'</b><span>'+esc(fr()?(s.fr||s.nl||""):(s.nl||""))+'</span>'}).catch(function(){})}
 
 /* ---------- start ---------- */
 if(/[?&]embed=1/.test(location.search))document.body.classList.add("emb");
 /* live: elke 15 s de storing ophalen; verandert er iets, dan kaart en paneel opnieuw tekenen (zonder animatie) */
-var SK="";function live(){if(document.hidden||!READY)return;H.loadDis().then(function(st){var k=JSON.stringify(st||{});if(k===SK)return;SK=k;draw();side();loadStatus()})}
+var SK="";function live(){if(document.hidden||!READY)return;H.loadDis().then(function(st){var k=JSON.stringify(st||{})+"|"+H.planNow().map(function(p){return p.id}).join(",")+"|"+H.planNext(Date.now(),2).map(function(p){return p.id}).join(",");if(k===SK)return;SK=k;draw();side();loadStatus()})}
 setInterval(live,15e3);document.addEventListener("visibilitychange",live);
 addEventListener("storage",function(e){if(e.key&&e.key.indexOf("hsstart4")>=0){var c=HS.ls("hsstart4")||{};if(c.nl!=null){L={nl:!!c.nl,fr:!!c.fr};applyLang()}}});
 applyLang();
-Promise.all([H.load(true),fetch("data/hsr-geo.json").then(function(r){return r.json()})]).then(function(a){N=a[0];G=a[1];READY=true;SK=JSON.stringify(H.dis()||{});fit();
+Promise.all([H.load(true),fetch("data/hsr-geo.json").then(function(r){return r.json()})]).then(function(a){N=a[0];G=a[1];READY=true;SK="";fit();loadStatus();
  var m=/^#([ls])=(.+)$/.exec(location.hash);if(m){var id=decodeURIComponent(m[2]);if(m[1]==="l"?H.line(id):H.st(id))SEL={t:m[1],id:id}}
  draw();side();setInterval(function(){if(!document.hidden&&SEL&&SEL.t==="s")side()},6e4)})
  .catch(function(){$("side").innerHTML='<div class="empty">'+w("net")+'</div>'});

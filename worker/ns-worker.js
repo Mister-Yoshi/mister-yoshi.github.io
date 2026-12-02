@@ -95,7 +95,17 @@ async function handle(req, env) {
           if (n.cfg.k1 != null && isFinite(+n.cfg.k1)) cfg.k1 = Math.max(1, Math.min(4, +n.cfg.k1)); // factor 1e klas
         }
         const poi = Array.isArray(n.poi) ? n.poi.filter((q) => q && typeof q.id === "string" && isFinite(+q.x) && isFinite(+q.y)).slice(0, 400) : []; // locaties: luchthaven, haven…
-        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, poi, cfg };
+        // geplande werkzaamheden (HS Net → Planning): alleen bekende velden, oude (> 7 dagen voorbij) vallen weg
+        const sid = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v), txt2 = (v, m) => String(v || "").slice(0, m);
+        const plan = (Array.isArray(n.plan) ? n.plan : []).filter((p) => p && +p.until > +p.from && +p.until > Date.now() - 7 * 864e5 && ["storing", "werkzaamheden", "staking"].includes(p.type)).slice(0, 100).map((p) => ({
+          id: sid(p.id) ? p.id : "p" + Math.random().toString(36).slice(2, 9), type: p.type, from: Math.round(+p.from), until: Math.round(+p.until),
+          w: ["tr", "st", "ln"].includes(p.w) ? p.w : "tr", dis: (Array.isArray(p.dis) ? p.dis : []).filter((d) => d && sid(d.a) && sid(d.b)).slice(0, 20).map((d) => ({ a: d.a, b: d.b })),
+          at: sid(p.at) ? p.at : "", ln: (Array.isArray(p.ln) ? p.ln : []).filter(sid).slice(0, 60), mode: ["", "vt", "ds", "ux"].includes(p.mode) ? p.mode : "",
+          dl: Math.max(0, Math.min(180, Math.round(+p.dl || 0))), vr: p.vr ? 1 : 0, r: txt2(p.r, 30), nl: txt2(p.nl, 600), fr: txt2(p.fr, 600) }));
+        // bijzondere dagen: per datum werkdag-/weekenddienst of geen treinen, eventueel extra treinen
+        const cal = (Array.isArray(n.cal) ? n.cal : []).filter((c) => c && /^\d{4}-\d{2}-\d{2}$/.test(c.d) && ["wk", "we", "x"].includes(c.t)).slice(0, 400).map((c) => ({
+          d: c.d, t: c.t, n: txt2(c.n, 60), x2: c.x2 ? 1 : 0, ln: (Array.isArray(c.ln) ? c.ln : []).filter(sid).slice(0, 60) }));
+        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, poi, cfg, plan, cal };
         await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
         if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
         return out({ ok: true, rev: net.rev, t: net.t });
