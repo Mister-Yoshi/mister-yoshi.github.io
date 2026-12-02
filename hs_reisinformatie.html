@@ -180,6 +180,10 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 .hsbar{box-shadow:0 -6px 0 rgba(0,0,0,.25)}
 .hsbar b{display:inline-flex;align-items:center;gap:12px}
 .hsi{font-style:normal;font-size:30px;line-height:1}
+
+.pr-id{position:relative}.pr-st{position:absolute;right:0;top:100%;margin-top:14px;display:inline-flex;align-items:center;gap:14px;font-size:38px;font-weight:700;padding:8px 26px 9px 18px;border-radius:12px;background:var(--yel);color:#141a2b;box-shadow:0 5px 0 rgba(0,0,0,.25);white-space:nowrap}
+.pr-st i{font-style:normal;font-size:32px;line-height:1}
+.pr-st.storing,.pr-st.staking{background:var(--red);color:#fff}.pr-st.nacht{background:#22306b;color:#fff}
 </style>
 </head>
 <body>
@@ -405,8 +409,11 @@ function drawPr(){var E=$("pr");
  else if(st&&!x){var nb=st.parts.reduce(function(a,p){return a+bays(p)},0);
   info='<div class="pr-info"><div class="pr-train">'+st.parts.map(function(p){return unitSvg(bays(p))}).join("")+'</div><div class="pr-cap">'+esc(st.parts.join(" + "))+' · '+w("bak",{n:nb})+'</div></div>'}
  E.innerHTML='<div class="pr-main"><div class="pr-t"><b>'+hm(d.plannedDateTime)+'</b>'+(dl&&!x?'<i>+'+dl+'</i>':"")+'<span class="sp"></span>'+
-  '<div class="pr-id">'+lineLab(d)+'<span class="opn">'+esc([tnr(d)?w("tr",{n:tnr(d)}):"",isHS(d)?"":opN(d)].filter(Boolean).join(" · "))+'</span></div></div>'+
+  '<div class="pr-id">'+lineLab(d)+'<span class="opn">'+esc([tnr(d)?w("tr",{n:tnr(d)}):"",isHS(d)?"":opN(d)].filter(Boolean).join(" · "))+'</span>'+prChip()+'</div></div>'+
   '<div class="pr-d'+(x?" cx":"")+'">'+esc(d.direction||"")+(d.dx?' <s class="odx">'+esc(d.dx)+'</s>':'')+'</div>'+(s&&!(s.c==="rsv"&&!s.v)?'<div class="pr-v'+(s.c==="msg"?" msg":"")+'"'+(s.v?' data-v="'+esc(JSON.stringify(s.v))+'"':"")+'>'+(s.c==="x"?'<span class="x"><i>✕</i>'+s.h+'</span>':s.c==="msg"?'<span class="mi">⚠</span>'+s.h:s.c==="rsv"?"via "+esc(s.v.join(", ")):s.h)+'</div>':"")+(dl&&!x&&d.actualDateTime?'<div class="pr-exp"><span>'+w("exp")+'</span><b>'+hm(d.actualDateTime)+'</b></div>':"")+(resv(d)&&!x?'<div class="pr-rsv"><span>R</span>'+w("res")+'</div>':"")+'</div>'+info+foot(n)}
+/* perronbord: balk met de soort verstoring onder de treinsoort */
+function prChip(){if(!HSM)return"";var cs=curStat(),S=cs.S;if(!S)return"";var ty=cs.up?"plan":S.rec?"rec":S.type,ico={storing:"⚠",werkzaamheden:"🚧",staking:"✊",nacht:"🌙",rec:"↻",plan:"📅"}[ty]||"⚠";
+ return '<span class="pr-st '+esc(cs.up||S.rec?"werkzaamheden":S.type)+'"><i>'+ico+'</i>'+esc(w("st_"+ty)||"")+'</span>'}
 function foot(n){return '<div class="pr-foot">'+tri()+'<div class="fl">'+logoC()+(n?'<span>'+w("next")+' '+hm(n.plannedDateTime)+(delay(n)&&!n.cancelled?' <i class="fdl">+'+delay(n)+'</i>':'')+'</span>'+lineLab(n)+'<span class="grow">'+(n.cancelled?'<s>'+esc(n.direction||"")+'</s> <i class="fx">'+w("x")+'</i>':esc(n.direction||"")+(n.dx?' <s class="odx">'+esc(n.dx)+'</s>':''))+'</span>':'<span class="grow">'+esc(CFG.n||CFG.s)+'</span>')+'<span class="fclk clkv">'+hm(Date.now())+'</span></div></div>'}
 
 /* Tekst passend maken: eerst kleiner (tot een minimum), dan via-stations achteraan weglaten, berichten op 2 regels */
@@ -449,9 +456,11 @@ function shortTxt(S,fr){if(!window.HS||!HS.net)return null;var H=HS.net,nm=funct
  if(tr)return (ln?ln+" · ":"")+(fr?"Pas de trains ":"Geen treinen ")+tr+(bus?(fr?" · bus de remplacement":" · vervangende bussen"):"")+tot;
  if(S.type==="staking")return (ln?ln+(fr?" ne circule pas":" rijdt niet"):(fr?"Peu ou pas de trains":"Weinig of geen treinen"))+tot;
  return null}
-function statusBar(){var b=$("hsbar"),S=HSSTAT&&HSSTAT.type&&HSSTAT.type!=="operationeel"?HSSTAT:null,up=false;
- /* geplande werkzaamheden uit HS Net: nu bezig, of binnen 24 uur (aankondiging) */
+/* huidige HS-status: live storing, of geplande werkzaamheden (nu bezig, of binnen 24 uur als aankondiging) */
+function curStat(){var S=HSSTAT&&HSSTAT.type&&HSSTAT.type!=="operationeel"?HSSTAT:null,up=false;
  if(!S&&HSM&&window.HS&&HS.net&&HS.net.planNow){var pn=HS.net.planNow();if(pn.length)S=HS.net.planStat(pn[0]);else{var nx=HS.net.planNext(Date.now(),1);if(nx.length){S=HS.net.planStat(nx[0]);up=true}}}
+ return {S:S,up:up}}
+function statusBar(){var b=$("hsbar"),cs=curStat(),S=cs.S,up=cs.up;
  if(!HSM||!S){if(b)b.classList.add("hid");document.body.classList.remove("sbar");SBK="";return}
  var ty=up?"plan":S.rec?"rec":S.type,both=CFG.l==="w",nl=(up?"":shortTxt(S,false))||S.nl||"",fr=(up?"":shortTxt(S,true))||S.fr||nl,t=both?(nl&&fr&&nl!==fr?nl+"   •   "+fr:nl||fr):(lang==="fr"?fr:nl),lab=w("st_"+ty)||"";
  if(both){var o=lang;lang="nl";var a=w("st_"+ty);lang="fr";var c=w("st_"+ty);lang=o;lab=a===c?a:a+" / "+c}
