@@ -271,4 +271,4 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
   - *Bijzondere dagen*: per datum werkdagdienst, weekenddienst of geen treinen, eventueel met extra treinen (dubbele frequentie) voor gekozen lijnen.
   - Bewaard in het net (NET.plan, NET.cal); de Worker controleert de velden en ruimt werkzaamheden op die meer dan 7 dagen voorbij zijn.
 - **Perronbord bij verstoringen**: "Rijdt niet" als grote rode badge met kruis, meldingen ("Niet verder dan …") als gele balk met ⚠, bij vertraging de verwachte vertrektijd, vervangende bus als geel bord, en de storingsbalk met icoon (⚠ 🚧 ✊ 🌙)
-- **Perronbord: balk met de soort verstoring** (Storing / Werkzaamheden / Staking / Nachtonderbreking / Gepland, met icoon) onder de treinsoort rechtsboven, zolang er een HS-storing of geplande werkzaamheden zijn
+- **Perronbord: balk met de soort verstoring** (Storing / Werkzaamheden / Staking / Nachtonderbreking / Gepland, met icoon) onder de treinsoort rechtsboven, zolang er een HS-storing of geplande werkzaamheden zijn; de lange storingsbalk onderaan staat alleen op het vertrekbord

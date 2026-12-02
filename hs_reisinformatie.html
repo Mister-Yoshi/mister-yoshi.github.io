@@ -461,6 +461,8 @@ function curStat(){var S=HSSTAT&&HSSTAT.type&&HSSTAT.type!=="operationeel"?HSSTA
  if(!S&&HSM&&window.HS&&HS.net&&HS.net.planNow){var pn=HS.net.planNow();if(pn.length)S=HS.net.planStat(pn[0]);else{var nx=HS.net.planNext(Date.now(),1);if(nx.length){S=HS.net.planStat(nx[0]);up=true}}}
  return {S:S,up:up}}
 function statusBar(){var b=$("hsbar"),cs=curStat(),S=cs.S,up=cs.up;
+ /* de lange storingsbalk alleen op het vertrekbord; het perronbord toont de balk onder de treinsoort */
+ if(CFG.m==="pr"){if(b)b.classList.add("hid");document.body.classList.remove("sbar");SBK="";return}
  if(!HSM||!S){if(b)b.classList.add("hid");document.body.classList.remove("sbar");SBK="";return}
  var ty=up?"plan":S.rec?"rec":S.type,both=CFG.l==="w",nl=(up?"":shortTxt(S,false))||S.nl||"",fr=(up?"":shortTxt(S,true))||S.fr||nl,t=both?(nl&&fr&&nl!==fr?nl+"   •   "+fr:nl||fr):(lang==="fr"?fr:nl),lab=w("st_"+ty)||"";
  if(both){var o=lang;lang="nl";var a=w("st_"+ty);lang="fr";var c=w("st_"+ty);lang=o;lab=a===c?a:a+" / "+c}
