@@ -44,6 +44,7 @@ button{cursor:pointer}
 @media(max-width:900px){.main{grid-template-columns:1fr;grid-template-rows:52vh 1fr}}
 .mapw{position:relative;min-height:0;background:var(--sea);overflow:hidden;touch-action:none}
 #map{width:100%;height:100%;display:block;cursor:grab}
+#map,#map *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 #map.pan{cursor:grabbing}
 .tools{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 80px)}
 .tools button{border:1px solid var(--line);background:rgba(6,11,24,.88);border-radius:10px;padding:8px 11px;font-size:13.5px;font-weight:600;backdrop-filter:blur(4px)}
@@ -340,7 +341,7 @@ function draw(){zlnUpd();if(!G)return;var k=px(),h="";
 var PT={},drag=null,pinch=null,moved=false;
 svg.addEventListener("pointerdown",function(e){svg.setPointerCapture(e.pointerId);PT[e.pointerId]={x:e.clientX,y:e.clientY};moved=false;
  var ids=Object.keys(PT);if(ids.length===1)drag={x:e.clientX,y:e.clientY,vx:VB.x,vy:VB.y};else if(ids.length===2){var a=PT[ids[0]],b=PT[ids[1]];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),w:VB.w};drag=null}});
-svg.addEventListener("pointermove",function(e){if(!PT[e.pointerId])return;PT[e.pointerId]={x:e.clientX,y:e.clientY};var ids=Object.keys(PT);
+svg.addEventListener("pointermove",function(e){if(!PT[e.pointerId])return;try{var sl=getSelection();if(sl&&sl.rangeCount)sl.removeAllRanges()}catch(x){}PT[e.pointerId]={x:e.clientX,y:e.clientY};var ids=Object.keys(PT);
  if(pinch&&ids.length===2){var a=PT[ids[0]],b=PT[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y);if(d>10){zoomAt((pinch.w*pinch.d/d)/VB.w,(a.x+b.x)/2,(a.y+b.y)/2)}moved=true;return}
  if(drag){var dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5){moved=true;svg.classList.add("pan")}if(moved){var k=px();VB.x=drag.vx-dx*k;VB.y=drag.vy-dy*k;vbSet()}}});
 function up(e){var was=PT[e.pointerId];delete PT[e.pointerId];if(Object.keys(PT).length<2)pinch=null;svg.classList.remove("pan");
@@ -1044,6 +1045,7 @@ $("undo").onclick=function(){undoStep(true)};$("redo").onclick=function(){undoSt
 document.addEventListener("keydown",function(e){var t=e.target&&e.target.tagName;if(t==="INPUT"||t==="SELECT"||t==="TEXTAREA")return;if((e.ctrlKey||e.metaKey)&&!e.altKey){var k=e.key.toLowerCase();if(k==="z"&&!e.shiftKey){e.preventDefault();undoStep(true)}else if(k==="y"||(k==="z"&&e.shiftKey)){e.preventDefault();undoStep(false)}}});
 load();
 })();
+document.getElementById("map")&&document.getElementById("map").addEventListener("dragstart",function(e){e.preventDefault()});
 </script>
 </body>
 </html>

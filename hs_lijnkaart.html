@@ -32,6 +32,8 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--dim)}
 .bar b{background:rgba(0,0,0,.2);padding:1px 8px;border-radius:6px}
 .app{flex:1;display:grid;grid-template-columns:1fr 340px;min-height:0}
 #map{position:relative;overflow:hidden;background:#07122b;touch-action:none;cursor:grab}
+#map,#map *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+.tri,.ln,.lv .lvl button,.zm button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 #map.drag{cursor:grabbing}
 #map svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .zm{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
@@ -193,7 +195,7 @@ function zoomAt(f,cx,cy){var r=$("map").getBoundingClientRect(),px=VB.x+(cx-r.le
 var M=$("map");
 M.addEventListener("wheel",function(e){e.preventDefault();zoomAt(e.deltaY>0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
 M.addEventListener("pointerdown",function(e){if(e.target.closest(".zm"))return;M.setPointerCapture(e.pointerId);P[e.pointerId]={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};pd=null;M.classList.add("drag")});
-M.addEventListener("pointermove",function(e){var p=P[e.pointerId];if(!p)return;var ids=Object.keys(P),r=M.getBoundingClientRect();
+M.addEventListener("pointermove",function(e){var p=P[e.pointerId];if(!p)return;try{var sl=getSelection();if(sl&&sl.rangeCount)sl.removeAllRanges()}catch(x){}var ids=Object.keys(P),r=M.getBoundingClientRect();
  if(ids.length===2){var a=P[ids[0]],b=P[ids[1]];var d0=Math.hypot(a.x-b.x,a.y-b.y);p.x=e.clientX;p.y=e.clientY;var d1=Math.hypot(a.x-b.x,a.y-b.y);if(d0>0&&d1>0)zoomAt(d0/d1,(a.x+b.x)/2,(a.y+b.y)/2);return}
  VB.x-=(e.clientX-p.x)/r.width*VB.w;VB.y-=(e.clientY-p.y)/r.height*VB.h;p.x=e.clientX;p.y=e.clientY;draw()});
 function up(e){var p=P[e.pointerId];delete P[e.pointerId];M.classList.remove("drag");if(p&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<6&&!Object.keys(P).length){var el=document.elementFromPoint(e.clientX,e.clientY),g=el&&el.closest&&el.closest("[data-t],[data-s],[data-l]");
@@ -334,6 +336,7 @@ Promise.all([H.load(true),fetch("data/hsr-geo.json").then(function(r){return r.j
  draw();side();setInterval(function(){if(!document.hidden&&SEL&&SEL.t==="s")side()},6e4)})
  .catch(function(){$("side").innerHTML='<div class="empty">'+w("net")+'</div>'});
 })();
+document.getElementById("map")&&document.getElementById("map").addEventListener("dragstart",function(e){e.preventDefault()});
 </script>
 </body>
 </html>
