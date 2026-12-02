@@ -386,7 +386,7 @@ function clocks(){var v=hm(Date.now());[].forEach.call(document.querySelectorAll
 /* ---------- vertrekbord ---------- */
 function drawOv(){[].forEach.call(document.querySelectorAll("[data-l]"),function(e){e.textContent=w(e.dataset.l)});
  $("stn").textContent=HSM?HS.net.name(HSST,lang==="fr"):CFG.n||CFG.s;$("hsrc").textContent=HSM||OWN?w("own"):w("live");$("hsrc").classList.toggle("own",!!(HSM||OWN));
- var R=$("rows"),L=deps().slice(0,document.body.classList.contains("sbar")?5:6);
+ var R=$("rows"),L=deps().filter(function(d){return !d.pass}).slice(0,document.body.classList.contains("sbar")?5:6); /* doorrijdende treinen alleen op het perronbord */
  if(!OWN&&!DATA){R.innerHTML='<div class="empty">'+logoC()+'<b>'+(ERR?w("err"):w("load"))+'</b>'+(ERR?'<small>'+w("errsub")+'</small>':"")+'</div>';return}
  if(!L.length){R.innerHTML='<div class="empty">'+logoC()+'<b>'+(HSM&&NIGHT?'🌙 '+w("night"):w("none"))+'</b><small>'+(HSM&&NIGHT?w("nightsub"):w("nonesub"))+'</small></div>';return}
  R.innerHTML=L.map(function(d){var dl=delay(d),x=d.cancelled,s=sub(d,4),t=trk(d);
