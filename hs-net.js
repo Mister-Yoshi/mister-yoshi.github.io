@@ -99,7 +99,7 @@
   /* treintypes (zelfde als in de HS DMI): max. snelheid, netspanningen en beveiliging die het type aankan */
   var TYPES = {
     icng: { n: "ICNG", v: 200, e: ["25", "3"], p: ["hcts", "htc"] },
-    tgvr: { n: "TGV Réseau", v: 320, e: ["25", "3"], p: ["hcts", "htc"] },
+    tgvr: { n: "TGV Réseau", v: 320, e: ["25", "3"], p: ["hcts", "htc"], rt: 8 }, /* rt = aantal rijtuigen (tussen de twee motorwagens) */
     tgvd: { n: "TGV Duplex", v: 320, e: ["25", "3"], p: ["hcts", "htc"] },
     /* eigen HS-ontwerp (fictief): hogesnelheidstrein voor lange afstanden; haalt 450 km/u alleen op HSL die daarvoor is ingesteld */
     nimbus: { n: "Nimbus TGV", v: 450, e: ["25", "3"], p: ["hcts", "htc"], mk: "HS (eigen ontwerp)", real: "fictief, geen echte trein", fict: 1 },

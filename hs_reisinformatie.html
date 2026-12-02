@@ -7,7 +7,7 @@
 <title>HS Reisinformatie · Information voyageurs CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261202o"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261202p"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -403,7 +403,8 @@ function drawOv(){[].forEach.call(document.querySelectorAll("[data-l]"),function
 function onTrack(d){var t=trk(d),c=ntrk(CFG.t);if(!c)return true;if(t===c)return true;var base=function(x){return x.replace(/[A-Z]+$/,"")};
  if(dvm(c)){var P=c.split("-");return t.split("-").some(function(x){return P.indexOf(x)>=0||P.indexOf(base(x))>=0})}  /* DVM-perron (Schiphol 1/2, 5/6): beide sporen */
  return /^\d+$/.test(c)&&base(t)===c}
-function bays(type){var m=String(type||"").match(/(\d)\s*$/);return m?Math.max(2,Math.min(8,+m[1])):4}
+function bays(type){var t=String(type||"").trim(),TY=window.HS&&HS.net&&HS.net.TYPES;if(TY)for(var k in TY)if(TY[k].rt&&TY[k].n.toLowerCase()===t.toLowerCase())return TY[k].rt; /* bekend materieel met vast aantal rijtuigen (TGV Réseau: 8) */
+ var m=t.match(/(\d)\s*$/);return m?Math.max(2,Math.min(8,+m[1])):4}
 /* treinstel als lijntekening: neuzen, ramen per bak en deuren */
 function unitSvg(n){var bw=60,w=n*bw+60,h=104,s='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">';
  s+='<path d="M34 12H'+(w-34)+'C'+(w-14)+' 12 '+(w-6)+' 34 '+(w-4)+' 62V84H4V62C6 34 14 12 34 12Z"/>';
