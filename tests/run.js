@@ -195,6 +195,41 @@ test("voorbeeld en planning tellen op de dag van de zomertijd geen dagen dubbel"
   ok(r.ritten > 0 && r.ritten < 40, "redelijk aantal ritten in 3 uur, kreeg " + r.ritten);
 });
 
+/* ---------- real-time ---------- */
+test("real-time: het bord schuift mee met de klok (ook na het bewaren van ritten)", () => {
+  setup();
+  const a = deps("A", 3).map((x) => hm(x.t));
+  NOW += 31 * 6e4; // half uur later, zelfde opgeslagen ritten
+  const b = deps("A", 3).map((x) => hm(x.t));
+  eq(a[0], "10:00", "om 10:00");
+  ok(b.every((t) => t >= "10:31"), "alleen toekomstige vertrekken, kreeg " + b.join(","));
+});
+
+test("real-time: een nieuwe of beëindigde storing staat meteen op het bord (zonder het net opnieuw te laden)", () => {
+  setup();
+  deps("A", 12); N.plan("A", "C", new Date(NOW), { max: 1 }); // caches vullen
+  N.setDis({ type: "storing", dis: [{ a: "B", b: "C" }], t: NOW - 6e4 });
+  ok(deps("A", 12).some((x) => x.line.id === "SPR" && x.cut), "storing direct zichtbaar");
+  ok(N.plan("A", "C", new Date(NOW + 6e4), { max: 2 }).some((j) => j.legs.some((g) => g.line.bus || g.line.id === "ST")), "planner rekent met de storing");
+  N.setDis({ type: "operationeel" });
+  ok(!deps("A", 12).some((x) => x.cut || x.x), "na opgelost direct weer normaal");
+});
+
+test("real-time: een storing met eindtijd verdwijnt vanzelf als de tijd verstrijkt", () => {
+  setup({ dis: { type: "storing", dis: [{ a: "B", b: "C" }], until: at(2026, 12, 9, 10, 30) } });
+  ok(deps("A", 12).some((x) => x.cut), "voor 10:30 storing");
+  NOW = at(2026, 12, 9, 10, 31);
+  ok(!deps("A", 12).some((x) => x.cut || x.x), "na 10:30 vanzelf normaal");
+});
+
+test("real-time: geplande werkzaamheden gaan vanzelf in en uit terwijl de pagina openstaat", () => {
+  const from = at(2026, 12, 9, 10, 15), until = at(2026, 12, 9, 10, 45);
+  setup({ extra: (n) => { n.plan = [{ id: "p1", type: "werkzaamheden", from, until, w: "tr", dis: [{ a: "B", b: "C" }], ln: [] }]; } });
+  eq(N.dis(), null, "10:00 nog niets actief");
+  NOW = at(2026, 12, 9, 10, 20); ok(N.dis() && N.dis().plan, "10:20 werkzaamheden actief");
+  NOW = at(2026, 12, 9, 10, 50); eq(N.dis(), null, "10:50 weer normaal");
+});
+
 /* ---------- draaien ---------- */
 let fail = 0;
 for (const t of tests) {
