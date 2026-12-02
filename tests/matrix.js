@@ -15,7 +15,7 @@ module.exports = function (N, ctx) {
   const types = ["storing", "werkzaamheden", "staking"];
   const places = [
     { w: "tr", dis: [{ a: "B", b: "C" }] }, { w: "tr", dis: [{ a: "C", b: "E" }] }, { w: "tr", dis: [{ a: "A", b: "D" }] },
-    { w: "st", at: "C" }, { w: "st", at: "A" }, { w: "st", at: "D" }, { w: "st", at: "B" }, { w: "ln", ln: ["SPR"] }
+    { w: "st", at: "C" }, { w: "st", at: "A" }, { w: "st", at: "D" }, { w: "st", at: "B" }, { w: "ln", ln: ["SPR"] }, { w: "hsl", hsl: ["1"] }
   ];
   const filters = [[], ["ST"], ["SPR", "IC"]];
   const ends = [0, END];
@@ -29,17 +29,17 @@ module.exports = function (N, ctx) {
       const ln = P.w === "ln" ? P.ln : ln0;
       setNow(T0);
       N.use(makeNet());
-      const st = { type, t: T0, dis: P.dis || [], at: P.at || "", ln, mode, dl: mode === "vt" ? 10 : 0, until };
+      const st = { type, t: T0, dis: P.dis || [], hsl: P.hsl || [], at: P.at || "", ln, mode, dl: mode === "vt" ? 10 : 0, until };
       N.setDis(st);
       n++;
-      const name = [type, P.w + ":" + (P.at || (P.dis || []).map((d) => d.a + d.b).join(",") || P.ln.join(",")), "filter=" + (ln0.join("+") || "-"), "gevolg=" + (mode || "std"), until ? "tot 11:30" : "onbekend"].join(" | ");
+      const name = [type, P.w + ":" + (P.at || (P.dis || []).map((d) => d.a + d.b).join(",") || (P.hsl ? "HSL" + P.hsl : P.ln.join(","))), "filter=" + (ln0.join("+") || "-"), "gevolg=" + (mode || "std"), until ? "tot 11:30" : "onbekend"].join(" | ");
       const inWin = (t) => t >= T0 - 6e4 && (!until || t < until);
       const fail = (r, msg) => { if (fails.length < 40) fails.push(r + " " + name + " → " + msg); };
       const lines = N.lines();
       const affected = (l) => !ln.length || ln.indexOf(l.id) >= 0;
-      const segClosed = (l, a, b) => { /* ligt het stuk a–b van lijn l op een gesloten traject? */
-        if (P.w !== "tr") return false;
-        const r = N.routeFor(l, a, b), p = r ? r.path : [a, b], S = N.disSegs();
+      const segClosed = (l, a, b, vp) => { /* ligt het stuk a–b van lijn l op een gesloten traject? (vp = omweg) */
+        if (P.w !== "tr" && P.w !== "hsl") return false;
+        const r = vp ? { path: vp } : N.routeFor(l, a, b), p = r ? r.path : [a, b], S = N.disSegs();
         for (let i = 1; i < p.length; i++) if (S[N.segKey(p[i - 1], p[i])]) return true; return false;
       };
       const buses = N.busTrips(DAY);
@@ -63,7 +63,7 @@ module.exports = function (N, ctx) {
           for (let j = 0; j < S.length - 1; j++) {
             const t = legT(tr, j);
             /* R1 */
-            if (P.w === "tr" && inWin(t) && segClosed(l, S[j].s, S[j + 1].s)) fail("R1", l.id + " " + tr.nr + " rijdt om " + hm(t) + " over het gesloten traject " + S[j].s + "–" + S[j + 1].s);
+            if ((P.w === "tr" || P.w === "hsl") && inWin(t) && segClosed(l, S[j].s, S[j + 1].s, S[j].vp)) fail("R1", l.id + " " + tr.nr + " rijdt om " + hm(t) + " over het gesloten traject " + S[j].s + "–" + S[j + 1].s);
           }
           if (P.w === "st" && mode !== "ds") {
             /* R2 */

@@ -195,6 +195,29 @@ test("voorbeeld en planning tellen op de dag van de zomertijd geen dagen dubbel"
   ok(r.ritten > 0 && r.ritten < 40, "redelijk aantal ritten in 3 uur, kreeg " + r.ritten);
 });
 
+/* ---------- HSL/LGV ---------- */
+test("HSL-groepen: automatisch genummerd, eigen nummer gaat voor", () => {
+  setup();
+  eq(N.hslGroups().map((g) => [g.n, g.segs]), [["1", ["4"]]], "één HSL (A–D) wordt HSL 1");
+  setup({ extra: (n) => { n.sp.find((s) => s.id === "4").hn = "7"; } });
+  eq(N.hslGroups().map((g) => g.n), ["7"], "eigen nummer");
+});
+
+test("HSL afsluiten: alleen de HSL dicht, IC rijdt om over het gewone spoor, sprinter merkt niets", () => {
+  setup({ dis: { type: "werkzaamheden", hsl: ["1"] } });
+  const d = deps("A", 12), ic = d.filter((x) => x.line.id === "IC" && !x.bus);
+  ok(ic.length && ic.every((x) => x.om && x.om.seg && !x.x), "IC rijdt om, kreeg " + ic.map((x) => N.fxText(x, false) || "normaal").join(" / "));
+  eq(ic[0].om.via, ["A", "B", "C", "D"], "omweg via het gewone spoor");
+  ok(!d.some((x) => x.line.id === "SPR" && (x.x || x.cut || x.om || x.dl)), "SPR niet geraakt");
+  ok(/HSL 1/.test(N.whyText(ic[0].why, false)), "oorzaak noemt HSL 1");
+});
+
+test("HSL afsluiten tijdens een staking-achtige situatie zonder omweg: inkorten met bus", () => {
+  setup({ dis: { type: "werkzaamheden", hsl: ["1"] }, extra: (n) => { n.sp = n.sp.filter((s) => s.id !== "2"); } }); /* gewoon spoor B–C weg: geen omweg */
+  ok(deps("A", 12).some((x) => x.line.id === "IC" && x.x), "IC valt uit");
+  ok(N.busTrips(new Date(NOW)).some((b) => b.of && b.of.line.id === "IC"), "bus voor de IC");
+});
+
 /* ---------- real-time ---------- */
 test("real-time: het bord schuift mee met de klok (ook na het bewaren van ritten)", () => {
   setup();

@@ -99,7 +99,7 @@ async function handle(req, env) {
         const sid = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v), txt2 = (v, m) => String(v || "").slice(0, m);
         const plan = (Array.isArray(n.plan) ? n.plan : []).filter((p) => p && +p.until > +p.from && +p.until > Date.now() - 7 * 864e5 && ["storing", "werkzaamheden", "staking"].includes(p.type)).slice(0, 100).map((p) => ({
           id: sid(p.id) ? p.id : "p" + Math.random().toString(36).slice(2, 9), type: p.type, from: Math.round(+p.from), until: Math.round(+p.until),
-          w: ["tr", "st", "ln"].includes(p.w) ? p.w : "tr", dis: (Array.isArray(p.dis) ? p.dis : []).filter((d) => d && sid(d.a) && sid(d.b)).slice(0, 20).map((d) => ({ a: d.a, b: d.b })),
+          w: ["tr", "st", "ln", "hsl"].includes(p.w) ? p.w : "tr", hsl: (Array.isArray(p.hsl) ? p.hsl : []).filter((h) => typeof h === "string" && /^[A-Za-z0-9 _-]{1,10}$/.test(h)).slice(0, 12), dis: (Array.isArray(p.dis) ? p.dis : []).filter((d) => d && sid(d.a) && sid(d.b)).slice(0, 20).map((d) => ({ a: d.a, b: d.b })),
           at: sid(p.at) ? p.at : "", ln: (Array.isArray(p.ln) ? p.ln : []).filter(sid).slice(0, 60), mode: ["", "vt", "ds", "ux"].includes(p.mode) ? p.mode : "",
           dl: Math.max(0, Math.min(180, Math.round(+p.dl || 0))), vr: p.vr ? 1 : 0, r: txt2(p.r, 30), nl: txt2(p.nl, 600), fr: txt2(p.fr, 600) }));
         // bijzondere dagen: per datum werkdag-/weekenddienst of geen treinen, eventueel extra treinen
@@ -136,6 +136,7 @@ async function handle(req, env) {
         if (b.type !== "operationeel") {
           if (Array.isArray(b.dis)) st.dis = b.dis.filter((d) => d && id(d.a) && id(d.b) && d.a !== d.b).slice(0, 12).map((d) => ({ a: d.a, b: d.b }));
           if (Array.isArray(b.ln)) st.ln = b.ln.filter(id).slice(0, 40);
+          if (Array.isArray(b.hsl)) st.hsl = b.hsl.filter((h) => typeof h === "string" && /^[A-Za-z0-9 _-]{1,10}$/.test(h)).slice(0, 12); // afgesloten HSL/LGV-lijnen
           const u = +b.until; if (u && u > Date.now() && u < Date.now() + 90 * 864e5) st.until = Math.round(u);
           if (typeof b.r === "string" && /^[a-z]{1,10}$/.test(b.r)) st.r = b.r; // gekozen reden
           if (b.type === "nacht") { const f = +b.from; if (f && f > Date.now() - 864e5 && f < (st.until || Date.now() + 2 * 864e5)) st.from = Math.round(f); } // begin van de nachtonderbreking
