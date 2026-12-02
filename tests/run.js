@@ -43,6 +43,25 @@ test("materieel: ICNG 5/8 en gekoppelde soorten (laagste snelheid, alleen waar b
   eq(N.tyOf({ mt: "icng" }), N.TYPES.icng);
 });
 
+test("afkoppelen/koppelen: tak vanaf het splitsstation, samen rijden op het gemeenschappelijke deel", () => {
+  setup({ extra: (n) => { const l = n.ln.find((x) => x.id === "SPR"); l.mt = "icng8"; l.mt2 = "icng"; l.vl = { at: "C", stops: [{ s: "E", tr: "9" }], kt: 4 }; } });
+  const W = N.lines().find((x) => x.wing); ok(W && W.id === "SPR~v" && W.of.id === "SPR", "tak-lijn bestaat");
+  eq(W.stops.map((x) => x.s), ["A", "B", "C", "E"]);
+  const day = new Date(NOW), M = N.trips(W.of, day), V = N.trips(W, day);
+  const m1 = M.find((t) => t.dir === 1), v1 = V.find((t) => t.dir === 1 && t.wingOf === m1.nr);
+  ok(v1, "heen: tak-rit bij elke hoofdrit");
+  eq(v1.stops.map((x) => x.s), ["A", "B", "C", "E"]);
+  eq([v1.stops[0].dep, v1.stops[1].dep], [m1.stops[0].dep, m1.stops[1].dep], "zelfde tijden tot C");
+  ok(m1.stops[2].dep - m1.stops[2].arr >= 4, "splitsen kost 4 min in C");
+  eq(v1.stops[2].dep, m1.stops[2].dep + 1, "tak vertrekt 1 min na het hoofddeel");
+  eq(v1.nr, String(+m1.nr + 100), "tak heeft eigen treinnummer");
+  const m2 = M.find((t) => t.dir === -1), v2 = V.find((t) => t.dir === -1 && t.wingOf === m2.nr);
+  eq(v2.stops.map((x) => x.s), ["E", "C", "B", "A"], "terug: van E naar C, daar koppelen");
+  const jc = m2.stops.findIndex((x) => x.s === "C");
+  ok(v2.stops[1].arr < m2.stops[jc].arr && v2.stops[1].dep === m2.stops[jc].dep, "komt eerder aan in C, vertrekt samen");
+  const pl = N.plan("B", "E", new Date(NOW), { max: 4 }); ok(pl.some((j) => j.legs.length === 1 && j.legs[0].line.wing), "reisplanner: B naar E zonder overstap met de tak");
+});
+
 test("Nimbus TGV: 450 km/u alleen waar de HSL het toelaat", () => {
   setup();
   const net = makeNet(); const l = net.ln.find(x => x.stops.length > 1);
