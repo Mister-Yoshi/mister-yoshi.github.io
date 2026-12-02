@@ -256,7 +256,7 @@ function undoStep(back){var A=back?UNDO:REDO,B=back?REDO:UNDO;if(!A.length)retur
  NET.st=n.st;NET.sp=n.sp;NET.ln=n.ln;NET.poi=n.poi||[];NET.cfg=n.cfg||{};SNAP=st;UNDOING=true;if(SEL.poi&&!NET.poi.some(function(q){return q.id===SEL.poi}))SEL.poi=null;
  if(SEL.st&&!stById(SEL.st))SEL.st=null;if(SEL.ln&&!lnById(SEL.ln))SEL.ln=null;if(SEL.sp&&!NET.sp.some(function(g){return g.id===SEL.sp}))SEL.sp=null;
  mark();UNDOING=false;renderAll();hint(back?T("Ongedaan gemaakt.","Annulé."):T("Opnieuw gedaan.","Rétabli."))}
-function mark(){if(!UNDOING){var cur=JSON.stringify(NET);if(SNAP!=null&&cur!==SNAP){UNDO.push(SNAP);if(UNDO.length>60)UNDO.shift();REDO=[]}SNAP=cur}undoBtns();
+function mark(){PSIG_N++;if(!UNDOING){var cur=JSON.stringify(NET);if(SNAP!=null&&cur!==SNAP){UNDO.push(SNAP);if(UNDO.length>60)UNDO.shift();REDO=[]}SNAP=cur}undoBtns();
  DIRTY=true;HS.net.use(NET);counts();clearTimeout(mark.t);mark.t=setTimeout(function(){try{var c=conflicts(occupancy(0)).length+badTracks().length;$("cfb").textContent=c||"";if($("s-dr").classList.contains("on"))renderDr()}catch(e){}},400);try{localStorage.setItem("hsnet_draft",JSON.stringify({rev:REV,t:Date.now(),net:NET}))}catch(e){}status()}
 function hm(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(Math.round(m%60)).padStart(2,"0")}
 function mins(s){var x=/^(\d{1,2}):(\d{2})$/.exec(s||"");return x?+x[1]*60+ +x[2]:null}
@@ -281,7 +281,10 @@ var HID={};try{HID=JSON.parse(localStorage.getItem("hsnet_hid")||"{}")||{}}catch
 function hidSave(){try{localStorage.setItem("hsnet_hid",JSON.stringify(HID))}catch(e){}}
 function lnVis(l){return !HID[l.id]||SEL.ln===l.id}
 var EYE1='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE0='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
-function lineOffsets(vis){var use={};NET.ln.forEach(function(l){if(vis&&!lnVis(l))return;for(var i=1;i<l.stops.length;i++){var k=segKey(l.stops[i-1].s,l.stops[i].s);(use[k]=use[k]||[]);if(use[k].indexOf(l.id)<0)use[k].push(l.id)}});return use}
+/* een lijn volgt altijd het spoor, ook tussen haltes waar hij niet stopt (route van zijn materieel); opnieuw rekenen als spoor of stations veranderen */
+var PCL={},PSIG="";function legPath(l,a,b){var sig=NET.sp.length+"|"+NET.st.length+"|"+(PSIG_N||0);if(sig!==PSIG){PSIG=sig;PCL={};HS.net.use(NET)}var k=(l.mt||"")+"|"+a+"|"+b;if(PCL[k])return PCL[k];var r=HS.net.routeFor(l,a,b);return (PCL[k]=r&&r.path&&r.path.length>1?r.path:[a,b])}
+var PSIG_N=0;
+function lineOffsets(vis){var use={};NET.ln.forEach(function(l){if(vis&&!lnVis(l))return;for(var i=1;i<l.stops.length;i++){var P=legPath(l,l.stops[i-1].s,l.stops[i].s);for(var j=1;j<P.length;j++){var k=segKey(P[j-1],P[j]);(use[k]=use[k]||[]);if(use[k].indexOf(l.id)<0)use[k].push(l.id)}}});return use}
 
 function zlnUpd(){var b=$("zln");if(!b)return;var any=NET.ln.some(function(x){return !HID[x.id]}),fr=L.fr&&!L.nl,t=any?(fr?"Masquer toutes les lignes":"Alle lijnen verbergen"):(fr?"Afficher toutes les lignes":"Alle lijnen tonen");
  b.innerHTML=any?EYE1:EYE0;b.classList.toggle("off",!any);b.title=t;b.setAttribute("aria-label",t);b.setAttribute("aria-pressed",String(!any));b.disabled=!NET.ln.length}
@@ -320,10 +323,10 @@ function draw(){zlnUpd();if(!G)return;var k=px(),h="";
   h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="transparent" stroke-width="'+(14*k)+'" data-sp="'+sg.id+'" class="hit"/>'});
  /* treinlijnen, naast elkaar op gedeelde stukken */
  var use=lineOffsets(1);
- NET.ln.forEach(function(l){if(!lnVis(l))return;var dim=SEL.ln&&SEL.ln!==l.id;for(var i=1;i<l.stops.length;i++){var a=stById(l.stops[i-1].s),b=stById(l.stops[i].s);if(!a||!b)continue;
+ NET.ln.forEach(function(l){if(!lnVis(l))return;var dim=SEL.ln&&SEL.ln!==l.id;for(var i=1;i<l.stops.length;i++){var PP=legPath(l,l.stops[i-1].s,l.stops[i].s);for(var pj=1;pj<PP.length;pj++){var a=stById(PP[pj-1]),b=stById(PP[pj]);if(!a||!b)continue;
   var key=segKey(a.id,b.id),arr=use[key]||[l.id],n=arr.length,idx=arr.indexOf(l.id),o=(idx-(n-1)/2)*5*k,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
   var sgn=a.id<b.id?1:-1,ox=-dy/len*o*sgn,oy=dx/len*o*sgn;
-  h+='<line x1="'+(a.x+ox)+'" y1="'+(a.y+oy)+'" x2="'+(b.x+ox)+'" y2="'+(b.y+oy)+'" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+(SEL.ln===l.id?5:3.6)*k+'" stroke-linecap="round" stroke-opacity="'+(dim?.3:1)+'"/>'}});
+  h+='<line x1="'+(a.x+ox)+'" y1="'+(a.y+oy)+'" x2="'+(b.x+ox)+'" y2="'+(b.y+oy)+'" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+(SEL.ln===l.id?5:3.6)*k+'" stroke-linecap="round" stroke-opacity="'+(dim?.3:1)+'"/>'}}});
  /* stations */
  NET.st.forEach(function(s){var n=linesAt(s.id).length,sel=SEL.st===s.id||SPA===s.id,r=(n>1?6.5:5)*k;
   if(s.ext){h+='<path d="M'+(s.x-7*k)+' '+(s.y-6*k)+'L'+(s.x+7*k)+' '+s.y+'L'+(s.x-7*k)+' '+(s.y+6*k)+'Z" fill="#a9c0ff" stroke="'+(sel?"#ffc917":"#0b1430")+'" stroke-width="'+(2*k)+'"/>'}
@@ -985,8 +988,8 @@ function lineMapSVG(title,withBurgs){var W=2400,H=1500,LW=600,M=40,HD=150,mx=M,m
  if(withBurgs)G.burgs.slice(0,160).forEach(function(b){o+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+(2*k)+'" fill="#6d80ad"/>'});
  /* alleen de lijnen: kaal spoor (HSL en gewoon spoor) wordt niet getekend */
  var use=lineOffsets();
- NET.ln.forEach(function(l){for(var i=1;i<l.stops.length;i++){var a=stById(l.stops[i-1].s),b=stById(l.stops[i].s);if(!a||!b)continue;var key=segKey(a.id,b.id),arr=use[key]||[l.id],n=arr.length,o2=(arr.indexOf(l.id)-(n-1)/2)*7*k,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,sg=a.id<b.id?1:-1;
-  o+='<line x1="'+(a.x-dy/len*o2*sg)+'" y1="'+(a.y+dx/len*o2*sg)+'" x2="'+(b.x-dy/len*o2*sg)+'" y2="'+(b.y+dx/len*o2*sg)+'" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+(5.5*k)+'" stroke-linecap="round"/>'}});
+ NET.ln.forEach(function(l){for(var i=1;i<l.stops.length;i++){var PP=legPath(l,l.stops[i-1].s,l.stops[i].s);for(var pj=1;pj<PP.length;pj++){var a=stById(PP[pj-1]),b=stById(PP[pj]);if(!a||!b)continue;var key=segKey(a.id,b.id),arr=use[key]||[l.id],n=arr.length,o2=(arr.indexOf(l.id)-(n-1)/2)*7*k,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,sg=a.id<b.id?1:-1;
+  o+='<line x1="'+(a.x-dy/len*o2*sg)+'" y1="'+(a.y+dx/len*o2*sg)+'" x2="'+(b.x-dy/len*o2*sg)+'" y2="'+(b.y+dx/len*o2*sg)+'" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+(5.5*k)+'" stroke-linecap="round"/>'}}});
  NET.st.forEach(function(st){var n=linesAt(st.id).length,r=(n>1?8:6.5)*k;
   if(st.ext)o+='<path d="M'+(st.x-9*k)+' '+(st.y-8*k)+'L'+(st.x+9*k)+' '+st.y+'L'+(st.x-9*k)+' '+(st.y+8*k)+'Z" fill="#a9c0ff" stroke="#060b18" stroke-width="'+(2.5*k)+'"/>';
   else o+='<circle cx="'+st.x+'" cy="'+st.y+'" r="'+(st.cap?r+2.5*k:r)+'" fill="'+(st.cap?"#ffc917":st.intl?"#a9c0ff":"#fff")+'" stroke="#060b18" stroke-width="'+(3*k)+'"/>';

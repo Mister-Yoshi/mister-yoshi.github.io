@@ -148,7 +148,9 @@ function setLang(nl){var c=HS.ls("hsstart4")||{};L={nl:nl,fr:!nl};c.nl=L.nl;c.fr
 $("bnl").onclick=function(){setLang(true)};$("bfr").onclick=function(){setLang(false)};
 
 var READY=false,G=null,N=null,VB=null,FULL=null,SEL=null; /* SEL = {t:"l"|"s", id} */
-function lineOffsets(){var u={};N.ln.forEach(function(l){for(var i=1;i<l.stops.length;i++){var k=H.segKey(l.stops[i-1].s,l.stops[i].s);(u[k]=u[k]||[]);if(u[k].indexOf(l.id)<0)u[k].push(l.id)}});return u}
+/* een lijn volgt altijd het spoor uit HS Net, ook tussen haltes waar hij niet stopt (route van zijn materieel) */
+var PCL={};function legPath(l,a,b){var k=(l.mt||"")+"|"+a+"|"+b;if(PCL[k])return PCL[k];var r=H.routeFor(l,a,b);return (PCL[k]=r&&r.path&&r.path.length>1?r.path:[a,b])}
+function lineOffsets(){var u={};N.ln.forEach(function(l){for(var i=1;i<l.stops.length;i++){var P=legPath(l,l.stops[i-1].s,l.stops[i].s);for(var j=1;j<P.length;j++){var k=H.segKey(P[j-1],P[j]);(u[k]=u[k]||[]);if(u[k].indexOf(l.id)<0)u[k].push(l.id)}}});return u}
 function linesAt(id){return N.ln.filter(function(l){return l.stops.some(function(x){return x.s===id})})}
 
 /* ---------- kaart ---------- */
@@ -171,8 +173,8 @@ function draw(){var S=$("sv");if(!VB)return;S.setAttribute("viewBox",VB.x+" "+VB
  if(H.dis()&&H.dis().at){var sa=H.st(H.dis().at);if(sa)h+='<circle cx="'+sa.x+'" cy="'+sa.y+'" r="'+(18*k)+'" fill="#ff4136" fill-opacity=".25" stroke="#ff4136" stroke-width="'+(3*k)+'" stroke-dasharray="'+(6*k)+' '+(4*k)+'"/>'}
  var use=lineOffsets(),hl=SEL&&SEL.t==="l"?SEL.id:SEL&&SEL.t==="s"?linesAt(SEL.id).map(function(l){return l.id}):null;
  N.ln.forEach(function(l){var on=!hl||(Array.isArray(hl)?hl.indexOf(l.id)>=0:hl===l.id);
-  for(var i=1;i<l.stops.length;i++){var a=H.st(l.stops[i-1].s),b=H.st(l.stops[i].s);if(!a||!b)continue;var hit=H.legHit(l,a.id,b.id),key=H.segKey(a.id,b.id),arr=use[key]||[l.id],n=arr.length,o=(arr.indexOf(l.id)-(n-1)/2)*7*k,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,sg=a.id<b.id?1:-1;
-   h+='<line data-l="'+esc(l.id)+'" x1="'+(a.x-dy/len*o*sg)+'" y1="'+(a.y+dx/len*o*sg)+'" x2="'+(b.x-dy/len*o*sg)+'" y2="'+(b.y+dx/len*o*sg)+'" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+((on&&hl?7:5.5)*k)+'" stroke-linecap="'+(hit?"butt":"round")+'"'+(hit?' stroke-dasharray="'+(10*k)+' '+(7*k)+'"':'')+' opacity="'+(on?1:.18)+'" style="cursor:pointer"/>'}});
+  for(var i=1;i<l.stops.length;i++){var a0=l.stops[i-1].s,b0=l.stops[i].s,hit=H.legHit(l,a0,b0),PP=legPath(l,a0,b0);for(var pj=1;pj<PP.length;pj++){var a=H.st(PP[pj-1]),b=H.st(PP[pj]);if(!a||!b)continue;var key=H.segKey(a.id,b.id),arr=use[key]||[l.id],n=arr.length,o=(arr.indexOf(l.id)-(n-1)/2)*7*k,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,sg=a.id<b.id?1:-1;
+   h+='<line data-l="'+esc(l.id)+'" x1="'+(a.x-dy/len*o*sg)+'" y1="'+(a.y+dx/len*o*sg)+'" x2="'+(b.x-dy/len*o*sg)+'" y2="'+(b.y+dx/len*o*sg)+'" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+((on&&hl?7:5.5)*k)+'" stroke-linecap="'+(hit?"butt":"round")+'"'+(hit?' stroke-dasharray="'+(10*k)+' '+(7*k)+'"':'')+' opacity="'+(on?1:.18)+'" style="cursor:pointer"/>'}}});
  /* namen zonder overlap: hoofdstad en overstapstations eerst, dan rechts, links, boven of onder; past het nergens, dan pas bij inzoomen */
  var boxes=[],LB={},ord=N.st.slice().sort(function(a,b){return(b.cap?9:0)+linesAt(b.id).length-((a.cap?9:0)+linesAt(a.id).length)});
  N.st.forEach(function(s){boxes.push([s.x-9*k,s.y-9*k,s.x+9*k,s.y+9*k])});
