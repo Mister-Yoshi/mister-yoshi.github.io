@@ -461,6 +461,8 @@ function drawOv(){[].forEach.call(document.querySelectorAll("[data-l]"),function
 function onTrack(d){var t=trk(d),c=ntrk(CFG.t);if(!c)return true;if(t===c)return true;var base=function(x){return x.replace(/[A-Z]+$/,"")};
  if(dvm(c)){var P=c.split("-");return t.split("-").some(function(x){return P.indexOf(x)>=0||P.indexOf(base(x))>=0})}  /* DVM-perron (Schiphol 1/2, 5/6): beide sporen */
  return /^\d+$/.test(c)&&base(t)===c}
+/* "TGV Duplex + TGV Duplex" → "2× TGV Duplex" */
+function stkTxt(P){var o=[];P.forEach(function(p){var l=o[o.length-1];if(l&&l.n===p)l.c++;else o.push({n:p,c:1})});return o.map(function(x){return(x.c>1?x.c+"× ":"")+x.n}).join(" + ")}
 function bays(type){var t=String(type||"").trim(),TY=window.HS&&HS.net&&HS.net.TYPES;if(TY)for(var k in TY)if(TY[k].rt&&TY[k].n.toLowerCase()===t.toLowerCase())return TY[k].rt; /* bekend materieel met vast aantal rijtuigen (TGV Réseau: 8) */
  var m=t.match(/(\d)\s*$/);return m?Math.max(2,Math.min(8,+m[1])):4}
 /* treinstel als lijntekening: neuzen, ramen per bak en deuren */
@@ -602,7 +604,7 @@ function drawPq(){var E=$("pq"),F=lang==="fr",now=new Date(),clk='<div class="pq
  var mat=d.cars?d.cars.cars.length+(F?" voitures":" rijtuigen"):"",stk=(d.stock&&d.stock.parts||[]).concat(d.wing&&d.wing.stock?d.wing.stock.parts:[]);
  var h=clk+'<div class="pq-card"><div class="tri"><i></i><i></i><i></i></div><div class="pq-top"><b>'+hm(d.plannedDateTime)+'</b>'+(dl&&!x&&d.actualDateTime?'<span class="old">'+hm(d.actualDateTime)+'</span>':'')+st+'</div>'+
   '<div class="pq-d">'+dst(d,x)+(d.wing?'<hr>'+dst(d.wing,d.wing.cancelled):'')+(msg?'<div class="msg">'+msg+'</div>':'')+'</div>'+
-  '<div class="pq-bt">'+esc(stk.length?stk.join(" + "):"")+(mat?' · '+esc(mat):'')+(trk(d)?'<span class="tk">'+esc(tshow(trk(d)))+'</span>':'')+'</div></div>';
+  '<div class="pq-bt">'+esc(stk.length?stkTxt(stk):"")+(mat?' · '+esc(mat):'')+(trk(d)?'<span class="tk">'+esc(tshow(trk(d)))+'</span>':'')+'</div></div>';
  if(!d.pass&&!d.np){var R=pqRows(d),forkSeen=false;h+='<div class="pq-rt">'+R.map(function(r,i){
    if(r.fork){forkSeen=true;return '<div class="pq-fork"><svg viewBox="0 0 200 44"><path d="M25 0V44M25 6C25 30 60 26 110 26C160 26 185 30 185 44" fill="none" stroke="#4d7cff" stroke-width="10"/></svg></div>'}
    var cls="pq-r"+(r.big?" big":"")+(r.first?" first":"")+(r.ps?" ps":"")+(r.gap?" gap":"")+(r.cx?" cxr":"")+(r.w?" w":"")+(r.wend?" last":"")+(r.last?" last":"");
