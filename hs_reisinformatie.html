@@ -164,6 +164,22 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 #tools button{font:600 14px var(--font);padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(5,20,64,.88);color:#fff;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#tools{transition:none}}
 .hsbar.nacht{background:#22306b;color:#fff}.hsbar.nacht b{background:#fff;color:#22306b}
+
+/* perronbord: opmaak bij verstoringen */
+.pr-v .x{display:inline-flex;align-items:center;gap:18px;font-size:60px;padding:8px 34px 8px 24px;border-radius:14px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.pr-v .x i{font-style:normal;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#fff;color:var(--red);font-size:36px;font-weight:800}
+.pr-v.msg{display:inline-flex;align-items:center;gap:20px;max-width:100%;background:rgba(255,201,23,.12);border-left:10px solid var(--yel);border-radius:0 16px 16px 0;padding:8px 34px 10px 24px;margin-top:14px;font-weight:600}
+.pr-v.msg .mi{font-size:.9em;line-height:1}
+.pr-d.cx{opacity:.75}
+.pr-exp{display:inline-flex;align-items:baseline;gap:22px;margin-top:14px;background:rgba(255,201,23,.12);border-left:10px solid var(--yel);border-radius:0 16px 16px 0;padding:8px 34px 10px 24px}
+.pr-exp span{font-size:44px;font-weight:600;color:var(--yel)}.pr-exp b{font-size:64px;font-weight:800;color:var(--yel);font-variant-numeric:tabular-nums}
+.pr-t i{box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.pr-bus .pbx{background:var(--yel);border:0;color:#141a2b;box-shadow:0 8px 0 rgba(0,0,0,.3);padding:24px 44px}
+.pr-bus .pbi{display:grid;place-items:center;width:104px;height:104px;border-radius:24px;background:#141a2b;font-size:64px}
+.pr-bus b{color:#141a2b!important;font-size:52px!important}.pr-bus span{color:#141a2b!important;font-size:36px!important;font-weight:600}
+.hsbar{box-shadow:0 -6px 0 rgba(0,0,0,.25)}
+.hsbar b{display:inline-flex;align-items:center;gap:12px}
+.hsi{font-style:normal;font-size:30px;line-height:1}
 </style>
 </head>
 <body>
@@ -255,8 +271,8 @@ function logoC(){return '<svg viewBox="0 0 48 30" aria-label="HS"><path d="M10 2
 function tri(){return '<div class="tri" aria-hidden="true"><i></i><i></i><i></i></div>'}
 $("slogo").outerHTML=logoC().replace("<svg ",'<svg id="slogo" ');$("hl").innerHTML=logoC();
 
-var W={nl:{night:"Geen treinen",nightsub:"Er rijden nu geen treinen vanaf dit station",pbus:"Vervangende bus",pbus2:"vertrekt bij het busstation",pnxt:"Eerstvolgende trein die wél rijdt",pallx:"Op dit spoor rijden voorlopig geen treinen",tijd:"Tijd",vertrek:"Vertrek",trein:"Trein",best:"Bestemming",spoor:"Spoor",x:"Rijdt niet",ch:"Spoor gewijzigd",next:"Volgende trein:",none:"Geen vertrekkende treinen",nonesub:"Kijk later opnieuw",prnone:"Geen trein",err:"Geen live reisinformatie",errsub:"Probeer het later opnieuw",load:"Laden…",fs:"⛶ Volledig scherm",set:"⚙ Instellingen",bak:"{n} bakken",st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking",st_nacht:"Nachtonderbreking",st_plan:"Gepland",st_rec:"Herstel",tgv:"10 bakken, waarvan 8 voor reizigers",res:"Reservering verplicht",volgt:"Spoor wordt kort voor vertrek bepaald",tr:"trein {n}",live:"Live · NS",own:"Dienstregeling HS",sp:"Spoor"},
-       fr:{night:"Pas de trains",nightsub:"Aucun train ne circule actuellement depuis cette gare",pbus:"Bus de remplacement",pbus2:"départ à la gare routière",pnxt:"Prochain train qui circule",pallx:"Aucun train sur cette voie pour le moment",tijd:"Heure",vertrek:"Départs",trein:"Train",best:"Destination",spoor:"Voie",x:"Supprimé",ch:"Changement de voie",next:"Train suivant :",none:"Aucun départ",nonesub:"Revenez plus tard",prnone:"Aucun train",err:"Pas d’information en direct",errsub:"Réessayez plus tard",load:"Chargement…",fs:"⛶ Plein écran",set:"⚙ Réglages",bak:"{n} voitures",st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_nacht:"Interruption de nuit",st_plan:"Prévu",st_rec:"Rétablissement",tgv:"10 véhicules, dont 8 voitures voyageurs",res:"Réservation obligatoire",volgt:"Voie communiquée peu avant le départ",tr:"train {n}",live:"En direct · NS",own:"Horaire CFH",sp:"Voie"}};
+var W={nl:{exp:"Verwacht vertrek",night:"Geen treinen",nightsub:"Er rijden nu geen treinen vanaf dit station",pbus:"Vervangende bus",pbus2:"vertrekt bij het busstation",pnxt:"Eerstvolgende trein die wél rijdt",pallx:"Op dit spoor rijden voorlopig geen treinen",tijd:"Tijd",vertrek:"Vertrek",trein:"Trein",best:"Bestemming",spoor:"Spoor",x:"Rijdt niet",ch:"Spoor gewijzigd",next:"Volgende trein:",none:"Geen vertrekkende treinen",nonesub:"Kijk later opnieuw",prnone:"Geen trein",err:"Geen live reisinformatie",errsub:"Probeer het later opnieuw",load:"Laden…",fs:"⛶ Volledig scherm",set:"⚙ Instellingen",bak:"{n} bakken",st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking",st_nacht:"Nachtonderbreking",st_plan:"Gepland",st_rec:"Herstel",tgv:"10 bakken, waarvan 8 voor reizigers",res:"Reservering verplicht",volgt:"Spoor wordt kort voor vertrek bepaald",tr:"trein {n}",live:"Live · NS",own:"Dienstregeling HS",sp:"Spoor"},
+       fr:{exp:"Départ prévu",night:"Pas de trains",nightsub:"Aucun train ne circule actuellement depuis cette gare",pbus:"Bus de remplacement",pbus2:"départ à la gare routière",pnxt:"Prochain train qui circule",pallx:"Aucun train sur cette voie pour le moment",tijd:"Heure",vertrek:"Départs",trein:"Train",best:"Destination",spoor:"Voie",x:"Supprimé",ch:"Changement de voie",next:"Train suivant :",none:"Aucun départ",nonesub:"Revenez plus tard",prnone:"Aucun train",err:"Pas d’information en direct",errsub:"Réessayez plus tard",load:"Chargement…",fs:"⛶ Plein écran",set:"⚙ Réglages",bak:"{n} voitures",st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_nacht:"Interruption de nuit",st_plan:"Prévu",st_rec:"Rétablissement",tgv:"10 véhicules, dont 8 voitures voyageurs",res:"Réservation obligatoire",volgt:"Voie communiquée peu avant le départ",tr:"train {n}",live:"En direct · NS",own:"Horaire CFH",sp:"Voie"}};
 
 var P=new URLSearchParams(location.search);
 var CFG={s:(P.get("s")||"").toUpperCase(),hs:P.get("hs")||"",own:P.get("own")||"",n:P.get("n")||"",m:P.get("m")==="pr"?"pr":"ov",t:P.get("t")||"",l:/^(nl|fr)$/.test(P.get("l")||"")?P.get("l"):"w"};
@@ -390,7 +406,7 @@ function drawPr(){var E=$("pr");
   info='<div class="pr-info"><div class="pr-train">'+st.parts.map(function(p){return unitSvg(bays(p))}).join("")+'</div><div class="pr-cap">'+esc(st.parts.join(" + "))+' · '+w("bak",{n:nb})+'</div></div>'}
  E.innerHTML='<div class="pr-main"><div class="pr-t"><b>'+hm(d.plannedDateTime)+'</b>'+(dl&&!x?'<i>+'+dl+'</i>':"")+'<span class="sp"></span>'+
   '<div class="pr-id">'+lineLab(d)+'<span class="opn">'+esc([tnr(d)?w("tr",{n:tnr(d)}):"",isHS(d)?"":opN(d)].filter(Boolean).join(" · "))+'</span></div></div>'+
-  '<div class="pr-d'+(x?" cx":"")+'">'+esc(d.direction||"")+(d.dx?' <s class="odx">'+esc(d.dx)+'</s>':'')+'</div>'+(s&&!(s.c==="rsv"&&!s.v)?'<div class="pr-v'+(s.c==="msg"?" msg":"")+'"'+(s.v?' data-v="'+esc(JSON.stringify(s.v))+'"':"")+'>'+(s.c==="x"?'<span class="x">'+s.h+'</span>':s.c==="rsv"?"via "+esc(s.v.join(", ")):s.h)+'</div>':"")+(resv(d)&&!x?'<div class="pr-rsv"><span>R</span>'+w("res")+'</div>':"")+'</div>'+info+foot(n)}
+  '<div class="pr-d'+(x?" cx":"")+'">'+esc(d.direction||"")+(d.dx?' <s class="odx">'+esc(d.dx)+'</s>':'')+'</div>'+(s&&!(s.c==="rsv"&&!s.v)?'<div class="pr-v'+(s.c==="msg"?" msg":"")+'"'+(s.v?' data-v="'+esc(JSON.stringify(s.v))+'"':"")+'>'+(s.c==="x"?'<span class="x"><i>✕</i>'+s.h+'</span>':s.c==="msg"?'<span class="mi">⚠</span>'+s.h:s.c==="rsv"?"via "+esc(s.v.join(", ")):s.h)+'</div>':"")+(dl&&!x&&d.actualDateTime?'<div class="pr-exp"><span>'+w("exp")+'</span><b>'+hm(d.actualDateTime)+'</b></div>':"")+(resv(d)&&!x?'<div class="pr-rsv"><span>R</span>'+w("res")+'</div>':"")+'</div>'+info+foot(n)}
 function foot(n){return '<div class="pr-foot">'+tri()+'<div class="fl">'+logoC()+(n?'<span>'+w("next")+' '+hm(n.plannedDateTime)+(delay(n)&&!n.cancelled?' <i class="fdl">+'+delay(n)+'</i>':'')+'</span>'+lineLab(n)+'<span class="grow">'+(n.cancelled?'<s>'+esc(n.direction||"")+'</s> <i class="fx">'+w("x")+'</i>':esc(n.direction||"")+(n.dx?' <s class="odx">'+esc(n.dx)+'</s>':''))+'</span>':'<span class="grow">'+esc(CFG.n||CFG.s)+'</span>')+'<span class="fclk clkv">'+hm(Date.now())+'</span></div></div>'}
 
 /* Tekst passend maken: eerst kleiner (tot een minimum), dan via-stations achteraan weglaten, berichten op 2 regels */
@@ -440,7 +456,7 @@ function statusBar(){var b=$("hsbar"),S=HSSTAT&&HSSTAT.type&&HSSTAT.type!=="oper
  var ty=up?"plan":S.rec?"rec":S.type,both=CFG.l==="w",nl=(up?"":shortTxt(S,false))||S.nl||"",fr=(up?"":shortTxt(S,true))||S.fr||nl,t=both?(nl&&fr&&nl!==fr?nl+"   •   "+fr:nl||fr):(lang==="fr"?fr:nl),lab=w("st_"+ty)||"";
  if(both){var o=lang;lang="nl";var a=w("st_"+ty);lang="fr";var c=w("st_"+ty);lang=o;lab=a===c?a:a+" / "+c}
  var key=ty+"|"+t+"|"+lab;document.body.classList.add("sbar");b.className="hsbar "+(up||S.rec?"werkzaamheden":S.type);if(key===SBK)return;SBK=key;
- b.innerHTML='<b>'+esc(lab)+'</b><span class="mqw"><span class="mqi">'+esc(t)+'</span></span>';
+ var ico={storing:"⚠",werkzaamheden:"🚧",staking:"✊",nacht:"🌙",rec:"↻",plan:"📅"}[ty]||"⚠";b.innerHTML='<b><i class="hsi">'+ico+'</i>'+esc(lab)+'</b><span class="mqw"><span class="mqi">'+esc(t)+'</span></span>';
  requestAnimationFrame(function(){var W=b.querySelector(".mqw"),I=b.querySelector(".mqi");if(!W||!I)return;if(I.scrollWidth<=W.clientWidth+2){W.classList.remove("run");return}
   var gap="\u00a0\u00a0\u00a0\u00a0\u00a0•\u00a0\u00a0\u00a0\u00a0\u00a0";I.textContent=t+gap+t+gap;W.classList.add("run");var half=I.scrollWidth/2;I.style.animationDuration=Math.max(8,half/110)+"s"})}
 /* storingen komen en gaan direct door: elke 10 s de status ophalen; verandert ze, dan HS.net bijwerken (uitval, bussen) en het bord opnieuw tekenen */
