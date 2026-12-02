@@ -35,15 +35,15 @@ function deps(st, n, o) { return N.departures(st, new Date(NOW), n || 20, o); }
 function count(list, f) { return list.filter(f).length; }
 
 /* ---------- basis ---------- */
-test("Nimbus TGV: 430 km/u alleen waar de HSL het toelaat", () => {
+test("Nimbus TGV: 450 km/u alleen waar de HSL het toelaat", () => {
   setup();
   const net = makeNet(); const l = net.ln.find(x => x.stops.length > 1);
   net.sp.forEach(g => { g.t = "hsl"; delete g.v; }); N.use(net);
   const tt = m => { l.mt = m; l.stops.forEach(x => { delete x.rt; }); N.use(net); let s = 0; for (let i = 1; i < l.stops.length; i++) s += N.legMin(l, i); return s; };
   eq(tt("nimbus"), tt("tgvd"), "op HSL van 300 km/u even snel als een TGV");
-  net.sp.forEach(g => { g.v = 430; });
-  ok(tt("nimbus") < tt("tgvd") * 0.8, "op HSL van 430 km/u duidelijk sneller");
-  eq(N.TYPES.nimbus.v, 430);
+  net.sp.forEach(g => { g.v = 450; });
+  ok(tt("nimbus") < tt("tgvd") * 0.8, "op HSL van 450 km/u duidelijk sneller");
+  eq(N.TYPES.nimbus.v, 450);
 });
 
 test("dienstregeling: SPR rijdt elk half uur, IC elk half uur", () => {

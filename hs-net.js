@@ -101,8 +101,8 @@
     icng: { n: "ICNG", v: 200, e: ["25", "3"], p: ["hcts", "htc"] },
     tgvr: { n: "TGV Réseau", v: 320, e: ["25", "3"], p: ["hcts", "htc"] },
     tgvd: { n: "TGV Duplex", v: 320, e: ["25", "3"], p: ["hcts", "htc"] },
-    /* eigen HS-ontwerp (fictief): hogesnelheidstrein voor lange afstanden; haalt 430 km/u alleen op HSL die daarvoor is ingesteld */
-    nimbus: { n: "Nimbus TGV", v: 430, e: ["25", "3"], p: ["hcts", "htc"], mk: "HS (eigen ontwerp)", real: "fictief, geen echte trein", fict: 1 },
+    /* eigen HS-ontwerp (fictief): hogesnelheidstrein voor lange afstanden; haalt 450 km/u alleen op HSL die daarvoor is ingesteld */
+    nimbus: { n: "Nimbus TGV", v: 450, e: ["25", "3"], p: ["hcts", "htc"], mk: "HS (eigen ontwerp)", real: "fictief, geen echte trein", fict: 1 },
     icmm: { n: "ICMm", v: 140, e: ["3"], p: ["htc"] },
     /* echte treinen met hun echte specificaties (bronnen: Stadler, Siemens, CAF, NMBS, Railway Gazette), omgebouwd ("retrofit")
        naar het HS-systeem: elektrisch materieel kan op 25 kV AC en 3 kV DC rijden. Sprinters (SLT, SNG, FLIRT) hebben alleen HTC en
