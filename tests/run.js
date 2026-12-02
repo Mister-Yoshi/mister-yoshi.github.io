@@ -35,6 +35,21 @@ function deps(st, n, o) { return N.departures(st, new Date(NOW), n || 20, o); }
 function count(list, f) { return list.filter(f).length; }
 
 /* ---------- basis ---------- */
+test("avond en einde dienst: avondinterval en eigen laatste trein per richting; leeg = zoals altijd", () => {
+  eq(N.ttSlots({ f: 15, a: "06:00", z: "08:00" }).t.length, 9, "zonder avond: elke 15 min");
+  const S = N.ttSlots({ f: 15, a: "18:00", z: "00:30", at: "20:00", af: 30, zh: "00:30", zt: "23:30" });
+  eq(S.t.slice(0, 9).map((m) => m - 18 * 60), [0, 15, 30, 45, 60, 75, 90, 105, 120], "tot 20:00 elke 15 min");
+  eq(S.t.slice(8, 11).map((m) => m - 20 * 60), [0, 30, 60], "vanaf 20:00 elke 30 min");
+  eq([S.zh, S.zt], [24 * 60 + 30, 23 * 60 + 30], "laatste treinen per richting (na middernacht = volgende dag)");
+  setup({ extra: (n) => { const l = n.ln.find((x) => x.id === "SPR"); l.tt.wk = Object.assign({}, l.tt.wk, { f: 15, a: "18:00", z: "00:30", at: "20:00", af: 30, zh: "00:30", zt: "23:30", both: true }); delete l.tt.wk.ra; } });
+  const l = N.lines().find((x) => x.id === "SPR"), T = N.trips(l, new Date(NOW)), d0 = at(2026, 12, 9, 0, 0);
+  const H = T.filter((t) => t.dir === 1).map((t) => t.t0), R = T.filter((t) => t.dir === -1).map((t) => t.t0);
+  ok(Math.max.apply(0, H) === 24 * 60 + 30, "heen tot 00:30");
+  ok(Math.max.apply(0, R) <= 23 * 60 + 30 && Math.max.apply(0, R) >= 23 * 60, "terug stopt om 23:30");
+  ok(H.length > R.length, "na 23:30 alleen nog heen");
+  const nrs = T.map((t) => t.nr); eq(new Set(nrs).size, nrs.length, "treinnummers uniek");
+});
+
 test("materieel: ICNG 5/8 en gekoppelde soorten (laagste snelheid, alleen waar beide mogen)", () => {
   setup();
   eq([N.TYPES.icng.n, N.TYPES.icng.rt, N.TYPES.icng8.n, N.TYPES.icng8.rt, N.TYPES.tgvd.rt, N.TYPES.tgvr.rt], ["ICNG 5", 5, "ICNG 8", 8, 8, 8]);
