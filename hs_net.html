@@ -7,7 +7,7 @@
 <title>HS Net · Réseau CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202l"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202m"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c;--sea:#07122b}
 *{box-sizing:border-box}
@@ -93,6 +93,7 @@ button{cursor:pointer}
 .list li .eye:hover{color:#fff;border-color:rgba(77,124,255,.6)}
 .list li.lhid .eye{color:#ff8a80}
 .hsv{float:right;margin-left:8px}.hsv select{padding:3px 6px;font-size:12.5px;border-radius:8px}.hsw{color:#ffc917;cursor:help}
+.sxab{margin-top:8px;padding:8px 10px;border:1px solid rgba(255,65,54,.5);background:rgba(255,65,54,.12);border-radius:10px;color:#ffb3ad;font-size:13.5px;font-weight:600}
 .lvis{align-items:center;gap:6px;margin:10px 0 8px;flex-wrap:wrap}.lvis span{flex:1 0 100%;font-size:13px;color:var(--dim)}.lvis .btn{flex:1}
 .list li .g{flex:1;min-width:0}
 .list li b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -800,6 +801,12 @@ function sxBusyTxt(x,tm,i){var y=x.stops[i],end=i===0||i===x.stops.length-1;if(y
  else if(b)m=TX("Spoor "+cur+" is dan al bezet door "+b+".","La voie "+cur+" est alors occupée par "+b+".");
  else if(!cur&&mx){var fr=[];for(var k=1;k<=mx;k++)if(!sxBusy(x,tm,i,String(k)))fr.push(k);return fr.length?'<div class="sxh ok">'+esc(TX("Vrij: spoor ","Libres : voie ")+fr.join(", "))+'</div>':'<div class="sxh">'+esc(TX("Alle sporen zijn dan bezet.","Toutes les voies sont alors occupées."))+'</div>'}
  return m?'<div class="sxh">⚠ '+esc(m)+'</div>':""}
+/* testrit onderweg annuleren: hij rijdt nog tot de volgende halte en blijft daar staan ("Niet instappen" op het perronbord) */
+function sxAbUI(x,hm){if(!x.np)return"";var td=HS.net.ymd(new Date()),A=x.ab&&HS.net.sxAbort?HS.net.sxAbort(x):null,F=L.fr&&!L.nl;
+ if(x.ab&&x.ab.d===td&&A){var hh=function(t){var d=new Date(t);return pad2(d.getHours())+":"+pad2(d.getMinutes())};
+  return '<div class="sxab">⛔ '+esc(F?"Annulée à "+hh(x.ab.t)+(A.last?" (déjà arrivée)":" · s’arrête à "+nm(stById(A.s))+(A.tr?", voie "+A.tr:"")+" ("+hh(A.arr)+"), y reste jusqu’à "+hh(A.until)):"Geannuleerd om "+hh(x.ab.t)+(A.last?" (was al aangekomen)":" · stopt in "+nm(stById(A.s))+(A.tr?", spoor "+A.tr:"")+" ("+hh(A.arr)+"), blijft daar staan tot "+hh(A.until)))+'</div><div class="bt" style="margin-top:6px"><button class="btn" data-xab0="'+esc(x.id)+'">↺ '+T("Annulering terugdraaien","Annuler l’annulation")+'</button></div>'}
+ if(!(td>=x.d0&&td<=(x.d1||x.d0)))return"";var tm=HS.net.sxTimes(x);if(!tm)return"";var d=new Date(),m=d.getHours()*60+d.getMinutes();if(m>tm[tm.length-1].arr)return"";
+ return '<div class="bt" style="margin-top:8px"><button class="btn red" data-xab="'+esc(x.id)+'">⛔ '+T("Testrit nu annuleren","Annuler la marche d’essai")+'</button></div>'}
 function renderPl(){var E=$("s-pl");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slice().sort(function(a,b){return nm(a).localeCompare(nm(b))}),opt=function(v){return S.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===v?" selected":"")+'>'+esc(nm(x))+'</option>'}).join("")};
  var P=(NET.plan||[]).slice().sort(function(a,b){return a.from-b.from}),h='<div class="form" style="margin-top:0"><h3>'+T("Geplande werkzaamheden","Travaux planifiés")+'</h3><p class="note" style="margin-top:2px">'+T("Werkzaamheden of storingen met een begin en einde in de toekomst. Ze staan vooraf in de reisplanner en gaan vanzelf in en uit op de borden.","Travaux ou perturbations avec un début et une fin à venir. Ils apparaissent à l’avance dans le planificateur et s’activent tout seuls sur les écrans.")+'</p>';
  h+=P.length?P.map(function(p){var stt=plState(p);return '<div class="plc '+stt+'"><div class="plh"><b>'+esc(p.type==="staking"?TX("Staking","Grève"):p.type==="storing"?TX("Storing","Perturbation"):TX("Werkzaamheden","Travaux"))+'</b><span class="pls">'+(stt==="on"?TX("Nu bezig","En cours"):stt==="x"?TX("Voorbij","Terminé"):TX("Gepland","Planifié"))+'</span></div>'+
@@ -824,7 +831,7 @@ function renderPl(){var E=$("s-pl");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slic
  h+=X.length?X.map(function(x){var tm=HS.net.sxTimes(x)||[],a=tm[0],z=tm[tm.length-1],hm=function(m){m=((m%1440)+1440)%1440;return pad2(Math.floor(m/60))+":"+pad2(m%60)},ps=x.stops.filter(function(y){return y.p}).length;
   return '<div class="plc'+((x.d1||x.d0)<HS.net.ymd(new Date())?" x":"")+'"><div class="plh"><b><span class="lb" style="background:'+esc(x.col||"#ffc917")+'">'+esc(HS.net.catTx(x.cat,F)+" "+(x.nr||""))+'</span> '+esc(x.name||"")+'</b><span class="pls">'+esc(x.d0+(x.d1&&x.d1!==x.d0?" – "+x.d1:""))+'</span></div>'+
    '<div class="plt">'+(a?esc(hm(a.dep)+" "+nm(stById(a.s))+" → "+hm(z.arr)+" "+nm(stById(z.s))):"")+'</div><div class="plw">'+esc((TYS[x.mt]?TYS[x.mt].n:x.mat||"")+(ps?" · "+ps+TX(" × doorrijden"," × sans arrêt"):"")+(x.np?" · 🚫 "+TX("niet voor reizigers","sans voyageurs")+(x.npr?" ("+x.npr+")":""):""))+'</div>'+
-   '<div class="bt" style="margin-top:8px"><button class="btn" data-xe="'+esc(x.id)+'">'+T("Bewerken","Modifier")+'</button><button class="btn" data-xc="'+esc(x.id)+'">'+T("Kopiëren","Copier")+'</button><button class="btn" data-xd="'+esc(x.id)+'">'+T("Verwijderen","Supprimer")+'</button></div></div>'}).join(""):'<p class="note">'+T("Nog geen extra ritten.","Aucun train supplémentaire.")+'</p>';
+   sxAbUI(x,hm)+'<div class="bt" style="margin-top:8px"><button class="btn" data-xe="'+esc(x.id)+'">'+T("Bewerken","Modifier")+'</button><button class="btn" data-xc="'+esc(x.id)+'">'+T("Kopiëren","Copier")+'</button><button class="btn" data-xd="'+esc(x.id)+'">'+T("Verwijderen","Supprimer")+'</button></div></div>'}).join(""):'<p class="note">'+T("Nog geen extra ritten.","Aucun train supplémentaire.")+'</p>';
  if(!SXF)h+='<div class="bt"><button class="btn pri" id="sxn">＋ '+T("Trein inleggen","Ajouter un train")+'</button></div>';
  else{var x=SXF,tm=HS.net.sxTimes(x)||[],_we=x.d0?[0,6].indexOf(new Date(x.d0+"T12:00").getDay())>=0:false;try{SXOC={O:occupancy(_we)}}catch(e){SXOC=null}var hm2=function(m){m=((m%1440)+1440)%1440;return pad2(Math.floor(m/60))+":"+pad2(m%60)};
   h+='<div class="plf"><h3>'+(x._new?T("Nieuwe extra rit","Nouveau train"):T("Extra rit bewerken","Modifier le train"))+'</h3>'+
@@ -886,6 +893,8 @@ function renderPl(){var E=$("s-pl");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slic
   E.querySelectorAll("[data-xt]").forEach(function(i){x.stops[+i.dataset.xt].tr=i.value.trim()})};
  if($("sxn"))$("sxn").onclick=function(){var t=new Date();t.setMinutes(t.getMinutes()+60);SXF={_new:1,id:"x"+Date.now().toString(36),cat:"IC",nr:"",name:"",col:"#ffc917",mt:"",mat:"",d0:HS.net.ymd(new Date()),d1:"",t:pad2(t.getHours())+":00",stops:[{s:S[0]&&S[0].id,p:0,tr:""},{s:(S[1]||S[0]||{}).id,p:0,tr:""}]};renderPl()};
  E.querySelectorAll("[data-xe],[data-xc]").forEach(function(b){b.onclick=function(){var id=b.dataset.xe||b.dataset.xc,x=NET.sx.filter(function(y){return y.id===id})[0];if(!x)return;SXF=JSON.parse(JSON.stringify(x));if(b.dataset.xc){SXF._new=1;SXF.id="x"+Date.now().toString(36);SXF.nr=""}renderPl()}});
+ E.querySelectorAll("[data-xab]").forEach(function(b){b.onclick=function(){var x=NET.sx.filter(function(y){return y.id===b.dataset.xab})[0];if(!x)return;arm(this,"xab"+x.id,function(){x.ab={d:HS.net.ymd(new Date()),t:Date.now()};mark();renderAll();var h=$("hint");if(h)h.textContent=TX("Testrit geannuleerd. Tik bovenaan op Opslaan zodat de borden het zien.","Marche d’essai annulée. Touchez Enregistrer en haut pour l’envoyer aux écrans.")})}});
+ E.querySelectorAll("[data-xab0]").forEach(function(b){b.onclick=function(){var x=NET.sx.filter(function(y){return y.id===b.dataset.xab0})[0];if(!x)return;delete x.ab;mark();renderAll()}});
  E.querySelectorAll("[data-xd]").forEach(function(b){b.onclick=function(){NET.sx=NET.sx.filter(function(y){return y.id!==b.dataset.xd});if(SXF&&SXF.id===b.dataset.xd)SXF=null;mark();renderAll()}});
  E.querySelectorAll("[data-xi]").forEach(function(sel){sel.onchange=function(){xrd();var y=SXF.stops[+sel.dataset.xi];y.s=sel.value;y.tr="";renderPl()}});
  E.querySelectorAll("select[data-xt]").forEach(function(sel){sel.onchange=function(){xrd();renderPl()}});
@@ -899,7 +908,7 @@ function renderPl(){var E=$("s-pl");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slic
   else if(x.stops.some(function(y,i){return i&&y.s===x.stops[i-1].s}))er=TX("Twee keer hetzelfde station achter elkaar.","Deux fois la même gare à la suite.");
   else if(x.nr&&(NET.sx||[]).some(function(y){return y.id!==x.id&&y.nr===x.nr&&y.d0===x.d0}))er=TX("Er rijdt die dag al een extra rit met dit nummer.","Un train supplémentaire porte déjà ce numéro ce jour-là.");
   if(er){hint(er);return}x.stops.forEach(function(y,i){if(i===0||i===x.stops.length-1)y.p=0});if(x.mt)x.mat="";
-  var o={};["id","cat","nr","name","col","mt","mat","d0","d1","t","stops"].forEach(function(k){o[k]=x[k]});if(x.np){o.np=1;o.npr=(x.npr||"").trim();o.nprf=(x.nprf||"").trim()}NET.sx=(NET.sx||[]).filter(function(y){return y.id!==o.id}).concat([o]);SXF=null;mark();renderAll();
+  var o={};["id","cat","nr","name","col","mt","mat","d0","d1","t","stops"].forEach(function(k){o[k]=x[k]});if(x.np){o.np=1;o.npr=(x.npr||"").trim();o.nprf=(x.nprf||"").trim();if(x.ab)o.ab=x.ab}NET.sx=(NET.sx||[]).filter(function(y){return y.id!==o.id}).concat([o]);SXF=null;mark();renderAll();
   hint(TX("Extra rit opgeslagen. Tik bovenaan op Opslaan om hem voor iedereen te bewaren.","Train enregistré. Enregistrez en haut pour le partager."))};
  /* koppelingen: bijzondere dagen */
  var crd=function(){if(!CLF)return;if($("cld"))CLF.d=$("cld").value;if($("cln2"))CLF.n=$("cln2").value;if($("clt"))CLF.t=$("clt").value;if($("clx2"))CLF.x2=$("clx2").checked?1:0};

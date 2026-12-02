@@ -7,7 +7,7 @@
 <title>HS Lijnkaart · Carte des lignes CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202l"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202m"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -247,9 +247,11 @@ function dayAt(now,dd){var d=new Date(now);return new Date(d.getFullYear(),d.get
 function trainsNow(now){var out=[];[-1,0].forEach(function(dd){var day=dayAt(now,dd);
   H.lines().forEach(function(l){if(l.bus)return;H.trips(l,day).forEach(function(tr){if(tr.bus||tr.cx)return;var S=tr.stops,n=S.length;if(n<2)return;
    if(now<H.ms(tr,S[0].dep)||now>H.ms(tr,S[n-1].arr))return;
-   for(var j=0;j<n;j++){var x=S[j],a=H.ms(tr,x.arr),d=H.ms(tr,x.dep);
+   for(var j=0;j<n;j++){var x=S[j],a=H.ms(tr,x.arr),d=H.ms(tr,x.dep);if(tr.ab&&j===n-1)break;
     if(j>0&&j<n-1&&now>=a&&now<=d&&!x.cx){out.push({tr:tr,at:j});return}
     if(j<n-1){var y=S[j+1],a2=H.ms(tr,y.arr);if(now>=d&&now<a2){if(x.cx||y.cx)return;out.push({tr:tr,from:j,f:a2>d?(now-d)/(a2-d):1});return}}}})})});
+ H.lines().forEach(function(l){if(!l.sx||!l.sx.np||!H.sxAbort)return;var A=H.sxAbort(l.sx);if(!A||A.last||now<A.arr||now>A.until)return;
+  out.push({stand:A,at:0,tr:{line:l,nr:l.sx.nr||"",day:A.d0,dir:1,t0:0,ab:1,stops:[{s:A.s,i:"ab",tr:A.tr,arr:0,dep:0}]}})});
  return out}
 function pathOf(tr,j){var l=tr.line,x=tr.stops[j],y=tr.stops[j+1],k=l.id+"|"+x.s+"|"+y.s;if(x.vp&&x.vp.length>1)return x.vp;if(PC[k])return PC[k];var r=H.routeFor(l,x.s,y.s);return (PC[k]=r&&r.path&&r.path.length>1?r.path:[x.s,y.s])}
 function ptOf(o){var tr=o.tr;if(o.at!=null){var s=H.st(tr.stops[o.at].s);return s?{x:s.x,y:s.y}:null}
@@ -271,9 +273,9 @@ function drawTrains(){var g=$("trn");if(!g||!LIVE||!VB)return;var r=$("map").get
    (np?'<text x="'+p.x+'" y="'+(p.y+3.6*k)+'" font-size="'+(9*k)+'" text-anchor="middle" class="trl" stroke-width="0">T</text>':'')+
    (sel||zoom>2.2?'<text class="trl" x="'+(p.x+R0+4*k)+'" y="'+(p.y-R0)+'" font-size="'+(12*k)+'" stroke-width="'+(3.5*k)+'">'+esc(trName(tr))+(dl>=1?" +"+dl:"")+'</text>':'')+'</g>'});
  g.innerHTML=h}
-function trStatus(o){var tr=o.tr,S=tr.stops;if(o.at!=null)return TT("Staat in ","À l’arrêt à ")+nm(S[o.at].s)+(S[o.at].tr?TT(", spoor ",", voie ")+S[o.at].tr:"");
+function trStatus(o){var tr=o.tr,S=tr.stops;if(o.stand)return TT("Geannuleerd · staat in ","Annulé · à l’arrêt à ")+nm(o.stand.s)+(o.stand.tr?TT(", spoor ",", voie ")+o.stand.tr:"");if(o.at!=null)return TT("Staat in ","À l’arrêt à ")+nm(S[o.at].s)+(S[o.at].tr?TT(", spoor ",", voie ")+S[o.at].tr:"");
  return TT("Tussen ","Entre ")+nm(S[o.from].s)+TT(" en "," et ")+nm(S[o.from+1].s)}
-function trBox(o){var tr=o.tr,l=tr.line,S=tr.stops,dl=lateOf(o),np=isNP(tr),T0=H.TYPES[l.mt],now=Date.now(),ni=nextIdx(o),dest=S[S.length-1].s;
+function trBox(o){if(o.stand){var l0=o.tr.line,A=o.stand,rs=fr()?(l0.sx.nprf||l0.sx.npr):(l0.sx.npr||l0.sx.nprf);return '<div class="box"><button class="x" type="button" data-x aria-label="Sluiten">×</button><h3>'+lab(l0)+' '+esc(TT("trein ","train ")+(o.tr.nr||""))+'</h3><div class="np">⛔ '+esc(TT("Testrit geannuleerd · niet voor reizigers","Marche d’essai annulée · sans voyageurs"))+(rs?'<small>'+esc(rs)+'</small>':'')+'</div><p>'+esc(TT("Staat in ","À l’arrêt à ")+nm(A.s)+(A.tr?TT(", spoor ",", voie ")+A.tr:"")+TT(" tot ca. "," jusqu’à env. ")+hm(A.until))+'</p></div>'}var tr=o.tr,l=tr.line,S=tr.stops,dl=lateOf(o),np=isNP(tr),T0=H.TYPES[l.mt],now=Date.now(),ni=nextIdx(o),dest=S[S.length-1].s;
  var h='<div class="box"><button class="x" type="button" data-x aria-label="Sluiten">×</button><h3>'+lab(l)+' '+esc(TT("trein ","train ")+(tr.nr||l.nr||""))+'</h3>'+
   '<p style="color:var(--ink);font-size:16px;font-weight:600;margin:4px 0">→ '+esc(nm(dest))+'</p>'+
   (np?'<div class="np">⛔ '+esc(TT("Testrit · niet voor reizigers","Marche d’essai · sans voyageurs"))+((fr()?(l.sx.nprf||l.sx.npr):(l.sx.npr||l.sx.nprf))?'<small>'+esc(fr()?(l.sx.nprf||l.sx.npr):(l.sx.npr||l.sx.nprf))+'</small>':'')+'</div>':'')+
