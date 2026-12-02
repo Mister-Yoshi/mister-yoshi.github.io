@@ -7,7 +7,7 @@
 <title>HS Lijnkaart · Carte des lignes CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202m"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202n"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -275,7 +275,7 @@ function drawTrains(){var g=$("trn");if(!g||!LIVE||!VB)return;var r=$("map").get
  g.innerHTML=h}
 function trStatus(o){var tr=o.tr,S=tr.stops;if(o.stand)return TT("Geannuleerd · staat in ","Annulé · à l’arrêt à ")+nm(o.stand.s)+(o.stand.tr?TT(", spoor ",", voie ")+o.stand.tr:"");if(o.at!=null)return TT("Staat in ","À l’arrêt à ")+nm(S[o.at].s)+(S[o.at].tr?TT(", spoor ",", voie ")+S[o.at].tr:"");
  return TT("Tussen ","Entre ")+nm(S[o.from].s)+TT(" en "," et ")+nm(S[o.from+1].s)}
-function trBox(o){if(o.stand){var l0=o.tr.line,A=o.stand,rs=fr()?(l0.sx.nprf||l0.sx.npr):(l0.sx.npr||l0.sx.nprf);return '<div class="box"><button class="x" type="button" data-x aria-label="Sluiten">×</button><h3>'+lab(l0)+' '+esc(TT("trein ","train ")+(o.tr.nr||""))+'</h3><div class="np">⛔ '+esc(TT("Testrit geannuleerd · niet voor reizigers","Marche d’essai annulée · sans voyageurs"))+(rs?'<small>'+esc(rs)+'</small>':'')+'</div><p>'+esc(TT("Staat in ","À l’arrêt à ")+nm(A.s)+(A.tr?TT(", spoor ",", voie ")+A.tr:"")+TT(" tot ca. "," jusqu’à env. ")+hm(A.until))+'</p></div>'}var tr=o.tr,l=tr.line,S=tr.stops,dl=lateOf(o),np=isNP(tr),T0=H.TYPES[l.mt],now=Date.now(),ni=nextIdx(o),dest=S[S.length-1].s;
+function trBox(o){if(o.stand){var l0=o.tr.line,A=o.stand,rs=fr()?(l0.sx.nprf||l0.sx.npr):(l0.sx.npr||l0.sx.nprf);return '<div class="box"><button class="x" type="button" data-x aria-label="Sluiten">×</button><h3>'+lab(l0)+' '+esc(TT("trein ","train ")+(o.tr.nr||""))+'</h3><div class="np">⛔ '+esc(TT("Testrit geannuleerd · niet voor reizigers","Marche d’essai annulée · sans voyageurs"))+(rs?'<small>'+esc(rs)+'</small>':'')+'</div><p>'+esc(TT("Staat in ","À l’arrêt à ")+nm(A.s)+(A.tr?TT(", spoor ",", voie ")+A.tr:"")+(isFinite(A.until)?TT(" tot "," jusqu’à ")+hm(A.until):""))+'</p></div>'}var tr=o.tr,l=tr.line,S=tr.stops,dl=lateOf(o),np=isNP(tr),T0=H.TYPES[l.mt],now=Date.now(),ni=nextIdx(o),dest=S[S.length-1].s;
  var h='<div class="box"><button class="x" type="button" data-x aria-label="Sluiten">×</button><h3>'+lab(l)+' '+esc(TT("trein ","train ")+(tr.nr||l.nr||""))+'</h3>'+
   '<p style="color:var(--ink);font-size:16px;font-weight:600;margin:4px 0">→ '+esc(nm(dest))+'</p>'+
   (np?'<div class="np">⛔ '+esc(TT("Testrit · niet voor reizigers","Marche d’essai · sans voyageurs"))+((fr()?(l.sx.nprf||l.sx.npr):(l.sx.npr||l.sx.nprf))?'<small>'+esc(fr()?(l.sx.nprf||l.sx.npr):(l.sx.npr||l.sx.nprf))+'</small>':'')+'</div>':'')+
