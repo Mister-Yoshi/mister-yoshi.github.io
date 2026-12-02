@@ -86,6 +86,11 @@ button{cursor:pointer}
 .list li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
 .list li:hover{border-color:rgba(77,124,255,.6)}
 .list li.sel{border-color:var(--blue);background:var(--card2)}
+.list li.lhid>:not(.eye){opacity:.45}
+.list li .eye{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--dim);cursor:pointer}
+.list li .eye:hover{color:#fff;border-color:rgba(77,124,255,.6)}
+.list li.lhid .eye{color:#ff8a80}
+.lvis{align-items:center;gap:6px;margin:10px 0 8px;flex-wrap:wrap}.lvis span{flex:1 0 100%;font-size:13px;color:var(--dim)}.lvis .btn{flex:1}
 .list li .g{flex:1;min-width:0}
 .list li b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list li small{display:block;font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -264,7 +269,12 @@ function zoomAt(f,cx,cy){var p=toMap(cx,cy),nw=Math.min(2600,Math.max(60,VB.w*f)
 var DT=0;function drawSoon(){clearTimeout(DT);DT=setTimeout(draw,120)}
 
 /* lijnen op gedeelde stukken naast elkaar leggen */
-function lineOffsets(){var use={};NET.ln.forEach(function(l){for(var i=1;i<l.stops.length;i++){var k=segKey(l.stops[i-1].s,l.stops[i].s);(use[k]=use[k]||[]);if(use[k].indexOf(l.id)<0)use[k].push(l.id)}});return use}
+/* lijnen verbergen op de editorkaart (alleen weergave, niet in het net opgeslagen) */
+var HID={};try{HID=JSON.parse(localStorage.getItem("hsnet_hid")||"{}")||{}}catch(e){HID={}}
+function hidSave(){try{localStorage.setItem("hsnet_hid",JSON.stringify(HID))}catch(e){}}
+function lnVis(l){return !HID[l.id]||SEL.ln===l.id}
+var EYE1='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE0='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function lineOffsets(vis){var use={};NET.ln.forEach(function(l){if(vis&&!lnVis(l))return;for(var i=1;i<l.stops.length;i++){var k=segKey(l.stops[i-1].s,l.stops[i].s);(use[k]=use[k]||[]);if(use[k].indexOf(l.id)<0)use[k].push(l.id)}});return use}
 
 function draw(){if(!G)return;var k=px(),h="";
  h+='<rect x="-2000" y="-2000" width="6000" height="5000" fill="#07122b"/>';
@@ -300,8 +310,8 @@ function draw(){if(!G)return;var k=px(),h="";
   else h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(sel?"#ffc917":"#c9d3ea")+'" stroke-width="'+(2.6*k)+'" stroke-linecap="round"/>';
   h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="transparent" stroke-width="'+(14*k)+'" data-sp="'+sg.id+'" class="hit"/>'});
  /* treinlijnen, naast elkaar op gedeelde stukken */
- var use=lineOffsets();
- NET.ln.forEach(function(l){var dim=SEL.ln&&SEL.ln!==l.id;for(var i=1;i<l.stops.length;i++){var a=stById(l.stops[i-1].s),b=stById(l.stops[i].s);if(!a||!b)continue;
+ var use=lineOffsets(1);
+ NET.ln.forEach(function(l){if(!lnVis(l))return;var dim=SEL.ln&&SEL.ln!==l.id;for(var i=1;i<l.stops.length;i++){var a=stById(l.stops[i-1].s),b=stById(l.stops[i].s);if(!a||!b)continue;
   var key=segKey(a.id,b.id),arr=use[key]||[l.id],n=arr.length,idx=arr.indexOf(l.id),o=(idx-(n-1)/2)*5*k,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
   var sgn=a.id<b.id?1:-1,ox=-dy/len*o*sgn,oy=dx/len*o*sgn;
   h+='<line x1="'+(a.x+ox)+'" y1="'+(a.y+oy)+'" x2="'+(b.x+ox)+'" y2="'+(b.y+oy)+'" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+(SEL.ln===l.id?5:3.6)*k+'" stroke-linecap="round" stroke-opacity="'+(dim?.3:1)+'"/>'}});
@@ -509,11 +519,16 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="
   '<label class="chk"><input type="checkbox" id="lwe"'+(l.tt.we?" checked":"")+'> '+T("Afwijkend in het weekend","Différent le week-end")+'</label>'+(l.tt.we?'<div class="ttl">'+T("Weekend","Week-end")+'</div>'+ttForm(l.tt.we,"we"):"")+
   '<div class="pv" id="lpv"></div>'+
   '<div class="bt"><button class="btn" type="button" id="lok">'+T("Klaar","OK")+'</button><button class="btn red" type="button" id="ldel">'+T("Lijn verwijderen","Supprimer la ligne")+'</button></div></div>'}
+ var nh=NET.ln.filter(function(x){return HID[x.id]}).length;
+ if(NET.ln.length)h+='<div class="row lvis"><span>'+(nh?T(nh+" van "+NET.ln.length+" lijnen verborgen",nh+" sur "+NET.ln.length+" lignes masquées"):T("Alle lijnen zichtbaar","Toutes les lignes visibles"))+'</span><button class="btn" type="button" id="lvall"'+(nh?"":" disabled")+'>👁 '+T("Alles tonen","Tout afficher")+'</button><button class="btn" type="button" id="lvnone"'+(nh===NET.ln.length?" disabled":"")+'>🚫 '+T("Alles verbergen","Tout masquer")+'</button></div>';
  h+=NET.ln.length?'<ul class="list">'+NET.ln.map(function(x){var a=stById((x.stops[0]||{}).s),b=stById((x.stops[x.stops.length-1]||{}).s),f=x.tt&&x.tt.wk&&+x.tt.wk.f;
-  return '<li data-id="'+x.id+'"'+(x.id===SEL.ln?' class="sel"':"")+'>'+lab(x)+'<div class="g"><b>'+(a&&b?esc(nm(a))+' – '+esc(nm(b)):T("nog geen haltes","pas encore d’arrêts"))+'</b><small>'+x.stops.length+' '+(L.fr&&!L.nl?"arrêts":"haltes")+(f?" · "+(f<60?(60/f)+"× "+(L.fr&&!L.nl?"par heure":"per uur"):f===60?(L.fr&&!L.nl?"1× par heure":"1× per uur"):(L.fr&&!L.nl?"toutes les 2 h":"elke 2 uur")):"")+'</small></div></li>'}).join("")+'</ul>'
+  var hd=!!HID[x.id];return '<li data-id="'+x.id+'" class="'+(x.id===SEL.ln?"sel":"")+(hd?" lhid":"")+'">'+lab(x)+'<div class="g"><b>'+(a&&b?esc(nm(a))+' – '+esc(nm(b)):T("nog geen haltes","pas encore d’arrêts"))+'</b><small>'+x.stops.length+' '+(L.fr&&!L.nl?"arrêts":"haltes")+(f?" · "+(f<60?(60/f)+"× "+(L.fr&&!L.nl?"par heure":"per uur"):f===60?(L.fr&&!L.nl?"1× par heure":"1× per uur"):(L.fr&&!L.nl?"toutes les 2 h":"elke 2 uur")):"")+(hd?" · "+(L.fr&&!L.nl?"masquée":"verborgen"):"")+'</small></div><button type="button" class="eye" data-eye="'+x.id+'" aria-pressed="'+(!hd)+'" title="'+(hd?(L.fr&&!L.nl?"Afficher sur la carte":"Tonen op de kaart"):(L.fr&&!L.nl?"Masquer sur la carte":"Verbergen op de kaart"))+'">'+(hd?EYE0:EYE1)+'</button></li>'}).join("")+'</ul>'
   :(l?"":'<p class="empty">'+T("Nog geen lijnen. Maak eerst stations, leg spoor, en maak dan een lijn.","Pas encore de lignes. Créez des gares, posez la voie, puis créez une ligne.")+'</p>');
  E.innerHTML=h;$("lnew").onclick=newLine;$("lbk").onclick=function(){tab("set");var f=$("bkdl");if(f)f.scrollIntoView({block:"center"})};
  E.querySelectorAll("li[data-id]").forEach(function(li){li.onclick=function(){SEL.ln=SEL.ln===li.dataset.id?null:li.dataset.id;renderLn();draw()}});
+ E.querySelectorAll("[data-eye]").forEach(function(b){b.onclick=function(ev){ev.stopPropagation();var id=b.dataset.eye;if(HID[id])delete HID[id];else HID[id]=1;hidSave();renderLn();draw()}});
+ if($("lvall"))$("lvall").onclick=function(){HID={};hidSave();renderLn();draw()};
+ if($("lvnone"))$("lvnone").onclick=function(){HID={};NET.ln.forEach(function(x){HID[x.id]=1});hidSave();renderLn();draw()};
  if(!l)return;
  if(l.stops.length>1&&l.stops.some(function(x){return !x.tr||!x.tb})){var ch=JSON.stringify(l.stops);autoTracks(l);if(JSON.stringify(l.stops)!==ch){mark();renderLn();return}}
  var u=function(){var wasNT=l.cat==="NT";l.cat=$("lc").value;/* nachttrein: standaard dienstregeling van de nacht (00:00–05:00, elk uur) als de lijn nog de standaardtijden heeft */if(l.cat==="NT"&&!wasNT&&l.tt&&l.tt.wk&&l.tt.wk.a==="06:00"&&l.tt.wk.z==="23:30"){l.tt.wk.a="00:00";l.tt.wk.z="05:00";l.tt.wk.f=60;l.nr=$("lnr").value.trim()||l.nr;mark();draw();renderLn();hint(T("Nachttrein: dienstregeling op 00:00–05:00, elk uur gezet. Pas het aan bij Dienstregeling.","Train de nuit : horaire réglé sur 00:00–05:00, toutes les heures. Modifiez-le dans Horaire."));return}l.nr=$("lnr").value.trim();l.col=$("lcol").value;l.n=$("lnm").value.trim();l.mat=$("lmat").value.trim();mark();draw();preview(l);var h3=E.querySelector(".form h3");if(h3)h3.innerHTML=lab(l)+" "+esc(l.n||"")};
