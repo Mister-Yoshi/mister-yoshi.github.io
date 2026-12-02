@@ -1,0 +1,205 @@
+/* Testset voor de HS-rekenmotor (hs-net.js).
+   Draaien: node tests/run.js   (ook automatisch bij elke push, zie .github/workflows/tests.yml)
+   Elke test zet een vaste klok en een vast testnet, zodat de uitkomst altijd hetzelfde is. */
+"use strict";
+process.env.TZ = "Europe/Amsterdam"; // HS rijdt op Nederlandse/Belgische tijd (ook zomer- en wintertijd)
+
+const path = require("path");
+const realNow = Date.now.bind(Date);
+let NOW = realNow();
+Date.now = () => NOW;
+global.window = global;
+global.HS = {};
+require(path.join(__dirname, "..", "hs-net.js"));
+const N = global.HS.net;
+const { makeNet } = require("./net.js");
+
+/* ---------- kleine testomgeving ---------- */
+const tests = [];
+function test(name, fn) { tests.push({ name, fn }); }
+function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((msg || "ongelijk") + ": kreeg " + JSON.stringify(a) + ", verwacht " + JSON.stringify(b)); }
+function ok(v, msg) { if (!v) throw new Error(msg || "niet waar"); }
+/* lokale tijd als ms: at(2026, 12, 9, 10, 0) = woensdag 9 december 2026 10:00 */
+function at(y, mo, d, h, mi) { return new Date(y, mo - 1, d, h || 0, mi || 0).getTime(); }
+function hm(t) { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+/* zet klok, net en status voor een test */
+function setup(opts) {
+  opts = opts || {};
+  NOW = opts.now || at(2026, 12, 9, 10, 0);
+  const net = makeNet(opts.extra);
+  N.use(net);
+  N.setDis(opts.dis ? Object.assign({ t: NOW - 6e5 }, opts.dis) : null);
+  return net;
+}
+function deps(st, n, o) { return N.departures(st, new Date(NOW), n || 20, o); }
+function count(list, f) { return list.filter(f).length; }
+
+/* ---------- basis ---------- */
+test("dienstregeling: SPR rijdt elk half uur, IC elk half uur", () => {
+  setup();
+  const d = deps("A", 6);
+  eq(d.map((x) => hm(x.t)), ["10:00", "10:00", "10:00", "10:30", "10:30", "11:00"], "vertrektijden in A");
+  eq(N.trips(N.line("SPR"), new Date(NOW)).length, 96, "aantal SPR-ritten op een dag (48 × 2 richtingen)");
+});
+
+test("vertrekken: tijden liggen op het station in de goede volgorde", () => {
+  setup();
+  const d = deps("C", 10);
+  for (let i = 1; i < d.length; i++) ok(d[i].t >= d[i - 1].t, "gesorteerd");
+  ok(d.every((x) => x.t >= NOW - 3e4), "geen vertrekken uit het verleden");
+});
+
+/* ---------- HSL-regels ---------- */
+test("HSL: sprinter (SLT) rijdt om de HSL heen, IC (ICNG) neemt de HSL", () => {
+  setup();
+  eq(N.routeFor(N.line("SPR"), "A", "D").path, ["A", "B", "C", "D"], "SLT");
+  eq(N.routeFor(N.line("IC"), "A", "D").path, ["A", "D"], "ICNG");
+});
+
+test("HSL: onvermijdbare HSL geeft pendel na de HSL", () => {
+  setup({ extra: (n) => { n.ln.push({ id: "PX", cat: "SPR", nr: "9", mt: "slt", stops: [{ s: "D" }, { s: "A" }, { s: "B" }], tt: { wk: { a: "06:00", z: "08:00", f: 60 } } }); n.sp = n.sp.filter((s) => s.id !== "3"); } });
+  eq(N.hslParts(N.line("PX")), [[1, 2]], "alleen A–B rijdt (pendel), D–A niet");
+});
+
+/* ---------- storingen ---------- */
+test("storing traject B–C: SPR en ST vallen uit op dat stuk, IC niet, er rijden bussen", () => {
+  setup({ dis: { type: "storing", dis: [{ a: "B", b: "C" }] } });
+  const d = deps("A", 12);
+  ok(count(d, (x) => x.line.id === "SPR" && x.cut) > 0, "SPR ingekort");
+  ok(count(d, (x) => x.line.id === "IC" && (x.x || x.cut)) === 0, "IC niet geraakt");
+  ok(N.busTrips(new Date(NOW)).length > 0, "bussen");
+});
+
+test("storing met alleen een treinserie (geen traject) raakt die hele lijn", () => {
+  setup({ dis: { type: "storing", ln: ["ST"] } });
+  const d = deps("A", 20);
+  ok(count(d, (x) => x.line.id === "ST" && x.x) > 0, "ST valt uit");
+  ok(count(d, (x) => x.line.id !== "ST" && (x.x || x.cut)) === 0, "andere lijnen niet");
+});
+
+test("storing op één station met treinserie: alleen die serie", () => {
+  setup({ dis: { type: "storing", at: "C", ln: ["ST"] } });
+  const d = deps("A", 20);
+  ok(count(d, (x) => x.line.id === "ST" && (x.x || x.cut)) > 0, "ST geraakt");
+  ok(count(d, (x) => x.line.id === "SPR" && (x.x || x.cut || x.om)) === 0, "SPR niet");
+});
+
+test("storing op beginstation: uitgevallen rit blijft zichtbaar als 'rijdt niet'", () => {
+  setup({ dis: { type: "storing", at: "A" } });
+  const d = deps("A", 6);
+  ok(d.some((x) => !x.bus && x.x), "uitgevallen ritten staan op het bord");
+});
+
+test("station: treinuitval, doorrijden zonder stop en vertraging", () => {
+  setup({ dis: { type: "storing", at: "C", mode: "ux" } });
+  ok(deps("A", 12).some((x) => x.line.id === "SPR" && x.x), "treinuitval");
+  setup({ dis: { type: "storing", at: "C", mode: "ds" } });
+  const ds = deps("A", 12).filter((x) => x.line.id === "SPR" && !x.bus && x.dest === "D");
+  ok(ds.length && ds.every((x) => x.trip.stops.every((s) => s.s !== "C")), "SPR stopt niet in C");
+  setup({ dis: { type: "storing", at: "C", mode: "vt", dl: 10 } });
+  ok(deps("C", 12).some((x) => x.dl === 10), "10 min vertraging vanaf C");
+});
+
+test("staking: lijn valt uit, geen bussen", () => {
+  setup({ dis: { type: "staking", ln: ["IC"] } });
+  ok(deps("A", 12).some((x) => x.line.id === "IC" && x.x), "IC valt uit");
+  eq(N.busTrips(new Date(NOW)).length, 0, "geen bussen bij een staking");
+});
+
+test("voorbeeld in het storingsvenster telt ritten en verandert de echte status niet", () => {
+  setup();
+  const r = N.disPreview({ type: "storing", dis: [{ a: "B", b: "C" }] });
+  ok(r.ritten > 0 && r.bus > 0, "ritten en bussen geteld");
+  eq(N.dis(), null, "status na het voorbeeld");
+});
+
+/* ---------- nacht ---------- */
+test("nachtonderbreking: netNight volgt de lijntijden", () => {
+  setup({ now: at(2026, 12, 9, 22, 0), extra: (n) => n.ln.forEach((l) => { l.tt.wk.a = "06:00"; l.tt.wk.z = "23:00"; l.tt.we = null; }) });
+  const g = N.netNight(NOW);
+  ok(g && g.from > NOW && hm(g.to) === "06:00", "van na de laatste rit tot 06:00, kreeg " + (g && hm(g.from) + "–" + hm(g.to)));
+});
+
+test("borden: buiten de dienstvensters geen tijden (nightTrim)", () => {
+  setup({ now: at(2026, 12, 10, 2, 0), extra: (n) => n.ln.forEach((l) => { l.tt.wk.a = "06:00"; l.tt.wk.z = "23:00"; l.tt.we = null; }) });
+  const r = N.nightTrim(deps("A", 20), NOW, "A");
+  ok(r.night && r.list.length === 0, "nacht, geen tijden");
+});
+
+/* ---------- planning ---------- */
+test("geplande werkzaamheden gelden alleen in hun venster", () => {
+  const from = at(2026, 12, 10, 8, 0), until = at(2026, 12, 10, 18, 0);
+  setup({ extra: (n) => { n.plan = [{ id: "p1", type: "werkzaamheden", from, until, w: "tr", dis: [{ a: "B", b: "C" }], ln: [] }]; } });
+  ok(!deps("B", 12).some((x) => x.x), "vandaag niets");
+  ok(N.departures("B", new Date(at(2026, 12, 10, 10, 0)), 12).some((x) => x.x), "morgen 10:00 uitval");
+  ok(!N.departures("B", new Date(at(2026, 12, 10, 19, 0)), 12).some((x) => x.x), "morgen 19:00 weer normaal");
+  eq(N.planNext(NOW, 2).length, 1, "aankondiging");
+});
+
+test("bijzondere dagen: weekenddienst, extra treinen en geen treinen", () => {
+  setup({ extra: (n) => {
+    n.ln[0].tt.we = { a: "08:00", z: "20:00", f: 60, nr: "4000" };
+    n.cal = [{ d: "2026-12-25", t: "we" }, { d: "2026-12-31", t: "wk", x2: 1, ln: ["SPR"] }, { d: "2026-12-26", t: "x" }];
+  } });
+  const c = (id, d) => N.trips(N.line(id), new Date(d)).length;
+  eq(c("SPR", at(2026, 12, 24)), 96, "gewone donderdag");
+  eq(c("SPR", at(2026, 12, 25)), 26, "Kerstmis met weekenddienst");
+  eq(c("SPR", at(2026, 12, 31)), 190, "oudjaar met dubbele frequentie");
+  eq(c("IC", at(2026, 12, 31)), 96, "IC niet verdubbeld");
+  eq(c("SPR", at(2026, 12, 26)) + c("IC", at(2026, 12, 26)), 0, "geen treinen");
+});
+
+/* ---------- extra ritten ---------- */
+test("extra rit: tijden, doorrijden, reisplanner en storing", () => {
+  setup({ extra: (n) => { n.sx = [{ id: "x1", cat: "IC", nr: "9901", mt: "icng", d0: "2026-12-09", t: "10:20", stops: [{ s: "A" }, { s: "B", p: 1 }, { s: "C" }, { s: "D" }] }]; } });
+  const tm = N.sxTimes(N.get().sx[0]);
+  eq(tm.map((x) => x.ps), [0, 1, 0, 0], "B is doorrijden");
+  ok(tm[1].dep === tm[1].arr, "geen halteertijd bij doorrijden");
+  ok(!deps("B", 30).some((x) => x.line.sx), "geen vertrek in B");
+  ok(deps("B", 30, { pass: 1 }).some((x) => x.line.sx && x.pass), "wel als doorrijdend met pass");
+  const J = N.plan("A", "B", new Date(NOW + 15 * 6e4), { max: 3 });
+  ok(!J.some((j) => j.legs.some((g) => g.line.sx)), "niet uitstappen in B");
+  N.setDis({ type: "storing", dis: [{ a: "C", b: "D" }], t: NOW - 6e4 });
+  ok(deps("A", 20).some((x) => x.line.sx && x.cut), "extra rit ingekort door storing");
+});
+
+/* ---------- zomer- en wintertijd ---------- */
+test("zomertijd (28 maart 2027): ritten na 03:00 staan op hun echte kloktijd", () => {
+  setup({ now: at(2027, 3, 28, 0, 0), extra: (n) => { n.ln = [{ id: "NT", cat: "NT", nr: "9", mt: "icng", stops: [{ s: "A" }, { s: "D" }], tt: { wk: { a: "00:00", z: "06:00", f: 60, nr: "900", both: false }, we: { a: "00:00", z: "06:00", f: 60, nr: "900", both: false } } }]; } });
+  const d = N.departures("A", new Date(at(2027, 3, 28, 0, 0)), 7);
+  eq(d.map((x) => hm(x.t)), ["00:00", "01:00", "03:00", "03:00", "04:00", "05:00", "06:00"], "kloktijden (02:00 bestaat niet en wordt 03:00)");
+});
+
+test("wintertijd (31 oktober 2027): ritten na 03:00 staan op hun echte kloktijd", () => {
+  setup({ now: at(2027, 10, 31, 0, 0), extra: (n) => { n.ln = [{ id: "NT", cat: "NT", nr: "9", mt: "icng", stops: [{ s: "A" }, { s: "D" }], tt: { wk: { a: "00:00", z: "06:00", f: 60, nr: "900", both: false }, we: { a: "00:00", z: "06:00", f: 60, nr: "900", both: false } } }]; } });
+  const d = N.departures("A", new Date(at(2027, 10, 31, 0, 0)), 7);
+  eq(d.map((x) => hm(x.t)), ["00:00", "01:00", "02:00", "03:00", "04:00", "05:00", "06:00"], "kloktijden");
+});
+
+test("zomertijd: een nachttrein over middernacht komt op de goede kloktijd aan", () => {
+  setup({ now: at(2027, 3, 27, 23, 0), extra: (n) => { n.ln = [{ id: "NT", cat: "NT", nr: "9", mt: "icng", stops: [{ s: "A" }, { s: "D", rt: 300 }], tt: { wk: { a: "23:30", z: "23:30", f: 60, nr: "900", both: false }, we: { a: "23:30", z: "23:30", f: 60, nr: "900", both: false } } }]; } });
+  const tr = N.trips(N.line("NT"), new Date(at(2027, 3, 27)))[0];
+  eq(hm(N.ms(tr, tr.stops[1].arr)), "05:30", "23:30 + 5 uur rijden = 05:30 op de klok (de klok springt die nacht vooruit)");
+});
+
+test("wintertijd: geen dubbele ritten op de dag van 25 uur", () => {
+  setup({ now: at(2027, 10, 31, 12, 0) });
+  const d = deps("A", 30), k = d.map((x) => x.line.id + x.nr + x.t);
+  eq(k.length, new Set(k).size, "elke rit één keer");
+  eq(N.trips(N.line("SPR"), new Date(at(2027, 10, 31))).length, 96, "SPR-ritten op 31 oktober");
+});
+
+test("voorbeeld en planning tellen op de dag van de zomertijd geen dagen dubbel", () => {
+  setup({ now: at(2027, 3, 28, 9, 0) });
+  const r = N.disPreview({ type: "storing", dis: [{ a: "B", b: "C" }] });
+  ok(r.ritten > 0 && r.ritten < 40, "redelijk aantal ritten in 3 uur, kreeg " + r.ritten);
+});
+
+/* ---------- draaien ---------- */
+let fail = 0;
+for (const t of tests) {
+  try { t.fn(); console.log("✓ " + t.name); }
+  catch (e) { fail++; console.log("✗ " + t.name + "\n    " + (e && e.message || e)); }
+}
+console.log("\n" + (tests.length - fail) + " van " + tests.length + " tests geslaagd");
+process.exit(fail ? 1 : 0);

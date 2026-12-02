@@ -659,7 +659,7 @@ const LOCK=['adv','back','auto','rst','manual','spd','ttype','lnum','delay','sto
  ['ttype','storing','adv'].forEach(id=>{const g=$(id).closest('.cg');if(g)g.classList.toggle('lockc',on)});if(on&&$('storing').checked){$('storing').checked=false;$('storing').dispatchEvent(new Event('input'));$('storing').dispatchEvent(new Event('change'))}}
 liveLock(false);
 /* ---------- HS-rit uit HS Net (alleen HS-data, nooit gemengd met NS live) ---------- */
-(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261202d';sc.onload=hsInit;sc.onerror=()=>{$('hsst').textContent='HS Net kon niet laden.'};document.head.appendChild(sc)})();
+(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261202e';sc.onload=hsInit;sc.onerror=()=>{$('hsst').textContent='HS Net kon niet laden.'};document.head.appendChild(sc)})();
 const p2=n=>String(n).padStart(2,'0'),mHM=m=>{m=((m%1440)+1440)%1440;return p2(Math.floor(m/60))+':'+p2(m%60)};
 function hsDate(){const v=$('hsdt').value.split('-');return v.length===3?new Date(+v[0],+v[1]-1,+v[2]):new Date()}
 function hsInit(){const N=HS.net,d=new Date();$('hsdt').value=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
@@ -667,7 +667,7 @@ function hsInit(){const N=HS.net,d=new Date();$('hsdt').value=d.getFullYear()+'-
   $('hsln').innerHTML=n.ln.map(l=>`<option value="${esc2(l.id)}">${esc2(N.lab(l))}${l.name?' · '+esc2(l.name):''}</option>`).join('');hsTrips()}).catch(()=>{$('hsst').textContent='HS Net kon niet laden.'})}
 function hsTrips(){const N=HS.net,l=N.line($('hsln').value);if(!l){$('hstr').innerHTML='';return}const now=Date.now(),T=N.trips(l,hsDate());
  const nm=id=>N.name(N.st(id),false);let sel=-1;
- $('hstr').innerHTML=T.map((t,k)=>{const a=t.stops[0],b=t.stops[t.stops.length-1];if(sel<0&&t.day+b.arr*6e4>now)sel=k;return `<option value="${k}">${mHM(a.dep)} ${esc2(nm(a.s))} → ${esc2(nm(b.s))}${t.nr?' · '+t.nr:''}</option>`}).join('')||'<option value="">Geen ritten op deze dag</option>';
+ $('hstr').innerHTML=T.map((t,k)=>{const a=t.stops[0],b=t.stops[t.stops.length-1];if(sel<0&&(N.ms?N.ms(t,b.arr):t.day+b.arr*6e4)>now)sel=k;return `<option value="${k}">${mHM(a.dep)} ${esc2(nm(a.s))} → ${esc2(nm(b.s))}${t.nr?' · '+t.nr:''}</option>`}).join('')||'<option value="">Geen ritten op deze dag</option>';
  if(sel>=0)$('hstr').value=String(sel)}
 $('hsln').onchange=hsTrips;$('hsdt').onchange=hsTrips;
 $('hsgo').onclick=()=>{if(!window.HS||!HS.net)return;const N=HS.net,l=N.line($('hsln').value);if(!l)return;const t=N.trips(l,hsDate())[+$('hstr').value];if(!t){$('hsst').textContent='Kies een rit.';return}

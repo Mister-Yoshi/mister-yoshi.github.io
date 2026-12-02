@@ -1,0 +1,28 @@
+name: Tests HS-rekenmotor
+
+# Draait bij elke push de vaste testset van hs-net.js (tests/run.js):
+# storingen, planning, bijzondere dagen, extra ritten, HSL-regels, nacht en zomer-/wintertijd.
+# Een rood kruisje in GitHub betekent dat een wijziging iets anders heeft stukgemaakt.
+
+on:
+  push:
+    branches: [HS-Look]
+    paths:
+      - "hs-net.js"
+      - "tests/**"
+      - ".github/workflows/tests.yml"
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax controleren
+        run: node --check hs-net.js && node --check worker/ns-worker.js
+      - name: Testset draaien
+        run: node tests/run.js
