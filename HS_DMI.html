@@ -506,7 +506,7 @@ $('hid').onclick=()=>setHide(!document.body.classList.contains('hide'));
 function lvlTap(){if(v>=.5){msg(['lvst'],1);return}swLvl(lvl=='HTC'?'HCTS':'HTC')}
 /* ---- rit uit HS Net: het spoor van een lijn als route (snelheden, beveiliging, netspanning, haltes) ---- */
 let RT=null,RTL=0;
-(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261202f';sc.onload=()=>HS.net.load().then(rtFill).catch(()=>{$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'});sc.onerror=()=>{$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'};document.head.appendChild(sc)})();
+(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261202g';sc.onload=()=>HS.net.load().then(rtFill).catch(()=>{$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'});sc.onerror=()=>{$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'};document.head.appendChild(sc)})();
 function rtFill(n){const L=n.ln.filter(l=>l.stops.length>1);$('rtl').innerHTML=L.length?L.map(l=>`<option value="${l.id}">${HS.net.lab(l,lang=='fr')}${l.n?' · '+l.n:''}</option>`).join(''):'<option value="">Nog geen HS-lijnen</option>';rtDirs()}
 function rtDirs(){const H=HS.net,l=H.line($('rtl').value);if(!l){$('rtd').innerHTML='';return}const nm=id=>H.name(H.st(id),lang=='fr'),a=nm(l.stops[0].s),b=nm(l.stops[l.stops.length-1].s);$('rtd').innerHTML=`<option value="1">${a} → ${b}</option><option value="-1">${b} → ${a}</option>`}
 $('rtl').onchange=rtDirs;

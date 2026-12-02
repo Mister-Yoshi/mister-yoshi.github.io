@@ -7,7 +7,7 @@
 <title>HS Lijnkaart · Carte des lignes CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202f"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202g"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -93,6 +93,9 @@ body.emb header{display:none}
 .ef .alt .t{font-weight:700;font-variant-numeric:tabular-nums}
 .ef .alt span:last-child{color:var(--dim)}
 .ef a{color:#a9c0ff;font-weight:600;font-size:14px;text-decoration:none}
+
+.dep .fx{grid-column:2/-1;font-size:13px;color:#ffc966;font-weight:600;margin-top:-2px}.dep .fx small{display:block;color:var(--dim);font-weight:500}
+.dep.dx>span:nth-child(3){text-decoration:line-through;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -231,7 +234,7 @@ function side(){var E=$("side"),h="";if(!N.ln.length){E.innerHTML='<div class="e
    effectBox(l)+'<ul class="stl" style="--c:'+esc(l.col||"#4d7cff")+'">'+l.stops.map(function(x){return '<li><button type="button" data-go="'+esc(x.s)+'">'+esc(nm(x.s))+'</button></li>'}).join("")+'</ul></div>'}}
  if(SEL&&SEL.t==="s"){var s=H.st(SEL.id);if(s){var D=H.departures(s.id,new Date(Date.now()-3e4),6);
   var PQ=H.poiAt(s.id).filter(function(q){return !q.self});h+='<div class="box"><button class="x" type="button" data-x aria-label="Sluiten">×</button><h3>'+esc(nm(s))+'</h3>'+(PQ.length?'<p>'+PQ.map(function(q){return (H.POI[q.t]||"📍")+" "+esc(H.poiName(q,fr()))}).join(" · ")+'</p>':"")+'<p>'+w("served")+': '+linesAt(s.id).map(function(l){return '<button type="button" data-gl="'+esc(l.id)+'" style="all:unset;cursor:pointer">'+lab(l)+'</button>'}).join(" ")+'</p>'+
-   '<p style="color:var(--ink);font-weight:600;margin-top:12px">'+w("next")+'</p>'+(D.length?D.map(function(x){return '<div class="dep"><span class="t">'+hm(x.t)+'</span>'+lab(x.line)+'<span>'+esc(nm(x.dest))+'</span>'+(x.tr?'<span class="trk">'+esc(x.tr)+'</span>':'<span></span>')+'</div>'}).join(""):'<p>'+w("none")+'</p>')+
+   '<p style="color:var(--ink);font-weight:600;margin-top:12px">'+w("next")+'</p>'+(D.length?D.map(function(x){var fx=H.fxText(x,fr()),wy=fx?H.whyText(x.why,fr()):"";return '<div class="dep'+(x.x?" dx":"")+'"><span class="t">'+hm(x.t)+'</span>'+lab(x.line)+'<span>'+esc(nm(x.dest))+'</span>'+(x.tr&&!x.x?'<span class="trk">'+esc(x.tr)+'</span>':'<span></span>')+(fx?'<span class="fx">'+esc(fx)+(wy?' <small>'+esc(wy)+'</small>':'')+'</span>':'')+'</div>'}).join(""):'<p>'+w("none")+'</p>')+
    '<div class="acts"><a target="_top" href="hs_reisinformatie.html?hs='+encodeURIComponent(s.id)+'&m=ov&l=w">'+w("board")+'</a><a target="_top" href="hs_reisplanner.html?van='+encodeURIComponent(s.id)+'">'+w("planF")+'</a><a target="_top" href="hs_reisplanner.html?naar='+encodeURIComponent(s.id)+'">'+w("planT")+'</a></div></div>'}}
  if(!SEL)h+='<p style="color:var(--dim);font-size:14px;margin:2px 0 12px">'+w("tip")+'</p>';
  var LN=N.ln.slice().sort(function(a,b){return(a.cat+a.nr).localeCompare(b.cat+b.nr,undefined,{numeric:true})});

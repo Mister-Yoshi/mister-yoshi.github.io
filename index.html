@@ -684,6 +684,12 @@ body.only-nl .dma .fr,body.only-fr .dma .nl,body:not(.only-nl):not(.only-fr) .dm
 .dtr{display:flex;flex-direction:column;gap:6px}
 .dtl{font-size:13px;color:var(--dim);white-space:nowrap}.dtl .nl,.dtl .fr{display:inline;font-size:1em;opacity:1}body.only-nl .dtl .fr,body.only-fr .dtl .nl,body:not(.only-nl):not(.only-fr) .dtl .fr{display:none}
 @media(max-width:640px){.dws{grid-template-columns:1fr}}
+
+.dhp .dhl2{flex-basis:100%;margin-top:2px}.dhl2 summary{cursor:pointer;color:var(--dim);font-size:13px;text-align:left}.dhl2{text-align:left}
+.dhrl{max-height:190px;overflow:auto;margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:4px 8px;background:rgba(0,0,0,.2)}
+.dhrl>div{display:grid;grid-template-columns:44px auto 1fr auto;gap:8px;align-items:center;font-size:13px;padding:4px 0;border-top:1px solid var(--line)}.dhrl>div:first-child{border-top:0}
+.dhrl .t{font-variant-numeric:tabular-nums;font-weight:700}.dhrl .hlb{font-size:11px}.dhrl .r{text-align:left;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dhrl .e{color:#ffc966;text-align:right}
+.dhrl .more{display:block;color:var(--dim);font-size:12px;padding:4px 0}
 </style></head><body>
 <div class="bg"><i></i><i></i><i></i></div>
 <div class="app">
@@ -938,7 +944,10 @@ function dhsPrev(){var E=$("dhp");if(!E||!window.HS||!HS.net||!HS.net.disPreview
  if(!r.ritten){E.className="dhp bad";E.innerHTML="<b>⚠ "+W("Geen ritten aangepast","Aucun trajet modifié")+"</b><span>"+W("Kies een traject, een station of treinseries (of er rijden de komende 3 uur geen treinen).","Choisissez un tronçon, une gare ou des lignes (ou aucun train ne circule dans les 3 prochaines heures).")+"</span>";return}
  var c=function(n,t,k){return n?'<i class="'+k+'">'+n+" "+t+"</i>":""};
  E.className="dhp ok";E.innerHTML="<b>✓ "+W(r.ritten+" ritten aangepast",r.ritten+" trajets modifiés")+"</b><span>"+W("komende 3 uur · "+r.ln+(r.ln>1?" lijnen":" lijn"),"3 prochaines heures · "+r.ln+(r.ln>1?" lignes":" ligne"))+"</span>"+
-  c(r.uit,W("uitgevallen","supprimés"),"u")+c(r.kort,W("ingekort","limités"),"k")+c(r.om,W("omgeleid","déviés"),"o")+c(r.vt,W("vertraagd","en retard"),"v")+c(r.bus,W("bussen","bus"),"b")}
+  c(r.uit,W("uitgevallen","supprimés"),"u")+c(r.kort,W("ingekort","limités"),"k")+c(r.om,W("omgeleid","déviés"),"o")+c(r.vt,W("vertraagd","en retard"),"v")+c(r.bus,W("bussen","bus"),"b")+dhpList(r,F)}
+/* lijst van getroffen ritten (uitklapbaar), met per rit wat er gebeurt */
+function dhpList(r,F){if(!r.list||!r.list.length)return"";var N=HS.net,p2=function(n){return String(n).padStart(2,"0")},hm=function(t){var d=new Date(t);return p2(d.getHours())+":"+p2(d.getMinutes())},open=window.DHPO?" open":"";
+ return '<details class="dhl2"'+open+' ontoggle="window.DHPO=this.open"><summary>'+(F?"Voir les trajets":"Toon de ritten")+'</summary><div class="dhrl">'+r.list.map(function(x){var l=x.line;return '<div><span class="t">'+hm(x.t)+'</span><span class="hlb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(({SPR:"S"}[l.cat]||N.catTx(l.cat,F))+(x.nr||l.nr||""))+'</span><span class="r">'+esc(N.name(N.st(x.from),F)+" → "+N.name(N.st(x.to),F))+'</span><span class="e">'+esc(F?x.fr:x.nl)+'</span></div>'}).join("")+(r.ritten>r.list.length?'<div class="more">'+(F?"+ "+(r.ritten-r.list.length)+" autres":"+ "+(r.ritten-r.list.length)+" meer")+'</div>':'')+'</div></details>'}
 function dhsGen(force){setTimeout(dhsPrev,0);if(DHS.man&&!force)return;var x=dhsText();if(!x)return;$("mn").value=x.nl;$("mf").value=x.fr;DHS.man=false}
 $("mn").addEventListener("input",function(){DHS.man=true});$("mf").addEventListener("input",function(){DHS.man=true});
 function dhsOpen(){var E=$("dhs");DHS={w:"",dis:(cfg.dis||[]).map(function(d){return{a:d.a,b:d.b}}),ln:(cfg.ln||[]).slice(),r:cfg.r||"",mo:cfg.mode||"",dl:cfg.dl||0,vr:!!cfg.vr,at:cfg.at||"",man:!!(cfg.nl||cfg.fr)};
@@ -1243,7 +1252,7 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 document.addEventListener("keydown",function(e){if(e.key!=="Enter")return;var r=e.target.closest&&e.target.closest(".bvs tr.rw");if(r)r.click()});
 /* ---------- Vertrek: HS-sectie, los van NS (alleen HS-dienstregeling uit HS Net), stil ---------- */
 var HSV={on:0,st:"",tmr:0,html:""};
-function hsvLoad(cb){if(window.HS&&HS.net)return cb();var sc=document.createElement("script");sc.src="hs-net.js?v=20261202f";sc.onload=cb;sc.onerror=function(){$("hsv").innerHTML='<div class="card pms">'+T("HS Net is niet bereikbaar.","Le réseau CFH est indisponible.")+'</div>'};document.head.appendChild(sc)}
+function hsvLoad(cb){if(window.HS&&HS.net)return cb();var sc=document.createElement("script");sc.src="hs-net.js?v=20261202g";sc.onload=cb;sc.onerror=function(){$("hsv").innerHTML='<div class="card pms">'+T("HS Net is niet bereikbaar.","Le réseau CFH est indisponible.")+'</div>'};document.head.appendChild(sc)}
 function hsvInit(){if(HSV.on)return hsvDraw();HSV.on=1;$("hsv").innerHTML='<div class="card pms">'+T("HS Net laden…","Chargement du réseau CFH…")+'</div>';
  hsvLoad(function(){HS.net.load().then(function(n){try{HSV.st=localStorage.getItem("hs_hsv")||""}catch(e){}if(!HS.net.st(HSV.st)){var c=n.st.filter(function(x){return x.cap})[0]||n.st.filter(function(x){return !x.ext})[0];HSV.st=c?c.id:""}
   hsvDraw();clearInterval(HSV.tmr);HSV.tmr=setInterval(function(){if(vtCur==="hs"&&!document.hidden&&$("p-vertrek").classList.contains("on"))HS.net.loadDis().then(hsvDraw)},1.5e4)}).catch(function(){$("hsv").innerHTML='<div class="card pms">'+T("HS Net is niet bereikbaar.","Le réseau CFH est indisponible.")+'</div>'})})}
