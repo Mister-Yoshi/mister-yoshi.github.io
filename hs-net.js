@@ -463,7 +463,7 @@
   function whyText(D, fr) {
     if (!D) return "";
     var ty = D.plan ? (fr ? "travaux planifiés" : "geplande werkzaamheden") : D.type === "staking" ? (fr ? "grève" : "staking") : D.type === "werkzaamheden" ? (fr ? "travaux" : "werkzaamheden") : D.type === "nacht" ? (fr ? "interruption de nuit" : "nachtonderbreking") : (fr ? "perturbation" : "storing");
-    var wh = D.at ? (fr ? " à " : " in ") + nmId(D.at, fr) : (D.dis || []).length ? (D.dis || []).map(function (x) { return (fr ? " entre " : " tussen ") + nmId(x.a, fr) + (fr ? " et " : " en ") + nmId(x.b, fr); }).join(fr ? " et" : " en") : (D.ln || []).length ? (fr ? " sur " : " op ") + D.ln.map(function (id) { var l = line(id); return l ? lab(l, fr) : ""; }).filter(Boolean).join(", ") : "";
+    var wh = D.at ? (fr ? " à " : " in ") + nmId(D.at, fr) : (D.dis || []).length ? (D.dis || []).map(function (x) { return (fr ? " entre " : " tussen ") + nmId(x.a, fr) + (fr ? " et " : " en ") + nmId(x.b, fr); }).join(fr ? " et" : " en") : (D.ln || []).length ? (fr ? " sur " : " op ") + (D.ln.length > 2 ? D.ln.length + (fr ? " lignes" : " treinseries") : D.ln.map(function (id) { var l = line(id); return l ? lab(l, fr) : ""; }).filter(Boolean).join(", ")) : "";
     var tm = (D.from || D.t) ? " (" + hmT(D.from || D.t, fr) + (D.until ? "–" + hmT(D.until, fr) : "") + ")" : "";
     return (fr ? "En raison de " : "Door ") + ty + wh + tm;
   }

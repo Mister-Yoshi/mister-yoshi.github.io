@@ -7,7 +7,7 @@
 <title>HS Reisinformatie · Information voyageurs CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261202g"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261202h"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -181,7 +181,7 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 .hsbar b{display:inline-flex;align-items:center;gap:12px}
 .hsi{font-style:normal;font-size:30px;line-height:1}
 
-.pr-id{position:relative}.pr-st{position:absolute;right:0;top:100%;margin-top:14px;display:inline-flex;align-items:center;gap:14px;font-size:38px;font-weight:700;padding:8px 26px 9px 18px;border-radius:12px;background:var(--yel);color:#141a2b;box-shadow:0 5px 0 rgba(0,0,0,.25);white-space:nowrap}
+.pr-st{align-self:flex-start;margin-top:22px;display:inline-flex;align-items:center;gap:14px;font-size:38px;font-weight:700;padding:8px 26px 9px 18px;border-radius:12px;background:var(--yel);color:#141a2b;box-shadow:0 5px 0 rgba(0,0,0,.25);white-space:nowrap}
 .pr-st i{font-style:normal;font-size:32px;line-height:1}
 .pr-st.storing,.pr-st.staking{background:var(--red);color:#fff}.pr-st.nacht{background:#22306b;color:#fff}
 
@@ -439,7 +439,7 @@ function drawPr(){var E=$("pr");
  else if(st&&!x){var nb=st.parts.reduce(function(a,p){return a+bays(p)},0);
   info='<div class="pr-info"><div class="pr-train">'+st.parts.map(function(p){return unitSvg(bays(p))}).join("")+'</div><div class="pr-cap">'+esc(st.parts.join(" + "))+' · '+w("bak",{n:nb})+'</div></div>'}
  E.innerHTML='<div class="pr-main"><div class="pr-t"><b>'+hm(d.plannedDateTime)+'</b>'+(dl&&!x?'<i>+'+dl+'</i>':"")+'<span class="sp"></span>'+
-  '<div class="pr-id">'+lineLab(d)+'<span class="opn">'+esc([tnr(d)?w("tr",{n:tnr(d)}):"",isHS(d)?"":opN(d)].filter(Boolean).join(" · "))+'</span>'+prChip(d)+'</div></div>'+
+  prChip(d)+'<div class="pr-id">'+lineLab(d)+'<span class="opn">'+esc([tnr(d)?w("tr",{n:tnr(d)}):"",isHS(d)?"":opN(d)].filter(Boolean).join(" · "))+'</span></div></div>'+
   '<div class="pr-d'+(x?" cx":"")+'">'+esc(d.direction||"")+(d.dx?' <s class="odx">'+esc(d.dx)+'</s>':'')+'</div>'+(s&&!(s.c==="rsv"&&!s.v)?'<div class="pr-v'+(s.c==="msg"?" msg":"")+'"'+(s.v?' data-v="'+esc(JSON.stringify(s.v))+'"':"")+'>'+(s.c==="x"?'<span class="x"><i>✕</i>'+s.h+'</span>':s.c==="msg"?'<span class="mi">⚠</span>'+s.h:s.c==="rsv"?"via "+esc(s.v.join(", ")):s.h)+'</div>':"")+(HSM&&d.hit&&d.why?'<div class="pr-why">'+esc(d.why)+'</div>':"")+(dl&&!x&&d.actualDateTime?'<div class="pr-exp"><span>'+w("exp")+'</span><b>'+hm(d.actualDateTime)+'</b></div>':"")+(resv(d)&&!x?'<div class="pr-rsv"><span>R</span>'+w("res")+'</div>':"")+'</div>'+info+foot(n)}
 /* perronbord: balk met de soort verstoring onder de treinsoort */
 function prChip(d){if(!HSM||!d||!d.hit)return""; /* alleen als deze rit zelf door een storing is aangepast */var cs=curStat(),S=cs.S;if(!S)return"";var ty=cs.up?"plan":S.rec?"rec":S.type,ico={storing:"⚠",werkzaamheden:"🚧",staking:"✊",nacht:"🌙",rec:"↻",plan:"📅"}[ty]||"⚠";
