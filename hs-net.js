@@ -241,12 +241,12 @@
   }
   function sxOn(x, date) { var k = ymd(date); return !!x.d0 && k >= x.d0 && k <= (x.d1 || x.d0); }
   function sxTripsRaw(l, date) {
-    var x = l.sx; if (!sxOn(x, date)) return []; var tm = sxTimes(x); if (!tm) return []; var d0 = dayStart(date).getTime();
+    var x = l.sx; if (!sxOn(x, date)) return []; var tm = sxTimes(x); if (!tm) return []; var d0 = dayStart(date).getTime(), npf = function (L) { return x.np ? L.filter(function (t) { return !t.bus; }) : L; }; /* testrit: geen vervangende bussen */
     var out = [{ line: l, dir: 1, day: d0, t0: tm[0].dep, nr: x.nr || "", sx: 1, stops: tm.map(function (y, i) { return { s: y.s, i: i, arr: y.arr, dep: y.dep, tr: x.stops[i].tr || "", ps: y.ps }; }) }];
     disOn(); if (!CTX.length) return out;
     INCTX = true;
     try { CTX.forEach(function (c) { ctxUse(c); out = applyDis(out, l, d0); }); } finally { INCTX = false; ctxUse(null); }
-    return out;
+    return npf(out);
   }
   function trips(l, date) {
     disOn(); var ck = l.id + "|" + dayStart(date).getTime(); if (TC[ck]) return TC[ck];
@@ -469,8 +469,8 @@
     [-1, 0, 1].forEach(function (dd) {
       var L = dayIdx(addDay(d0, dd))[stId] || [], got = 0, q0 = lowB(L, lo);
       for (var q = q0; q < L.length && got < (n || 20); q++) {
-        var e = L[q], tr = e.tr, j = e.j, x = tr.stops[j], t = e.t; if (x.ps && !withPass) continue; got++;
-  out.push({ pass: x.ps ? 1 : 0, why: tr.dk || (tr.of && tr.of.dk) || null, t: t, trip: tr, j: j, line: tr.line, nr: tr.nr, tr: x.tr, x: !!x.cx, bus: !!tr.bus, dl: x.dl || 0, om: tr.om || null, cut: tr.cut || null, ins: tr.ins || null, pt: x.pd != null ? ms(tr, x.pd) : t, dest: tr.dest0 || tr.stops[tr.stops.length - 1].s, via: tr.stops.slice(j + 1, -1).map(function (y) { return y.s; }) });
+        var e = L[q], tr = e.tr, j = e.j, x = tr.stops[j], t = e.t, np = !!(tr.line && tr.line.sx && tr.line.sx.np); if ((x.ps || np) && !withPass) continue; got++;
+  out.push({ pass: x.ps ? 1 : 0, np: np && !x.ps ? 1 : 0, npr: np ? (tr.line.sx.npr || "") : "", nprf: np ? (tr.line.sx.nprf || "") : "", why: tr.dk || (tr.of && tr.of.dk) || null, t: t, trip: tr, j: j, line: tr.line, nr: tr.nr, tr: x.tr, x: !!x.cx, bus: !!tr.bus, dl: x.dl || 0, om: tr.om || null, cut: tr.cut || null, ins: tr.ins || null, pt: x.pd != null ? ms(tr, x.pd) : t, dest: tr.dest0 || tr.stops[tr.stops.length - 1].s, via: tr.stops.slice(j + 1, -1).map(function (y) { return y.s; }) });
       }
     });
     out.sort(function (a, b) { return a.t - b.t; }); return out.slice(0, n || 20);
@@ -482,7 +482,7 @@
     [-1, 0, 1].forEach(function (dd) {
       var G = {};
       (dayIdx(addDay(d0, dd))[stId] || []).forEach(function (e) {
-        var tr = e.tr, x = tr.stops[e.j]; if (tr.bus || x.ps) return; var k = (tr.line && tr.line.id) || "?", t = e.t;
+        var tr = e.tr, x = tr.stops[e.j]; if (tr.bus || x.ps || (tr.line && tr.line.sx && tr.line.sx.np)) return; var k = (tr.line && tr.line.id) || "?", t = e.t;
         if (!G[k]) G[k] = [t, t]; else { G[k][0] = Math.min(G[k][0], t); G[k][1] = Math.max(G[k][1], t); }
       });
       for (var k in G) W.push(G[k]);
@@ -578,6 +578,7 @@
   function connDay(day) {
     var k = dayStart(day).getTime(); if (CC[k]) return CC[k]; var C = [];
     allTrips(day).forEach(function (tr, ti) {
+      if (tr.line.sx && tr.line.sx.np) return; /* testrit / niet voor reizigers: niet in de reisplanner */
       var id = tr.line.id + "/" + tr.day + "/" + tr.dir + "/" + tr.nr + "/" + ti;
       for (var j = 0; j < tr.stops.length - 1; j++) {
         var a = tr.stops[j], b = tr.stops[j + 1]; if (a.cx) continue;

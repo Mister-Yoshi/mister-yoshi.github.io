@@ -174,6 +174,18 @@ test("extra rit: tijden, doorrijden, reisplanner en storing", () => {
   ok(deps("A", 20).some((x) => x.line.sx && x.cut), "extra rit ingekort door storing");
 });
 
+test("testrit (niet voor reizigers): alleen op het perronbord, niet in de reisplanner, geen bussen", () => {
+  setup({ extra: (n) => { n.sx = [{ id: "x2", cat: "IC", nr: "9902", mt: "icng", d0: "2026-12-09", t: "10:20", np: 1, npr: "Proefrit", stops: [{ s: "A", tr: "3" }, { s: "B", p: 1 }, { s: "C" }, { s: "D" }] }]; } });
+  ok(!deps("A", 30).some((x) => x.line.sx), "niet op het vertrekbord");
+  const d = deps("A", 30, { pass: 1 }).filter((x) => x.line.sx)[0];
+  ok(d && d.np === 1 && d.npr === "Proefrit" && d.tr === "3", "wel met pass, als niet-voor-reizigers met reden en spoor");
+  ok(deps("B", 30, { pass: 1 }).some((x) => x.line.sx && x.pass && !x.np), "doorrijden blijft doorrijden");
+  const J = N.plan("A", "D", new Date(NOW + 15 * 6e4), { max: 5 });
+  ok(!J.some((j) => j.legs.some((g) => g.line.sx)), "niet in de reisplanner");
+  N.setDis({ type: "storing", dis: [{ a: "C", b: "D" }], t: NOW - 6e4 });
+  ok(!N.lines().filter((l) => l.sx).some((l) => N.trips(l, new Date(NOW)).some((t) => t.bus)), "geen vervangende bussen");
+});
+
 /* ---------- zomer- en wintertijd ---------- */
 test("zomertijd (28 maart 2027): ritten na 03:00 staan op hun echte kloktijd", () => {
   setup({ now: at(2027, 3, 28, 0, 0), extra: (n) => { n.ln = [{ id: "NT", cat: "NT", nr: "9", mt: "icng", stops: [{ s: "A" }, { s: "D" }], tt: { wk: { a: "00:00", z: "06:00", f: 60, nr: "900", both: false }, we: { a: "00:00", z: "06:00", f: 60, nr: "900", both: false } } }]; } });
