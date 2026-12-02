@@ -217,8 +217,9 @@ var G=null;                 // kaart (data/hsr-geo.json)
 var NET={st:[],sp:[],ln:[],poi:[],plan:[],cal:[],sx:[],cfg:{}},REV="",DIRTY=false;
 var BURG={};                // burg-id -> plaats
 var SCALE=3;                // km per kaartpunt (uit Azgaar)
+function catOpt(c){var F=L.fr&&!L.nl;return c==="HS"?CATN.HS[F?1:0]:HS.net.catTx(c,F)+" · "+CATN[c][F?1:0]}
 var CATS=["IC","ICD","SPR","ST","NT","HS","HSI"];
-var CATN={IC:["Intercity","Intercité"],ICD:["Intercity direct","Intercité direct"],SPR:["Sprinter","Sprinter"],ST:["Stoptrein","Omnibus"],NT:["Nachttrein","Train de nuit"],HS:["Hogesnelheidstrein","Train à grande vitesse"],HSI:["HS International","CFH International"]};
+var CATN={IC:["Intercity","Intercité"],ICD:["Intercity direct","Intercité direct"],SPR:["Sprinter","Sprinter"],ST:["Stoptrein","Omnibus"],NT:["Nachttrein","Train de nuit"],HS:["Hogesnelheidstrein (HST)","Train à grande vitesse (TGV)"],HSI:["HS International","CFH International"]};
 var COLS=["#ff4136","#4d7cff","#ffc917","#1fd38a","#b06cff","#ff8a1f","#22c3d6","#ff5fa2","#a5a8ab"];
 
 function stById(id){for(var i=0;i<NET.st.length;i++)if(NET.st[i].id===id)return NET.st[i];return null}
@@ -471,7 +472,7 @@ function ttForm(p,key){return '<div class="g3"><div><label>'+T("Elke","Toutes le
  '<label class="chk" style="margin-top:30px"><input type="checkbox" data-k="'+key+'.both"'+(p.both!==false?" checked":"")+'> '+T("Beide richtingen","Deux sens")+'</label></div>'}
 function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn pri" type="button" id="lnew">＋ '+T("Nieuwe lijn","Nouvelle ligne")+'</button><button class="btn" type="button" id="lbk" title="JSON">💾 '+T("Back-up","Sauvegarde")+'</button></div>';
  if(l){h+='<div class="form"><h3>'+lab(l)+' '+esc(l.n||"")+'</h3>'+
-  '<div class="g3"><div><label for="lc">'+T("Soort","Type")+'</label><select id="lc">'+CATS.map(function(c){return '<option value="'+c+'"'+(l.cat===c?" selected":"")+'>'+HS.net.catTx(c,L.fr&&!L.nl)+' · '+(L.fr&&!L.nl?CATN[c][1]:CATN[c][0])+'</option>'}).join("")+'</select></div>'+
+  '<div class="g3"><div><label for="lc">'+T("Soort","Type")+'</label><select id="lc">'+CATS.map(function(c){return '<option value="'+c+'"'+(l.cat===c?" selected":"")+'>'+esc(catOpt(c))+'</option>'}).join("")+'</select></div>'+
   '<div><label for="lnr">'+T("Lijnnummer","Numéro de ligne")+'</label><input id="lnr" value="'+esc(l.nr)+'" maxlength="5" placeholder="12"><div id="lnh" style="font-size:12px;margin-top:3px"></div></div><div><label for="lcol">'+T("Kleur","Couleur")+'</label><input id="lcol" type="color" value="'+esc(l.col||"#4d7cff")+'"></div></div>'+
   '<div class="cols" style="margin-top:8px">'+COLS.map(function(c){return '<button type="button" data-c="'+c+'" style="background:'+c+'"'+(l.col===c?' class="on"':"")+' aria-label="'+c+'"></button>'}).join("")+'</div>'+
   '<label for="lnm">'+T("Naam (optioneel)","Nom (facultatif)")+'</label><input id="lnm" value="'+esc(l.n||"")+'" placeholder="'+(L.fr&&!L.nl?"p. ex. Ligne de la côte":"Bijv. Kustlijn")+'">'+
@@ -770,7 +771,7 @@ function renderPl(){var E=$("s-pl");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slic
  if(!SXF)h+='<div class="bt"><button class="btn pri" id="sxn">＋ '+T("Trein inleggen","Ajouter un train")+'</button></div>';
  else{var x=SXF,tm=HS.net.sxTimes(x)||[],hm2=function(m){m=((m%1440)+1440)%1440;return pad2(Math.floor(m/60))+":"+pad2(m%60)};
   h+='<div class="plf"><h3>'+(x._new?T("Nieuwe extra rit","Nouveau train"):T("Extra rit bewerken","Modifier le train"))+'</h3>'+
-   '<div class="row2"><label>'+T("Soort","Type")+'<select id="sxc">'+CATS.map(function(c){return '<option value="'+c+'"'+(x.cat===c?" selected":"")+'>'+esc(c+" · "+CATN[c][F?1:0])+'</option>'}).join("")+'</select></label><label>'+T("Treinnummer","Numéro")+'<input id="sxnr" maxlength="12" value="'+esc(x.nr||"")+'"></label></div>'+
+   '<div class="row2"><label>'+T("Soort","Type")+'<select id="sxc">'+CATS.map(function(c){return '<option value="'+c+'"'+(x.cat===c?" selected":"")+'>'+esc(catOpt(c))+'</option>'}).join("")+'</select></label><label>'+T("Treinnummer","Numéro")+'<input id="sxnr" maxlength="12" value="'+esc(x.nr||"")+'"></label></div>'+
    '<div class="row2"><label>'+T("Naam (optioneel)","Nom (facultatif)")+'<input id="sxnm" maxlength="60" value="'+esc(x.name||"")+'" placeholder="'+esc(TX("bijv. Kersttrein","p. ex. Train de Noël"))+'"></label><label>'+T("Kleur","Couleur")+'<input id="sxcol" type="color" value="'+esc(x.col||"#ffc917")+'"></label></div>'+
    '<label>'+T("Materieel","Matériel")+'<select id="sxmt"><option value="">'+TX("Eigen tekst","Texte libre")+'</option>'+Object.keys(TYS).map(function(k){return '<option value="'+k+'"'+(x.mt===k?" selected":"")+'>'+esc(TYS[k].n+" · "+TYS[k].v+" km/h")+'</option>'}).join("")+'</select></label>'+
    (x.mt?'':'<label>'+T("Materieel (tekst)","Matériel (texte)")+'<input id="sxmat" maxlength="40" value="'+esc(x.mat||"")+'"></label>')+
