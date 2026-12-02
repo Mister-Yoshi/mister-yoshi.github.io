@@ -184,6 +184,22 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 .pr-id{position:relative}.pr-st{position:absolute;right:0;top:100%;margin-top:14px;display:inline-flex;align-items:center;gap:14px;font-size:38px;font-weight:700;padding:8px 26px 9px 18px;border-radius:12px;background:var(--yel);color:#141a2b;box-shadow:0 5px 0 rgba(0,0,0,.25);white-space:nowrap}
 .pr-st i{font-style:normal;font-size:32px;line-height:1}
 .pr-st.storing,.pr-st.staking{background:var(--red);color:#fff}.pr-st.nacht{background:#22306b;color:#fff}
+
+/* perronbord: vertrekscherm (laatste minuut voor vertrek tot kort erna), HS-stijl */
+#prdep{position:absolute;inset:0;z-index:20;background:linear-gradient(160deg,#e3263b 0%,#c8102e 60%,#a90d27 100%);color:#fff;display:grid;grid-template-columns:560px 1fr;align-items:center;padding:60px 70px 70px 40px;overflow:hidden}
+#prdep.hid{display:none}
+#prdep .pdz{position:absolute;left:0;right:0;top:0;height:34px;background:repeating-linear-gradient(-60deg,#fff 0 22px,transparent 22px 44px);opacity:.95}
+#prdep .pdt{position:absolute;left:0;right:0;bottom:0;height:14px;display:flex;gap:8px}
+#prdep .pdt i{display:block;transform:skewX(-35deg)}#prdep .pdt i:nth-child(1){flex:5;background:#fff}#prdep .pdt i:nth-child(2){flex:4;background:#4d7cff}#prdep .pdt i:nth-child(3){flex:2;background:#a5a8ab;margin-right:-14px}
+#prdep .pdi{width:470px;height:470px;justify-self:center}
+#prdep .pdi .no{animation:pdno 1.6s steps(1) infinite}
+@keyframes pdno{0%{opacity:1}50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#prdep .pdi .no{animation:none}}
+#prdep h2{margin:0;font-size:118px;line-height:.98;font-weight:800;letter-spacing:-1px;text-transform:uppercase}
+#prdep p{margin:44px 0 0;font-size:52px;line-height:1.25;font-weight:500;max-width:880px}
+#prdep .pdn{position:absolute;left:70px;bottom:44px;display:flex;align-items:center;gap:20px;font-size:34px;font-weight:700;opacity:.95}
+#prdep .pdn svg{width:64px;height:40px;background:#fff;border-radius:10px;padding:6px 10px}
+#prdep .pdn .lab{font-size:30px;padding:4px 18px 3px 16px;background:#fff!important;color:#c8102e!important}
 </style>
 </head>
 <body>
@@ -196,6 +212,7 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
     <div class="rows" id="rows"></div>
   </section>
   <section id="pr" class="hid"></section>
+  <div id="prdep" class="hid" role="alert" aria-live="assertive"></div>
   <div id="hsbar" class="hsbar hid" role="status"></div>
 </div>
 
@@ -473,7 +490,7 @@ function statusBar(){var b=$("hsbar"),cs=curStat(),S=cs.S,up=cs.up;
 /* storingen komen en gaan direct door: elke 10 s de status ophalen; verandert ze, dan HS.net bijwerken (uitval, bussen) en het bord opnieuw tekenen */
 var SKEY="";
 function loadStatus(){if(!HSM)return;fetch(API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j.ok)return;var k=JSON.stringify(j.status||{});if(k===SKEY)return;SKEY=k;HSSTAT=j.status;if(window.HS&&HS.net&&HS.net.setDis)HS.net.setDis(j.status);draw()}).catch(function(){})}
-function draw(){statusBar();if(CFG.m==="pr")drawPr();else drawOv();fitAll();clocks();$("tfs").textContent=w("fs");$("tset").textContent=w("set")}
+function draw(){setTimeout(prDep,0);statusBar();if(CFG.m==="pr")drawPr();else drawOv();fitAll();clocks();$("tfs").textContent=w("fs");$("tset").textContent=w("set")}
 function load(){if(OWN)return;if(HSM){HS.net.load().then(function(){HSOK=true;HSST=HS.net.st(CFG.hs);ERR=HSST?0:1;draw()}).catch(function(){ERR=1;draw()});return}var u=API+"?station="+encodeURIComponent(CFG.s)+"&n="+(CFG.m==="pr"?30:12)+"&stock="+(CFG.m==="pr"&&CFG.t?"t:"+encodeURIComponent(CFG.t):"0");
  fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DATA=j;ERR=0;draw()}).catch(function(){ERR=1;if(!DATA)draw()})}
 
@@ -487,6 +504,25 @@ function startBoard(){
  if(CFG.l==="w")setInterval(function(){lang=lang==="nl"?"fr":"nl";document.documentElement.lang=lang;draw()},8e3);
  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){})}catch(e){}}
 
+/* ---------- Vertrekscherm op het perronbord ----------
+   Van 60 s vóór tot 30 s na het vertrek van de eerste trein op dit spoor: reizigers niet meer instappen,
+   de treinbegeleider doet het vertrekproces. Pictogram en ontwerp zijn eigen (HS-stijl). */
+function pdSvg(){return '<svg class="pdi" viewBox="0 0 200 200" aria-hidden="true"><g fill="#fff">'+
+ '<circle cx="104" cy="44" r="15"/>'+
+ '<path d="M95 62c8-4 18-3 23 4l2 4c3 14 12 24 24 28a7 7 0 0 1-4 13c-12-3-22-10-27-20v32l18 20c2 3 3 6 2 9l-6 32a8 8 0 0 1-16-3l5-27-20-21-6 25c-1 3-3 5-6 6l-24 10a8 8 0 0 1-6-15l20-8 8-34v-30c-6 4-10 10-12 17l-2 6a7 7 0 0 1-13-5l2-6c4-12 13-22 24-27z"/>'+
+ '</g><rect x="38" y="104" width="32" height="26" rx="5" fill="none" stroke="#fff" stroke-width="5" transform="rotate(30 54 117)"/>'+
+ '<path d="M50 102c0-6 5-9 9-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'+
+ '<g class="no" fill="none" stroke="#fff" stroke-width="11"><circle cx="100" cy="100" r="88"/><path d="M38 38l124 124" stroke-linecap="butt"/></g></svg>'}
+var PDK="";
+function prDep(){var o=$("prdep");if(!o)return;var show=null;
+ if(CFG.m==="pr"&&onBoard()&&(HSM?HSOK:(DATA||OWN))){var L=deps().filter(onTrack),d=L[0];
+  if(d&&!d.cancelled&&!(d.hsl&&d.hsl.bus)){var t=new Date(d.actualDateTime||d.plannedDateTime).getTime(),n=Date.now();if(n>=t-6e4&&n<t+3e4)show=d}}
+ if(!show){if(!o.classList.contains("hid")){o.classList.add("hid");o.innerHTML="";PDK=""}return}
+ var fr=lang==="fr",k=lang+"|"+(show.product&&show.product.number)+"|"+show.plannedDateTime;if(k===PDK)return;PDK=k;
+ o.innerHTML='<div class="pdz"></div>'+pdSvg()+'<div><h2>'+(fr?"Départ<br>en cours":"Trein<br>vertrekt")+'</h2><p>'+(fr?"Pour votre sécurité, ne montez plus à bord et éloignez-vous de la bordure du quai.":"Voor uw veiligheid: niet meer instappen en afstand houden van de perronrand.")+'</p></div>'+
+  '<div class="pdn">'+logoC()+lineLab(show)+'<span>'+esc(show.direction||"")+'</span></div><div class="pdt"><i></i><i></i><i></i></div>';
+ o.classList.remove("hid")}
+setInterval(prDep,2000);
 var TT=0;function tools(){var t=$("tools");t.classList.add("on");clearTimeout(TT);TT=setTimeout(function(){t.classList.remove("on")},3500)}
 function onBoard(){return $("setup").classList.contains("hid")}
 document.addEventListener("pointerdown",function(e){if(onBoard()&&!e.target.closest("#tools"))tools()});
