@@ -7,7 +7,7 @@
 <title>HS Net · Réseau CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202r"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202s"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c;--sea:#07122b}
 *{box-sizing:border-box}
@@ -540,10 +540,10 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="
   '<div class="cols" style="margin-top:8px">'+COLS.map(function(c){return '<button type="button" data-c="'+c+'" style="background:'+c+'"'+(l.col===c?' class="on"':"")+' aria-label="'+c+'"></button>'}).join("")+'</div>'+
   '<label for="lnm">'+T("Naam (optioneel)","Nom (facultatif)")+'</label><input id="lnm" value="'+esc(l.n||"")+'" placeholder="'+(L.fr&&!L.nl?"p. ex. Ligne de la côte":"Bijv. Kustlijn")+'">'+
   '<div class="g3"><div><label for="lmt">'+T("Materieel","Matériel")+'</label><select id="lmt"><option value="">'+TX("Eigen tekst","Texte libre")+'</option>'+Object.keys(HS.net.TYPES).map(function(k){var t=HS.net.TYPES[k];return '<option value="'+k+'"'+(l.mt===k?" selected":"")+'>'+t.n+' ('+t.v+' km/'+TX("u","h")+')</option>'}).join("")+'</select></div>'+
-  '<div><label for="lmn">'+T("Treinstellen","Rames")+'</label><select id="lmn">'+[1,2,3].map(function(n){return '<option'+((+l.mtn||1)===n?" selected":"")+'>'+n+'</option>'}).join("")+'</select></div>'+
+  '<div><label for="lmn">'+T("Treinstellen","Rames")+'</label><select id="lmn">'+[1,2,3].slice(0,muU(l.mt)).map(function(n){return '<option'+((+l.mtn||1)===n?" selected":"")+'>'+n+'</option>'}).join("")+'</select></div>'+
   '<div><label for="lkt">'+T("Keertijd (min)","Retournement (min)")+'</label><input id="lkt" type="number" min="2" max="90" value="'+(+l.kt||10)+'"></div></div>'+
-  (l.mt?'<div class="g3"><div><label for="lmt2">'+T("Gekoppeld met","Couplé avec")+'</label><select id="lmt2"><option value="">'+TX("— niets —","— rien —")+'</option>'+Object.keys(HS.net.TYPES).map(function(k){var t=HS.net.TYPES[k];return '<option value="'+k+'"'+(l.mt2===k?" selected":"")+'>'+t.n+' ('+t.v+' km/'+TX("u","h")+')</option>'}).join("")+'</select></div>'+
-   (l.mt2?'<div><label for="lmn2">'+T("Treinstellen","Rames")+'</label><select id="lmn2">'+[1,2].map(function(n){return '<option'+((+l.mtn2||1)===n?" selected":"")+'>'+n+'</option>'}).join("")+'</select></div>':'<div></div>')+'<div></div></div>':'')+
+  (l.mt?'<div class="g3"><div><label for="lmt2">'+T("Gekoppeld met","Couplé avec")+'</label><select id="lmt2"'+(muCap(l,1)-(+l.mtn||1)<1?' disabled title="'+esc(TX("Al het maximum aantal stellen","Nombre maximal de rames atteint"))+'"':'')+'><option value="">'+TX("— niets —","— rien —")+'</option>'+Object.keys(HS.net.TYPES).map(function(k){var t=HS.net.TYPES[k];return '<option value="'+k+'"'+(l.mt2===k?" selected":"")+'>'+t.n+' ('+t.v+' km/'+TX("u","h")+')</option>'}).join("")+'</select></div>'+
+   (l.mt2?'<div><label for="lmn2">'+T("Treinstellen","Rames")+'</label><select id="lmn2">'+[1,2].slice(0,Math.max(1,muCap(l)-(+l.mtn||1))).map(function(n){return '<option'+((+l.mtn2||1)===n?" selected":"")+'>'+n+'</option>'}).join("")+'</select></div>':'<div></div>')+'<div></div></div>':'')+
   '<input id="lmat" value="'+esc(l.mat||"")+'" placeholder="'+(L.fr&&!L.nl?"p. ex. 2× ICNG":"Bijv. 2× ICNG")+'"'+(l.mt?' hidden':'')+' style="margin-top:6px">'+
   '<div id="lmc"></div>'+vlForm(l)+
   '<div class="ttl">'+T("Haltes","Arrêts")+'</div>'+
@@ -585,7 +585,7 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="
  $("lnr").addEventListener("change",function(e){var v=this.value.trim();if(v&&nrUsed(v,l)){e.stopImmediatePropagation();var bad=v;this.value=l.nr||"";nrHint();hint(T("Lijnnummer "+bad+" bestaat al. Kies een ander nummer.","Le numéro "+bad+" existe déjà. Choisissez-en un autre."))}},true);
  nrHint();
  ["lc","lnr","lcol","lnm","lmat"].forEach(function(i){$(i).addEventListener("change",u)});
- var um=function(){var o2=l.mt2;l.mt=$("lmt").value||undefined;if(!l.mt){delete l.mt;delete l.mt2;delete l.mtn2}l.mtn=+$("lmn").value||1;l.kt=Math.max(2,+$("lkt").value||10);if($("lmt2")&&l.mt){l.mt2=$("lmt2").value||undefined;if(!l.mt2){delete l.mt2;delete l.mtn2}else l.mtn2=$("lmn2")?+$("lmn2").value||1:1}var TY=HS.net.TYPES[l.mt],T2=HS.net.TYPES[l.mt2];if(TY)l.mat=(l.mtn>1?l.mtn+"× ":"")+TY.n+(T2?" + "+((+l.mtn2||1)>1?l.mtn2+"× ":"")+T2.n:"");if(!!o2!==!!l.mt2||(!!l.mt)!==!!$("lmt2")){mark();renderLn();return}$("lmat").hidden=!!TY;$("lmat").value=l.mat||"";mark();preview(l)};
+ var um=function(){var o2=l.mt2;l.mt=$("lmt").value||undefined;if(!l.mt){delete l.mt;delete l.mt2;delete l.mtn2}l.mtn=+$("lmn").value||1;l.kt=Math.max(2,+$("lkt").value||10);if(l.mtn>muU(l.mt))l.mtn=muU(l.mt);if($("lmt2")&&l.mt){l.mt2=$("lmt2").disabled?l.mt2:($("lmt2").value||undefined);if(l.mt2&&muCap(l)-l.mtn<1)l.mt2=undefined;if(!l.mt2){delete l.mt2;delete l.mtn2}else{l.mtn2=$("lmn2")?+$("lmn2").value||1:1;if(l.mtn+l.mtn2>muCap(l))l.mtn2=Math.max(1,muCap(l)-l.mtn)}}var _rr=(+$("lmn").value||1)!==l.mtn||($("lmn2")&&(+$("lmn2").value||1)!==(+l.mtn2||1));var TY=HS.net.TYPES[l.mt],T2=HS.net.TYPES[l.mt2];if(TY)l.mat=(l.mtn>1?l.mtn+"× ":"")+TY.n+(T2?" + "+((+l.mtn2||1)>1?l.mtn2+"× ":"")+T2.n:"");if(_rr||!!o2!==!!l.mt2||(!!l.mt)!==!!$("lmt2")||!!$("lmt2")&&$("lmt2").disabled!==(muCap(l,1)-(+l.mtn||1)<1)){mark();renderLn();return}$("lmat").hidden=!!TY;$("lmat").value=l.mat||"";mark();preview(l)};
  ["lmt","lmn","lkt","lmt2","lmn2"].forEach(function(i){if($(i))$(i).addEventListener("change",um)});
  E.querySelectorAll(".cols button").forEach(function(b){b.onclick=function(){$("lcol").value=b.dataset.c;u();renderLn()}});
  vlBind(l);
@@ -782,6 +782,9 @@ function boekje(l){var F=L.fr&&!L.nl,W=function(a,b){return F?b:a};HS.net.use(NE
   '<p class="n">'+W("Kleine cijfers = spoor. | = rijdt door. Tijden bij de eindhalte zijn aankomsttijden.","Petits chiffres = voie. | = sans arrêt. Les heures au terminus sont des heures d’arrivée.")+(l.cat==="HSI"?" "+W("Reservering verplicht.","Réservation obligatoire."):"")+'</p><script>('+boekPng+')()<\/script></body></html>';
  var u=URL.createObjectURL(new Blob([html],{type:"text/html"})),w=window.open(u,"_blank");if(!w){var a=document.createElement("a");a.href=u;a.download="dienstregeling-"+labT.replace(/\s+/g,"")+".html";document.body.appendChild(a);a.click();a.remove()}setTimeout(function(){URL.revokeObjectURL(u)},6e4)}
 /* materieel: past het treintype bij spanning, beveiliging en snelheid langs de lijn, en hoeveel treinen zijn nodig (omloop) */
+/* hoeveel treinstellen mogen gekoppeld (Nimbus TGV: hoogstens 2, dus 16 rijtuigen) */
+function muU(k){var t=HS.net.TYPES[k];return t&&t.maxU||3}
+function muCap(l,noSecond){return Math.min(muU(l.mt),noSecond||!l.mt2?99:muU(l.mt2),3)}
 function matTxt(l){var TY=HS.net.tyOf?HS.net.tyOf(l):HS.net.TYPES[l.mt],out="";if(l.stops.length<2)return"";var F=L.fr&&!L.nl;
  var bad={e:{},p:{},km:{e:0,p:0}},vmax=0;for(var i=1;i<l.stops.length;i++){var r=HS.net.routeFor(l,l.stops[i-1].s,l.stops[i].s);if(!r)continue;for(var j=1;j<r.path.length;j++){var g=segOf(r.path[j-1],r.path[j]);if(!g)continue;var d=HS.net.km(stById(g.a),stById(g.b));vmax=Math.max(vmax,+g.v||(g.t==="hsl"?300:160));
   if(TY&&TY.nohsl&&g.t==="hsl")bad.km.h=(bad.km.h||0)+d;if(TY&&TY.e.indexOf(spE(g))<0){bad.e[spE(g)]=1;bad.km.e+=d}if(TY&&TY.p.indexOf(spP(g))<0){bad.p[spP(g)]=1;bad.km.p+=d}}}
