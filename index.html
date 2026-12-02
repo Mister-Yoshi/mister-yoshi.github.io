@@ -671,8 +671,8 @@ body.only-nl .dma .fr,body.only-fr .dma .nl,body:not(.only-nl):not(.only-fr) .dm
 
 .lkw{position:relative;height:calc(100vh - 230px);min-height:460px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#07122b}
 .lkw iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.lko{position:absolute;left:12px;bottom:12px;z-index:2;font-size:13px;font-weight:600;color:#a9c0ff;text-decoration:none;background:rgba(10,18,41,.9);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
-.lko .nl,.lko .fr{display:inline;font-size:1em;opacity:1}body:not(.only-fr) .lko .fr{display:none}body.only-fr .lko .nl{display:none}
+.lkfs{position:absolute;left:12px;bottom:12px;z-index:2;font-size:13px;font-weight:600;color:#a9c0ff;text-decoration:none;background:rgba(10,18,41,.9);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.lkfs .nl,.lkfs .fr{display:inline;font-size:1em;opacity:1}body:not(.only-fr) .lkfs .fr{display:none}body.only-fr .lkfs .nl{display:none}
 #nv button.hsd::after{content:"";position:absolute;top:8px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:var(--dc,#ff4136);box-shadow:0 0 0 2px var(--bg,#060b18)}
 @media(max-width:760px){.lkw{height:calc(100vh - 250px);border-radius:14px}}
 </style></head><body>
@@ -708,7 +708,7 @@ body.only-nl .dma .fr,body.only-fr .dma .nl,body:not(.only-nl):not(.only-fr) .dm
   <div id="pr"></div>
  </section>
  <section class="panel" id="p-lijnkaart"><div class="ph"><h2><span class="nl">Lijn<em>kaart</em></span><span class="fr">Carte des <em>lignes</em></span></h2><p><span class="nl">Alle HS-lijnen met live verstoringen. Tik op een gestreepte lijn voor wat er aan de hand is en het alternatief.</span><span class="fr">Toutes les lignes CFH avec les perturbations en direct. Touchez une ligne en pointillé pour voir ce qui se passe et l’alternative.</span></p></div>
-  <div class="lkw"><iframe id="lkf" title="HS Lijnkaart" loading="lazy"></iframe><a class="lko" href="hs_lijnkaart.html" target="_blank" rel="noopener">↗ <span class="nl">Volledig scherm</span><span class="fr">Plein écran</span></a></div></section>
+  <div class="lkw"><iframe id="lkf" title="HS Lijnkaart" loading="lazy"></iframe><a class="lkfs" href="hs_lijnkaart.html" target="_blank" rel="noopener">↗ <span class="nl">Volledig scherm</span><span class="fr">Plein écran</span></a></div></section>
  <section class="panel" id="p-kaartjes"><div class="ph"><h2><span class="nl">Kaart<em>jes</em></span><span class="fr">Bil<em>lets</em></span></h2><p><span class="nl">Kies een operator.</span><span class="fr">Choisissez un transporteur.</span></p></div><div class="grid" id="g-kaartjes"></div></section>
  <section class="panel" id="p-intl"><div class="ph"><h2><span class="nl">Internationale <em>kaartjes</em></span><span class="fr">Billets <em>internationaux</em></span></h2><p><span class="nl">Per operator: hogesnelheid, nachttrein of budget.</span><span class="fr">Par transporteur : grande vitesse, train de nuit ou petit prix.</span></p></div><div class="grid" id="g-intl"></div></section>
  <section class="panel" id="p-diensten"><div class="ph"><h2><span class="nl">HS <em>diensten</em></span><span class="fr">Services <em>CFH</em></span></h2><p><span class="nl">Ondersteuning, tools en beheer.</span><span class="fr">Soutien, outils et gestion.</span></p></div><form class="card lock" id="lk" autocomplete="off"><div class="lki" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/></svg></div>
