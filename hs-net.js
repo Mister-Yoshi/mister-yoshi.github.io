@@ -10,7 +10,7 @@
   /* caches: routes en ritten worden vaak opnieuw gevraagd (borden, planner); leeg bij elke wijziging van het net of de storing */
   var RC = {}, TC = {}, BC = {};
   function flush() { RC = {}; TC = {}; BC = {}; }
-  function use(net) { flush(); NET = net || { st: [], sp: [], ln: [], cfg: {} }; NET.cfg = NET.cfg || {}; NET.poi = NET.poi || []; NET.plan = NET.plan || []; NET.cal = NET.cal || []; IDX = {}; NET.st.forEach(function (s) { IDX[s.id] = s; }); disCalc(); return NET; }
+  function use(net) { flush(); NET = net || { st: [], sp: [], ln: [], cfg: {} }; NET.cfg = NET.cfg || {}; NET.poi = NET.poi || []; NET.plan = NET.plan || []; NET.cal = NET.cal || []; NET.sx = NET.sx || []; IDX = {}; NET.st.forEach(function (s) { IDX[s.id] = s; }); sxBuildLines(); disCalc(); return NET; }
 
   /* ---------- HS-storing uit Beheer (?hsstatus): uitval per traject en vervangende bussen ----------
      status = {type, nl, fr, t, until (ms, 0 = onbekend), dis:[{a,b}], ln:[lijn-ids]}
@@ -81,13 +81,13 @@
   function loadNet(force) {
     if (!force) { try { var c = JSON.parse(sessionStorage.getItem("hsnet_c") || "null"); if (c && Date.now() - c.t < 6e4) return Promise.resolve(use(c.net)); } catch (e) {} }
     return fetch(API + "?hsnet=1", { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
-      if (!j.ok) throw 0; var n = j.net || {}; n = { st: n.st || [], sp: n.sp || [], ln: n.ln || [], poi: n.poi || [], plan: n.plan || [], cal: n.cal || [], cfg: n.cfg || {}, rev: n.rev || "" };
+      if (!j.ok) throw 0; var n = j.net || {}; n = { st: n.st || [], sp: n.sp || [], ln: n.ln || [], poi: n.poi || [], plan: n.plan || [], cal: n.cal || [], sx: n.sx || [], cfg: n.cfg || {}, rev: n.rev || "" };
       try { sessionStorage.setItem("hsnet_c", JSON.stringify({ t: Date.now(), net: n })); } catch (e) {}
       return use(n);
     });
   }
   function st(id) { var s = IDX[id]; if (!s) { reindex(); s = IDX[id]; } return s || null; }
-  function line(id) { for (var i = 0; i < NET.ln.length; i++) if (NET.ln[i].id === id) return NET.ln[i]; return null; }
+  function line(id) { for (var i = 0; i < NET.ln.length; i++) if (NET.ln[i].id === id) return NET.ln[i]; for (var k = 0; k < SXL.length; k++) if (SXL[k].id === id) return SXL[k]; return null; }
   function name(s, fr) { return s ? (fr ? (s.nf || s.n) : s.n) : "?"; }
   /* hogesnelheidstreinen (categorie HS) heten HST in het Nederlands en TGV in het Frans; opgeslagen blijft "HS" */
   function catTx(c, fr) { return c === "HS" ? (fr ? "TGV" : "HST") : (c || ""); }
@@ -190,9 +190,37 @@
     return out;
   }
   /* alle ritten van een lijn op een dag; tijden in minuten na middernacht van die dag (kan > 1440) */
+  /* ---------- extra ritten (HS Net → Planning): handmatig ingelegde treinen, niet op de lijnkaart ----------
+     sx = {id, cat, nr, name, col, mt, mat, d0, d1, t, stops:[{s, p (1 = rijdt door), tr}]}. Elke extra rit wordt een eigen
+     (verborgen) lijn, zodat borden, reisplanner, storingen en bussen er gewoon mee werken. */
+  var SXL = [];
+  function sxBuildLines() {
+    SXL = (NET.sx || []).filter(function (x) { return x && x.stops && x.stops.length > 1; }).map(function (x) {
+      return { id: "sx-" + x.id, sx: x, cat: x.cat || "IC", nr: x.nr || "", name: x.name || "", col: x.col || "#ffc917", mt: x.mt || "", mat: x.mat || "",
+        stops: x.stops.map(function (y) { return { s: y.s, tr: y.tr || "", tb: y.tr || "", ps: y.p ? 1 : 0 }; }) };
+    });
+  }
+  function lines() { return NET.ln.concat(SXL); }
+  /* tijden van een extra rit: vertrek op de eerste halte, dan per stuk de rijtijd van het gekozen materieel; 1 min halteren, doorrijden 0 */
+  function sxTimes(x) {
+    var t = mins(x.t); if (t == null) return null; var T = TYPES[x.mt], out = [], n = x.stops.length;
+    for (var i = 0; i < n; i++) { var y = x.stops[i], arr = t;
+      if (i > 0) { useType(T); var m = autoMin(x.stops[i - 1].s, y.s); useType(null); arr = out[i - 1].dep + (m == null ? 5 : m); }
+      var ps = i > 0 && i < n - 1 && y.p; out.push({ s: y.s, arr: arr, dep: arr + (i > 0 && i < n - 1 && !ps ? 1 : 0), ps: ps ? 1 : 0 }); }
+    return out;
+  }
+  function sxOn(x, date) { var k = ymd(date); return !!x.d0 && k >= x.d0 && k <= (x.d1 || x.d0); }
+  function sxTripsRaw(l, date) {
+    var x = l.sx; if (!sxOn(x, date)) return []; var tm = sxTimes(x); if (!tm) return []; var d0 = dayStart(date).getTime();
+    var out = [{ line: l, dir: 1, day: d0, nr: x.nr || "", sx: 1, stops: tm.map(function (y, i) { return { s: y.s, i: i, arr: y.arr, dep: y.dep, tr: x.stops[i].tr || "", ps: y.ps }; }) }];
+    disOn(); if (!CTX.length) return out;
+    INCTX = true;
+    try { CTX.forEach(function (c) { ctxUse(c); out = applyDis(out, l, d0); }); } finally { INCTX = false; ctxUse(null); }
+    return out;
+  }
   function trips(l, date) {
     disOn(); var ck = l.id + "|" + dayStart(date).getTime(); if (TC[ck]) return TC[ck];
-    return (TC[ck] = tripsRaw(l, date));
+    return (TC[ck] = l.sx ? sxTripsRaw(l, date) : tripsRaw(l, date));
   }
   /* treintypes die niet op de HSL mogen: als de HSL tussen twee haltes onvermijdbaar is, wordt de lijn daar geknipt.
      Geeft de stukken terug als [eerste, laatste] index in l.stops (alleen stukken met minstens 2 haltes), of null = hele lijn.
@@ -326,7 +354,7 @@
   }
   function busTripsRaw(date) {
     disOn(); if (!CTX.length) return []; var out = [], seen = {}; var noBus = function (K) { return !K || K.type === "staking" || K.type === "nacht" || K.mode === "vt"; }; /* in de afbouw rijden bussen alleen nog voor de geannuleerde ritten */
-    NET.ln.forEach(function (l) {
+    lines().forEach(function (l) {
       trips(l, date).forEach(function (tr) {
         var K = tr.dk || DIS; if (noBus(K)) return;
         if (tr.bseg) {
@@ -356,17 +384,18 @@
     });
     return out;
   }
-  function allTrips(day) { var o = []; NET.ln.forEach(function (l) { o = o.concat(trips(l, day)); }); return o.concat(busTrips(day)); }
+  function allTrips(day) { var o = []; lines().forEach(function (l) { o = o.concat(trips(l, day)); }); return o.concat(busTrips(day)); }
   function ms(trip, m) { return trip.day + m * 6e4; }
   /* vertrekken van een station vanaf een tijdstip (ook ritten van gisteren die na middernacht rijden) */
-  function departures(stId, from, n) {
+  function departures(stId, from, n, opt) {
+    var withPass = !!(opt && opt.pass);
     from = from || new Date(); var out = [], d0 = dayStart(from);
     [-1, 0, 1].forEach(function (dd) {
       var day = new Date(d0.getTime() + dd * 864e5);
       allTrips(day).forEach(function (tr) {
           for (var j = 0; j < tr.stops.length - 1; j++) {
-            var x = tr.stops[j]; if (x.s !== stId) continue; var t = ms(tr, x.dep); if (t < from.getTime() - 3e4) continue;
-            out.push({ t: t, trip: tr, j: j, line: tr.line, nr: tr.nr, tr: x.tr, x: !!x.cx, bus: !!tr.bus, dl: x.dl || 0, om: tr.om || null, cut: tr.cut || null, ins: tr.ins || null, pt: x.pd != null ? ms(tr, x.pd) : t, dest: tr.dest0 || tr.stops[tr.stops.length - 1].s, via: tr.stops.slice(j + 1, -1).map(function (y) { return y.s; }) });
+            var x = tr.stops[j]; if (x.s !== stId) continue; if (x.ps && !withPass) continue; var t = ms(tr, x.dep); if (t < from.getTime() - 3e4) continue;
+            out.push({ pass: x.ps ? 1 : 0, t: t, trip: tr, j: j, line: tr.line, nr: tr.nr, tr: x.tr, x: !!x.cx, bus: !!tr.bus, dl: x.dl || 0, om: tr.om || null, cut: tr.cut || null, ins: tr.ins || null, pt: x.pd != null ? ms(tr, x.pd) : t, dest: tr.dest0 || tr.stops[tr.stops.length - 1].s, via: tr.stops.slice(j + 1, -1).map(function (y) { return y.s; }) });
           }
       });
     });
@@ -380,7 +409,7 @@
       var day = new Date(d0.getTime() + dd * 864e5), G = {};
       allTrips(day).forEach(function (tr) {
         if (tr.bus) return; var k = (tr.line && tr.line.id) || "?";
-        for (var j = 0; j < tr.stops.length - 1; j++) { var x = tr.stops[j]; if (x.s !== stId) continue; var t = ms(tr, x.dep);
+        for (var j = 0; j < tr.stops.length - 1; j++) { var x = tr.stops[j]; if (x.s !== stId || x.ps) continue; var t = ms(tr, x.dep);
           if (!G[k]) G[k] = [t, t]; else { G[k][0] = Math.min(G[k][0], t); G[k][1] = Math.max(G[k][1], t); } }
       });
       for (var k in G) W.push(G[k]);
@@ -396,7 +425,7 @@
     try {
       NET.plan = []; setDis(stat ? Object.assign({ t: now - 6e4 }, stat) : null);
       for (var day = dayStart(new Date(w0 - 864e5)).getTime(); day <= w1; day += 864e5) { var D0 = new Date(day);
-        NET.ln.forEach(function (l) { var seen = {}; trips(l, D0).forEach(function (tr) {
+        lines().forEach(function (l) { var seen = {}; trips(l, D0).forEach(function (tr) {
           var t0 = ms(tr, tr.stops[0].dep), t1 = ms(tr, tr.stops[tr.stops.length - 1].arr); if (t1 < w0 || t0 > w1) return;
           var k = tr.nr + "|" + tr.dir + "|" + tr.day, hit = tr.cx || tr.cut || tr.ins || tr.om || tr.dl;
           if (!hit) return; if (!seen[k]) { seen[k] = 1; r.ritten++; r.ln[l.id] = 1; }
@@ -445,7 +474,7 @@
           var id = tr.line.id + "/" + tr.day + "/" + tr.dir + "/" + tr.nr + "/" + ti;
           for (var j = 0; j < tr.stops.length - 1; j++) {
             var a = tr.stops[j], b = tr.stops[j + 1], dep = ms(tr, a.dep), arr = ms(tr, b.arr);
-            if (a.cx || dep < lo || dep > hi) continue; C.push({ f: a.s, to: b.s, dep: dep, arr: arr, trip: tr, tid: id, j: j });
+            if (a.cx || dep < lo || dep > hi) continue; C.push({ f: a.s, to: b.s, dep: dep, arr: arr, trip: tr, tid: id, j: j, fps: a.ps ? 1 : 0, tps: b.ps ? 1 : 0 });
           }
       });
     });
@@ -457,9 +486,9 @@
       var c = C[i]; if (c.dep < t0) continue;
       if (S[B] != null && c.dep >= S[B]) break;
       var onTrip = !!T[c.tid];
-      var can = onTrip || (S[c.f] != null && (c.f === A ? S[c.f] <= c.dep : S[c.f] + mt * 6e4 <= c.dep));
+      var can = onTrip || (!c.fps && S[c.f] != null && (c.f === A ? S[c.f] <= c.dep : S[c.f] + mt * 6e4 <= c.dep));
       if (!can) continue; if (!onTrip) T[c.tid] = c;
-      if (S[c.to] == null || c.arr < S[c.to]) { S[c.to] = c.arr; J[c.to] = { enter: T[c.tid], exit: c }; }
+      if (!c.tps && (S[c.to] == null || c.arr < S[c.to])) { S[c.to] = c.arr; J[c.to] = { enter: T[c.tid], exit: c }; }
     }
     if (S[B] == null) return null;
     var legs = [], cur = B, guard = 0;
@@ -489,7 +518,7 @@
 
   w.HS = w.HS || {};
   w.HS.net = { API: API, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, segMin: segMin,
-    calAt: calAt, ymd: ymd, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(TYPES[l && l.mt]); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
+    sxTimes: sxTimes, lines: lines, calAt: calAt, ymd: ymd, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(TYPES[l && l.mt]); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },

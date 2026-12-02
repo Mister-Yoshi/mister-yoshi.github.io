@@ -105,7 +105,13 @@ async function handle(req, env) {
         // bijzondere dagen: per datum werkdag-/weekenddienst of geen treinen, eventueel extra treinen
         const cal = (Array.isArray(n.cal) ? n.cal : []).filter((c) => c && /^\d{4}-\d{2}-\d{2}$/.test(c.d) && ["wk", "we", "x"].includes(c.t)).slice(0, 400).map((c) => ({
           d: c.d, t: c.t, n: txt2(c.n, 60), x2: c.x2 ? 1 : 0, ln: (Array.isArray(c.ln) ? c.ln : []).filter(sid).slice(0, 60) }));
-        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, poi, cfg, plan, cal };
+        // extra ritten (handmatig ingelegd): route met stoppen/doorrijden, materieel, datum(s) en vertrektijd; oude (> 7 dagen voorbij) vallen weg
+        const old = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), dRe = /^\d{4}-\d{2}-\d{2}$/;
+        const sx = (Array.isArray(n.sx) ? n.sx : []).filter((x) => x && dRe.test(x.d0) && /^\d{1,2}:\d{2}$/.test(x.t) && Array.isArray(x.stops) && x.stops.length > 1 && (x.d1 && dRe.test(x.d1) ? x.d1 : x.d0) >= old).slice(0, 200).map((x) => ({
+          id: sid(x.id) ? x.id : "x" + Math.random().toString(36).slice(2, 9), cat: txt2(x.cat, 8), nr: txt2(x.nr, 12), name: txt2(x.name, 60), col: /^#[0-9a-fA-F]{6}$/.test(x.col) ? x.col : "#ffc917",
+          mt: txt2(x.mt, 20), mat: txt2(x.mat, 40), d0: x.d0, d1: x.d1 && dRe.test(x.d1) && x.d1 >= x.d0 ? x.d1 : "", t: x.t,
+          stops: x.stops.filter((y) => y && sid(y.s)).slice(0, 60).map((y) => ({ s: y.s, p: y.p ? 1 : 0, tr: txt2(y.tr, 6) })) })).filter((x) => x.stops.length > 1);
+        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, poi, cfg, plan, cal, sx };
         await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
         if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
         return out({ ok: true, rev: net.rev, t: net.t });

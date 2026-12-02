@@ -7,7 +7,7 @@
 <title>HS Net · Réseau CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202c"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261202d"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c;--sea:#07122b}
 *{box-sizing:border-box}
@@ -150,6 +150,12 @@ label,.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--dim);margi
 .calr .btn{padding:4px 9px}
 .btn.pri{background:linear-gradient(135deg,#ff4136,#ff6a3d);border:0;color:#fff}
 @media(max-width:640px){.row2,.plws{grid-template-columns:1fr}.calr{grid-template-columns:1fr auto auto}.calr span{grid-column:1}}
+
+.sxr{gap:6px;margin-bottom:6px}.sxr select{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--ink);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:8px}
+.sxt{font-variant-numeric:tabular-nums;font-weight:700;font-size:13px;min-width:40px;color:var(--dim)}
+.sxp{padding:6px 10px;font-size:12px;white-space:nowrap}.sxp.on{background:rgba(255,201,23,.2);border-color:#ffc917;color:#ffc917}
+.sxtr{width:54px!important;flex:0 0 54px;text-align:center}
+.plc .lb{font-size:12px;padding:2px 9px}
 </style>
 </head>
 <body>
@@ -208,7 +214,7 @@ $("bnl").onclick=function(){setLang(true)};$("bfr").onclick=function(){setLang(f
 
 /* ================= gegevens ================= */
 var G=null;                 // kaart (data/hsr-geo.json)
-var NET={st:[],sp:[],ln:[],poi:[],plan:[],cal:[],cfg:{}},REV="",DIRTY=false;
+var NET={st:[],sp:[],ln:[],poi:[],plan:[],cal:[],sx:[],cfg:{}},REV="",DIRTY=false;
 var BURG={};                // burg-id -> plaats
 var SCALE=3;                // km per kaartpunt (uit Azgaar)
 var CATS=["IC","ICD","SPR","ST","NT","HS","HSI"];
@@ -724,7 +730,7 @@ function preview(l){updTimes(l);var E=$("lpv");if(!E)return;if(l.stops.length<2)
 
 /* ================= instellingen ================= */
 /* ================= Planning: geplande werkzaamheden en bijzondere dagen ================= */
-var PLF=null,CLF=null;
+var PLF=null,CLF=null,SXF=null;
 function pad2(n){return String(n).padStart(2,"0")}
 function dtIn(t){if(!t)return"";var d=new Date(t);return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+"T"+pad2(d.getHours())+":"+pad2(d.getMinutes())}
 function dtFmt(t,F){var d=new Date(t);return d.toLocaleDateString(F?"fr-BE":"nl-NL",{weekday:"short",day:"numeric",month:"short"})+" "+pad2(d.getHours())+(F?"h":":")+pad2(d.getMinutes())}
@@ -753,6 +759,30 @@ function renderPl(){var E=$("s-pl");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slic
   h+='<div class="note" style="margin:8px 0 4px">'+(f.w==="ln"?T("Welke treinseries?","Quelles lignes ?"):T("Alleen deze treinseries (leeg = alle)","Seulement ces lignes (vide = toutes)"))+'</div><div class="pll'+((f.ln||[]).length?" any":"")+'">'+NET.ln.map(function(l){var on=(f.ln||[]).indexOf(l.id)>=0;return '<button type="button" class="pli'+(on?" on":"")+'" data-pl="'+esc(l.id)+'">'+lab(l)+'</button>'}).join("")+'</div>';
   h+='<label>NL<textarea id="plnl" rows="2">'+esc(f.nl||"")+'</textarea></label><label>FR<textarea id="plfrt" rows="2">'+esc(f.fr||"")+'</textarea></label><p class="note" id="plpv"></p>'+
    '<div class="bt"><button class="btn pri" id="plok">'+T("Opslaan in planning","Enregistrer")+'</button><button class="btn" id="plcx">'+T("Annuleren","Annuler")+'</button></div></div>'}
+ h+='</div>';
+ /* extra ritten: handmatig ingelegde treinen (niet op de lijnkaart) */
+ var X=(NET.sx||[]).slice().sort(function(a,b){return (a.d0+a.t)<(b.d0+b.t)?-1:1}),TYS=HS.net.TYPES||{};
+ h+='<div class="form"><h3>'+T("Extra ritten","Trains supplémentaires")+'</h3><p class="note" style="margin-top:2px">'+T("Leg zelf een trein in voor een speciale rit: kies materieel, datum, vertrektijd en route. Op stations waar hij doorrijdt, waarschuwen de borden: doorrijdende trein, blijf op veilige afstand. Extra ritten staan niet op de lijnkaart.","Ajoutez un train pour un trajet spécial : matériel, date, heure de départ et itinéraire. Dans les gares sans arrêt, les écrans avertissent : train sans arrêt, tenez-vous à distance. Ces trains ne figurent pas sur la carte.")+'</p>';
+ h+=X.length?X.map(function(x){var tm=HS.net.sxTimes(x)||[],a=tm[0],z=tm[tm.length-1],hm=function(m){m=((m%1440)+1440)%1440;return pad2(Math.floor(m/60))+":"+pad2(m%60)},ps=x.stops.filter(function(y){return y.p}).length;
+  return '<div class="plc'+((x.d1||x.d0)<HS.net.ymd(new Date())?" x":"")+'"><div class="plh"><b><span class="lb" style="background:'+esc(x.col||"#ffc917")+'">'+esc(HS.net.catTx(x.cat,F)+" "+(x.nr||""))+'</span> '+esc(x.name||"")+'</b><span class="pls">'+esc(x.d0+(x.d1&&x.d1!==x.d0?" – "+x.d1:""))+'</span></div>'+
+   '<div class="plt">'+(a?esc(hm(a.dep)+" "+nm(stById(a.s))+" → "+hm(z.arr)+" "+nm(stById(z.s))):"")+'</div><div class="plw">'+esc((TYS[x.mt]?TYS[x.mt].n:x.mat||"")+(ps?" · "+ps+TX(" × doorrijden"," × sans arrêt"):""))+'</div>'+
+   '<div class="bt" style="margin-top:8px"><button class="btn" data-xe="'+esc(x.id)+'">'+T("Bewerken","Modifier")+'</button><button class="btn" data-xc="'+esc(x.id)+'">'+T("Kopiëren","Copier")+'</button><button class="btn" data-xd="'+esc(x.id)+'">'+T("Verwijderen","Supprimer")+'</button></div></div>'}).join(""):'<p class="note">'+T("Nog geen extra ritten.","Aucun train supplémentaire.")+'</p>';
+ if(!SXF)h+='<div class="bt"><button class="btn pri" id="sxn">＋ '+T("Trein inleggen","Ajouter un train")+'</button></div>';
+ else{var x=SXF,tm=HS.net.sxTimes(x)||[],hm2=function(m){m=((m%1440)+1440)%1440;return pad2(Math.floor(m/60))+":"+pad2(m%60)};
+  h+='<div class="plf"><h3>'+(x._new?T("Nieuwe extra rit","Nouveau train"):T("Extra rit bewerken","Modifier le train"))+'</h3>'+
+   '<div class="row2"><label>'+T("Soort","Type")+'<select id="sxc">'+CATS.map(function(c){return '<option value="'+c+'"'+(x.cat===c?" selected":"")+'>'+esc(c+" · "+CATN[c][F?1:0])+'</option>'}).join("")+'</select></label><label>'+T("Treinnummer","Numéro")+'<input id="sxnr" maxlength="12" value="'+esc(x.nr||"")+'"></label></div>'+
+   '<div class="row2"><label>'+T("Naam (optioneel)","Nom (facultatif)")+'<input id="sxnm" maxlength="60" value="'+esc(x.name||"")+'" placeholder="'+esc(TX("bijv. Kersttrein","p. ex. Train de Noël"))+'"></label><label>'+T("Kleur","Couleur")+'<input id="sxcol" type="color" value="'+esc(x.col||"#ffc917")+'"></label></div>'+
+   '<label>'+T("Materieel","Matériel")+'<select id="sxmt"><option value="">'+TX("Eigen tekst","Texte libre")+'</option>'+Object.keys(TYS).map(function(k){return '<option value="'+k+'"'+(x.mt===k?" selected":"")+'>'+esc(TYS[k].n+" · "+TYS[k].v+" km/h")+'</option>'}).join("")+'</select></label>'+
+   (x.mt?'':'<label>'+T("Materieel (tekst)","Matériel (texte)")+'<input id="sxmat" maxlength="40" value="'+esc(x.mat||"")+'"></label>')+
+   '<div class="row2"><label>'+T("Datum","Date")+'<input id="sxd0" type="date" value="'+esc(x.d0||"")+'"></label><label>'+T("T/m (optioneel, elke dag)","Jusqu’au (facultatif, chaque jour)")+'<input id="sxd1" type="date" value="'+esc(x.d1||"")+'"></label></div>'+
+   '<label>'+T("Vertrektijd (eerste station)","Heure de départ (première gare)")+'<input id="sxt" type="time" value="'+esc(x.t||"")+'"></label>'+
+   '<div class="note" style="margin:8px 0 4px">'+T("Route (in volgorde)","Itinéraire (dans l’ordre)")+'</div>'+
+   x.stops.map(function(y,i){var end=i===0||i===x.stops.length-1,t=tm[i];return '<div class="row sxr"><span class="sxt">'+(t?hm2(i?t.arr:t.dep):"--:--")+'</span><select data-xi="'+i+'">'+opt(y.s)+'</select>'+
+    '<button type="button" class="btn sxp'+(y.p&&!end?" on":"")+'" data-xp="'+i+'"'+(end?" disabled":"")+'>'+(y.p&&!end?TX("Rijdt door","Sans arrêt"):TX("Stopt","Arrêt"))+'</button>'+
+    '<input class="sxtr" data-xt="'+i+'" maxlength="6" value="'+esc(y.tr||"")+'" placeholder="'+esc(TX("spoor","voie"))+'"><button type="button" class="btn" data-xr="'+i+'"'+(x.stops.length<=2?" disabled":"")+'>✕</button></div>'}).join("")+
+   '<button type="button" class="btn" id="sxadd">＋ '+T("Station","Gare")+'</button>'+
+   '<p class="note">'+T("De tijden worden uitgerekend met de rijtijd van het materieel; 1 minuut halteren, doorrijden zonder stop. Doorrijdende stations tonen een waarschuwing op de borden.","Les horaires sont calculés avec le temps de parcours du matériel ; 1 minute d’arrêt, sans arrêt pour les gares traversées. Les écrans avertissent dans ces gares.")+'</p>'+
+   '<div class="bt"><button class="btn pri" id="sxok">'+T("Opslaan","Enregistrer")+'</button><button class="btn" id="sxcx">'+T("Annuleren","Annuler")+'</button></div></div>'}
  h+='</div>';
  /* bijzondere dagen */
  var C=(NET.cal||[]).slice().sort(function(a,b){return a.d<b.d?-1:1}),DT={wk:TX("Werkdagdienst","Service de semaine"),we:TX("Weekenddienst","Service du week-end"),x:TX("Geen treinen","Pas de trains")};
@@ -788,6 +818,25 @@ function renderPl(){var E=$("s-pl");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slic
   else if(f.w==="st"&&!f.at)er=TX("Kies een station.","Choisissez une gare.");else if(f.w==="ln"&&!(f.ln||[]).length)er=TX("Kies minstens één treinserie.","Choisissez au moins une ligne.");else if(f.w==="tr"&&(f.dis||[]).some(function(d){return d.a===d.b}))er=TX("Een stuk heeft twee verschillende stations nodig.","Un tronçon nécessite deux gares différentes.");
   if(er){hint(er);return}var o={};["id","type","from","until","w","dis","at","ln","mode","dl","nl","fr"].forEach(function(k){o[k]=f[k]});if(o.w!=="tr")o.dis=[];if(o.w!=="st")o.at="";
   NET.plan=(NET.plan||[]).filter(function(x){return x.id!==o.id}).concat([o]);PLF=null;mark();renderAll();hint(TX("Opgeslagen in de planning. Tik bovenaan op Opslaan om het voor iedereen te bewaren.","Enregistré dans la planification. Enregistrez en haut pour le partager."))};
+ /* koppelingen: extra ritten */
+ var xrd=function(){if(!SXF)return;var x=SXF;[["sxc","cat"],["sxnr","nr"],["sxnm","name"],["sxcol","col"],["sxmt","mt"],["sxmat","mat"],["sxd0","d0"],["sxd1","d1"],["sxt","t"]].forEach(function(p){if($(p[0]))x[p[1]]=$(p[0]).value});
+  E.querySelectorAll("[data-xt]").forEach(function(i){x.stops[+i.dataset.xt].tr=i.value.trim()})};
+ if($("sxn"))$("sxn").onclick=function(){var t=new Date();t.setMinutes(t.getMinutes()+60);SXF={_new:1,id:"x"+Date.now().toString(36),cat:"IC",nr:"",name:"",col:"#ffc917",mt:"",mat:"",d0:HS.net.ymd(new Date()),d1:"",t:pad2(t.getHours())+":00",stops:[{s:S[0]&&S[0].id,p:0,tr:""},{s:(S[1]||S[0]||{}).id,p:0,tr:""}]};renderPl()};
+ E.querySelectorAll("[data-xe],[data-xc]").forEach(function(b){b.onclick=function(){var id=b.dataset.xe||b.dataset.xc,x=NET.sx.filter(function(y){return y.id===id})[0];if(!x)return;SXF=JSON.parse(JSON.stringify(x));if(b.dataset.xc){SXF._new=1;SXF.id="x"+Date.now().toString(36);SXF.nr=""}renderPl()}});
+ E.querySelectorAll("[data-xd]").forEach(function(b){b.onclick=function(){NET.sx=NET.sx.filter(function(y){return y.id!==b.dataset.xd});if(SXF&&SXF.id===b.dataset.xd)SXF=null;mark();renderAll()}});
+ E.querySelectorAll("[data-xi]").forEach(function(sel){sel.onchange=function(){xrd();SXF.stops[+sel.dataset.xi].s=sel.value;renderPl()}});
+ E.querySelectorAll("[data-xp]").forEach(function(b){b.onclick=function(){xrd();var y=SXF.stops[+b.dataset.xp];y.p=y.p?0:1;renderPl()}});
+ E.querySelectorAll("[data-xr]").forEach(function(b){b.onclick=function(){xrd();SXF.stops.splice(+b.dataset.xr,1);renderPl()}});
+ if($("sxadd"))$("sxadd").onclick=function(){xrd();var l0=SXF.stops[SXF.stops.length-1];SXF.stops.push({s:l0?l0.s:S[0].id,p:0,tr:""});renderPl()};
+ ["sxc","sxmt","sxd0","sxd1","sxt"].forEach(function(id){if($(id))$(id).onchange=function(){xrd();renderPl()}});
+ if($("sxcx"))$("sxcx").onclick=function(){SXF=null;renderPl()};
+ if($("sxok"))$("sxok").onclick=function(){xrd();var x=SXF,er="";
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(x.d0||""))er=TX("Kies een datum.","Choisissez une date.");else if(x.d1&&x.d1<x.d0)er=TX("De einddatum ligt vóór de begindatum.","La date de fin est avant le début.");else if(!/^\d{1,2}:\d{2}$/.test(x.t||""))er=TX("Kies een vertrektijd.","Choisissez une heure de départ.");
+  else if(x.stops.some(function(y,i){return i&&y.s===x.stops[i-1].s}))er=TX("Twee keer hetzelfde station achter elkaar.","Deux fois la même gare à la suite.");
+  else if(x.nr&&(NET.sx||[]).some(function(y){return y.id!==x.id&&y.nr===x.nr&&y.d0===x.d0}))er=TX("Er rijdt die dag al een extra rit met dit nummer.","Un train supplémentaire porte déjà ce numéro ce jour-là.");
+  if(er){hint(er);return}x.stops.forEach(function(y,i){if(i===0||i===x.stops.length-1)y.p=0});if(x.mt)x.mat="";
+  var o={};["id","cat","nr","name","col","mt","mat","d0","d1","t","stops"].forEach(function(k){o[k]=x[k]});NET.sx=(NET.sx||[]).filter(function(y){return y.id!==o.id}).concat([o]);SXF=null;mark();renderAll();
+  hint(TX("Extra rit opgeslagen. Tik bovenaan op Opslaan om hem voor iedereen te bewaren.","Train enregistré. Enregistrez en haut pour le partager."))};
  /* koppelingen: bijzondere dagen */
  var crd=function(){if(!CLF)return;if($("cld"))CLF.d=$("cld").value;if($("cln2"))CLF.n=$("cln2").value;if($("clt"))CLF.t=$("clt").value;if($("clx2"))CLF.x2=$("clx2").checked?1:0};
  if($("cln"))$("cln").onclick=function(){CLF={_new:1,d:"",n:"",t:"we",x2:0,ln:[]};renderPl()};
@@ -831,13 +880,13 @@ function bkHtml(){var lb=null;try{lb=JSON.parse(localStorage.getItem("hsnet_back
 function bkLocal(){try{localStorage.setItem("hsnet_backup",JSON.stringify({t:Date.now(),net:NET}))}catch(e){}}
 function bkCheck(n){if(n&&n.net&&!Array.isArray(n.st))n=n.net;if(!n||!Array.isArray(n.st)||!Array.isArray(n.sp)||!Array.isArray(n.ln))return null;
  var ok=function(x){return x&&typeof x.id==="string"};if(!n.st.every(ok)||!n.sp.every(function(x){return ok(x)&&typeof x.a==="string"&&typeof x.b==="string"})||!n.ln.every(function(x){return ok(x)&&Array.isArray(x.stops)}))return null;
- return {v:n.v||1,st:n.st,sp:n.sp,poi:Array.isArray(n.poi)?n.poi.filter(function(q){return q&&typeof q.id==="string"&&isFinite(q.x)&&isFinite(q.y)}):[],ln:n.ln.map(function(l){l.tt=l.tt||{wk:{f:60,a:"06:00",z:"22:00",nr:"",both:true},we:null};return l}),plan:Array.isArray(n.plan)?n.plan:[],cal:Array.isArray(n.cal)?n.cal:[],cfg:n.cfg&&typeof n.cfg==="object"?n.cfg:(NET.cfg||{})}}
+ return {v:n.v||1,st:n.st,sp:n.sp,poi:Array.isArray(n.poi)?n.poi.filter(function(q){return q&&typeof q.id==="string"&&isFinite(q.x)&&isFinite(q.y)}):[],ln:n.ln.map(function(l){l.tt=l.tt||{wk:{f:60,a:"06:00",z:"22:00",nr:"",both:true},we:null};return l}),plan:Array.isArray(n.plan)?n.plan:[],cal:Array.isArray(n.cal)?n.cal:[],sx:Array.isArray(n.sx)?n.sx:[],cfg:n.cfg&&typeof n.cfg==="object"?n.cfg:(NET.cfg||{})}}
 function bkUse(n,msg){var E=bkCheck(n);if(!E){$("bkm").innerHTML=T("Dit bestand is geen HS-net.","Ce fichier n’est pas un réseau CFH.");return false}
  bkLocal();NET.st=E.st;NET.sp=E.sp;NET.ln=E.ln;NET.poi=E.poi;NET.cfg=E.cfg;SEL={st:null,sp:null,ln:null};SPA=null;mark();renderAll();tab("set");
  $("bkm").innerHTML=msg+" "+E.st.length+" "+T("stations","gares")+", "+E.sp.length+" "+T("spoorstukken","tronçons")+", "+E.ln.length+" "+T("lijnen","lignes")+". "+T("Druk op Opslaan om het voor iedereen te laten gelden.","Appuyez sur Enregistrer pour l’appliquer à tous.");return true}
 function bkBind(){if(!$("bkdl"))return;
  $("bkdl").onclick=function(){var d=new Date(),f="hs-net-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+".json";
-  var b=new Blob([JSON.stringify({app:"hs-net",saved:d.toISOString(),rev:REV,net:{v:NET.v||1,st:NET.st,sp:NET.sp,ln:NET.ln,poi:NET.poi||[],plan:NET.plan||[],cal:NET.cal||[],cfg:NET.cfg||{}}},null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+  var b=new Blob([JSON.stringify({app:"hs-net",saved:d.toISOString(),rev:REV,net:{v:NET.v||1,st:NET.st,sp:NET.sp,ln:NET.ln,poi:NET.poi||[],plan:NET.plan||[],cal:NET.cal||[],sx:NET.sx||[],cfg:NET.cfg||{}}},null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
   $("bkm").innerHTML=T("Gedownload: ","Téléchargé : ")+esc(f)};
  $("bkld").onclick=function(){$("bkf").click()};
  $("bkf").onchange=function(){var f=this.files&&this.files[0];if(!f)return;if(f.size>5e6){$("bkm").innerHTML=T("Bestand is te groot.","Fichier trop volumineux.");return}
@@ -896,7 +945,7 @@ window.__hsLineMap=lineMapSVG;
 function tab(t){[].forEach.call($("tabs").querySelectorAll("button"),function(b){b.classList.toggle("on",b.dataset.t===t)});["st","sp","ln","dr","pl","set"].forEach(function(x){$("s-"+x).classList.toggle("on",x===t)});if(t==="dr")renderDr();if(t==="pl")renderPl()}
 $("tabs").onclick=function(e){var b=e.target.closest("button[data-t]");if(!b)return;tab(b.dataset.t)};
 function renderAll(){
- $("tabs").innerHTML='<button type="button" data-t="st">'+T("Stations","Gares")+'<b>'+NET.st.length+'</b></button><button type="button" data-t="sp">'+T("Spoor","Voies")+'<b>'+NET.sp.length+'</b></button><button type="button" data-t="ln">'+T("Lijnen","Lignes")+'<b>'+NET.ln.length+'</b></button><button type="button" data-t="dr">🕒 '+T("Dienst","Horaire")+'<i class="cfb" id="cfb"></i></button><button type="button" data-t="pl">📅 '+T("Planning","Planning")+'<b>'+((NET.plan||[]).length+(NET.cal||[]).length||"")+'</b></button><button type="button" data-t="set">⚙ '+T("Instellingen","Réglages")+'</button>';
+ $("tabs").innerHTML='<button type="button" data-t="st">'+T("Stations","Gares")+'<b>'+NET.st.length+'</b></button><button type="button" data-t="sp">'+T("Spoor","Voies")+'<b>'+NET.sp.length+'</b></button><button type="button" data-t="ln">'+T("Lijnen","Lignes")+'<b>'+NET.ln.length+'</b></button><button type="button" data-t="dr">🕒 '+T("Dienst","Horaire")+'<i class="cfb" id="cfb"></i></button><button type="button" data-t="pl">📅 '+T("Planning","Planning")+'<b>'+((NET.plan||[]).length+(NET.cal||[]).length+(NET.sx||[]).length||"")+'</b></button><button type="button" data-t="set">⚙ '+T("Instellingen","Réglages")+'</button>';
  var on=["st","sp","ln","dr","pl","set"].filter(function(x){return $("s-"+x).classList.contains("on")})[0]||"st";tab(on);
  var tb={view:T("Bekijken","Voir"),st:"＋ "+T("Station","Gare"),sp:"＋ "+T("Spoor","Voie"),ln:"＋ "+T("Lijn","Ligne"),ext:"＋ "+T("Buitenland","Étranger"),poi:"＋ "+T("Locatie","Lieu")};
  [].forEach.call($("tools").querySelectorAll("button"),function(b){b.innerHTML=tb[b.dataset.m];b.classList.toggle("on",b.dataset.m===MODE)});
@@ -923,9 +972,9 @@ addEventListener("beforeunload",function(e){if(DIRTY){e.preventDefault();e.retur
 function load(){applyLang();setMode("view");
  Promise.all([fetch("data/hsr-geo.json").then(function(r){return r.json()}),fetch(API+"?hsnet=1",{cache:"no-store"}).then(function(r){return r.json()}).catch(function(){return null})]).then(function(a){
   G=a[0];SCALE=G.scale||3;G.burgs.forEach(function(b){BURG[b.i]=b});
-  var srv=a[1]&&a[1].ok?a[1].net:null;if(srv){NET={st:srv.st||[],sp:srv.sp||[],ln:srv.ln||[],poi:srv.poi||[],plan:srv.plan||[],cal:srv.cal||[],cfg:srv.cfg||{}};REV=srv.rev||""}
+  var srv=a[1]&&a[1].ok?a[1].net:null;if(srv){NET={st:srv.st||[],sp:srv.sp||[],ln:srv.ln||[],poi:srv.poi||[],plan:srv.plan||[],cal:srv.cal||[],sx:srv.sx||[],cfg:srv.cfg||{}};REV=srv.rev||""}
   var dr=null;try{dr=JSON.parse(localStorage.getItem("hsnet_draft")||"null")}catch(e){}
-  if(dr&&dr.net&&dr.rev===REV&&JSON.stringify(dr.net)!==JSON.stringify(NET)){NET=dr.net;NET.cfg=NET.cfg||{};NET.poi=NET.poi||[];NET.plan=NET.plan||[];NET.cal=NET.cal||[];DIRTY=true}
+  if(dr&&dr.net&&dr.rev===REV&&JSON.stringify(dr.net)!==JSON.stringify(NET)){NET=dr.net;NET.cfg=NET.cfg||{};NET.poi=NET.poi||[];NET.plan=NET.plan||[];NET.cal=NET.cal||[];NET.sx=NET.sx||[];DIRTY=true}
   if(!a[1])status(T("HS-net niet geladen (geen verbinding)","Réseau non chargé (pas de connexion)"),"err");
   HS.net.use(NET);snapInit();fit();renderAll()}).catch(function(){hint(T("Kaart kon niet laden.","La carte n’a pas pu être chargée."))})}
 $("undo").onclick=function(){undoStep(true)};$("redo").onclick=function(){undoStep(false)};
