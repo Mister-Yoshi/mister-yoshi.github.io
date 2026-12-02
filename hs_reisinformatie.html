@@ -164,23 +164,6 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 #tools button{font:600 14px var(--font);padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(5,20,64,.88);color:#fff;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#tools{transition:none}}
 .hsbar.nacht{background:#22306b;color:#fff}.hsbar.nacht b{background:#fff;color:#22306b}
-
-/* perronbord: nieuwe opmaak */
-.pr-head{position:absolute;left:0;right:0;top:0;height:150px;display:flex;align-items:center;gap:34px;padding:0 64px;background:var(--bg2)}
-.pr-tri{position:absolute;left:0;right:0;top:150px;height:8px}
-.pr-trk{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:132px;height:118px;padding:0 18px;background:var(--yel);color:#141a2b;border-radius:18px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
-.pr-trk small{font-size:26px;font-weight:700;line-height:1;margin-top:4px}.pr-trk b{font-size:84px;font-weight:800;line-height:.95;letter-spacing:-2px}
-.pr-logo svg{width:120px;height:75px;display:block}
-.pr-stn{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.pr-stn b{font-size:54px;font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr-stn span{font-size:30px;color:var(--dim);font-weight:600}
-.pr-clk{font-size:72px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-1px}
-#pr .pr-main{top:196px}
-.pr-cd{font-style:normal;font-size:46px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.08);border:2px solid var(--line);border-radius:999px;padding:6px 26px;white-space:nowrap}
-#pr .pr-none{top:158px}
-.pr-strip{display:flex;width:min(1500px,84%);border-top:6px solid #2c3a63;margin-top:-4px}
-.pr-strip span{flex:1;text-align:center;font-size:30px;font-weight:800;color:var(--dim);padding-top:8px;border-left:3px solid #2c3a63}
-.pr-strip span:first-child{border-left:0}
-#pr .pr-info{gap:10px}
 </style>
 </head>
 <body>
@@ -272,8 +255,8 @@ function logoC(){return '<svg viewBox="0 0 48 30" aria-label="HS"><path d="M10 2
 function tri(){return '<div class="tri" aria-hidden="true"><i></i><i></i><i></i></div>'}
 $("slogo").outerHTML=logoC().replace("<svg ",'<svg id="slogo" ');$("hl").innerHTML=logoC();
 
-var W={nl:{trk:"Spoor",dep:"Vertrek",now:"Vertrekt nu",inmin:"over {n} min",night:"Geen treinen",nightsub:"Er rijden nu geen treinen vanaf dit station",pbus:"Vervangende bus",pbus2:"vertrekt bij het busstation",pnxt:"Eerstvolgende trein die wél rijdt",pallx:"Op dit spoor rijden voorlopig geen treinen",tijd:"Tijd",vertrek:"Vertrek",trein:"Trein",best:"Bestemming",spoor:"Spoor",x:"Rijdt niet",ch:"Spoor gewijzigd",next:"Volgende trein:",none:"Geen vertrekkende treinen",nonesub:"Kijk later opnieuw",prnone:"Geen trein",err:"Geen live reisinformatie",errsub:"Probeer het later opnieuw",load:"Laden…",fs:"⛶ Volledig scherm",set:"⚙ Instellingen",bak:"{n} bakken",st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking",st_nacht:"Nachtonderbreking",st_plan:"Gepland",st_rec:"Herstel",tgv:"10 bakken, waarvan 8 voor reizigers",res:"Reservering verplicht",volgt:"Spoor wordt kort voor vertrek bepaald",tr:"trein {n}",live:"Live · NS",own:"Dienstregeling HS",sp:"Spoor"},
-       fr:{trk:"Voie",dep:"Départ",now:"Départ imminent",inmin:"dans {n} min",night:"Pas de trains",nightsub:"Aucun train ne circule actuellement depuis cette gare",pbus:"Bus de remplacement",pbus2:"départ à la gare routière",pnxt:"Prochain train qui circule",pallx:"Aucun train sur cette voie pour le moment",tijd:"Heure",vertrek:"Départs",trein:"Train",best:"Destination",spoor:"Voie",x:"Supprimé",ch:"Changement de voie",next:"Train suivant :",none:"Aucun départ",nonesub:"Revenez plus tard",prnone:"Aucun train",err:"Pas d’information en direct",errsub:"Réessayez plus tard",load:"Chargement…",fs:"⛶ Plein écran",set:"⚙ Réglages",bak:"{n} voitures",st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_nacht:"Interruption de nuit",st_plan:"Prévu",st_rec:"Rétablissement",tgv:"10 véhicules, dont 8 voitures voyageurs",res:"Réservation obligatoire",volgt:"Voie communiquée peu avant le départ",tr:"train {n}",live:"En direct · NS",own:"Horaire CFH",sp:"Voie"}};
+var W={nl:{night:"Geen treinen",nightsub:"Er rijden nu geen treinen vanaf dit station",pbus:"Vervangende bus",pbus2:"vertrekt bij het busstation",pnxt:"Eerstvolgende trein die wél rijdt",pallx:"Op dit spoor rijden voorlopig geen treinen",tijd:"Tijd",vertrek:"Vertrek",trein:"Trein",best:"Bestemming",spoor:"Spoor",x:"Rijdt niet",ch:"Spoor gewijzigd",next:"Volgende trein:",none:"Geen vertrekkende treinen",nonesub:"Kijk later opnieuw",prnone:"Geen trein",err:"Geen live reisinformatie",errsub:"Probeer het later opnieuw",load:"Laden…",fs:"⛶ Volledig scherm",set:"⚙ Instellingen",bak:"{n} bakken",st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking",st_nacht:"Nachtonderbreking",st_plan:"Gepland",st_rec:"Herstel",tgv:"10 bakken, waarvan 8 voor reizigers",res:"Reservering verplicht",volgt:"Spoor wordt kort voor vertrek bepaald",tr:"trein {n}",live:"Live · NS",own:"Dienstregeling HS",sp:"Spoor"},
+       fr:{night:"Pas de trains",nightsub:"Aucun train ne circule actuellement depuis cette gare",pbus:"Bus de remplacement",pbus2:"départ à la gare routière",pnxt:"Prochain train qui circule",pallx:"Aucun train sur cette voie pour le moment",tijd:"Heure",vertrek:"Départs",trein:"Train",best:"Destination",spoor:"Voie",x:"Supprimé",ch:"Changement de voie",next:"Train suivant :",none:"Aucun départ",nonesub:"Revenez plus tard",prnone:"Aucun train",err:"Pas d’information en direct",errsub:"Réessayez plus tard",load:"Chargement…",fs:"⛶ Plein écran",set:"⚙ Réglages",bak:"{n} voitures",st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_nacht:"Interruption de nuit",st_plan:"Prévu",st_rec:"Rétablissement",tgv:"10 véhicules, dont 8 voitures voyageurs",res:"Réservation obligatoire",volgt:"Voie communiquée peu avant le départ",tr:"train {n}",live:"En direct · NS",own:"Horaire CFH",sp:"Voie"}};
 
 var P=new URLSearchParams(location.search);
 var CFG={s:(P.get("s")||"").toUpperCase(),hs:P.get("hs")||"",own:P.get("own")||"",n:P.get("n")||"",m:P.get("m")==="pr"?"pr":"ov",t:P.get("t")||"",l:/^(nl|fr)$/.test(P.get("l")||"")?P.get("l"):"w"};
@@ -398,23 +381,17 @@ function drawPr(){var E=$("pr");
  var A0=deps(),L=A0.filter(onTrack),d=L[0],n=L[1];
  /* HS: is de eerste trein uitgevallen, dan in de voet de eerstvolgende trein die wél rijdt */
  if(HSM&&d&&d.cancelled){var nr=L.slice(1).filter(function(x){return !x.cancelled})[0];if(nr)n=nr}
- if(!d){E.innerHTML=prHead()+'<div class="pr-none">'+logoC()+'<b>'+(HSM&&NIGHT?'🌙 '+w("night"):w("prnone"))+'</b>'+(HSM&&NIGHT?'<small>'+w("nightsub")+'</small>':'')+'<small>'+esc(CFG.n||CFG.s)+'</small></div>'+foot(null);return}
+ if(!d){E.innerHTML='<div class="pr-none">'+logoC()+'<b>'+(HSM&&NIGHT?'🌙 '+w("night"):w("prnone"))+'</b>'+(HSM&&NIGHT?'<small>'+w("nightsub")+'</small>':'')+'<small>'+esc(CFG.n||CFG.s)+'</small></div>'+foot(null);return}
  var dl=delay(d),x=d.cancelled,s=sub(d,7),st=d.stock&&d.stock.parts&&d.stock.parts.length?d.stock:null,info="";
  var hsb=null;if(HSM&&x){var tp=new Date(d.plannedDateTime).getTime();var bt=function(b){return new Date(b.plannedDateTime).getTime()};hsb=A0.filter(function(b){return b.hsl&&b.hsl.bus&&Math.abs(bt(b)-tp)<=20*6e4&&(b.direction===d.direction||(b.routeStations||[]).some(function(r){return r.mediumName===d.direction}))}).sort(function(a,b){return Math.abs(bt(a)-tp)-Math.abs(bt(b)-tp)})[0]||A0.filter(function(b){return b.hsl&&b.hsl.bus&&new Date(b.plannedDateTime).getTime()>=tp-5*6e4})[0]||null}
  if(hsb){info='<div class="pr-info pr-bus"><div class="pbx"><span class="pbi">🚌</span><div><b>'+w("pbus")+' · '+hm(hsb.plannedDateTime)+'</b><span>'+esc(hsb.direction)+' · '+w("pbus2")+'</span></div></div></div>'}
- else if(!x&&isPBKA(d)){info='<div class="pr-info"><div class="pr-train">'+tgvSvg()+'</div>'+prStrip()+'<div class="pr-cap">TGV PBA/PBKA · '+w("tgv")+'</div></div>'}
+ else if(!x&&isPBKA(d)){info='<div class="pr-info"><div class="pr-train">'+tgvSvg()+'</div><div class="pr-cap">TGV PBA/PBKA · '+w("tgv")+'</div></div>'}
  else if(st&&!x){var nb=st.parts.reduce(function(a,p){return a+bays(p)},0);
-  info='<div class="pr-info"><div class="pr-train">'+st.parts.map(function(p){return unitSvg(bays(p))}).join("")+'</div>'+prStrip()+'<div class="pr-cap">'+esc(st.parts.join(" + "))+' · '+w("bak",{n:nb})+'</div></div>'}
- var mn=Math.round((new Date(d.actualDateTime||d.plannedDateTime).getTime()-Date.now())/6e4),cd=x?"":mn<=0?w("now"):w("inmin",{n:mn});
- E.innerHTML=prHead()+'<div class="pr-main"><div class="pr-t"><b>'+hm(d.plannedDateTime)+'</b>'+(dl&&!x?'<i>+'+dl+'</i>':"")+(cd&&mn<=60?'<em class="pr-cd">'+esc(cd)+'</em>':"")+'<span class="sp"></span>'+
+  info='<div class="pr-info"><div class="pr-train">'+st.parts.map(function(p){return unitSvg(bays(p))}).join("")+'</div><div class="pr-cap">'+esc(st.parts.join(" + "))+' · '+w("bak",{n:nb})+'</div></div>'}
+ E.innerHTML='<div class="pr-main"><div class="pr-t"><b>'+hm(d.plannedDateTime)+'</b>'+(dl&&!x?'<i>+'+dl+'</i>':"")+'<span class="sp"></span>'+
   '<div class="pr-id">'+lineLab(d)+'<span class="opn">'+esc([tnr(d)?w("tr",{n:tnr(d)}):"",isHS(d)?"":opN(d)].filter(Boolean).join(" · "))+'</span></div></div>'+
   '<div class="pr-d'+(x?" cx":"")+'">'+esc(d.direction||"")+(d.dx?' <s class="odx">'+esc(d.dx)+'</s>':'')+'</div>'+(s&&!(s.c==="rsv"&&!s.v)?'<div class="pr-v'+(s.c==="msg"?" msg":"")+'"'+(s.v?' data-v="'+esc(JSON.stringify(s.v))+'"':"")+'>'+(s.c==="x"?'<span class="x">'+s.h+'</span>':s.c==="rsv"?"via "+esc(s.v.join(", ")):s.h)+'</div>':"")+(resv(d)&&!x?'<div class="pr-rsv"><span>R</span>'+w("res")+'</div>':"")+'</div>'+info+foot(n)}
-/* kop van het perronbord: geel spoorbord, station, klok */
-function prHead(){var t=CFG.t?String(CFG.t):"";return '<div class="pr-head">'+(t?'<div class="pr-trk"><small>'+w("trk")+'</small><b>'+esc(t)+'</b></div>':'<div class="pr-logo">'+logoC()+'</div>')+
- '<div class="pr-stn"><b>'+esc(HSM&&HSST?HS.net.name(HSST,lang==="fr"):(CFG.n||CFG.s||""))+'</b><span>'+w("dep")+'</span></div><span class="pr-clk clkv">'+hm(Date.now())+'</span></div>'+tri().replace('class="tri"','class="tri pr-tri"')}
-/* perronstrook met sectoren onder de trein */
-function prStrip(){return '<div class="pr-strip">'+["A","B","C","D"].map(function(k){return '<span>'+k+'</span>'}).join("")+'</div>'}
-function foot(n){return '<div class="pr-foot">'+tri()+'<div class="fl">'+logoC()+(n?'<span>'+w("next")+' '+hm(n.plannedDateTime)+(delay(n)&&!n.cancelled?' <i class="fdl">+'+delay(n)+'</i>':'')+'</span>'+lineLab(n)+'<span class="grow">'+(n.cancelled?'<s>'+esc(n.direction||"")+'</s> <i class="fx">'+w("x")+'</i>':esc(n.direction||"")+(n.dx?' <s class="odx">'+esc(n.dx)+'</s>':''))+'</span>':'<span class="grow">'+esc(CFG.n||CFG.s)+'</span>')+'</div></div>'}
+function foot(n){return '<div class="pr-foot">'+tri()+'<div class="fl">'+logoC()+(n?'<span>'+w("next")+' '+hm(n.plannedDateTime)+(delay(n)&&!n.cancelled?' <i class="fdl">+'+delay(n)+'</i>':'')+'</span>'+lineLab(n)+'<span class="grow">'+(n.cancelled?'<s>'+esc(n.direction||"")+'</s> <i class="fx">'+w("x")+'</i>':esc(n.direction||"")+(n.dx?' <s class="odx">'+esc(n.dx)+'</s>':''))+'</span>':'<span class="grow">'+esc(CFG.n||CFG.s)+'</span>')+'<span class="fclk clkv">'+hm(Date.now())+'</span></div></div>'}
 
 /* Tekst passend maken: eerst kleiner (tot een minimum), dan via-stations achteraan weglaten, berichten op 2 regels */
 function over(e,multi){return multi?e.scrollHeight>e.clientHeight+1:e.scrollWidth>e.clientWidth}
@@ -483,8 +460,6 @@ function startBoard(){
  if(CFG.l==="w")setInterval(function(){lang=lang==="nl"?"fr":"nl";document.documentElement.lang=lang;draw()},8e3);
  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){})}catch(e){}}
 
-/* perronbord: elke 30 s opnieuw tekenen, zodat 'over X min' klopt (geen animatie) */
-setInterval(function(){if(CFG.m==="pr"&&!document.hidden&&onBoard())draw()},3e4);
 var TT=0;function tools(){var t=$("tools");t.classList.add("on");clearTimeout(TT);TT=setTimeout(function(){t.classList.remove("on")},3500)}
 function onBoard(){return $("setup").classList.contains("hid")}
 document.addEventListener("pointerdown",function(e){if(onBoard()&&!e.target.closest("#tools"))tools()});
