@@ -129,7 +129,7 @@ async function handle(req, env) {
         let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
         if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
         if (!TYPES.includes(b.type)) return out({ ok: false, error: "type" }, 400);
-        const clean = (v) => String(v || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 160);
+        const clean = (v) => String(v || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 600); // was 160: lange (gegenereerde) storingsteksten werden midden in een woord afgekapt
         const st = { type: b.type, nl: clean(b.nl), fr: clean(b.fr), t: Date.now() };
         // HS-net: getroffen trajecten (station-ids), lijnen en einde. Oude meldingen zonder deze velden blijven werken.
         const id = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v);
