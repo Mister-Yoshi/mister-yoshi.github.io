@@ -782,8 +782,8 @@ $("olink").onclick=function(){var o=ownAll().find(function(x){return x.id===$("f
 function setup(){$("setup").classList.remove("hid");$("stage").classList.add("hid");
  var last=null;try{last=JSON.parse(localStorage.getItem("hsri")||"null")}catch(e){}
  ownList(CFG.own||(last&&last.o));$("fkown").classList.toggle("hid",!ownAll().length);
- kind(CFG.own||(last&&last.k==="own"&&ownAll().length)?"own":(CFG.hs||(last&&last.k==="hs"))?"hs":"ns");if(segVal("fk")==="hs")hsList(CFG.hs||(last&&last.h));
- seg("fm",(last&&last.m)||CFG.m);seg("fl",(last&&last.l)||CFG.l);$("ft").value=(last&&last.t)||CFG.t;$("ftw").classList.toggle("hid",!isPrV(segVal("fm")));if(last&&last.n)$("fs").value=last.n;
+ var PK=!!P.get("pick");kind(PK?(CFG.hs?"hs":"ns"):CFG.own||(last&&last.k==="own"&&ownAll().length)?"own":(CFG.hs||(last&&last.k==="hs"))?"hs":"ns");if(segVal("fk")==="hs")hsList(CFG.hs||(last&&last.h));
+ seg("fm",PK?CFG.m:(last&&last.m)||CFG.m);seg("fl",(last&&last.l)||CFG.l);$("ft").value=PK?"":(last&&last.t)||CFG.t;$("ftw").classList.toggle("hid",!isPrV(segVal("fm")));if(PK&&CFG.n)$("fs").value=CFG.n;else if(last&&last.n)$("fs").value=last.n;
  fetch(API+"?stations=1").then(function(r){return r.json()}).then(function(j){STN=(j.stations||[]).filter(function(s){return s.l==="NL"||!s.l});
   $("fsl").innerHTML=STN.map(function(s){return '<option value="'+esc(s.n)+'">'}).join("");dvmUI()}).catch(function(){if(segVal("fk")==="ns")$("fe").textContent="Stationslijst niet beschikbaar · Liste des gares indisponible"})}
 $("fk").addEventListener("click",function(e){var b=e.target.closest("button");if(b)kind(b.dataset.v)});
@@ -806,7 +806,7 @@ $("sf").onsubmit=function(e){e.preventDefault();var m=segVal("fm"),l=segVal("fl"
   try{localStorage.setItem("hsri",JSON.stringify({k:"ns",n:s.n,m:m,l:l,t:t}))}catch(x){}q=new URLSearchParams({s:s.c,n:s.n,m:m,l:l})}
  if(isPrV(m)&&t)q.set("t",t);location.search=q.toString()};
 
-if(CFG.s||CFG.own||CFG.hs)startBoard();else setup();
+if((CFG.s||CFG.own||CFG.hs)&&!P.get("pick"))startBoard();else setup(); /* pick=1: keuzescherm met station en bord al ingevuld (vanuit de zoekbalk), alleen het spoor kiezen */
 /* opnieuw passend maken zodra het lettertype (Outfit) geladen is */
 try{document.fonts.ready.then(function(){if(onBoard())draw()});document.fonts.addEventListener("loadingdone",function(){if(onBoard())draw()})}catch(e){}
 })();
