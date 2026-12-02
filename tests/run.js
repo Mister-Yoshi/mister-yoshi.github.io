@@ -230,6 +230,14 @@ test("real-time: geplande werkzaamheden gaan vanzelf in en uit terwijl de pagina
   NOW = at(2026, 12, 9, 10, 50); eq(N.dis(), null, "10:50 weer normaal");
 });
 
+test("storing op één station: een trein die al onderweg is, rijdt ook niet meer door dat station", () => {
+  /* storing in C ingesteld om 10:05; de SPR die om 10:00 uit A vertrok komt pas daarna in C */
+  setup({ now: at(2026, 12, 9, 10, 5), dis: { type: "werkzaamheden", at: "C" } });
+  N.setDis({ type: "werkzaamheden", at: "C", t: NOW });
+  const inC = N.departures("C", new Date(NOW), 20, {}).filter((x) => !x.bus && x.line.id === "SPR");
+  ok(inC.every((x) => x.x), "geen gewone SPR-vertrekken meer in C, kreeg " + inC.map((x) => hm(x.t) + (x.x ? "✗" : "")).join(","));
+});
+
 /* ---------- draaien ---------- */
 let fail = 0;
 for (const t of tests) {

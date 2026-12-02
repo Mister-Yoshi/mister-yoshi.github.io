@@ -286,7 +286,9 @@
         if (js >= 0) { A = js - 1; B = js + 1; }
         else { for (var q = 0; q < n - 1; q++) { useType(TYPES[tr.line.mt]); var r = route(S[q].s, S[q + 1].s); useType(null); if (r && r.path.indexOf(DD.at) > 0 && r.path.indexOf(DD.at) < r.path.length - 1) { A = q; B = q + 1; break; } } }
         if (A < 0 && B < 0) { res.push(tr); return; }
-        var tt = ms(tr, A >= 0 ? S[A].dep : S[B].arr); if (!inWin(tt)) { res.push(tr); return; }
+        /* tijdvenster: het moment waarop de trein bij het gestoorde station is (niet bij de halte ervoor), zodat ook een trein die al onderweg was
+           niet meer door het station rijdt; rijdt hij er alleen langs, dan halverwege tussen de haltes ervoor en erna */
+        var tt = ms(tr, js >= 0 ? (js === 0 ? S[js].dep : S[js].arr) : (A >= 0 && B < n ? (S[A].dep + S[B].arr) / 2 : A >= 0 ? S[A].dep : S[B].arr)); if (!inWin(tt)) { res.push(tr); return; }
         /* gevolg bij één station: vertraging (vt) of doorrijden zonder te stoppen (ds); anders omleiden / inkorten (standaard) */
         if (DD.mode === "vt" && +DD.dl > 0) {
           var s0 = js >= 0 ? js : A, hh = Math.abs(Math.sin((+tr.nr || (S[Math.max(0, s0)].dep + s0)) * 12.9898) * 43758.5453) % 1, mv = Math.max(1, Math.round(+DD.dl * (DD.vr ? 0.5 + hh : 1)));
