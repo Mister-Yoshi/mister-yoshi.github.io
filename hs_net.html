@@ -63,7 +63,7 @@ button{cursor:pointer}
 .tabs{display:flex;gap:4px;padding:10px 12px 0;border-bottom:1px solid var(--line);flex:0 0 auto}
 .tabs button{border:0;background:transparent;padding:10px 12px;font-size:15px;font-weight:600;color:var(--dim);border-bottom:3px solid transparent}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--red)}
-.tabs{overflow-x:auto;scrollbar-width:none}.tabs button{white-space:nowrap}
+.tabs{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#2c3a5c transparent;cursor:grab;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.tabs.drag{cursor:grabbing;user-select:none}.tabs button{flex:0 0 auto}.tabs::-webkit-scrollbar{height:4px}.tabs::-webkit-scrollbar-thumb{background:#2c3a5c;border-radius:2px}.tabs button{white-space:nowrap}
 .cfb{font-style:normal;font-size:11px;font-weight:800;background:var(--red);color:#fff;border-radius:9px;padding:1px 6px;margin-left:5px}.cfb:empty{display:none}
 .tdp{display:inline-block;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:800;margin-bottom:6px}.tdp.ok{background:#0f2f22;color:#7fe0a8;border:1px solid #1fd38a}.tdp.act{background:#2a2208;color:#ffe08a;border:1px solid #ffc917}
 .tdg{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:6px 0 8px;background:#0b1430}.tdin{position:relative;padding:0 0 6px 34px}.tdtk{position:relative;height:20px}.tdt{position:absolute;top:3px;font-size:11px;color:var(--dim);transform:translateX(-50%)}
@@ -1215,8 +1215,14 @@ function tdBadge(){var b=$("tdb");if(b)b.textContent=tdActive().length||""}
 setInterval(function(){var s=$("s-td");if(s&&s.classList.contains("on")&&!document.hidden&&!(document.activeElement&&/INPUT|SELECT/.test(document.activeElement.tagName)))renderTd()},3e4);
 
 /* ================= tabbladen ================= */
-function tab(t){[].forEach.call($("tabs").querySelectorAll("button"),function(b){b.classList.toggle("on",b.dataset.t===t)});["st","sp","ln","dr","pl","td","set"].forEach(function(x){$("s-"+x).classList.toggle("on",x===t)});if(t==="dr")renderDr();if(t==="td")renderTd();if(t==="pl")renderPl()}
-$("tabs").onclick=function(e){var b=e.target.closest("button[data-t]");if(!b)return;tab(b.dataset.t)};
+function tab(t){[].forEach.call($("tabs").querySelectorAll("button"),function(b){b.classList.toggle("on",b.dataset.t===t);if(b.dataset.t===t&&b.scrollIntoView)try{b.scrollIntoView({block:"nearest",inline:"nearest"})}catch(e){}});["st","sp","ln","dr","pl","td","set"].forEach(function(x){$("s-"+x).classList.toggle("on",x===t)});if(t==="dr")renderDr();if(t==="td")renderTd();if(t==="pl")renderPl()}
+$("tabs").onclick=function(e){if(TBD.moved){TBD.moved=false;return}var b=e.target.closest("button[data-t]");if(!b)return;tab(b.dataset.t)};
+/* tabbladen scrollen: muiswiel (ook verticaal) en slepen met de muis; aanraken scrolt vanzelf */
+var TBD={x:0,s:0,on:false,moved:false};
+$("tabs").addEventListener("wheel",function(e){var t=this;if(t.scrollWidth<=t.clientWidth)return;var d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;t.scrollLeft+=d;e.preventDefault()},{passive:false});
+$("tabs").addEventListener("pointerdown",function(e){if(e.pointerType!=="mouse"||e.button!==0)return;TBD.on=true;TBD.moved=false;TBD.x=e.clientX;TBD.s=this.scrollLeft});
+addEventListener("pointermove",function(e){if(!TBD.on)return;var dx=e.clientX-TBD.x;if(Math.abs(dx)>5){TBD.moved=true;$("tabs").classList.add("drag")}if(TBD.moved)$("tabs").scrollLeft=TBD.s-dx});
+addEventListener("pointerup",function(){if(!TBD.on)return;TBD.on=false;$("tabs").classList.remove("drag")});
 function renderAll(){
  $("tabs").innerHTML='<button type="button" data-t="st">'+T("Stations","Gares")+'<b>'+NET.st.length+'</b></button><button type="button" data-t="sp">'+T("Spoor","Voies")+'<b>'+NET.sp.length+'</b></button><button type="button" data-t="ln">'+T("Lijnen","Lignes")+'<b>'+NET.ln.length+'</b></button><button type="button" data-t="dr">🕒 '+T("Dienst","Horaire")+'<i class="cfb" id="cfb"></i></button><button type="button" data-t="pl">📅 '+T("Planning","Planning")+'<b>'+((NET.plan||[]).length+(NET.cal||[]).length+(NET.sx||[]).length||"")+'</b></button><button type="button" data-t="td">🚦 '+T("Treindienst","Circulation")+'<b id="tdb">'+(tdActive().length||"")+'</b></button><button type="button" data-t="set">⚙ '+T("Instellingen","Réglages")+'</button>';
  var on=["st","sp","ln","dr","pl","td","set"].filter(function(x){return $("s-"+x).classList.contains("on")})[0]||"st";tab(on);
