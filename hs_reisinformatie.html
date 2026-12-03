@@ -286,7 +286,8 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 .ovm{position:absolute;right:190px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:baseline;gap:8px;padding:8px 16px;border-radius:12px;background:#22306b;color:#fff;white-space:nowrap;z-index:1}.ovm small{font-size:22px;font-weight:600;color:#c9d6f5}.ovm b{font-size:40px;font-weight:800;line-height:1}
 .ovm.late,.pq-cd.late{background:#c8102e}.ovm.late small,.pq-cd.late small{color:#ffe0dc}.ovm.nu,.pq-cd.nu{background:#ffc917;color:#141a2b}
 @media(max-width:1100px){.ovm{right:150px;padding:6px 12px}.ovm b{font-size:28px}.ovm small{font-size:16px}}@media(max-width:700px){.ovm{display:none}}
-.pq-d .id{display:flex;align-items:center}.pq-cd{margin-left:auto;display:inline-flex;align-items:baseline;gap:8px;padding:6px 14px;border-radius:12px;background:#22306b;color:#fff;white-space:nowrap}.pq-cd small{font-size:20px;font-weight:600;color:#c9d6f5}.pq-cd b{font-size:34px;font-weight:800;line-height:1}
+.pq-d .id{display:flex;align-items:center}
+.pq-tn{margin-top:8px;font-size:28px;font-weight:700;font-style:italic;color:#4d5b80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pq-tn::before{content:"“"}.pq-tn::after{content:"”"}.pq-cd{margin-left:auto;display:inline-flex;align-items:baseline;gap:8px;padding:6px 14px;border-radius:12px;background:#22306b;color:#fff;white-space:nowrap}.pq-cd small{font-size:20px;font-weight:600;color:#c9d6f5}.pq-cd b{font-size:34px;font-weight:800;line-height:1}
 .pq-nt{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:16px;background:rgba(34,48,107,.9);font-size:24px;font-weight:600;color:#c9d6f5}.pq-nt i{font-style:normal;font-size:30px}
 .pq-blk .tm{display:flex;gap:26px;margin-top:28px}.pq-blk .tm div{background:rgba(255,255,255,.06);border-radius:14px;padding:14px 22px;font-size:26px;color:#c9d6f5}.pq-blk .tm b{display:block;font-size:44px;color:#fff;font-weight:800}
 .pq-st.sm{font-size:24px;padding:6px 14px 6px 6px;gap:8px}.pq-st.sm i{width:30px;height:30px;font-size:17px}
@@ -483,6 +484,8 @@ function sub(d,max){var m=warn(d),v=via(d,max);
 function clocks(){var v=hm(Date.now());[].forEach.call(document.querySelectorAll(".clkv"),function(e){e.textContent=v})}
 
 /* aftellen: een half uur voor vertrek "over N min" (naar de verwachte tijd), in de laatste minuut "nu" */
+/* naam van de lijn of extra rit uit HS Net (lijneditor: "Naam (optioneel)") */
+function tName(d){var l=d&&d.hsl;return l&&!d.np?String(l.n||l.name||"").trim():""}
 function cdMin(d){if(!d||d.cancelled||d.pass||d.np||(d.hsl&&d.hsl.bus)||(d.product&&/bus/i.test(d.product.categoryCode||"")))return null;var t=new Date(d.actualDateTime||d.plannedDateTime).getTime()-Date.now();if(t>30*6e4||t<-3e4)return null;return Math.max(0,Math.floor(t/6e4))}
 function cdHtml(d,cls){var m=cdMin(d);if(m==null)return"";var F=lang==="fr",late=delay(d)>0;return '<span class="'+cls+(m<1?" nu":late?" late":"")+'">'+(m<1?'<b>'+(F?"départ":"nu")+'</b>':'<small>'+(F?"dans":"over")+'</small><b>'+m+' min</b>')+'</span>'}
 /* ---------- vertrekbord ---------- */
@@ -655,7 +658,7 @@ function drawPq(){var E=$("pq"),F=lang==="fr",now=new Date(),clk='<div class="pq
  var st=np?'<span class="pq-st cx'+(npT.length>9?" sm":"")+'"><i>'+npI+'</i>'+npT+'</span>':ps?'<span class="pq-st ps"><i>»</i>'+(F?"sans arrêt":"rijdt door")+'</span>':
   x?'<span class="pq-st cx"><i>✕</i>'+(F?"supprimé":"vervalt")+'</span>':dl?'<span class="pq-st late"><i>◷</i>+'+dl+'</span>':'<span class="pq-st"><i>◷</i>'+(F?"à l’heure":"op tijd")+'</span>';
  d.cars=ps?null:pqCars(d);
- var dst=function(o,cx){return '<div class="ds'+(cx?" cx":"")+'">'+esc(o.direction||"")+'</div><div class="id">'+lineLab(o)+'<span>'+esc(tnr(o)?w("tr",{n:tnr(o)}):"")+'</span>'+cdHtml(o,"pq-cd")+'</div>'};
+ var dst=function(o,cx){return '<div class="ds'+(cx?" cx":"")+'">'+esc(o.direction||"")+'</div><div class="id">'+lineLab(o)+'<span>'+esc(tnr(o)?w("tr",{n:tnr(o)}):"")+'</span>'+cdHtml(o,"pq-cd")+'</div>'+(tName(o)?'<div class="pq-tn">'+esc(tName(o))+'</div>':'')};
  var body=dst(d,x);if(d.wing)body+='<hr>'+dst(d.wing,d.wing.cancelled);
  if(np)body+='<div class="pq-why">'+esc(d.end?(Date.now()<d.arrT?(d.ab?(F?"Marche annulée · se termine ici, puis garée aussitôt":"Rit geannuleerd · eindigt hier en wordt meteen afgerangeerd"):(F?"Marche d’essai terminée ici, puis garée aussitôt":"Testrit eindigt hier en wordt daarna meteen afgerangeerd")):(F?"Le train est garé · repart à vide":"Trein wordt afgerangeerd · vertrekt leeg")):(d.ab?(F?"Marche annulée":"Rit geannuleerd")+(d.npr?" · ":""):"")+(d.npr||"")+(d.npDest?(F?" · vers ":" · naar ")+d.npDest:""))+'</div>';
  else if(ps)body+='<div class="pq-why ps">⚠ '+(F?"Tenez-vous à distance de la bordure du quai":"Blijf op veilige afstand van de perronrand")+'</div>';
