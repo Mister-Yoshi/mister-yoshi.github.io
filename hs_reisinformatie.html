@@ -7,7 +7,7 @@
 <title>HS Reisinformatie · Information voyageurs CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261203d"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261203e"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -76,6 +76,11 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 .pr-rsv{display:flex;align-items:center;gap:16px;margin-top:16px;font-size:44px;font-weight:700;color:var(--yel)}
 .pr-rsv span{display:grid;place-items:center;width:58px;height:58px;border:4px solid var(--yel);border-radius:50%;font-size:34px}
 .trk{width:100px;height:90px;background:var(--yel);color:#141a2b;display:grid;place-items:center;font-size:62px;font-weight:700;letter-spacing:-1px;border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.sw-chip{display:inline-flex;align-items:center;gap:12px;margin-top:14px;padding:8px 16px;border-radius:10px;font-size:26px;font-weight:800;background:#ffc917;color:#141a2b}.sw-chip small{font-weight:600;font-size:22px;opacity:.8}
+.pq-bt .tk.sw{background:#fff!important;color:#141a2b!important;box-shadow:inset 0 0 0 4px #141a2b}
+.sw-go{margin:18px 0 6px;background:#ffc917;color:#141a2b;border-radius:14px;padding:16px 20px;display:flex;align-items:center;gap:18px}.sw-go .ar{font-size:54px;font-weight:900;line-height:1}.sw-go b{display:block;font-size:34px;font-weight:900;line-height:1.15}.sw-go span.s{font-size:24px;font-weight:600}
+.sw-go .bg{margin-left:auto;background:#fff;color:#141a2b;border:4px solid #141a2b;border-radius:10px;font-size:52px;font-weight:900;min-width:76px;padding:0 6px;text-align:center;line-height:1.15}
+.sw-old .ds{color:#7a8299;text-decoration:line-through;text-decoration-thickness:3px}.sw-dim{opacity:.25}
 .trk.ch{background:#fff;box-shadow:inset 0 0 0 5px var(--red),0 4px 0 rgba(0,0,0,.35)}
 .trk.long{font-size:42px}
 .trk.no{background:transparent;box-shadow:none}
@@ -436,12 +441,12 @@ function hsDeps(noTrim){if(!HSOK)return[];var fr=lang==="fr",H=HS.net;var DL=H.d
   var TY=H.TYPES||{};if(TY[l.mt]){for(var i=0;i<(+l.mtn||1);i++)parts.push(TY[l.mt].n);if(TY[l.mt2]&&!l.vl&&!l.wing)for(i=0;i<(+l.mtn2||1);i++)parts.push(TY[l.mt2].n)} /* materieel uit HS Net (ook gekoppeld, bijv. ICNG 8 + ICNG 5) */
   else if(m)for(var i=0;i<+m[1];i++)parts.push(m[2].trim());else if(mat)parts=mat.split(/\s*\+\s*/).filter(Boolean);
   var air=H.poiAt?H.poiAt(x.dest).some(function(q){return q.t==="air"}):false;
-  return{plannedDateTime:new Date(x.dl?x.pt:x.t).toISOString(),actualDateTime:x.dl?new Date(x.t).toISOString():undefined,direction:x.pass?(fr?"Train sans arrêt":"Doorrijdende trein"):x.np?(fr?"Ne pas monter":"Niet instappen"):H.name(H.st(x.dest),fr)+(air?" ✈":""),pass:!!x.pass,np:!!x.np,ab:!!x.ab,end:!!x.end,arrT:x.end?x.t:0,npDest:x.np?H.name(H.st(x.end?x.dest:(x.trip&&x.trip.stops&&x.trip.stops.length?x.trip.stops[x.trip.stops.length-1].s:x.dest)),fr):"",standUntil:x.stand||0,npr:x.np?((fr?x.nprf||x.npr:x.npr||x.nprf)||""):"",dx:x.cut?H.name(H.st(x.cut.dest),fr):"",plannedTrack:x.tr||"",product:{categoryCode:l.cat,number:x.nr,operatorName:"HS"},
+  return{plannedDateTime:new Date(x.dl?x.pt:x.t).toISOString(),actualDateTime:x.dl?new Date(x.t).toISOString():undefined,direction:x.pass?(fr?"Train sans arrêt":"Doorrijdende trein"):x.np?(fr?"Ne pas monter":"Niet instappen"):H.name(H.st(x.dest),fr)+(air?" ✈":""),pass:!!x.pass,np:!!x.np,ab:!!x.ab,end:!!x.end,arrT:x.end?x.t:0,npDest:x.np?H.name(H.st(x.end?x.dest:(x.trip&&x.trip.stops&&x.trip.stops.length?x.trip.stops[x.trip.stops.length-1].s:x.dest)),fr):"",standUntil:x.stand||0,npr:x.np?((fr?x.nprf||x.npr:x.npr||x.nprf)||""):"",dx:x.cut?H.name(H.st(x.cut.dest),fr):"",plannedTrack:(x.sw?x.tr0:x.tr)||"",actualTrack:x.sw?x.tr:undefined,sw:!!x.sw,product:{categoryCode:l.cat,number:x.nr,operatorName:"HS"},
    routeStations:x.via.map(function(v){return{mediumName:H.name(H.st(v),fr)}}),rest:x.trip&&x.trip.stops?x.trip.stops.slice(x.j+1).map(function(y){return{id:y.s,n:H.name(H.st(y.s),fr),ps:!!y.ps,cx:!!y.cx}}):[],own:1,hsl:l,stock:parts.length&&!l.bus?{parts:parts}:null,
-   why:x.why?H.whyText(x.why,fr):"",cancelled:!!x.x,hit:!!(x.x||x.cut||x.ins||x.om||x.dl||l.bus),messages:x.pass?[{message:fr?"Tenez-vous à distance de la bordure du quai":"Blijf op veilige afstand van de perronrand",style:"WARNING"}]:x.np&&x.end?[{message:x.ab?(fr?"Marche annulée · se termine ici":"Rit geannuleerd · eindigt hier"):(fr?"Marche d’essai · se termine ici":"Testrit · eindigt hier"),style:"WARNING"}]:x.np?[{message:x.ab?(fr?"Marche annulée · sans voyageurs":"Rit geannuleerd · niet voor reizigers"):(fr?"Train sans voyageurs":"Niet voor reizigers"),style:"WARNING"}]:l.bus?[{message:fr?"Bus de remplacement":"Vervangende bus",style:"INFO"}]:
+   why:x.why?H.whyText(x.why,fr):"",cancelled:!!x.x,hit:!!(x.x||x.cut||x.ins||x.om||x.dl||l.bus),messages:(x.sw&&!x.pass&&!x.np?[{message:fr?"Voie modifiée":"Spoor gewijzigd",style:"WARNING"}]:[]).concat(x.pass?[{message:fr?"Tenez-vous à distance de la bordure du quai":"Blijf op veilige afstand van de perronrand",style:"WARNING"}]:x.np&&x.end?[{message:x.ab?(fr?"Marche annulée · se termine ici":"Rit geannuleerd · eindigt hier"):(fr?"Marche d’essai · se termine ici":"Testrit · eindigt hier"),style:"WARNING"}]:x.np?[{message:x.ab?(fr?"Marche annulée · sans voyageurs":"Rit geannuleerd · niet voor reizigers"):(fr?"Train sans voyageurs":"Niet voor reizigers"),style:"WARNING"}]:l.bus?[{message:fr?"Bus de remplacement":"Vervangende bus",style:"INFO"}]:
     x.cut?[{message:(fr?"Pas au-delà de ":"Niet verder dan ")+H.name(H.st(x.dest),fr),style:"WARNING"}]:
     x.ins?[{message:fr?"Train supplémentaire":"Ingelegde trein",style:"INFO"}]:
-    x.om?[{message:(fr?"Sans arrêt à ":"Stopt niet in ")+H.name(H.st(x.om.at),fr),style:"WARNING"}]:[]}}).sort(function(a,b){return a.plannedDateTime<b.plannedDateTime?-1:a.plannedDateTime>b.plannedDateTime?1:0}).filter(function(d,i,A){
+    x.om?[{message:(fr?"Sans arrêt à ":"Stopt niet in ")+H.name(H.st(x.om.at),fr),style:"WARNING"}]:[])}}).sort(function(a,b){return a.plannedDateTime<b.plannedDateTime?-1:a.plannedDateTime>b.plannedDateTime?1:0}).filter(function(d,i,A){
   /* afkoppelen/koppelen: de tak (vleugel) en het hoofddeel vertrekken samen; één regel met twee bestemmingen */
   if(!d.hsl||!d.hsl.wing)return true;var m=A.filter(function(o){return o.hsl===d.hsl.of&&o.plannedDateTime===d.plannedDateTime&&!o.cancelled===!d.cancelled})[0];if(!m)return true;m.wing=d;return false})}
 function deps(){var now=Date.now(),L=HSM?hsDeps():OWN?ownDeps(OWN):((DATA&&DATA.payload&&DATA.payload.departures)||[]);return L.filter(function(d){return d.standUntil?d.standUntil+3e4>now:new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4})}
@@ -652,6 +657,13 @@ function drawPq(){var E=$("pq"),F=lang==="fr",now=new Date(),clk='<div class="pq
   E.innerHTML=clk+'<div class="pq-left"><div class="pq-end">'+TRI+'<div class="hd"><span class="mn">🌙</span><b>'+(F?"Fin du<br>service":"Einde<br>dienstregeling")+'</b></div><div class="bd">'+(F?"Plus aucun train ne part de cette voie aujourd’hui.":"Vandaag vertrekken er geen treinen meer van dit spoor.")+'</div>'+pqNxRow(fst,true)+'</div></div>'+
    '<div class="pq-big">'+PQMOON+'<h3>'+(F?"Fin du service":"Einde dienstregeling")+'</h3>'+(fst?'<p>'+(F?"Premier train ":"Eerste trein ")+(new Date(fst.plannedDateTime).toDateString()!==now.toDateString()?(F?"demain ":"morgen "):"")+hm(fst.plannedDateTime)+'</p>':'')+'</div>'+
    '<div class="pq-band off"><div class="rw"><span class="k">'+(F?"Voie":"Spoor")+'</span><span class="v">'+esc((CFG.t?tshow(ntrk(CFG.t))+" · ":"")+here)+'</span></div><div class="rw"><span class="k">'+(F?"Destination":"Bestemming")+'</span><span class="v">'+(F?"Plus de trains aujourd’hui":"Geen treinen meer vandaag")+'</span></div></div>';return}
+ /* treindienst: trein die van dit spoor naar een ander spoor is verplaatst (tot hij vertrokken is) */
+ var mvT=HSM&&CFG.t?A0.filter(function(o){return o.sw&&!o.pass&&!o.np&&ntrk(o.plannedTrack)===ntrk(CFG.t)&&!onTrack(o)})[0]:null;
+ if(mvT&&(!d||new Date(mvT.plannedDateTime)<=new Date(d.plannedDateTime))){var mt=tshow(trk(mvT)),dlm=delay(mvT);
+  var stm=mvT.cancelled?'<span class="pq-st cx"><i>✕</i>'+(F?"supprimé":"vervalt")+'</span>':dlm?'<span class="pq-st late"><i>◷</i>+'+dlm+'</span>':'<span class="pq-st"><i>◷</i>'+(F?"à l’heure":"op tijd")+'</span>';
+  var Rm=pqRows(mvT);E.innerHTML=clk+'<div class="pq-left"><div class="pq-card sw-old">'+TRI+'<div class="pq-top"><b>'+hm(mvT.plannedDateTime)+'</b>'+stm+'</div><div class="pq-d"><div class="ds">'+esc(mvT.direction||"")+'</div><div class="id">'+lineLab(mvT)+'<span>'+esc(tnr(mvT)?w("tr",{n:tnr(mvT)}):"")+'</span></div>'+
+   '<div class="sw-go"><span class="ar">→</span><div><b>'+(F?"Part de la voie ":"Vertrekt van spoor ")+esc(mt)+'</b><span class="s">'+(F?"Pas de cette voie":"Niet van dit spoor")+'</span></div><span class="bg">'+esc(mt)+'</span></div></div>'+pqNxRow(d,false)+'</div></div>'+
+   '<div class="pq-rt sw-dim">'+Rm.filter(function(r){return !r.fork}).map(function(r){return (r.cap?'<div class="pq-cap'+(r.w?" w":"")+'">'+esc(r.cap)+'</div>':'')+'<div class="pq-r'+(r.big?" big":"")+(r.first?" first":"")+(r.gap?" gap":"")+(r.last||r.wend?" last":"")+'">'+esc(r.n||"")+'</div>'}).join("")+'</div>';return}
  if(!d){E.innerHTML=clk+'<div class="pq-none"><div>'+logoC()+w("prnone")+'<small>'+esc(here+(CFG.t?" · "+(F?"voie ":"spoor ")+CFG.t:""))+'</small></div></div>';return}
  var dl=delay(d),x=d.cancelled,np=!!d.np,ps=!!d.pass;
  var npT=np?(d.end?(Date.now()<d.arrT?(F?"arrivée":"komt aan"):(F?"manœuvre":"rangeren")):d.ab?(F?"annulée":"geannuleerd"):(F?"marche d’essai":"testrit")):"",npI=np?(d.end?(Date.now()<d.arrT?"↓":"⇄"):d.ab?"✕":"⛔"):"";
@@ -663,10 +675,11 @@ function drawPq(){var E=$("pq"),F=lang==="fr",now=new Date(),clk='<div class="pq
  if(np)body+='<div class="pq-why">'+esc(d.end?(Date.now()<d.arrT?(d.ab?(F?"Marche annulée · se termine ici, puis garée aussitôt":"Rit geannuleerd · eindigt hier en wordt meteen afgerangeerd"):(F?"Marche d’essai terminée ici, puis garée aussitôt":"Testrit eindigt hier en wordt daarna meteen afgerangeerd")):(F?"Le train est garé · repart à vide":"Trein wordt afgerangeerd · vertrekt leeg")):(d.ab?(F?"Marche annulée":"Rit geannuleerd")+(d.npr?" · ":""):"")+(d.npr||"")+(d.npDest?(F?" · vers ":" · naar ")+d.npDest:""))+'</div>';
  else if(ps)body+='<div class="pq-why ps">⚠ '+(F?"Tenez-vous à distance de la bordure du quai":"Blijf op veilige afstand van de perronrand")+'</div>';
  else{if(resv(d)&&!x)body+='<div class="pq-rsv"><span>R</span>'+(F?"Réservation obligatoire":"Reservering verplicht")+'</div>';
+  if(d.sw&&!x)body+='<div class="sw-chip">⇄ '+(F?"Voie modifiée":"Gewijzigd spoor")+(d.plannedTrack?' <small>'+(F?"était ":"was ")+esc(tshow(ntrk(d.plannedTrack)))+'</small>':'')+'</div>';
   body+=pqChip(d);var why=d.dx?(F?"Pas au-delà de ":"Niet verder dan ")+d.direction:(d.why&&(d.hit||x)?d.why:"");if(why)body+='<div class="pq-why">'+esc(why)+'</div>'}
  var stk=(d.stock&&d.stock.parts||[]).concat(d.wing&&d.wing.stock?d.wing.stock.parts:[]),nC=d.cars?d.cars.cars.filter(function(c){return !c.mot}).length:0;
  if(!stk.length&&d.cars&&isPBKA(d))stk=["TGV PBKA"];
- var bt=!ps&&!x&&(stk.length||trk(d))?'<div class="pq-bt">'+esc(stk.length?stkTxt(stk):"")+(nC?' · '+nC+(F?" voitures":" rijtuigen"):'')+(trk(d)?'<span class="tk">'+esc(tshow(trk(d)))+'</span>':'')+'</div>':'';
+ var bt=!ps&&!x&&(stk.length||trk(d))?'<div class="pq-bt">'+esc(stk.length?stkTxt(stk):"")+(nC?' · '+nC+(F?" voitures":" rijtuigen"):'')+(trk(d)?'<span class="tk'+(d.sw?' sw':'')+'">'+esc(tshow(trk(d)))+'</span>':'')+'</div>':'';
  var nx=pqNext(L,d),bus=pqBus(d,A0);
  var h=clk+'<div class="pq-left"><div class="pq-card'+(np?" np":ps?" ps":"")+'">'+TRI+'<div class="pq-top"><b>'+hm(d.plannedDateTime)+'</b>'+st+'</div>'+
   '<div class="pq-d">'+body+'</div>'+bt+pqNxRow(nx,false)+'</div>'+

@@ -7,7 +7,7 @@
 <title>HS Lijnkaart · Carte des lignes CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261203d"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261203e"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -112,7 +112,7 @@ g.trn{cursor:pointer}
 .zm button.on{background:#ffc917;color:#141a2b}
 .tst{list-style:none;margin:10px 0 0;padding:0}.tst li{display:grid;grid-template-columns:48px 1fr auto;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:14px}
 .tst li .t{font-weight:700;font-variant-numeric:tabular-nums}.tst li.past{opacity:.45}.tst li.now{color:#ffc917;font-weight:700}.tst li.ps{font-style:italic;color:var(--dim)}
-.tst li s{color:var(--dim)}.lvn{font-size:13px;color:var(--dim);margin:0 0 10px}
+.tst li s{color:var(--dim)}.trk.sw{background:#fff!important;color:#141a2b!important;box-shadow:inset 0 0 0 2px #ff4136}.lvn{font-size:13px;color:var(--dim);margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -334,7 +334,7 @@ function trBox(o){if(o.stand){var l0=o.tr.line,A=o.stand,rs=fr()?(l0.sx.nprf||l0
   (tr.dk?'<p style="font-size:13px">'+esc(H.whyText(tr.dk,fr()))+'</p>':'')+
   (T0||l.mat?'<p>'+w("mat")+': '+esc(T0?T0.n+" ("+T0.v+" km/"+TT("u","h")+")":l.mat)+'</p>':'')+(l.sx&&!np?'<p style="font-size:13px">'+esc(TT("Extra rit","Train supplémentaire")+(l.name?" · "+l.name:""))+'</p>':'')+
   '<p style="color:var(--ink);font-weight:600;margin:12px 0 0">'+esc(TT("Rijdt over","Circule sur"))+'</p>'+routeBox(tripIds(tr),trainPos(o))+'<ul class="tst">'+S.map(function(x,j){var t=H.ms(tr,j?x.arr:x.dep),past=j<ni||(o.at===j?false:t<now&&j<ni),cls=(j<ni?"past":j===ni?"now":"")+(x.ps?" ps":"");
-   return '<li class="'+cls+'"><span class="t">'+hm(t)+'</span><span>'+(x.cx?'<s>'+esc(nm(x.s))+'</s>':esc(nm(x.s)))+(x.ps?' · '+esc(TT("doorrijden","sans arrêt")):'')+'</span>'+(x.tr&&!x.ps?'<span class="trk">'+esc(x.tr)+'</span>':'<span></span>')+'</li>'}).join("")+'</ul></div>';
+   return '<li class="'+cls+'"><span class="t">'+hm(t)+'</span><span>'+(x.cx?'<s>'+esc(nm(x.s))+'</s>':esc(nm(x.s)))+(x.ps?' · '+esc(TT("doorrijden","sans arrêt")):'')+'</span>'+(function(){var r=H.tdFind&&!x.ps?H.tdFind(x.s,l,tr.nr,tr.day):null,tk=r&&String(r.to)!==String(x.tr||"")?r.to:x.tr;return tk&&!x.ps?'<span class="trk'+(r&&tk===r.to?' sw':'')+'" title="'+(r?esc(TT("Spoor gewijzigd, was ","Voie modifiée, était ")+(x.tr||"–")):"")+'">'+esc(tk)+'</span>':'<span></span>'})()+'</li>'}).join("")+'</ul></div>';
  return h}
 function trList(){var L2=TRN.slice().sort(function(a,b){return(a.tr.line.cat+a.tr.line.nr).localeCompare(b.tr.line.cat+b.tr.line.nr,undefined,{numeric:true})||String(a.tr.nr).localeCompare(String(b.tr.nr),undefined,{numeric:true})});
  var h='<h2>'+esc(TT("Nu onderweg","En circulation"))+' <small style="color:var(--dim);font-weight:500">('+L2.length+')</small></h2>';

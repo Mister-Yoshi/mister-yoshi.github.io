@@ -111,7 +111,12 @@ async function handle(req, env) {
           id: sid(x.id) ? x.id : "x" + Math.random().toString(36).slice(2, 9), cat: txt2(x.cat, 8), nr: txt2(x.nr, 12), name: txt2(x.name, 60), col: /^#[0-9a-fA-F]{6}$/.test(x.col) ? x.col : "#ffc917",
           mt: txt2(x.mt, 20), mat: txt2(x.mat, 40), np: x.np ? 1 : 0, npr: txt2(x.npr, 80), nprf: txt2(x.nprf, 80), ab: x.ab && dRe.test(x.ab.d) && +x.ab.t > 0 ? Object.assign({ d: x.ab.d, t: Math.round(+x.ab.t) }, +x.ab.w > 0 ? { w: Math.round(+x.ab.w) } : {}) : undefined, d0: x.d0, d1: x.d1 && dRe.test(x.d1) && x.d1 >= x.d0 ? x.d1 : "", t: x.t,
           stops: x.stops.filter((y) => y && sid(y.s)).slice(0, 60).map((y) => ({ s: y.s, p: y.p ? 1 : 0, tr: txt2(y.tr, 6) })) })).filter((x) => x.stops.length > 1);
-        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, poi, cfg, plan, cal, sx };
+        // treindienst: tijdelijke spoorwijzigingen (per rit of per dag) en sporen buiten dienst; verlopen regels vallen weg
+        const yday = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+        const td = (Array.isArray(n.td) ? n.td : []).filter((r) => r && sid(r.s) && (r.k === "r" ? dRe.test(r.d) && r.d >= yday && txt2(r.to, 6) : r.k === "x" ? +r.until > Date.now() - 864e5 && +r.until > +r.from : false)).slice(0, 500).map((r) => r.k === "r"
+          ? { id: sid(r.id) ? r.id : "r" + Math.random().toString(36).slice(2, 9), k: "r", s: r.s, ln: /^[A-Za-z0-9_-]{1,44}$/.test(r.ln) ? r.ln : "", nr: txt2(r.nr, 12), d: r.d, to: txt2(r.to, 6), fr0: txt2(r.fr0, 6), t: Math.round(+r.t || 0), g: sid(r.g) ? r.g : "" }
+          : { id: sid(r.id) ? r.id : "x" + Math.random().toString(36).slice(2, 9), k: "x", s: r.s, tr: txt2(r.tr, 6), from: Math.round(+r.from), until: Math.round(+r.until) }).filter((r) => r.k === "x" || r.ln);
+        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, poi, cfg, plan, cal, sx, td };
         await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
         if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
         return out({ ok: true, rev: net.rev, t: net.t });

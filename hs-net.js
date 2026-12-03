@@ -10,7 +10,7 @@
   /* caches: routes en ritten worden vaak opnieuw gevraagd (borden, planner); leeg bij elke wijziging van het net of de storing */
   var RC = {}, TC = {}, BC = {}, AC = {}, DX = {}, CC = {};
   function flush() { RC = {}; TC = {}; BC = {}; WC = {}; AC = {}; DX = {}; CC = {}; }
-  function use(net) { flush(); NET = net || { st: [], sp: [], ln: [], cfg: {} }; NET.cfg = NET.cfg || {}; NET.poi = NET.poi || []; NET.plan = NET.plan || []; NET.cal = NET.cal || []; NET.sx = NET.sx || []; IDX = {}; NET.st.forEach(function (s) { IDX[s.id] = s; }); sxBuildLines(); vlBuild(); disCalc(); return NET; }
+  function use(net) { flush(); NET = net || { st: [], sp: [], ln: [], cfg: {} }; NET.cfg = NET.cfg || {}; NET.poi = NET.poi || []; NET.plan = NET.plan || []; NET.cal = NET.cal || []; NET.sx = NET.sx || []; NET.td = NET.td || []; IDX = {}; NET.st.forEach(function (s) { IDX[s.id] = s; }); sxBuildLines(); vlBuild(); disCalc(); return NET; }
 
   /* ---------- HS-storing uit Beheer (?hsstatus): uitval per traject en vervangende bussen ----------
      status = {type, nl, fr, t, until (ms, 0 = onbekend), dis:[{a,b}], ln:[lijn-ids]}
@@ -82,7 +82,7 @@
   function loadNet(force) {
     if (!force) { try { var c = JSON.parse(sessionStorage.getItem("hsnet_c") || "null"); if (c && Date.now() - c.t < 6e4) return Promise.resolve(use(c.net)); } catch (e) {} }
     return fetch(API + "?hsnet=1", { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
-      if (!j.ok) throw 0; var n = j.net || {}; n = { st: n.st || [], sp: n.sp || [], ln: n.ln || [], poi: n.poi || [], plan: n.plan || [], cal: n.cal || [], sx: n.sx || [], cfg: n.cfg || {}, rev: n.rev || "" };
+      if (!j.ok) throw 0; var n = j.net || {}; n = { st: n.st || [], sp: n.sp || [], ln: n.ln || [], poi: n.poi || [], plan: n.plan || [], cal: n.cal || [], sx: n.sx || [], td: n.td || [], cfg: n.cfg || {}, rev: n.rev || "" };
       try { sessionStorage.setItem("hsnet_c", JSON.stringify({ t: Date.now(), net: n })); } catch (e) {}
       return use(n);
     });
@@ -580,6 +580,16 @@
   }
   function ms(trip, m) { var t0 = trip.t0 != null ? trip.t0 : m; return wall(trip.day, t0) + (m - t0) * 6e4; }
   /* vertrekken van een station vanaf een tijdstip (ook ritten van gisteren die na middernacht rijden) */
+  /* ---------- Treindienst: tijdelijke spoorwijzigingen (NET.td) bovenop HS Net. Leeg = geen effect. ----------
+     {k:"r", s: station, ln: lijn-id (extra rit: "sx-…"), nr: treinnummer ("" = alle ritten van die lijn), d: datum, to: nieuw spoor}
+     {k:"x", s, tr, from, until}: spoor buiten dienst; de verplaatste ritten staan als losse "r"-regels met g = id van de "x". */
+  function tdLid(l) { return l ? (l.of ? l.of.id : l.id) : ""; }
+  function tdFind(stId, l, nr, day) {
+    var T = NET && NET.td; if (!T || !T.length) return null; var lid = tdLid(l), d = ymd(new Date(day)), hit = null;
+    T.forEach(function (r) { if (r.k !== "r" || r.s !== stId || r.ln !== lid || !r.to) return; if (r.d && r.d !== d) return; if (r.nr && String(r.nr) !== String(nr || "")) return; if (!hit || (r.nr && !hit.nr)) hit = r; });
+    return hit;
+  }
+  function tdApply(e, stId) { if (!e || e.bus || !e.trip) return e; var r = tdFind(stId, e.line, e.nr, e.trip.day); if (r && String(r.to) !== String(e.tr || "")) { e.tr0 = e.tr || ""; e.tr = r.to; e.sw = r.id; } return e; }
   function departures(stId, from, n, opt) {
     var withPass = !!(opt && opt.pass);
     from = from || new Date(); var out = [], d0 = dayStart(from), lo = from.getTime() - 3e4;
@@ -597,6 +607,7 @@
       var P = trips(l, addDay(from, dd)); if (!P.length || P.some(function (t) { return t.ab; })) return; var tr = null; P.forEach(function (t) { if (!t.bus && !t.cx) tr = t; }); if (!tr) return;
       var S = tr.stops, e = S[S.length - 1]; if (e.s !== stId) return; var arr = ms(tr, e.arr), until = arr + AB_STAND * 6e4; if (until < lo || from.getTime() < arr - END_PRE * 6e4) return;
       out.push({ pass: 0, np: 1, end: 1, stand: until, npr: x.npr || "", nprf: x.nprf || "", why: null, t: arr, trip: tr, j: S.length - 1, line: l, nr: tr.nr || x.nr || "", tr: e.tr || "", x: false, bus: false, dl: e.dl || 0, om: null, cut: null, ins: null, pt: arr, dest: e.s, via: [] }); }); });
+    out.forEach(function (e) { if (!e.end) tdApply(e, stId); });
     out.sort(function (a, b) { return a.t - b.t; }); return out.slice(0, n || 20);
   }
   /* dienstvensters van een station, precies volgens de lijntijden in HS Net: per lijn en per dienstdag loopt het venster van de
@@ -754,7 +765,7 @@
   function tripKm(leg) { var d = 0; for (var i = 1; i < leg.stops.length; i++) { var a = st(leg.stops[i - 1].s), b = st(leg.stops[i].s); if (a && b) { useType(tyOf(leg.line)); var r = route(a.id, b.id); useType(null); d += r ? r.km : km(a, b) * 1.2; } } return d; }
 
   w.HS = w.HS || {};
-  w.HS.net = { API: API, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, bundle: bundle, segMin: segMin,
+  w.HS.net = { API: API, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, bundle: bundle, tdFind: tdFind, tdLid: tdLid, segMin: segMin,
     ms: ms, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, tyOf: tyOf, trips: trips, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
