@@ -386,7 +386,7 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
   </form>
 </div>
 
-<div id="tools"><button id="tfs" type="button">⛶</button><button id="tset" type="button">⚙</button></div>
+<div id="tools"><button id="tfs" type="button">⛶ Fullscreen</button><button id="tset" type="button">⚙ Settings</button></div>
 
 <script>
 (function(){
@@ -707,7 +707,7 @@ function drawPq(){var E=$("pq"),F=lang==="fr",now=new Date(),clk='<div class="pq
   h+='<div class="pq-band"><div class="rw"><span class="k">'+(F?"Repères de quai":"Perronsectoren")+'</span><span class="v">'+secs+'</span></div><div class="rw" style="min-height:62px"><span class="k">'+(F?"N° voitures":"Rijtuignummers")+'</span><span class="v">'+cars+und+'</span></div><div class="rw"><span class="k">'+(F?"Destination":"Bestemming")+'</span><span class="v">'+dsts+'</span></div></div>'}
  E.innerHTML=h}
 setInterval(function(){if(CFG.m==="pq"&&onBoard()){var c=document.querySelector(".pq-clk");if(c){var n=new Date();c.innerHTML=hm(n)+'<small>'+pad(n.getSeconds())+'</small>'}}},1000);
-function draw(){setTimeout(prDep,0);statusBar();if(CFG.m==="pq")drawPq();else if(isPr())drawPr();else drawOv();fitAll();clocks();$("tfs").textContent=w("fs");$("tset").textContent=w("set")}
+function draw(){setTimeout(prDep,0);statusBar();if(CFG.m==="pq")drawPq();else if(isPr())drawPr();else drawOv();fitAll();clocks();}
 function load(){if(OWN)return;if(HSM){HS.net.load(HSOK).then(function(){HSOK=true;HSST=HS.net.st(CFG.hs);ERR=HSST?0:1;draw()}).catch(function(){ERR=1;draw()});return}var u=API+"?station="+encodeURIComponent(CFG.s)+"&n="+(isPr()?30:12)+"&stock="+(isPr()&&CFG.t?"t:"+encodeURIComponent(CFG.t):"0");
  fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DATA=j;ERR=0;draw()}).catch(function(){ERR=1;if(!DATA)draw()})}
 
