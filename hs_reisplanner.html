@@ -87,6 +87,7 @@ input,select{width:100%;background:#0a1229;border:1px solid var(--line);border-r
 .sm{font-size:13px;color:var(--dim);margin-top:10px;line-height:1.45}
 @media(max-width:480px){.tm{font-size:22px}.when{grid-template-columns:1fr 1fr}.when .seg{grid-column:1/-1}}
 .bar.nacht{background:#22306b;color:#fff}
+body.emb header.top{display:none}body.emb{padding-top:0}
 </style>
 </head>
 <body>
@@ -218,6 +219,8 @@ Promise.all([H.load(true),fetch("data/hsr-geo.json").then(function(r){return r.j
  if(!H.get().ln.length)$("res").innerHTML='<div class="empty card">'+w("empty")+'</div>';
  else if(q.get("van")&&q.get("naar"))plan()}).catch(function(){$("er").innerHTML=w("net")});
 })();
+
+if(/[?&]embed=1/.test(location.search))document.body.classList.add("emb");
 </script>
 </body>
 </html>

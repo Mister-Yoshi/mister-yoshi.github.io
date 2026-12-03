@@ -224,6 +224,11 @@ body:not(.only-nl):not(.only-fr) #p-plan form .nl+.fr::before,body:not(.only-nl)
 .hsch{display:flex;align-items:center;gap:10px;font-size:15px}.hsci{font-size:18px}.hscb{margin-left:auto;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--dim)}.hsc.live .hscb{background:var(--hc);color:#fff}
 .hscp{font-size:13px;color:#a9c0ff;margin:6px 0 0;font-weight:600}.hsc p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--ink,#eef3fc)}.hsok{border:1px solid rgba(31,211,138,.4);background:rgba(31,211,138,.08);color:#9ff0c9;border-radius:12px;padding:12px 14px;font-size:14px}
 .stp[hidden]{display:none}
+.hsl3{display:inline-block;width:22px;height:14px;background:linear-gradient(110deg,#ff4136 0 36%,transparent 36% 40%,#4d7cff 40% 72%,transparent 72% 76%,#a5a8ab 76%);clip-path:polygon(18% 0,100% 0,82% 100%,0 100%)}
+.phsn{font-size:14px;color:var(--dim);margin:0 0 12px}.phw{height:calc(100vh - 300px);min-height:520px}
+/* zijbalk: met 10 tabbladen compacter, en scrollbaar als het scherm laag is */
+@media (min-width:761px){.side{gap:12px;overflow-y:auto;scrollbar-width:none}.side::-webkit-scrollbar{display:none}#nv button{padding:7px 4px 6px;gap:3px}#nv button svg{width:20px;height:20px}}
+@media (min-width:761px) and (max-height:820px){#nv button{padding:5px 4px 4px}.side .plate{transform:scale(.85)}}
 .vtab{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
 .vtab button{font:inherit;font-size:15px;font-weight:700;color:var(--dim);background:rgba(14,26,72,.62);border:1px solid var(--line);border-radius:12px;padding:11px 18px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
 .vtab button.on{color:var(--perron2,#0c1744);background:var(--krijt,#eef1f7);border-color:transparent}
@@ -731,7 +736,9 @@ body.only-nl .dma .fr,body.only-fr .dma .nl,body:not(.only-nl):not(.only-fr) .dm
  <div class="stp" id="sp-hs" hidden><div id="hssto"><div class="card pms">…</div></div></div></section>
  <section class="panel" id="p-grens"><div class="ph"><h2><span class="nl">Grens<em>stations</em></span><span class="fr">Gares <em>frontalières</em></span></h2><p><span class="nl">Live vertrek en aankomst van treinen naar en uit het buitenland.</span><span class="fr">Départs et arrivées en direct des trains vers et depuis l’étranger.</span></p></div>
   <section class="bdr" id="bdr" aria-label="Grensstations"><div class="bdh"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><div><h3><span class="nl">Live vanaf NS</span><span class="fr">En direct de NS</span></h3><small class="mono" id="bdt"></small></div><button class="bdk" data-go="intl"><span class="nl">Internationale kaartjes</span><span class="fr">Billets internationaux</span> →</button></div><div id="bdl" class="bdl"><p class="bdm"><span class="nl">Laden…</span><span class="fr">Chargement…</span></p></div></section></section>
- <section class="panel" id="p-plan"><div class="ph"><h2><span class="nl">Reis<em>planner</em></span><span class="fr">Planifier un <em>trajet</em></span></h2><p><span class="nl">Plan een reis met de trein of met bus, tram en metro (BTM). Treinen via NS, BTM via Transitous (open data).</span><span class="fr">Planifiez un trajet en train ou en bus, tram et métro. Trains via NS, bus, tram et métro via Transitous (open data).</span></p></div>
+ <section class="panel" id="p-plan"><div class="ph"><h2><span class="nl">Reis<em>planner</em></span><span class="fr">Planifier un <em>trajet</em></span></h2><p><span class="nl">Echt OV (treinen via NS, bus, tram en metro via Transitous) en het HS-net, elk in een eigen tab.</span><span class="fr">Transports réels (trains via NS, bus, tram et métro via Transitous) et le réseau CFH, chacun dans son onglet.</span></p></div>
+  <div class="vtab" id="psrc" role="tablist"><button type="button" data-ps="ov" role="tab">🇳🇱 <span class="nl">Echt OV · NS en BTM</span><span class="fr">Transports réels · NS et BTM</span></button><button type="button" data-ps="hs" role="tab"><span class="hsl3" aria-hidden="true"></span> <span class="nl">HS-net</span><span class="fr">Réseau CFH</span></button></div>
+  <div id="pov">
   <form class="card pln" id="pfm" autocomplete="off">
    <div class="ptg pmd" role="group" aria-label="Soort reis"><button type="button" class="pbt" id="pmn" aria-pressed="true">🚆 <span class="nl">Trein</span><span class="fr">Train</span></button><button type="button" class="pbt" id="pmo" aria-pressed="false">🚌 <span class="nl">Bus, tram en metro</span><span class="fr">Bus, tram et métro</span></button></div>
    <div class="pst"><label class="pl"><span class="lab mono"><span class="nl">Van</span><span class="fr">Gare de départ</span></span><input id="pfi" class="pin" placeholder="Station" spellcheck="false"><div class="psg" id="pfs"></div></label>
@@ -742,7 +749,9 @@ body.only-nl .dma .fr,body.only-fr .dma .nl,body:not(.only-nl):not(.only-fr) .dm
     <button class="pgo" id="pgo"><span class="nl">Plan reis</span><span class="fr">Planifier</span></button></div>
   </form>
   <div id="pr"></div>
- </section>
+ </div>
+  <div id="phs" hidden><p class="phsn"><span class="nl">Reisplanner van het HS-net, met de HS-dienstregeling en HS-storingen. Staat los van de echte NS- en BTM-gegevens.</span><span class="fr">Planificateur du réseau CFH, avec l’horaire et les perturbations CFH. Séparé des données réelles NS et BTM.</span></p><div class="lkw phw"><iframe id="phf" title="HS Reisplanner" loading="lazy"></iframe><a class="lkfs" href="hs_reisplanner.html" target="_blank" rel="noopener">↗ <span class="nl">Volledig scherm</span><span class="fr">Plein écran</span></a></div></div>
+</section>
  <section class="panel" id="p-lijnkaart"><div class="ph"><h2><span class="nl">Lijn<em>kaart</em></span><span class="fr">Carte des <em>lignes</em></span></h2><p><span class="nl">Alle HS-lijnen met live verstoringen. Tik op een gestreepte lijn voor wat er aan de hand is en het alternatief.</span><span class="fr">Toutes les lignes CFH avec les perturbations en direct. Touchez une ligne en pointillé pour voir ce qui se passe et l’alternative.</span></p></div>
   <div class="lkw"><iframe id="lkf" title="HS Lijnkaart" loading="lazy"></iframe><a class="lkfs" href="hs_lijnkaart.html" target="_blank" rel="noopener">↗ <span class="nl">Volledig scherm</span><span class="fr">Plein écran</span></a></div></section>
  <section class="panel" id="p-live"><div class="ph"><h2><span class="nl">Live <em>treinen</em></span><span class="fr">Trains en <em>direct</em></span></h2><p><span class="nl">Waar de HS-treinen nu rijden, ook extra ritten en testritten. Posities volgens de HS-dienstregeling, met storingen en vertragingen. Tik op een trein voor de details.</span><span class="fr">Où circulent les trains CFH en ce moment, y compris trains supplémentaires et marches d’essai. Positions selon l’horaire CFH, avec perturbations et retards. Touchez un train pour les détails.</span></p></div>
@@ -805,7 +814,7 @@ var DIENST=[
 {n:"HS Ticketing",nf:"Billetterie CFH",ic:"🎫",u:"hs_qr_ticketing_styled.html",c:"#ff4136",nl:"HS-kaartjes met QR- of Aztec-code",fr:"Billets CFH avec code QR ou Aztec"},
 {n:"HS In dienst",nf:"CFH En service",ic:"🕘",u:"hs_in_dienst.html",c:"#4d7cff",nl:"In dienst melden, overstappen op treinen op je locatie",fr:"Prise de service, changements de train à votre position"},
 {n:"HS Lijnkaart",nf:"Carte des lignes CFH",ic:"🗺",u:"hs_lijnkaart.html",c:"#a5a8ab",nl:"Alle HS-lijnen op de kaart, met vertrekken per station",fr:"Toutes les lignes CFH sur la carte, avec les départs par gare"},
-{n:"HS Reisplanner",nf:"Planificateur CFH",ic:"🧭",u:"hs_reisplanner.html",c:"#4d7cff",nl:"Reizen plannen in het HS-net, met overstappen (dienstregeling HS)",fr:"Planifier un voyage sur le réseau CFH, avec correspondances"},
+
 {n:"HS Net",nf:"Réseau CFH",ic:"🗺️",u:"hs_net.html",c:"#ff4136",nl:"Eigen HS-netwerk: stations, spoor en HSL, lijnen en dienstregeling",fr:"Réseau CFH : gares, voies et LGV, lignes et horaires"},
 {n:"HS Reisinformatie",nf:"Information voyageurs CFH",ic:"🚉",u:"hs_reisinformatie.html",c:"#4d7cff",nl:"Vertrek- en perronborden voor op het station, live (NL/FR)",fr:"Écrans de départs et de quai pour la gare, en direct (NL/FR)"},
 {n:"HS OBIS",nf:"CFH OBIS",ic:"🖥️",u:"hs_obis.html",c:"#a5a8ab",nl:"Reizigersscherm in de trein, ook live met een NS-treinnummer",fr:"Écran voyageurs à bord, aussi en direct avec un numéro de train NS"},
@@ -912,7 +921,7 @@ function go(id){if(id==="kaart")id="grens";if(!document.getElementById("p-"+id))
  document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("on",p.id==="p-"+id)});
  document.querySelectorAll("#nv button").forEach(function(b){if(b.dataset.t===id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
  if(id==="vertrek"&&!booted){booted=1;if(vtCur==="sto")vtCur="trn";$("bd").innerHTML='<div class="vtab" role="tablist"><button id="vt-trn" data-v="trn" role="tab">🚆 '+T("Trein","Train")+'</button><button id="vt-bus" data-v="bus" role="tab">🚌 '+T("Bus","Bus")+'</button><button id="vt-hs" data-v="hs" role="tab">'+HS.logo(14)+' HS</button></div><div class="bgrp trn"><div class="bh">🚆 '+T("Trein","Train")+'</div><div class="vs" id="vstaat"><div class="em">…</div></div></div>'+'<div class="bgrp bus" data-v="bus"><div class="bh">🚌 '+T("Bus","Bus")+'</div><div class="busg" id="busg"></div></div>'+'<div class="bgrp hsg" data-v="hs"><div class="bh">HS</div><div id="hsv"></div></div>';busInit();vtSet(vtCur)}
- if(id==="lijnkaart"&&!$("lkf").src)$("lkf").src="hs_lijnkaart.html?embed=1";if(id==="live"&&!$("lvf").src)$("lvf").src="hs_lijnkaart.html?embed=1&live=1";if(id==="vertrek")trainDraw();if(id==="storingen"){stSub(stCur);stoUp();stoDraw();hsStoUp()}if(id==="plan")planInit();if(id==="grens"){bdDraw();bdUp()}try{history.replaceState(null,"","#"+id)}catch(e){}scrollTo({top:0,behavior:rm?"auto":"smooth"})}
+ if(id==="lijnkaart"&&!$("lkf").src)$("lkf").src="hs_lijnkaart.html?embed=1";if(id==="live"&&!$("lvf").src)$("lvf").src="hs_lijnkaart.html?embed=1&live=1";if(id==="vertrek")trainDraw();if(id==="storingen"){stSub(stCur);stoUp();stoDraw();hsStoUp()}if(id==="plan"){planInit();psSet(psCur)}if(id==="grens"){bdDraw();bdUp()}try{history.replaceState(null,"","#"+id)}catch(e){}scrollTo({top:0,behavior:rm?"auto":"smooth"})}
 addEventListener("hashchange",function(){go(location.hash.slice(1))});
 /* status */
 function applyStatus(){var c=ST[cfg.type],n=cfg.nl||c.nl,f=cfg.fr||cfg.nl||c.fr;document.documentElement.style.setProperty("--sc",c.c);var nb=document.querySelector('#nv button[data-t="lijnkaart"]');if(nb){nb.classList.toggle("hsd",cfg.type!=="operationeel");nb.style.setProperty("--dc",c.c)}
@@ -1257,6 +1266,12 @@ function hsStoDraw(){var E=$("hssto");if(!E)return;var N=window.HS&&HS.net,now=D
  h+=PL.length?PL.slice(0,40).map(function(p){var t=ST[p.type]||ST.werkzaamheden;return card(p.type,T(t.l,t.lf),hsPer(p.from,p.until),esc(fr?(p.fr||p.nl||""):(p.nl||p.fr||"")),hsIn(p.from),0)}).join(""):'<p class="ste">'+T("Geen geplande werkzaamheden.","Aucun travaux planifiés.")+'</p>';
  h+='</div></div><p class="stf">'+T("Bron: HS"+(hsStoT?" · bijgewerkt "+hm(hsStoT):"")+" · geplande werkzaamheden gaan vanzelf in en uit op de borden en in de reisplanner","Source : CFH"+(hsStoT?" · mis à jour "+hm(hsStoT):"")+" · les travaux planifiés s’activent d’eux-mêmes sur les écrans et dans le planificateur")+'</p>';
  setH("hssto",h)}
+
+/* reisplanner: echte OV-gegevens en het HS-net strikt gescheiden, elk in een eigen sub-tab */
+var psCur="ov";try{psCur=localStorage.getItem("hs_psrc")||"ov"}catch(e){}
+function psSet(v){psCur=v==="hs"?"hs":"ov";try{localStorage.setItem("hs_psrc",psCur)}catch(e){}document.querySelectorAll("#psrc button").forEach(function(b){var on=b.dataset.ps===psCur;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
+ $("pov").hidden=psCur!=="ov";$("phs").hidden=psCur!=="hs";if(psCur==="hs"&&!$("phf").src)$("phf").src="hs_reisplanner.html?embed=1"}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#psrc button");if(b)psSet(b.dataset.ps)});
 /* ---------- tussenhaltes (klik op een trein) ---------- */
 var VROWS=[];
 function jOpen(x){var nr=tnr(x),ty=(x.product&&x.product.categoryCode)||"",tr=x.actualTrack||x.plannedTrack||"";
