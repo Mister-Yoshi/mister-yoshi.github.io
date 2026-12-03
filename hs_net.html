@@ -7,7 +7,7 @@
 <title>HS Net · Réseau CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261203c"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261203d"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c;--sea:#07122b}
 *{box-sizing:border-box}
@@ -287,9 +287,12 @@ function hidSave(){try{localStorage.setItem("hsnet_hid",JSON.stringify(HID))}cat
 function lnVis(l){return !HID[l.id]||SEL.ln===l.id}
 var EYE1='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE0='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 /* een lijn volgt altijd het spoor, ook tussen haltes waar hij niet stopt (route van zijn materieel); opnieuw rekenen als spoor of stations veranderen */
-var PCL={},PSIG="";function legPath(l,a,b){var sig=NET.sp.length+"|"+NET.st.length+"|"+(PSIG_N||0);if(sig!==PSIG){PSIG=sig;PCL={};HS.net.use(NET)}var k=(l.mt||"")+"+"+(l.mt2||"")+"|"+a+"|"+b;if(PCL[k])return PCL[k];var r=HS.net.routeFor(l,a,b);return (PCL[k]=r&&r.path&&r.path.length>1?r.path:[a,b])}
+var PCL={},PSIG="";function legPath(l,a,b){var sig=NET.sp.length+"|"+NET.st.length+"|"+(PSIG_N||0);if(sig!==PSIG){PSIG=sig;PCL={};HS.net.use(NET)}var k=(l.mt||"")+"+"+(l.mt2||"")+"|"+a+"|"+b;if(PCL[k])return PCL[k];var r=HS.net.routeFor(l,a,b),P=r&&r.path&&r.path.length>1?r.path.slice():[a,b];if(!(r&&r.path))P.miss=1;return (PCL[k]=P)}
 var PSIG_N=0;
-function lineOffsets(vis){var use={};NET.ln.forEach(function(l){if(vis&&!lnVis(l))return;for(var i=1;i<l.stops.length;i++){var P=legPath(l,l.stops[i-1].s,l.stops[i].s);for(var j=1;j<P.length;j++){var k=segKey(P[j-1],P[j]);(use[k]=use[k]||[]);if(use[k].indexOf(l.id)<0)use[k].push(l.id)}}});return use}
+/* één keten per lijn over het spoor; tag "miss" = tussen twee haltes ligt geen spoor */
+function lineChains(vis){return NET.ln.filter(function(l){return !vis||lnVis(l)}).map(function(l){var ids=[],tags=[];for(var i=1;i<l.stops.length;i++){var P=legPath(l,l.stops[i-1].s,l.stops[i].s);if(!ids.length)ids.push(P[0]);for(var j=1;j<P.length;j++){ids.push(P[j]);tags.push(P.miss?"miss":"")}}return{id:l.id,ids:ids,tags:tags,l:l}})}
+function lineMiss(l){var out=[];for(var i=1;i<l.stops.length;i++){var a=l.stops[i-1].s,b=l.stops[i].s;if(legPath(l,a,b).miss)out.push([a,b])}return out}
+function polyPts(xy){return xy.map(function(p){return p[0].toFixed(2)+","+p[1].toFixed(2)}).join(" ")}
 
 function zlnUpd(){var b=$("zln");if(!b)return;var any=NET.ln.some(function(x){return !HID[x.id]}),fr=L.fr&&!L.nl,t=any?(fr?"Masquer toutes les lignes":"Alle lijnen verbergen"):(fr?"Afficher toutes les lignes":"Alle lijnen tonen");
  b.innerHTML=any?EYE1:EYE0;b.classList.toggle("off",!any);b.title=t;b.setAttribute("aria-label",t);b.setAttribute("aria-pressed",String(!any));b.disabled=!NET.ln.length}
@@ -327,11 +330,10 @@ function draw(){zlnUpd();if(!G)return;var k=px(),h="";
   else h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(sel?"#ffc917":"#c9d3ea")+'" stroke-width="'+(2.6*k)+'" stroke-linecap="round"/>';
   h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="transparent" stroke-width="'+(14*k)+'" data-sp="'+sg.id+'" class="hit"/>'});
  /* treinlijnen, naast elkaar op gedeelde stukken */
- var use=lineOffsets(1);
- NET.ln.forEach(function(l){if(!lnVis(l))return;var dim=SEL.ln&&SEL.ln!==l.id;for(var i=1;i<l.stops.length;i++){var PP=legPath(l,l.stops[i-1].s,l.stops[i].s);for(var pj=1;pj<PP.length;pj++){var a=stById(PP[pj-1]),b=stById(PP[pj]);if(!a||!b)continue;
-  var key=segKey(a.id,b.id),arr=use[key]||[l.id],n=arr.length,idx=arr.indexOf(l.id),o=(idx-(n-1)/2)*5*k,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
-  var sgn=a.id<b.id?1:-1,ox=-dy/len*o*sgn,oy=dx/len*o*sgn;
-  h+='<line x1="'+(a.x+ox)+'" y1="'+(a.y+oy)+'" x2="'+(b.x+ox)+'" y2="'+(b.y+oy)+'" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+(SEL.ln===l.id?5:3.6)*k+'" stroke-linecap="round" stroke-opacity="'+(dim?.3:1)+'"/>'}}});
+ var CH=lineChains(1),LB={};CH.forEach(function(c){LB[c.id]=c.l});
+ HS.net.bundle(CH,5*k).forEach(function(r){var l=LB[r.id];if(!l)return;var dim=SEL.ln&&SEL.ln!==l.id;
+  if(r.tag==="miss"){var m0=r.xy[0],m1=r.xy[1];h+='<polyline points="'+polyPts(r.xy)+'" fill="none" stroke="#ffc917" stroke-width="'+(2.2*k)+'" stroke-dasharray="'+(3*k)+' '+(6*k)+'" stroke-linecap="round" stroke-opacity="'+(dim?.3:1)+'"/><g transform="translate('+((m0[0]+m1[0])/2)+','+((m0[1]+m1[1])/2)+') scale('+k+')" opacity="'+(dim?.3:1)+'"><rect x="-48" y="-10" width="96" height="20" rx="10" fill="#2a2208" stroke="#ffc917"/><text y="4" text-anchor="middle" fill="#ffc917" font-size="10.5" font-weight="700">⚠ geen spoor</text></g>';return}
+  h+='<polyline points="'+polyPts(r.xy)+'" fill="none" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+(SEL.ln===l.id?5:3.6)*k+'" stroke-linejoin="round" stroke-linecap="round" stroke-opacity="'+(dim?.3:1)+'"/>'});
  /* afkoppelen: de tak van een vleugeltrein vanaf het splitsstation */
  NET.ln.forEach(function(l){var v=l.vl;if(!v||!v.at||!v.stops||!v.stops.length||!lnVis(l))return;var dim=SEL.ln&&SEL.ln!==l.id,P=[v.at].concat(v.stops.map(function(y){return y.s})),T2={mt:l.mt2||l.mt};
   for(var i=1;i<P.length;i++){var PP=legPath(T2,P[i-1],P[i]);for(var pj=1;pj<PP.length;pj++){var a=stById(PP[pj-1]),b=stById(PP[pj]);if(!a||!b)continue;
@@ -801,6 +803,7 @@ function boekje(l){var F=L.fr&&!L.nl,W=function(a,b){return F?b:a};HS.net.use(NE
 function muU(k){var t=HS.net.TYPES[k];return t&&t.maxU||3}
 function muCap(l,noSecond){return Math.min(muU(l.mt),noSecond||!l.mt2?99:muU(l.mt2),3)}
 function matTxt(l){var TY=HS.net.tyOf?HS.net.tyOf(l):HS.net.TYPES[l.mt],out="";if(l.stops.length<2)return"";var F=L.fr&&!L.nl;
+ var MS=lineMiss(l),snm=function(id){var x=stById(id);return x?(F?(x.nf||x.n):x.n):"?"};if(MS.length)out+='<div style="margin-top:8px;padding:9px 11px;border:1px solid #ffc917;border-radius:10px;background:#2a2208;color:#ffe08a;font-size:13px">'+MS.map(function(m){return '⚠ '+T("Geen spoor tussen ","Pas de voie entre ")+'<b>'+esc(snm(m[0]))+'</b>'+T(" en "," et ")+'<b>'+esc(snm(m[1]))+'</b>'}).join("<br>")+'<br><small>'+T("Leg spoor aan of kies een andere halte.","Posez une voie ou choisissez un autre arrêt.")+'</small></div>';
  var bad={e:{},p:{},km:{e:0,p:0}},vmax=0;for(var i=1;i<l.stops.length;i++){var r=HS.net.routeFor(l,l.stops[i-1].s,l.stops[i].s);if(!r)continue;for(var j=1;j<r.path.length;j++){var g=segOf(r.path[j-1],r.path[j]);if(!g)continue;var d=HS.net.km(stById(g.a),stById(g.b));vmax=Math.max(vmax,+g.v||(g.t==="hsl"?300:160));
   if(TY&&TY.nohsl&&g.t==="hsl")bad.km.h=(bad.km.h||0)+d;if(TY&&TY.e.indexOf(spE(g))<0){bad.e[spE(g)]=1;bad.km.e+=d}if(TY&&TY.p.indexOf(spP(g))<0){bad.p[spP(g)]=1;bad.km.p+=d}}}
  if(TY){var ok=!bad.km.e&&!bad.km.p&&!bad.km.h;out+=(TY.real||TY.mk||TY.kw||TY.seats?'<div style="margin-top:8px;font-size:13px;color:var(--dim)">ⓘ '+esc([TY.real,TY.hs?TX("omgebouwd naar HS: ","adapté au réseau HS : ")+TY.e.filter(function(e){return e!=="0"}).map(eTx).join(" + ")+", "+TY.p.map(function(p){return PTX[p]}).join(" + ")+(TY.nohsl?TX(", niet op de HSL (rijdt automatisch over gewoon spoor)",", pas sur LGV (passe automatiquement par la voie classique)"):""):"",TY.dsl===1?TX("diesel: rijdt ook zonder bovenleiding","diesel : roule aussi sans caténaire"):TY.dsl===2?TX("bimodaal: diesel zonder bovenleiding, pantograaf eronder","bimode : diesel sans caténaire, pantographe sous caténaire"):"",TY.mk,TY.kw?TY.kw+" kW":"",TY.seats?TY.seats+T(" zitplaatsen"," places"):"",TY.v+" km/"+TX("u","h")].filter(Boolean).join(" · "))+'</div>':'');out+='<div style="margin-top:8px">🚆 <b>'+esc(TY.n)+'</b>: '+(ok?'<span style="color:#1fd38a">'+T("past bij spanning en beveiliging","compatible tension et signalisation")+'</span>':'')+
@@ -1035,9 +1038,8 @@ function lineMapSVG(title,withBurgs){var W=2400,H=1500,LW=600,M=40,HD=150,mx=M,m
  G.rivers.forEach(function(r){o+='<path d="'+r.d+'" fill="none" stroke="#2b5a9e" stroke-opacity=".55" stroke-width="'+(Math.max(.6,r.w)*k*.8)+'"/>'});
  if(withBurgs)G.burgs.slice(0,160).forEach(function(b){o+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+(2*k)+'" fill="#6d80ad"/>'});
  /* alleen de lijnen: kaal spoor (HSL en gewoon spoor) wordt niet getekend */
- var use=lineOffsets();
- NET.ln.forEach(function(l){for(var i=1;i<l.stops.length;i++){var PP=legPath(l,l.stops[i-1].s,l.stops[i].s);for(var pj=1;pj<PP.length;pj++){var a=stById(PP[pj-1]),b=stById(PP[pj]);if(!a||!b)continue;var key=segKey(a.id,b.id),arr=use[key]||[l.id],n=arr.length,o2=(arr.indexOf(l.id)-(n-1)/2)*7*k,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,sg=a.id<b.id?1:-1;
-  o+='<line x1="'+(a.x-dy/len*o2*sg)+'" y1="'+(a.y+dx/len*o2*sg)+'" x2="'+(b.x-dy/len*o2*sg)+'" y2="'+(b.y+dx/len*o2*sg)+'" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+(5.5*k)+'" stroke-linecap="round"/>'}}});
+ var CH=lineChains(),LB={};CH.forEach(function(c){LB[c.id]=c.l});
+ HS.net.bundle(CH,7*k).forEach(function(r){var l=LB[r.id];if(!l||r.tag==="miss")return;o+='<polyline points="'+polyPts(r.xy)+'" fill="none" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+(5.5*k)+'" stroke-linejoin="round" stroke-linecap="round"/>'});
  NET.st.forEach(function(st){var n=linesAt(st.id).length,r=(n>1?8:6.5)*k;
   if(st.ext)o+='<path d="M'+(st.x-9*k)+' '+(st.y-8*k)+'L'+(st.x+9*k)+' '+st.y+'L'+(st.x-9*k)+' '+(st.y+8*k)+'Z" fill="#a9c0ff" stroke="#060b18" stroke-width="'+(2.5*k)+'"/>';
   else o+='<circle cx="'+st.x+'" cy="'+st.y+'" r="'+(st.cap?r+2.5*k:r)+'" fill="'+(st.cap?"#ffc917":st.intl?"#a9c0ff":"#fff")+'" stroke="#060b18" stroke-width="'+(3*k)+'"/>';
