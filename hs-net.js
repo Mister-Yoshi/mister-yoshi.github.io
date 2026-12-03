@@ -802,7 +802,7 @@
     return legs.map(function (x) {
       var tr = x.enter.trip, a = x.enter.j, b = x.exit.j + 1;
       return { line: tr.line, trip: tr, nr: tr.nr, from: x.enter.f, to: x.exit.to, dep: x.enter.dep, arr: x.exit.arr, tr: tr.stops[a].tr, trTo: tr.stops[b].tr,
-        stops: tr.stops.slice(a, b + 1).map(function (s) { return { s: s.s, arr: ms(tr, s.arr), dep: ms(tr, s.dep) }; }) };
+        stops: tr.stops.slice(a, b + 1).map(function (s) { var o = { s: s.s, arr: ms(tr, s.arr), dep: ms(tr, s.dep) }; if (s.vp) o.vp = s.vp; return o; }) };
     });
   }
   function plan(A, B, when, opt) {

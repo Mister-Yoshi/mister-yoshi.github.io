@@ -7,7 +7,7 @@
 <title>HS Reisplanner · Planificateur CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261203g"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261203h"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c}
 *{box-sizing:border-box}
@@ -192,12 +192,15 @@ function moreBtns(){return '<div class="more"><button type="button" id="me">'+w(
 function bindMore(){var S=LAST;if(!S)return;$("me").onclick=function(){var t=S.R.length?S.R[0].dep:S.when;ARR=0;plan(new Date(t-90*6e4))};$("ml").onclick=function(){var t=S.R.length?S.R[S.R.length-1].dep:S.when;ARR=0;plan(new Date(t+6e4))}}
 
 /* ---------- kaartje van de reis ---------- */
-function drawMap(j){var E=$("mp");if(!E||!G)return;var pts=[];j.legs.forEach(function(g){g.stops.forEach(function(s){var x=H.st(s.s);if(x)pts.push([x.x,x.y])})});if(!pts.length)return;
+function drawMap(j){var E=$("mp");if(!E||!G)return;var pts=[];j.legs.forEach(function(g){g.stops.forEach(function(s,i){var x=H.st(s.s);if(x)pts.push([x.x,x.y]);if(i&&!g.line.bus){var pv=g.stops[i-1],r=pv.vp?{path:pv.vp}:H.routeFor(g.line,pv.s,s.s);(r&&r.path||[]).forEach(function(id){var y=H.st(id);if(y)pts.push([y.x,y.y])})}})});if(!pts.length)return;
  var x0=Math.min.apply(0,pts.map(function(p){return p[0]})),x1=Math.max.apply(0,pts.map(function(p){return p[0]})),y0=Math.min.apply(0,pts.map(function(p){return p[1]})),y1=Math.max.apply(0,pts.map(function(p){return p[1]}));
  var pad=Math.max(60,(x1-x0)*.25,(y1-y0)*.25),bx=x0-pad,by=y0-pad,bw=x1-x0+2*pad,bh=Math.max(y1-y0+2*pad,bw*.45);by-=(bh-(y1-y0+2*pad))/2;var k=bw/700;
  var h='<svg viewBox="'+bx+' '+by+' '+bw+' '+bh+'"><rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" fill="#07122b"/><path d="'+G.land+'" fill="#111a33"/><path d="'+G.hsr+'" fill="#16224a" stroke="#ff4136" stroke-opacity=".5" stroke-width="'+(1.5*k)+'"/>';
- var n=H.get();n.ln.forEach(function(l){for(var i=1;i<l.stops.length;i++){var a=H.st(l.stops[i-1].s),b=H.st(l.stops[i].s);if(a&&b)h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#3a4870" stroke-width="'+(3*k)+'" stroke-linecap="round"/>'}});
- j.legs.forEach(function(g){var P=g.stops.map(function(s){return H.st(s.s)}).filter(Boolean);h+='<polyline points="'+P.map(function(p){return p.x+","+p.y}).join(" ")+'" fill="none" stroke="'+esc(g.line.col||"#4d7cff")+'" stroke-width="'+(6*k)+'" stroke-linecap="round" stroke-linejoin="round"/>'});
+ /* achtergrond: het spoor zelf (HSL rood getint) */
+ var n=H.get();(n.sp||[]).forEach(function(sg){var a=H.st(sg.a),b=H.st(sg.b);if(a&&b)h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(sg.t==="hsl"?"#5a2a3a":"#3a4870")+'" stroke-width="'+(3*k)+'" stroke-linecap="round"/>'});
+ /* de reis: treinen over het spoor dat ze echt rijden (ook langs stations waar ze niet stoppen, en omwegen), bussen gestreept over de weg */
+ j.legs.forEach(function(g){var ids=[];if(g.line.bus)ids=g.stops.map(function(s){return s.s});else g.stops.forEach(function(s,i){if(!i){ids.push(s.s);return}var pv=g.stops[i-1],P=pv.vp&&pv.vp.length>1?pv.vp:null;if(!P){var r=H.routeFor(g.line,pv.s,s.s);P=r&&r.path&&r.path.length>1?r.path:[pv.s,s.s]}ids=ids.concat(P.slice(1))});
+  var Q=ids.map(function(id){return H.st(id)}).filter(Boolean);h+='<polyline points="'+Q.map(function(p){return p.x+","+p.y}).join(" ")+'" fill="none" stroke="'+esc(g.line.col||"#4d7cff")+'" stroke-width="'+(6*k)+'" stroke-linecap="round" stroke-linejoin="round"'+(g.line.bus?' stroke-dasharray="'+(12*k)+' '+(8*k)+'"':'')+'/>'});
  var seen={};j.legs.forEach(function(g,i){[g.from,g.to].forEach(function(id){if(seen[id])return;seen[id]=1;var s=H.st(id);if(!s)return;h+='<circle cx="'+s.x+'" cy="'+s.y+'" r="'+(7*k)+'" fill="#fff" stroke="#060b18" stroke-width="'+(2.5*k)+'"/><text x="'+(s.x+10*k)+'" y="'+(s.y+5*k)+'" font-size="'+(16*k)+'" font-weight="700" fill="#fff" font-family="Outfit,sans-serif" paint-order="stroke" stroke="#07122b" stroke-width="'+(4*k)+'">'+esc(nm(id))+'</text>'})});
  E.innerHTML=h+'</svg>'}
 
