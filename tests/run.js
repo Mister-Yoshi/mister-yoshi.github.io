@@ -264,6 +264,12 @@ test("testrit op eindstation: 15 min voor aankomst tot 5 min erna (komt aan / ra
   NOW = tD - 10 * 6e4; ok(!deps("D", 10).some((x) => x.line.sx), "niet op het vertrekbord");
 });
 
+test("extra rit buiten de gewone dienst staat op het bord (geen 'einde dienstregeling')", () => {
+  setup({ now: at(2026, 12, 10, 1, 0), extra: (n) => { n.sx = [{ id: "x5", cat: "HS", nr: "89", mt: "icng8", d0: "2026-12-10", t: "01:05", stops: [{ s: "A", tr: "3" }, { s: "D", tr: "1" }] }]; } });
+  const r = N.nightTrim(N.departures("A", new Date(NOW), 40, { pass: 1 }), NOW, "A");
+  ok(!r.night && r.list.some((x) => x.line.sx && x.tr === "3"), "extra rit 01:05 op spoor 3 zichtbaar om 01:00");
+});
+
 /* ---------- zomer- en wintertijd ---------- */
 test("zomertijd (28 maart 2027): ritten na 03:00 staan op hun echte kloktijd", () => {
   setup({ now: at(2027, 3, 28, 0, 0), extra: (n) => { n.ln = [{ id: "NT", cat: "NT", nr: "9", mt: "icng", stops: [{ s: "A" }, { s: "D" }], tt: { wk: { a: "00:00", z: "06:00", f: 60, nr: "900", both: false }, we: { a: "00:00", z: "06:00", f: 60, nr: "900", both: false } } }]; } });

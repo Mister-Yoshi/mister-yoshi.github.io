@@ -566,7 +566,7 @@
     [-1, 0, 1].forEach(function (dd) {
       var G = {};
       (dayIdx(addDay(d0, dd))[stId] || []).forEach(function (e) {
-        var tr = e.tr, x = tr.stops[e.j]; if (tr.bus || x.ps || (tr.line && tr.line.sx && tr.line.sx.np)) return; var k = (tr.line && tr.line.id) || "?", t = e.t;
+        var tr = e.tr, x = tr.stops[e.j]; if (tr.bus || x.ps || (tr.line && tr.line.sx)) return; var k = (tr.line && tr.line.id) || "?", t = e.t; /* extra ritten bepalen het dienstvenster niet */
         if (!G[k]) G[k] = [t, t]; else { G[k][0] = Math.min(G[k][0], t); G[k][1] = Math.max(G[k][1], t); }
       });
       for (var k in G) W.push(G[k]);
@@ -654,8 +654,9 @@
   function nightTrim(list, now, stId) {
     now = now ? +now : Date.now(); if (!stId) return { list: list, night: false };
     var cur = null; svcWin(stId, now).forEach(function (w) { if (w[0] - 6e4 <= now && now <= w[1] + 6e4) cur = w; });
-    if (!cur) { var keep = list.filter(function (x) { return x.np; }); return { list: keep, night: !keep.length }; } /* testritten staan er ook buiten de dienst */
-    var out = list.filter(function (x) { return x.np || x.t <= cur[1] + 6e4; });
+    var own = function (x) { return x.np || (x.line && x.line.sx); }; /* extra ritten en testritten zijn met de hand ingelegd: die staan er altijd, ook buiten de gewone dienst */
+    if (!cur) { var keep = list.filter(own); return { list: keep, night: !keep.length }; }
+    var out = list.filter(function (x) { return own(x) || x.t <= cur[1] + 6e4; });
     return { list: out, night: !out.length };
   }
   /* reisplanner: earliest-arrival via de Connection Scan Algorithm, met overstaptijd */
