@@ -116,7 +116,9 @@ async function handle(req, env) {
         const td = (Array.isArray(n.td) ? n.td : []).filter((r) => r && sid(r.s) && (r.k === "r" ? dRe.test(r.d) && r.d >= yday && txt2(r.to, 6) : r.k === "x" ? +r.until > Date.now() - 864e5 && +r.until > +r.from : false)).slice(0, 500).map((r) => r.k === "r"
           ? { id: sid(r.id) ? r.id : "r" + Math.random().toString(36).slice(2, 9), k: "r", s: r.s, ln: /^[A-Za-z0-9_-]{1,44}$/.test(r.ln) ? r.ln : "", nr: txt2(r.nr, 12), d: r.d, to: txt2(r.to, 6), fr0: txt2(r.fr0, 6), t: Math.round(+r.t || 0), g: sid(r.g) ? r.g : "" }
           : { id: sid(r.id) ? r.id : "x" + Math.random().toString(36).slice(2, 9), k: "x", s: r.s, tr: txt2(r.tr, 6), from: Math.round(+r.from), until: Math.round(+r.until) }).filter((r) => r.k === "x" || r.ln);
-        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, poi, cfg, plan, cal, sx, td };
+        // S-netten: regionale netten van S-treinen (naam NL/FR en welke lijnen erbij horen)
+        const snet = (Array.isArray(n.snet) ? n.snet : []).filter((q) => q && sid(q.id)).slice(0, 50).map((q) => ({ id: q.id, n: txt2(q.n, 60), nf: txt2(q.nf, 60), ln: (Array.isArray(q.ln) ? q.ln : []).filter(sid).slice(0, 40) }));
+        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, poi, cfg, plan, cal, sx, td, snet };
         await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
         if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
         return out({ ok: true, rev: net.rev, t: net.t });

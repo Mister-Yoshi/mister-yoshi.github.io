@@ -7,7 +7,7 @@
 <title>HS Reisplanner · Planificateur CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261203h"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261203i"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c}
 *{box-sizing:border-box}
@@ -59,6 +59,7 @@ input,select{width:100%;background:#0a1229;border:1px solid var(--line);border-r
 .du{text-align:right;font-size:15px;color:var(--dim);align-self:center}
 .du b{display:block;color:var(--ink);font-size:18px}
 .chips{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lb.slg{display:inline-flex;align-items:center;gap:.28em;clip-path:none;border-radius:999px;padding:2px 9px 2px 3px}.lb.slg i{font-style:normal;display:inline-grid;place-items:center;width:1.35em;height:1.35em;border-radius:50%;background:#fff;color:#0b1430;font-weight:900;line-height:1}
 .lb{display:inline-block;font-weight:800;font-size:14px;padding:4px 12px 3px 10px;color:#fff;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);white-space:nowrap}
 .chips i{font-style:normal;color:var(--dim);font-size:13px}
 .det{border-top:1px solid var(--line);padding:6px 16px 16px}
@@ -143,7 +144,7 @@ function pad(n){return String(n).padStart(2,"0")}
 function hm(t){var d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())}
 function dur(ms){var m=Math.round(ms/6e4);return Math.floor(m/60)+":"+pad(m%60)}
 function nm(id){return H.name(H.st(id),fr())}
-function lab(l){if(l.bus)return '<span class="lb" style="background:#ffc917;color:#141a2b">Bus</span>';var p={SPR:"S"}[l.cat]||H.catTx(l.cat,fr());return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(p+(l.nr||""))+'</span>'}
+function lab(l){if(l.bus)return '<span class="lb" style="background:#ffc917;color:#141a2b">Bus</span>';if(l.cat==="S")return '<span class="lb slg" style="background:'+esc(l.col||"#00a3a6")+'"><i>S</i>'+esc(l.nr||"")+'</span>';var p=H.catTx(l.cat,fr());return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(p+(l.nr||""))+'</span>'}
 
 /* ---------- stations ---------- */
 var READY=false,G=null;
