@@ -762,7 +762,8 @@
      alleen de vertrekken tot het einde van dat venster. Rijdt er een nachtlijn, dan loopt het venster door en blijven de tijden staan. */
   function nightTrim(list, now, stId) {
     now = now ? +now : Date.now(); if (!stId) return { list: list, night: false };
-    var cur = null; svcWin(stId, now).forEach(function (w) { if (w[0] - PRE_WIN * 6e4 <= now && now <= w[1] + 6e4) cur = w; }); /* een half uur voor de eerste trein van een venster (bijv. nachttrein) staat hij al op het bord */
+    var cur = null, SW = svcWin(stId, now); if (!SW.length) return { list: list, night: false }; /* station zonder gewone treinen: geen 'einde dienstregeling', gewoon geen trein */
+    SW.forEach(function (w) { if (w[0] - PRE_WIN * 6e4 <= now && now <= w[1] + 6e4) cur = w; }); /* een half uur voor de eerste trein van een venster (bijv. nachttrein) staat hij al op het bord */
     var own = function (x) { return x.np || (x.line && x.line.sx); }; /* extra ritten en testritten zijn met de hand ingelegd: die staan er altijd, ook buiten de gewone dienst */
     if (!cur) { var keep = list.filter(own); return { list: keep, night: !keep.length }; }
     var out = list.filter(function (x) { return own(x) || x.t <= cur[1] + 6e4; });

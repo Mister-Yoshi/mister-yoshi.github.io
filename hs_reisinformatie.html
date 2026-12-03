@@ -7,7 +7,7 @@
 <title>HS Reisinformatie · Information voyageurs CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261203i"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261203j"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -654,7 +654,9 @@ function drawPq(){var E=$("pq"),F=lang==="fr",now=new Date(),clk='<div class="pq
  if(!OWN&&!DATA&&!(HSM&&HSOK)){E.innerHTML='<div class="pq-none"><div>'+logoC()+(ERR?w("err"):w("load"))+'</div></div>';return}
  var A0=deps(),L=A0.filter(onTrack),d=L[0];
  /* einde dienstregeling (HS, geen treinen meer, ook geen nachttreinen): eerste trein morgen */
- if(!d&&HSM&&NIGHT){var fst=null;try{var nw=Date.now();fst=hsDeps(true).filter(function(o){return onTrack(o)&&!o.pass&&!o.np&&!o.cancelled&&new Date(o.plannedDateTime).getTime()>nw})[0]||null}catch(e){}
+ /* spoor waar volgens HS Net nooit een trein komt: geen 'einde dienstregeling', maar 'geen trein' */
+ var trkUsed=!CFG.t||(function(){var c=ntrk(CFG.t),hit=false;HS.net.lines().forEach(function(l){(l.stops||[]).forEach(function(x){if(x.s===CFG.hs&&[x.tr,x.tb].some(function(t){return t&&ntrk(t)===c}))hit=true})});return hit})();
+ if(!d&&HSM&&NIGHT&&trkUsed){var fst=null;try{var nw=Date.now();fst=hsDeps(true).filter(function(o){return onTrack(o)&&!o.pass&&!o.np&&!o.cancelled&&new Date(o.plannedDateTime).getTime()>nw})[0]||null}catch(e){}
   E.innerHTML=clk+'<div class="pq-left"><div class="pq-end">'+TRI+'<div class="hd"><span class="mn">🌙</span><b>'+(F?"Fin du<br>service":"Einde<br>dienstregeling")+'</b></div><div class="bd">'+(F?"Plus aucun train ne part de cette voie aujourd’hui.":"Vandaag vertrekken er geen treinen meer van dit spoor.")+'</div>'+pqNxRow(fst,true)+'</div></div>'+
    '<div class="pq-big">'+PQMOON+'<h3>'+(F?"Fin du service":"Einde dienstregeling")+'</h3>'+(fst?'<p>'+(F?"Premier train ":"Eerste trein ")+(new Date(fst.plannedDateTime).toDateString()!==now.toDateString()?(F?"demain ":"morgen "):"")+hm(fst.plannedDateTime)+'</p>':'')+'</div>'+
    '<div class="pq-band off"><div class="rw"><span class="k">'+(F?"Voie":"Spoor")+'</span><span class="v">'+esc((CFG.t?tshow(ntrk(CFG.t))+" · ":"")+here)+'</span></div><div class="rw"><span class="k">'+(F?"Destination":"Bestemming")+'</span><span class="v">'+(F?"Plus de trains aujourd’hui":"Geen treinen meer vandaag")+'</span></div></div>';return}
