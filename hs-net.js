@@ -341,7 +341,11 @@
   function sxTripsRaw(l, date) {
     var x = l.sx; if (!sxOn(x, date)) return []; var tm = sxTimes(x); if (!tm) return []; var d0 = dayStart(date).getTime(), npf = function (L) { return x.np ? L.filter(function (t) { return !t.bus; }) : L; }; /* testrit: geen vervangende bussen */
     var out = [{ line: l, dir: 1, day: d0, t0: tm[0].dep, nr: x.nr || "", sx: 1, stops: tm.map(function (y, i) { return { s: y.s, i: i, arr: y.arr, dep: y.dep, tr: x.stops[i].tr || "", ps: y.ps }; }) }];
-    var AB = sxAbort(x); if (AB && AB.d0 === d0 && !AB.last) { if (AB.j === 0) return []; out[0].stops = out[0].stops.slice(0, AB.j + 1); out[0].stops[AB.j].ps = 0; out[0].ab = 1; }
+    var AB = sxAbort(x); if (AB && AB.d0 === d0 && !AB.last) {
+      if (x.np) { if (AB.j === 0) return []; out[0].stops = out[0].stops.slice(0, AB.j + 1); out[0].stops[AB.j].ps = 0; out[0].ab = 1; }
+      /* gewone extra rit: stopt op het eerstvolgende station (reizigers uitstappen), de haltes erna blijven staan als "vervalt" */
+      else { out[0].ab = 1; out[0].abAt = AB.s; out[0].stops.forEach(function (y, i) { if (i > AB.j || AB.j === 0) y.cx = 1; }); if (AB.j > 0) { out[0].stops[AB.j].ps = 0; out[0].stops[AB.j].abEnd = 1; } }
+    }
     disOn(); if (!CTX.length) return out;
     INCTX = true;
     try { CTX.forEach(function (c) { ctxUse(c); out = applyDis(out, l, d0); }); } finally { INCTX = false; ctxUse(null); }
@@ -596,12 +600,13 @@
     [-1, 0, 1].forEach(function (dd) {
       var L = dayIdx(addDay(d0, dd))[stId] || [], got = 0, q0 = lowB(L, lo);
       for (var q = q0; q < L.length && got < (n || 20); q++) {
-        var e = L[q], tr = e.tr, j = e.j, x = tr.stops[j], t = e.t, np = !!(tr.line && tr.line.sx && tr.line.sx.np); if ((x.ps || np) && !withPass) continue; got++;
+        var e = L[q], tr = e.tr, j = e.j, x = tr.stops[j], t = e.t, np = !!(tr.line && tr.line.sx && tr.line.sx.np); if (x.abEnd) continue; if ((x.ps || np) && !withPass) continue; got++;
   out.push({ pass: x.ps ? 1 : 0, np: np && !x.ps ? 1 : 0, npr: np ? (tr.line.sx.npr || "") : "", nprf: np ? (tr.line.sx.nprf || "") : "", why: tr.dk || (tr.of && tr.of.dk) || null, t: t, trip: tr, j: j, line: tr.line, nr: tr.nr, tr: x.tr, x: !!x.cx, bus: !!tr.bus, dl: x.dl || 0, om: tr.om || null, cut: tr.cut || null, ins: tr.ins || null, pt: x.pd != null ? ms(tr, x.pd) : t, dest: tr.dest0 || tr.stops[tr.stops.length - 1].s, via: tr.stops.slice(j + 1, -1).map(function (y) { return y.s; }) });
       }
     });
-    if (withPass) SXL.forEach(function (l) { var x = l.sx; if (!x.np) return; var A = sxAbort(x); if (!A || A.last || A.s !== stId || A.until < lo || from.getTime() < A.arr - END_PRE * 6e4) return;
-      out.push({ pass: 0, np: 1, ab: 1, end: 1, stand: A.until, npr: x.npr || "", nprf: x.nprf || "", why: null, t: A.arr, trip: { line: l, day: A.d0, t0: 0, nr: x.nr || "", stops: [] }, j: 0, line: l, nr: x.nr || "", tr: A.tr, x: false, bus: false, dl: 0, om: null, cut: null, ins: null, pt: A.arr, dest: A.s, via: [] }); });
+    if (withPass) SXL.forEach(function (l) { var x = l.sx; var A = sxAbort(x); if (!A || A.last || A.s !== stId || A.until < lo || from.getTime() < A.arr - END_PRE * 6e4) return; if (!x.np && A.j === 0) return;
+      var tm0 = sxTimes(x), px = x.np ? 0 : 1;
+      out.push({ pass: 0, np: 1, px: px, dest0: px && tm0 ? tm0[tm0.length - 1].s : "", ab: 1, end: 1, stand: A.until, npr: x.npr || "", nprf: x.nprf || "", why: null, t: A.arr, trip: { line: l, day: A.d0, t0: 0, nr: x.nr || "", stops: [] }, j: 0, line: l, nr: x.nr || "", tr: A.tr, x: false, bus: false, dl: 0, om: null, cut: null, ins: null, pt: A.arr, dest: A.s, via: [] }); });
     /* testrit op zijn eindstation: vanaf END_PRE min voor aankomst "komt aan", daarna AB_STAND min "rangeren" (Niet instappen), dan leeg weg */
     if (withPass) SXL.forEach(function (l) { var x = l.sx; if (!x.np) return; [-1, 0].forEach(function (dd) {
       var P = trips(l, addDay(from, dd)); if (!P.length || P.some(function (t) { return t.ab; })) return; var tr = null; P.forEach(function (t) { if (!t.bus && !t.cx) tr = t; }); if (!tr) return;
