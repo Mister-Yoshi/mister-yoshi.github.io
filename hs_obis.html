@@ -659,7 +659,7 @@ const LOCK=['adv','back','auto','rst','manual','spd','ttype','lnum','delay','sto
  ['ttype','storing','adv'].forEach(id=>{const g=$(id).closest('.cg');if(g)g.classList.toggle('lockc',on)});if(on&&$('storing').checked){$('storing').checked=false;$('storing').dispatchEvent(new Event('input'));$('storing').dispatchEvent(new Event('change'))}}
 liveLock(false);
 /* ---------- HS-rit uit HS Net (alleen HS-data, nooit gemengd met NS live) ---------- */
-(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261203b';sc.onload=hsInit;sc.onerror=()=>{$('hsst').textContent='HS Net kon niet laden.'};document.head.appendChild(sc)})();
+(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261203c';sc.onload=hsInit;sc.onerror=()=>{$('hsst').textContent='HS Net kon niet laden.'};document.head.appendChild(sc)})();
 const p2=n=>String(n).padStart(2,'0'),mHM=m=>{m=((m%1440)+1440)%1440;return p2(Math.floor(m/60))+':'+p2(m%60)};
 function hsDate(){const v=$('hsdt').value.split('-');return v.length===3?new Date(+v[0],+v[1]-1,+v[2]):new Date()}
 function hsInit(){const N=HS.net,d=new Date();$('hsdt').value=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());

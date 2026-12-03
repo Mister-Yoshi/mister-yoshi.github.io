@@ -270,6 +270,14 @@ test("extra rit buiten de gewone dienst staat op het bord (geen 'einde dienstreg
   ok(!r.night && r.list.some((x) => x.line.sx && x.tr === "3"), "extra rit 01:05 op spoor 3 zichtbaar om 01:00");
 });
 
+test("nachttrein staat een half uur van tevoren op het bord", () => {
+  setup({ extra: (n) => { n.ln.forEach((l) => { ["wk", "we"].forEach((k) => { if (l.tt && l.tt[k]) Object.assign(l.tt[k], { a: "06:00", z: "21:00" }); }); }); const l = n.ln.find((x) => x.id === "SPR"); l.tt.wk = Object.assign({}, l.tt.wk, { a: "02:00", z: "02:00", f: 60 }); l.tt.we = l.tt.wk; delete l.tt.wk.ra; } });
+  const d = at(2026, 12, 10, 0, 0), f = (h, m) => { const t = d + (h * 60 + m) * 6e4; return N.nightTrim(N.departures("A", new Date(t), 40, { pass: 1 }), t, "A"); };
+  const sprAt = (r) => r.list.some((x) => x.line.id === "SPR" && x.t === d + 120 * 6e4);
+  ok(!sprAt(f(1, 20)), "40 min ervoor nog niet");
+  ok(sprAt(f(1, 35)), "25 min ervoor wel");
+});
+
 /* ---------- zomer- en wintertijd ---------- */
 test("zomertijd (28 maart 2027): ritten na 03:00 staan op hun echte kloktijd", () => {
   setup({ now: at(2027, 3, 28, 0, 0), extra: (n) => { n.ln = [{ id: "NT", cat: "NT", nr: "9", mt: "icng", stops: [{ s: "A" }, { s: "D" }], tt: { wk: { a: "00:00", z: "06:00", f: 60, nr: "900", both: false }, we: { a: "00:00", z: "06:00", f: 60, nr: "900", both: false } } }]; } });

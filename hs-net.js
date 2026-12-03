@@ -290,7 +290,7 @@
      op het spoor staan ("Niet instappen") tot hij in HS Net wordt weggehaald (x.ab.w), en anders hoogstens 5 min (AB_STAND),
      zodat hij het overige verkeer niet in de weg staat.
      Geeft {j: index van dat station, s, tr, arr (ms), until (ms), d0} of null. */
-  var AB_STAND = 5, END_PRE = 15;
+  var AB_STAND = 5, END_PRE = 15, PRE_WIN = 30;
   function sxAbort(x) {
     var ab = x && x.ab; if (!ab || !ab.d || !(+ab.t > 0)) return null; var date = new Date(ab.d + "T12:00:00"); if (isNaN(date) || !sxOn(x, date)) return null;
     var tm = sxTimes(x); if (!tm) return null; var d0 = dayStart(date).getTime(), tr = { day: d0, t0: tm[0].dep }, n = tm.length, J = n - 1;
@@ -653,7 +653,7 @@
      alleen de vertrekken tot het einde van dat venster. Rijdt er een nachtlijn, dan loopt het venster door en blijven de tijden staan. */
   function nightTrim(list, now, stId) {
     now = now ? +now : Date.now(); if (!stId) return { list: list, night: false };
-    var cur = null; svcWin(stId, now).forEach(function (w) { if (w[0] - 6e4 <= now && now <= w[1] + 6e4) cur = w; });
+    var cur = null; svcWin(stId, now).forEach(function (w) { if (w[0] - PRE_WIN * 6e4 <= now && now <= w[1] + 6e4) cur = w; }); /* een half uur voor de eerste trein van een venster (bijv. nachttrein) staat hij al op het bord */
     var own = function (x) { return x.np || (x.line && x.line.sx); }; /* extra ritten en testritten zijn met de hand ingelegd: die staan er altijd, ook buiten de gewone dienst */
     if (!cur) { var keep = list.filter(own); return { list: keep, night: !keep.length }; }
     var out = list.filter(function (x) { return own(x) || x.t <= cur[1] + 6e4; });

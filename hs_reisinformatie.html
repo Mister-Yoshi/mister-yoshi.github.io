@@ -7,7 +7,7 @@
 <title>HS Reisinformatie · Information voyageurs CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261203b"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261203c"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -283,6 +283,11 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 .pq-card.ps .pq-top{background:#ffe9a8}.pq-st.ps{border-color:#8a5a00;color:#8a5a00}.pq-st.ps i{background:#8a5a00}.pq-why.ps{color:#8a5a00;font-weight:700}
 .pq-blk{position:absolute;left:680px;right:40px;top:200px;border:4px solid #ff5a4f;border-radius:22px;padding:34px 40px;background:rgba(255,65,54,.1)}
 .pq-blk h3{margin:0;font-size:84px;font-weight:800;color:#ff5a4f;line-height:1}.pq-blk p{margin:18px 0 0;font-size:40px;font-weight:600;line-height:1.3}
+.ovm{position:absolute;right:190px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:baseline;gap:8px;padding:8px 16px;border-radius:12px;background:#22306b;color:#fff;white-space:nowrap;z-index:1}.ovm small{font-size:22px;font-weight:600;color:#c9d6f5}.ovm b{font-size:40px;font-weight:800;line-height:1}
+.ovm.late,.pq-cd.late{background:#c8102e}.ovm.late small,.pq-cd.late small{color:#ffe0dc}.ovm.nu,.pq-cd.nu{background:#ffc917;color:#141a2b}
+@media(max-width:1100px){.ovm{right:150px;padding:6px 12px}.ovm b{font-size:28px}.ovm small{font-size:16px}}@media(max-width:700px){.ovm{display:none}}
+.pq-d .id{display:flex;align-items:center}.pq-cd{margin-left:auto;display:inline-flex;align-items:baseline;gap:8px;padding:6px 14px;border-radius:12px;background:#22306b;color:#fff;white-space:nowrap}.pq-cd small{font-size:20px;font-weight:600;color:#c9d6f5}.pq-cd b{font-size:34px;font-weight:800;line-height:1}
+.pq-nt{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:16px;background:rgba(34,48,107,.9);font-size:24px;font-weight:600;color:#c9d6f5}.pq-nt i{font-style:normal;font-size:30px}
 .pq-blk .tm{display:flex;gap:26px;margin-top:28px}.pq-blk .tm div{background:rgba(255,255,255,.06);border-radius:14px;padding:14px 22px;font-size:26px;color:#c9d6f5}.pq-blk .tm b{display:block;font-size:44px;color:#fff;font-weight:800}
 .pq-st.sm{font-size:24px;padding:6px 14px 6px 6px;gap:8px}.pq-st.sm i{width:30px;height:30px;font-size:17px}
 .pq-blk.ps{border-color:#ffc917;background:rgba(255,201,23,.08)}.pq-blk.ps h3{color:#ffc917}
@@ -477,6 +482,9 @@ function sub(d,max){var m=warn(d),v=via(d,max);
  if(d.cancelled)return{c:"x",h:w("x")};if(trkCh(d))return{c:"msg",h:w("ch")};if(m)return{c:"msg",h:esc(m)};var rp=resv(d)?w("res"):"";if(rp)return{c:"rsv",h:esc(rp)+(v.length?" · via "+esc(v.join(", ")):""),v:v.length?v:null,p:rp};if(v.length)return{c:"",h:"via "+esc(v.join(", ")),v:v};return null}
 function clocks(){var v=hm(Date.now());[].forEach.call(document.querySelectorAll(".clkv"),function(e){e.textContent=v})}
 
+/* aftellen: een half uur voor vertrek "over N min" (naar de verwachte tijd), in de laatste minuut "nu" */
+function cdMin(d){if(!d||d.cancelled||d.pass||d.np||(d.hsl&&d.hsl.bus)||(d.product&&/bus/i.test(d.product.categoryCode||"")))return null;var t=new Date(d.actualDateTime||d.plannedDateTime).getTime()-Date.now();if(t>30*6e4||t<-3e4)return null;return Math.max(0,Math.floor(t/6e4))}
+function cdHtml(d,cls){var m=cdMin(d);if(m==null)return"";var F=lang==="fr",late=delay(d)>0;return '<span class="'+cls+(m<1?" nu":late?" late":"")+'">'+(m<1?'<b>'+(F?"départ":"nu")+'</b>':'<small>'+(F?"dans":"over")+'</small><b>'+m+' min</b>')+'</span>'}
 /* ---------- vertrekbord ---------- */
 function drawOv(){[].forEach.call(document.querySelectorAll("[data-l]"),function(e){e.textContent=w(e.dataset.l)});
  $("stn").textContent=HSM?HS.net.name(HSST,lang==="fr"):CFG.n||CFG.s;$("hsrc").textContent=HSM||OWN?w("own"):w("live");$("hsrc").classList.toggle("own",!!(HSM||OWN));
@@ -488,7 +496,7 @@ function drawOv(){[].forEach.call(document.querySelectorAll("[data-l]"),function
    '<span class="t1">'+hm(d.plannedDateTime)+'</span><span class="l1">'+lineLab(d)+'</span><span class="d1">'+esc(d.direction||"")+(d.dx?' <s class="odx">'+esc(d.dx)+'</s>':'')+(d.wing?' <span class="wg">/ '+esc(d.wing.direction)+'</span>':'')+'</span>'+
    '<span class="tk"><span class="trk'+(x||!t?" no":trkCh(d)?" ch":"")+(t.length>2?" long":"")+'">'+(x?"":esc(tshow(t)))+'</span></span>'+
    '<span class="t2">'+(dl&&!x?'<i>+'+dl+'</i>':"")+'</span><span class="l2">'+esc([tnr(d),isHS(d)?"":opN(d)].filter(Boolean).join(" · "))+'</span>'+
-   (s?'<span class="d2 '+s.c+'"'+(s.v?' data-v="'+esc(JSON.stringify(s.v))+'"':"")+(s.p?' data-p="'+esc(s.p)+'"':"")+'>'+s.h+'</span>':'<span class="d2"></span>')+'</div>'}).join("")}
+   (s?'<span class="d2 '+s.c+'"'+(s.v?' data-v="'+esc(JSON.stringify(s.v))+'"':"")+(s.p?' data-p="'+esc(s.p)+'"':"")+'>'+s.h+'</span>':'<span class="d2"></span>')+cdHtml(d,"ovm")+'</div>'}).join("")}
 
 /* ---------- perronbord ---------- */
 function onTrack(d){var t=trk(d),c=ntrk(CFG.t);if(!c)return true;if(t===c)return true;var base=function(x){return x.replace(/[A-Z]+$/,"")};
@@ -647,7 +655,7 @@ function drawPq(){var E=$("pq"),F=lang==="fr",now=new Date(),clk='<div class="pq
  var st=np?'<span class="pq-st cx'+(npT.length>9?" sm":"")+'"><i>'+npI+'</i>'+npT+'</span>':ps?'<span class="pq-st ps"><i>»</i>'+(F?"sans arrêt":"rijdt door")+'</span>':
   x?'<span class="pq-st cx"><i>✕</i>'+(F?"supprimé":"vervalt")+'</span>':dl?'<span class="pq-st late"><i>◷</i>+'+dl+'</span>':'<span class="pq-st"><i>◷</i>'+(F?"à l’heure":"op tijd")+'</span>';
  d.cars=ps?null:pqCars(d);
- var dst=function(o,cx){return '<div class="ds'+(cx?" cx":"")+'">'+esc(o.direction||"")+'</div><div class="id">'+lineLab(o)+'<span>'+esc(tnr(o)?w("tr",{n:tnr(o)}):"")+'</span></div>'};
+ var dst=function(o,cx){return '<div class="ds'+(cx?" cx":"")+'">'+esc(o.direction||"")+'</div><div class="id">'+lineLab(o)+'<span>'+esc(tnr(o)?w("tr",{n:tnr(o)}):"")+'</span>'+cdHtml(o,"pq-cd")+'</div>'};
  var body=dst(d,x);if(d.wing)body+='<hr>'+dst(d.wing,d.wing.cancelled);
  if(np)body+='<div class="pq-why">'+esc(d.end?(Date.now()<d.arrT?(d.ab?(F?"Marche annulée · se termine ici, puis garée aussitôt":"Rit geannuleerd · eindigt hier en wordt meteen afgerangeerd"):(F?"Marche d’essai terminée ici, puis garée aussitôt":"Testrit eindigt hier en wordt daarna meteen afgerangeerd")):(F?"Le train est garé · repart à vide":"Trein wordt afgerangeerd · vertrekt leeg")):(d.ab?(F?"Marche annulée":"Rit geannuleerd")+(d.npr?" · ":""):"")+(d.npr||"")+(d.npDest?(F?" · vers ":" · naar ")+d.npDest:""))+'</div>';
  else if(ps)body+='<div class="pq-why ps">⚠ '+(F?"Tenez-vous à distance de la bordure du quai":"Blijf op veilige afstand van de perronrand")+'</div>';
@@ -659,6 +667,7 @@ function drawPq(){var E=$("pq"),F=lang==="fr",now=new Date(),clk='<div class="pq
  var nx=pqNext(L,d),bus=pqBus(d,A0);
  var h=clk+'<div class="pq-left"><div class="pq-card'+(np?" np":ps?" ps":"")+'">'+TRI+'<div class="pq-top"><b>'+hm(d.plannedDateTime)+'</b>'+st+'</div>'+
   '<div class="pq-d">'+body+'</div>'+bt+pqNxRow(nx,false)+'</div>'+
+  (HSM&&d.hsl&&/^NT/i.test(d.hsl.cat||"")&&!np?'<div class="pq-nt"><i>🌙</i>'+(F?"Train de nuit · le service normal est terminé":"Nachttrein · de gewone dienst is voorbij")+'</div>':'')+
   (bus?'<div class="pq-bus"><div class="ic">🚌</div><div><b>'+w("pbus")+' '+hm(bus.plannedDateTime)+'</b><span>'+esc((F?"vers ":"naar ")+(bus.direction||""))+' · '+w("pbus2")+'</span></div></div>':'')+'</div>';
  if(np){var nowM=Date.now(),tb=function(k,v){return '<div><span>'+k+'</span><b>'+v+'</b></div>'},mins=Math.max(1,Math.ceil((d.standUntil-nowM)/6e4));
   var bt2=d.end?(nowM<d.arrT?[F?"Le train arrive en marche d’essai et repart ensuite à vide vers le faisceau de garage.":"Deze trein komt aan als testrit en rijdt daarna leeg naar het opstelterrein.",tb(F?"Arrivée":"Aankomst",hm(d.arrT))+tb(F?"Garé vers":"Afgerangeerd","± "+hm(d.standUntil))]:
