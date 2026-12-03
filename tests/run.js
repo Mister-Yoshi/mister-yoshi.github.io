@@ -145,7 +145,8 @@ test("storing op beginstation: uitgevallen rit blijft zichtbaar als 'rijdt niet'
 
 test("station: treinuitval, doorrijden zonder stop en vertraging", () => {
   setup({ dis: { type: "storing", at: "C", mode: "ux" } });
-  ok(deps("A", 12).some((x) => x.line.id === "SPR" && x.x), "treinuitval");
+  ok(deps("A", 12).some((x) => x.line.id === "SPR" && x.cut && x.dest === "B"), "treinuitval: SPR keert in B (halte vóór C)");
+  ok(deps("B", 12).some((x) => x.line.id === "SPR" && x.x), "stuk B–C–D valt uit");
   setup({ dis: { type: "storing", at: "C", mode: "ds" } });
   const ds = deps("A", 12).filter((x) => x.line.id === "SPR" && !x.bus && x.dest === "D");
   ok(ds.length && ds.every((x) => x.trip.stops.every((s) => s.s !== "C")), "SPR stopt niet in C");
@@ -164,6 +165,29 @@ test("voorbeeld in het storingsvenster telt ritten en verandert de echte status 
   const r = N.disPreview({ type: "storing", dis: [{ a: "B", b: "C" }] });
   ok(r.ritten > 0 && r.bus > 0, "ritten en bussen geteld");
   eq(N.dis(), null, "status na het voorbeeld");
+});
+
+
+test("vervangende bus alleen waar het moet: treinserie valt uit, andere trein rijdt hetzelfde stuk", () => {
+  setup({ dis: { type: "storing", ln: ["ST"] } }); /* ST A–C–E valt uit; SPR rijdt A–B–C, alleen C–E heeft geen trein */
+  const hr = (b) => new Date(N.ms(b, b.stops[0].dep)).getHours(), B = N.busTrips(new Date(NOW)).filter((b) => b.of && b.of.line.id === "ST" && hr(b) >= 8 && hr(b) < 20); /* overdag rijdt de SPR elk half uur */
+  ok(B.length > 0, "er rijden bussen voor de ST");
+  ok(B.every((b) => b.stops[0].s === "C" || b.stops[0].s === "E"), "bus alleen C ↔ E, niet A–C (daar rijdt de SPR): " + B.slice(0, 3).map((b) => b.stops.map((x) => x.s).join(">")).join(", "));
+});
+
+test("station dicht met treinuitval: trein keert op de halte ervoor, bus alleen het stuk eromheen", () => {
+  setup({ dis: { type: "werkzaamheden", at: "C", mode: "ux" } });
+  const B = N.busTrips(new Date(NOW)).filter((b) => b.of && b.of.line.id === "SPR");
+  ok(B.length > 0, "bus voor de SPR");
+  ok(B.every((b) => b.stops.length <= 3 && b.stops.some((x) => x.s === "C")), "bus rijdt alleen B–C–D: " + B.slice(0, 2).map((b) => b.stops.map((x) => x.s).join(">")).join(", "));
+});
+
+test("spoorstuk dicht waar de trein doorrijdt: keren op het station ernaast, bus alleen het dichte stuk", () => {
+  setup({ dis: { type: "storing", dis: [{ a: "B", b: "C" }] } });
+  const st = N.trips(N.line("ST"), new Date(NOW)).filter((t) => t.cut);
+  ok(st.length && st.every((t) => t.stops[t.stops.length - 1].s === (t.stops[0].s === "A" ? "B" : "C")), "ST (rijdt normaal door B) keert nu in B: " + st.slice(0, 3).map((t) => t.stops.map((x) => x.s).join(">")).join(", "));
+  const B = N.busTrips(new Date(NOW)).filter((b) => b.of && b.of.line.id === "ST");
+  ok(B.every((b) => b.stops.length === 2), "bus alleen B ↔ C");
 });
 
 /* ---------- nacht ---------- */
@@ -328,7 +352,7 @@ test("HSL afsluiten: alleen de HSL dicht, IC rijdt om over het gewone spoor, spr
 });
 
 test("HSL afsluiten tijdens een staking-achtige situatie zonder omweg: inkorten met bus", () => {
-  setup({ dis: { type: "werkzaamheden", hsl: ["1"] }, extra: (n) => { n.sp = n.sp.filter((s) => s.id !== "2"); } }); /* gewoon spoor B–C weg: geen omweg */
+  setup({ dis: { type: "werkzaamheden", hsl: ["1"] }, extra: (n) => { n.sp = n.sp.filter((s) => s.id !== "2"); n.ln = n.ln.filter((l) => l.id === "IC"); } }); /* gewoon spoor B–C weg: geen omweg, en geen andere trein */
   ok(deps("A", 12).some((x) => x.line.id === "IC" && x.x), "IC valt uit");
   ok(N.busTrips(new Date(NOW)).some((b) => b.of && b.of.line.id === "IC"), "bus voor de IC");
 });
@@ -348,7 +372,7 @@ test("real-time: een nieuwe of beëindigde storing staat meteen op het bord (zon
   deps("A", 12); N.plan("A", "C", new Date(NOW), { max: 1 }); // caches vullen
   N.setDis({ type: "storing", dis: [{ a: "B", b: "C" }], t: NOW - 6e4 });
   ok(deps("A", 12).some((x) => x.line.id === "SPR" && x.cut), "storing direct zichtbaar");
-  ok(N.plan("A", "C", new Date(NOW + 6e4), { max: 2 }).some((j) => j.legs.some((g) => g.line.bus || g.line.id === "ST")), "planner rekent met de storing");
+  ok(N.plan("A", "C", new Date(NOW + 6e4), { max: 2 }).some((j) => j.legs.some((g) => g.line.bus || g.line.id === "ST" || g.line.id === "IC")), "planner rekent met de storing");
   N.setDis({ type: "operationeel" });
   ok(!deps("A", 12).some((x) => x.cut || x.x), "na opgelost direct weer normaal");
 });

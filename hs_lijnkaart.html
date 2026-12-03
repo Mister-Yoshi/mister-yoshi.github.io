@@ -7,7 +7,7 @@
 <title>HS Lijnkaart · Carte des lignes CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261203f"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261203g"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -274,7 +274,7 @@ function effectBox(l){var D=H.dis();if(!D)return"";var P=disParts(l);if(!P.lengt
  P.forEach(function(p){var A=nm(l.stops[p[0]].s),B=nm(l.stops[p[1]].s),tx;
   if(D.mode==="vt")tx=TT("Vertraging van ongeveer "+(+D.dl||10)+" min"+(D.at?" vanaf "+nm(D.at):" tussen "+A+" en "+B)+".","Retard d’environ "+(+D.dl||10)+" min"+(D.at?" à partir de "+nm(D.at):" entre "+A+" et "+B)+".");
   else if(D.at&&D.mode==="ds")tx=TT("Treinen stoppen niet in "+nm(D.at)+".","Les trains ne s’arrêtent pas à "+nm(D.at)+".");
-  else if(D.at&&D.mode==="ux")tx=TT("Treinen langs "+nm(D.at)+" vallen uit.","Les trains passant par "+nm(D.at)+" sont supprimés.");
+  else if(D.at&&D.mode==="ux")tx=TT("Geen treinen door "+nm(D.at)+": treinen keren op de halte ervoor en erna.","Aucun train par "+nm(D.at)+" : les trains font demi-tour avant et après.");
   else if(D.at)tx=TT("Geen treinen in "+nm(D.at)+": treinen rijden om of niet verder dan "+A+" en beginnen weer in "+B+".","Pas de trains à "+nm(D.at)+" : les trains sont déviés ou limités à "+A+" et repartent de "+B+".");
   else if(D.type==="nacht")tx=TT("Geen treinen tussen "+A+" en "+B+" tijdens de nachtonderbreking.","Pas de trains entre "+A+" et "+B+" pendant l’interruption de nuit.");
   else tx=TT("Tussen "+A+" en "+B+" rijden geen treinen.","Pas de trains entre "+A+" et "+B+".");

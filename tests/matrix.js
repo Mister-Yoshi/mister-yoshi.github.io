@@ -55,7 +55,7 @@ module.exports = function (N, ctx) {
           if (tr.cx) {
             /* R4 */
             if (type !== "staking" && mode !== "vt") {
-              const t = legT(tr, 0); if (inWin(t) && !buses.some((b) => b.of === tr || (b.of && b.of.nr === tr.nr && b.of.line === tr.line && Math.abs(N.ms(b, b.stops[0].dep) - t) < 90 * 6e4))) fail("R4", l.id + " " + tr.nr + " valt uit om " + hm(t) + " zonder bus");
+              const t = legT(tr, 0); if (inWin(t) && N.busNeed(tr) && !buses.some((b) => b.of === tr || (b.of && b.of.nr === tr.nr && b.of.line === tr.line && Math.abs(N.ms(b, b.stops[0].dep) - t) < 90 * 6e4))) fail("R4", l.id + " " + tr.nr + " valt uit om " + hm(t) + " zonder bus");
             }
             continue;
           }
