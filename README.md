@@ -387,3 +387,10 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
 - **HS:** komt uit de vleugeltreinen in HS Net (`l.vl`). De tak staat ook als eigen lijn in de rittenlijst ("tak naar …").
 - **NS live:** de Worker geeft per halte de treindelen (materieelnummers) en bij meerdere vertrekken hun bestemming (`?journey=` → `parts`, `ds`). Minder delen naar de volgende halte betekent splitsen, meer delen betekent koppelen.
 - **Handmatig:** stel het zelf in op de kaart "Splitsen of koppelen". Daar kies je ook of dit deel voorop of achteraan zit.
+
+## HS Net: bijzondere dagen met een tijdvak
+
+- Bij een bijzondere dag (feestdag of evenement) kun je nu ook kiezen **van** welk uur **tot** welk uur hij geldt. Laat je dat leeg, dan geldt hij de hele dag.
+- Alleen ritten die in dat tijdvak vertrekken, rijden volgens de bijzondere dienst (weekenddienst, geen treinen of extra treinen). Ervoor en erna rijdt de gewone dienst.
+- Een eindtijd die vroeger is dan de begintijd betekent tot de volgende ochtend, bijvoorbeeld oudjaar van 20:00 tot 02:00.
+- Opslag: `cal[].h0` en `cal[].h1` ("HH:MM"). De Worker bewaart ze.

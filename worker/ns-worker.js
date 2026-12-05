@@ -104,7 +104,8 @@ async function handle(req, env) {
           dl: Math.max(0, Math.min(180, Math.round(+p.dl || 0))), vr: p.vr ? 1 : 0, r: txt2(p.r, 30), nl: txt2(p.nl, 600), fr: txt2(p.fr, 600) }));
         // bijzondere dagen: per datum werkdag-/weekenddienst of geen treinen, eventueel extra treinen
         const cal = (Array.isArray(n.cal) ? n.cal : []).filter((c) => c && /^\d{4}-\d{2}-\d{2}$/.test(c.d) && ["wk", "we", "x"].includes(c.t)).slice(0, 400).map((c) => ({
-          d: c.d, t: c.t, n: txt2(c.n, 60), x2: c.x2 ? 1 : 0, ln: (Array.isArray(c.ln) ? c.ln : []).filter(sid).slice(0, 60) }));
+          d: c.d, t: c.t, n: txt2(c.n, 60), x2: c.x2 ? 1 : 0, ln: (Array.isArray(c.ln) ? c.ln : []).filter(sid).slice(0, 60),
+          ...(/^\d{1,2}:\d{2}$/.test(c.h0 || "") ? { h0: c.h0 } : {}), ...(/^\d{1,2}:\d{2}$/.test(c.h1 || "") ? { h1: c.h1 } : {}) }));
         // extra ritten (handmatig ingelegd): route met stoppen/doorrijden, materieel, datum(s) en vertrektijd; oude (> 7 dagen voorbij) vallen weg
         const old = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), dRe = /^\d{4}-\d{2}-\d{2}$/;
         const sx = (Array.isArray(n.sx) ? n.sx : []).filter((x) => x && dRe.test(x.d0) && /^\d{1,2}:\d{2}$/.test(x.t) && Array.isArray(x.stops) && x.stops.length > 1 && (x.d1 && dRe.test(x.d1) ? x.d1 : x.d0) >= old).slice(0, 200).map((x) => ({

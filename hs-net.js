@@ -231,12 +231,14 @@
   /* een kalenderdag verder of terug (een dag duurt niet altijd 24 uur: zomer- en wintertijd) */
   function addDay(d, n) { var x = new Date(d); return new Date(x.getFullYear(), x.getMonth(), x.getDate() + n); }
   /* bijzondere dagen (NET.cal): per datum een andere dienst. t: "wk" werkdagdienst, "we" weekenddienst, "x" geen treinen;
-     x2: extra treinen (dubbele frequentie) voor de gekozen lijnen (leeg = alle) */
+     x2: extra treinen (dubbele frequentie) voor de gekozen lijnen (leeg = alle);
+     h0/h1 ("HH:MM", optioneel): de bijzondere dienst geldt alleen voor ritten die tussen h0 en h1 vertrekken, daarbuiten rijdt de gewone dienst */
   function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function calAt(date) { var k = ymd(date); return (NET.cal || []).filter(function (c) { return c && c.d === k; })[0] || null; }
   function calLine(c, l) { return !!c && (!c.ln || !c.ln.length || c.ln.indexOf(l.id) >= 0); }
-  function pattern(l, date) {
-    var tt = l.tt || {}, c = calAt(date), we = date.getDay() === 0 || date.getDay() === 6;
+  function calWin(c) { if (!c) return null; var a = mins(c.h0), b = mins(c.h1); if (a == null && b == null) return null; if (a == null) a = 0; if (b == null) b = 1440; if (b <= a) b += 1440; return [a, b]; }
+  function pattern(l, date, plain) {
+    var tt = l.tt || {}, c = plain ? null : calAt(date), we = date.getDay() === 0 || date.getDay() === 6;
     if (c && c.t && calLine(c, l)) { if (c.t === "x") return null; if (c.t === "we") return tt.we || tt.wk || null; if (c.t === "wk") return tt.wk || null; }
     return we && tt.we ? tt.we : tt.wk || null;
   }
@@ -404,10 +406,17 @@
     for (var t = a, k = 0; t <= end && k < 300; k++) { out.t.push(t); t += at != null && af && t >= at ? af : f; }
     return out;
   }
+  /* bijzondere dag met tijdvak: binnen het tijdvak de bijzondere dienst, daarbuiten de gewone */
   function baseTrips(l, date) {
-    var p = pattern(l, date); if (!p || l.stops.length < 2) return [];
+    var CA = calAt(date), W = CA && calLine(CA, l) ? calWin(CA) : null;
+    if (!W) return baseTrips1(l, date, false);
+    var inW = function (tr) { var t = tr.stops[0].dep; return (t >= W[0] && t < W[1]) || (t + 1440 >= W[0] && t + 1440 < W[1]); };
+    return baseTrips1(l, date, true).filter(function (tr) { return !inW(tr); }).concat(baseTrips1(l, date, false).filter(inW)).sort(function (x, y) { return x.stops[0].dep - y.stops[0].dep; });
+  }
+  function baseTrips1(l, date, plain) {
+    var p = pattern(l, date, plain); if (!p || l.stops.length < 2) return [];
     var f = Math.max(5, +p.f || 60), a = mins(p.a), z = mins(p.z); if (a == null || z == null) return []; if (z < a) z += 1440;
-    var CA = calAt(date); if (CA && CA.x2 && calLine(CA, l)) f = Math.max(5, Math.round(f / 2)); /* bijzondere dag: extra treinen */
+    var CA = plain ? null : calAt(date); if (CA && CA.x2 && calLine(CA, l)) f = Math.max(5, Math.round(f / 2)); /* bijzondere dag: extra treinen */
     var hasHp = l.stops.some(function (x) { return x.hp; }), O = {};
     var off = function (dir, k) { if (!hasHp) return offsets(l, dir); var key = dir + ":" + (l.stops.some(function (x) { return x.hp === "n"; }) && !l.stops.some(function (x) { return x.hp === "e" || x.hp === "o"; }) ? 0 : k % 2); return O[key] || (O[key] = offsets(l, dir, k)); };
     var o1 = offsets(l, 1), o2 = p.both !== false ? offsets(l, -1) : null, nr0 = parseInt(p.nr, 10), out = [], k = 0, d0 = dayStart(date).getTime();

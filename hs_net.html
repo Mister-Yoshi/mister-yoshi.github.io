@@ -7,7 +7,7 @@
 <title>HS Net · Réseau CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261203k"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261205b"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c;--sea:#07122b}
 *{box-sizing:border-box}
@@ -921,10 +921,12 @@ function renderPl(){var E=$("s-pl");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slic
  /* bijzondere dagen */
  var C=(NET.cal||[]).slice().sort(function(a,b){return a.d<b.d?-1:1}),DT={wk:TX("Werkdagdienst","Service de semaine"),we:TX("Weekenddienst","Service du week-end"),x:TX("Geen treinen","Pas de trains")};
  h+='<div class="form"><h3>'+T("Bijzondere dagen","Jours particuliers")+'</h3><p class="note" style="margin-top:2px">'+T("Feestdagen en evenementen: kies per datum welke dienst er rijdt, eventueel met extra treinen (dubbele frequentie).","Jours fériés et événements : choisissez le service par date, éventuellement avec des trains supplémentaires (fréquence doublée).")+'</p>';
- h+=C.length?'<div class="cal">'+C.map(function(c,i){var d=new Date(c.d+"T12:00");return '<div class="calr"><b>'+esc(d.toLocaleDateString(F?"fr-BE":"nl-NL",{weekday:"short",day:"numeric",month:"short",year:"numeric"}))+'</b><span>'+esc(c.n||"")+'</span><span class="pls">'+esc(DT[c.t])+(c.x2?" · "+TX("extra treinen","trains en plus"):"")+(c.ln&&c.ln.length?" · "+c.ln.map(function(id){var l=NET.ln.filter(function(x){return x.id===id})[0];return l?HS.net.catTx(l.cat,F)+" "+l.nr:""}).join(", "):"")+'</span><button class="btn" data-ce="'+esc(c.d)+'">✎</button><button class="btn" data-cd="'+esc(c.d)+'">✕</button></div>'}).join("")+'</div>':'<p class="note">'+T("Nog geen bijzondere dagen.","Aucun jour particulier.")+'</p>';
+ h+=C.length?'<div class="cal">'+C.map(function(c,i){var d=new Date(c.d+"T12:00");return '<div class="calr"><b>'+esc(d.toLocaleDateString(F?"fr-BE":"nl-NL",{weekday:"short",day:"numeric",month:"short",year:"numeric"}))+'</b><span>'+esc(c.n||"")+'</span><span class="pls">'+esc(DT[c.t])+(c.h0||c.h1?" · "+(c.h0||"00:00")+"–"+(c.h1||"24:00"):"")+(c.x2?" · "+TX("extra treinen","trains en plus"):"")+(c.ln&&c.ln.length?" · "+c.ln.map(function(id){var l=NET.ln.filter(function(x){return x.id===id})[0];return l?HS.net.catTx(l.cat,F)+" "+l.nr:""}).join(", "):"")+'</span><button class="btn" data-ce="'+esc(c.d)+'">✎</button><button class="btn" data-cd="'+esc(c.d)+'">✕</button></div>'}).join("")+'</div>':'<p class="note">'+T("Nog geen bijzondere dagen.","Aucun jour particulier.")+'</p>';
  if(!CLF)h+='<div class="bt"><button class="btn" id="cln">＋ '+T("Dag toevoegen","Ajouter un jour")+'</button></div>';
  else{var c=CLF;h+='<div class="plf"><div class="row2"><label>'+T("Datum","Date")+'<input id="cld" type="date" value="'+esc(c.d||"")+'"></label><label>'+T("Naam","Nom")+'<input id="cln2" maxlength="60" value="'+esc(c.n||"")+'" placeholder="'+esc(TX("bijv. Koningsdag","p. ex. Fête nationale"))+'"></label></div>'+
   '<label>'+T("Dienst","Service")+'<select id="clt">'+["wk","we","x"].map(function(k){return '<option value="'+k+'"'+(c.t===k?" selected":"")+'>'+DT[k]+'</option>'}).join("")+'</select></label>'+
+  '<div class="row2"><label>'+T("Van (leeg = hele dag)","De (vide = toute la journée)")+'<input id="clh0" type="time" value="'+esc(c.h0||"")+'"></label><label>'+T("Tot","À")+'<input id="clh1" type="time" value="'+esc(c.h1||"")+'"></label></div>'+
+  '<p class="note" style="margin:2px 0 8px">'+T("Alleen treinen die in dit tijdvak vertrekken rijden volgens de bijzondere dienst; ervoor en erna rijdt de gewone dienst. Tot een vroegere tijd = tot de volgende ochtend.","Seuls les trains qui partent dans cette plage suivent le service particulier ; avant et après, le service normal. Une heure de fin plus tôt = jusqu’au lendemain matin.")+'</p>'+
   (c.t!=="x"?'<label class="chk"><input type="checkbox" id="clx2"'+(c.x2?" checked":"")+'> '+T("Extra treinen (dubbele frequentie)","Trains supplémentaires (fréquence doublée)")+'</label>':'')+
   '<div class="note" style="margin:8px 0 4px">'+T("Voor deze treinseries (leeg = alle)","Pour ces lignes (vide = toutes)")+'</div><div class="pll'+((c.ln||[]).length?" any":"")+'">'+NET.ln.map(function(l){var on=(c.ln||[]).indexOf(l.id)>=0;return '<button type="button" class="pli'+(on?" on":"")+'" data-cl="'+esc(l.id)+'">'+lab(l)+'</button>'}).join("")+'</div>'+
   '<div class="bt"><button class="btn pri" id="clok">'+T("Opslaan","Enregistrer")+'</button><button class="btn" id="clcx">'+T("Annuleren","Annuler")+'</button></div></div>'}
@@ -978,7 +980,7 @@ function renderPl(){var E=$("s-pl");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slic
   var o={};["id","cat","nr","name","col","mt","mat","d0","d1","t","stops"].forEach(function(k){o[k]=x[k]});if(x.np){o.np=1;o.npr=(x.npr||"").trim();o.nprf=(x.nprf||"").trim();if(x.ab)o.ab=x.ab}NET.sx=(NET.sx||[]).filter(function(y){return y.id!==o.id}).concat([o]);SXF=null;mark();renderAll();
   hint(TX("Extra rit opgeslagen. Tik bovenaan op Opslaan om hem voor iedereen te bewaren.","Train enregistré. Enregistrez en haut pour le partager."))};
  /* koppelingen: bijzondere dagen */
- var crd=function(){if(!CLF)return;if($("cld"))CLF.d=$("cld").value;if($("cln2"))CLF.n=$("cln2").value;if($("clt"))CLF.t=$("clt").value;if($("clx2"))CLF.x2=$("clx2").checked?1:0};
+ var crd=function(){if(!CLF)return;if($("cld"))CLF.d=$("cld").value;if($("cln2"))CLF.n=$("cln2").value;if($("clt"))CLF.t=$("clt").value;if($("clx2"))CLF.x2=$("clx2").checked?1:0;if($("clh0"))CLF.h0=$("clh0").value;if($("clh1"))CLF.h1=$("clh1").value};
  if($("cln"))$("cln").onclick=function(){CLF={_new:1,d:"",n:"",t:"we",x2:0,ln:[]};renderPl()};
  E.querySelectorAll("[data-ce]").forEach(function(b){b.onclick=function(){var c=NET.cal.filter(function(x){return x.d===b.dataset.ce})[0];if(c){CLF=JSON.parse(JSON.stringify(c));CLF._old=c.d;renderPl()}}});
  E.querySelectorAll("[data-cd]").forEach(function(b){b.onclick=function(){NET.cal=NET.cal.filter(function(x){return x.d!==b.dataset.cd});mark();renderAll()}});
@@ -987,7 +989,7 @@ function renderPl(){var E=$("s-pl");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slic
  if($("clcx"))$("clcx").onclick=function(){CLF=null;renderPl()};
  if($("clok"))$("clok").onclick=function(){crd();var c=CLF;if(!/^\d{4}-\d{2}-\d{2}$/.test(c.d||"")){hint(TX("Kies een datum.","Choisissez une date."));return}
   if((NET.cal||[]).some(function(x){return x.d===c.d&&x.d!==c._old})){hint(TX("Voor deze datum bestaat al een bijzondere dag.","Ce jour existe déjà."));return}
-  var o={d:c.d,t:c.t,n:(c.n||"").slice(0,60),x2:c.t!=="x"&&c.x2?1:0,ln:c.ln||[]};NET.cal=(NET.cal||[]).filter(function(x){return x.d!==c._old&&x.d!==c.d}).concat([o]);CLF=null;mark();renderAll()};
+  var o={d:c.d,t:c.t,n:(c.n||"").slice(0,60),x2:c.t!=="x"&&c.x2?1:0,ln:c.ln||[]};if(c.h0)o.h0=c.h0;if(c.h1)o.h1=c.h1;if(o.h0&&o.h1&&o.h0===o.h1){hint(TX("Begin en einde zijn hetzelfde.","Début et fin identiques."));return}NET.cal=(NET.cal||[]).filter(function(x){return x.d!==c._old&&x.d!==c.d}).concat([o]);CLF=null;mark();renderAll()};
 }
 function renderSet(){var E=$("s-set"),sc=(NET.cfg&&+NET.cfg.scale)||SCALE,h="";
  h+='<div class="form" style="margin-top:0"><h3>'+T("Kaartschaal","Échelle")+'</h3><div class="row"><span style="white-space:nowrap">1 '+T("kaartpunt","point")+' =</span><input id="gsc" type="number" min="0.05" max="10" step="0.05" value="'+sc+'" style="width:96px"><span>km</span></div>'+
