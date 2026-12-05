@@ -197,25 +197,29 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 .pr-st.storing,.pr-st.staking{background:var(--red);color:#fff}.pr-st.nacht{background:#22306b;color:#fff}
 
 /* perronbord: vertrekscherm (laatste minuut voor vertrek tot kort erna), HS-stijl */
-#prdep{position:absolute;inset:0;z-index:20;background:linear-gradient(160deg,#e3263b 0%,#c8102e 60%,#a90d27 100%);color:#fff;display:grid;grid-template-columns:560px 1fr;align-items:center;padding:60px 70px 70px 40px;overflow:hidden}
+#prdep{position:absolute;inset:0;z-index:20;background:radial-gradient(1200px 700px at 80% 10%,#16275e 0%,#0b1430 55%,#060b18 100%);color:#fff;display:grid;grid-template-columns:600px 1fr;align-items:center;padding:60px 70px 70px 0;overflow:hidden}
+/* rood vlak links met het icoon (valt op), rechts donkerblauw zoals de rest van het bord */
+#prdep::before{content:"";position:absolute;left:0;top:0;bottom:0;width:600px;background:linear-gradient(160deg,#e3263b 0%,#c8102e 60%,#a90d27 100%)}
+#prdep>*{position:relative}
+#prdep h2{border-left:16px solid #ff4136;padding-left:34px;margin-left:30px!important}#prdep h2+p{margin-left:80px!important}
 #prdep.hid{display:none}
 .pr-d.pr-np{color:#ff5a4f;display:flex;align-items:center;gap:.25em}.pr-d.pr-np .npi{font-size:.8em}.pr-why.pr-npr{font-style:normal;font-size:36px;color:#dfe6f5;margin-top:14px}
-#prdep .pdz{position:absolute;left:0;right:0;top:0;height:34px;background:repeating-linear-gradient(-60deg,#fff 0 22px,transparent 22px 44px);opacity:.95}
-#prdep .pdt{position:absolute;left:0;right:0;bottom:0;height:14px;display:flex;gap:8px}
-#prdep .pdt i{display:block;transform:skewX(-35deg)}#prdep .pdt i:nth-child(1){flex:5;background:#fff}#prdep .pdt i:nth-child(2){flex:4;background:#4d7cff}#prdep .pdt i:nth-child(3){flex:2;background:#a5a8ab;margin-right:-14px}
+#prdep .pdz{position:absolute;left:0;right:0;top:0;height:40px;background:repeating-linear-gradient(-60deg,#fff 0 24px,transparent 24px 48px);opacity:.95}
+#prdep .pdt{position:absolute!important;left:0;right:0;bottom:0;height:14px;display:flex;gap:8px}
+#prdep .pdt i{display:block;transform:skewX(-35deg)}#prdep .pdt i:nth-child(1){flex:5;background:#ff4136}#prdep .pdt i:nth-child(2){flex:4;background:#4d7cff}#prdep .pdt i:nth-child(3){flex:2;background:#a5a8ab;margin-right:-14px}
 #prdep .pdi{width:470px;height:470px;justify-self:center}
 #prdep .pdi .no{animation:pdno 1.6s steps(1) infinite}
 @keyframes pdno{0%{opacity:1}50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#prdep .pdi .no{animation:none}}
 #prdep h2{margin:0;font-size:118px;line-height:.98;font-weight:800;letter-spacing:-1px;text-transform:uppercase}
 #prdep p{margin:44px 0 0;font-size:52px;line-height:1.25;font-weight:500;max-width:880px}
-#prdep .pdn{position:absolute;left:70px;bottom:44px;display:flex;align-items:center;gap:20px;font-size:34px;font-weight:700;opacity:.95}
+#prdep .pdn{position:absolute!important;left:70px;bottom:44px;display:flex;align-items:center;gap:20px;font-size:34px;font-weight:700;opacity:.95}
 #prdep .pdn svg{width:64px;height:40px;background:#fff;border-radius:10px;padding:6px 10px}
 #prdep .pdn .lab{font-size:30px;padding:4px 18px 3px 16px;background:#fff!important;color:#c8102e!important}
 
 .row.ps .d1{color:var(--yel)}.row.ps .l1 .lab{filter:saturate(.6)}
 .pr-d.pr-ps{color:var(--yel)}
-#prdep.ps{background:linear-gradient(160deg,#1a2a5e 0%,#0e1a44 60%,#0a1330 100%)}
+#prdep.ps{background:linear-gradient(160deg,#1a2a5e 0%,#0e1a44 60%,#0a1330 100%);grid-template-columns:560px 1fr;padding-left:40px}#prdep.ps::before{display:none}#prdep.ps h2{border-left:0;padding-left:0;margin-left:0!important}#prdep.ps h2+p{margin-left:0!important}#prdep.ps .pdt i:nth-child(1){background:#fff}
 #prdep.ps .pdz{background:repeating-linear-gradient(-60deg,#ffc917 0 22px,transparent 22px 44px)}
 #prdep.ps h2{color:#ffc917}
 #prdep .pdi .sp{animation:pdsp 1s steps(2) infinite}@keyframes pdsp{50%{transform:translateX(-10px)}}
