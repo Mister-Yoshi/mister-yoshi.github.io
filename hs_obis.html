@@ -372,7 +372,7 @@ label.ck{white-space:nowrap}
 .oa .oh .pl{background:#fff;border-radius:calc(var(--u)*1.3);padding:calc(var(--u)*.7) calc(var(--u)*1.1);display:flex}.oa .oh .pl img{height:calc(var(--u)*4.9);display:block}
 .oa .ob{display:inline-flex;align-items:center;gap:calc(var(--u)*.9);font-weight:800;font-size:calc(var(--u)*3.1);border-radius:calc(var(--u)*1.1);padding:calc(var(--u)*.6) calc(var(--u)*1.3);background:#1f4e8c;color:#fff;white-space:nowrap}
 .oa .ob.tgv{background:#8e1f33}.oa .ob i{font-style:normal;background:#fff;color:#1f4e8c;border-radius:calc(var(--u)*.7);padding:0 calc(var(--u)*.9)}.oa .ob.tgv i{color:#8e1f33}
-.oa .od{flex:1;min-width:0;font-size:calc(var(--u)*3.8);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oa .od small{font-size:.62em;color:#8fa3cc;font-weight:500;margin-left:calc(var(--u)*1.5)}
+.oa .od{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.05;padding-left:calc(var(--u)*.6)}.oa .od small{font-size:calc(var(--u)*2.1);color:#8fa3cc;font-weight:600}.oa .od b{font-size:calc(var(--u)*4);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .oa .oc{font-size:calc(var(--u)*5.8);font-weight:700;font-variant-numeric:tabular-nums}
 .oa .otri{grid-column:1/3;display:flex;gap:calc(var(--u)*.7)}.oa .otri i{transform:skewX(-35deg)}.oa .otri i:nth-child(1){flex:5;background:#8e1f33}.oa .otri i:nth-child(2){flex:4;background:#1f4e8c}.oa .otri i:nth-child(3){flex:2;background:#8b8d8f;margin-right:-10px}
 .oa .om{padding:calc(var(--u)*5.5) calc(var(--u)*7) calc(var(--u)*3);display:flex;flex-direction:column;gap:calc(var(--u)*3.4);overflow:hidden}
@@ -636,7 +636,7 @@ function render(){
 function oaRender(s,last,dl,stor,rn,rf){const sc=$('screen'),on=$('sty').value==='obis';sc.classList.toggle('isoa',on);if(!on)return;
  const E=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),lg=LG(),Bx=(a,b)=>lg.nl&&lg.fr?`${a} <span>· ${b}</span>`:lg.fr?b:a;
  const logo=(document.querySelector('#screen .top img.logo')||{}).src||'',ty=$('ttype').value,ln=$('lnum').value.trim();
- const head=`<div class="oh"><span class="pl"><img src="${logo}" alt="HS"></span><span class="ob${ty==='TGV'?' tgv':''}">${E(ty)}${ln?`<i>${E(ln)}</i>`:''}</span><div class="od">${S.length?E(S[S.length-1].n)+`<small>${lg.nl&&lg.fr?'naar · vers':lg.fr?'vers':'naar'}</small>`:''}</div><div class="oc">${E($('manual').value)}</div></div><div class="otri"><i></i><i></i><i></i></div>`;
+ const head=`<div class="oh"><span class="pl"><img src="${logo}" alt="HS"></span><span class="ob${ty==='TGV'?' tgv':''}">${E(ty)}${ln?`<i>${E(ln)}</i>`:''}</span><div class="od">${S.length?`<small>${lg.nl&&lg.fr?'Naar · Vers':lg.fr?'Vers':'Naar'}</small><b>${E(S[S.length-1].n)}</b>`:''}</div><div class="oc">${E($('manual').value)}</div></div><div class="otri"><i></i><i></i><i></i></div>`;
  const rtx=E($('rtxt').value||'');
  if(!s){$('oa').innerHTML=head+`<div class="oe"><b>${lg.nl?'Momenteel geen reisinformatie beschikbaar':'Aucune information de voyage disponible pour le moment'}</b>${lg.nl&&lg.fr?'<small>Aucune information de voyage disponible pour le moment</small>':''}</div><div class="of"><span class="sp"></span><span class="fx">${rtx}</span></div>`;return}
  const vw=$('view').value,tm=x=>add(x.t,x.dl),dpt=add('00:00',s.dm+dl),em=dl?`<em>+${dl}</em>`:'',T=(k,v,c)=>`<div class="${c||''}"><small>${k}</small><b>${v}</b></div>`;
