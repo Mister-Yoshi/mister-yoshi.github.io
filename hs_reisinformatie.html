@@ -385,8 +385,8 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
       <button type="button" data-v="in" aria-pressed="false">Informatiebord<br><small>Écran d’information</small></button>
     </div>
     <div id="fiw" class="hid">
-      <label class="chk" style="display:flex;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="fia" checked style="width:20px;height:20px"> Meldingen van het HS-net tonen · Afficher les avis du réseau CFH</label>
-      <p class="note" id="fian">Storingen, werkzaamheden die nu bezig zijn en geplande werkzaamheden. Alleen bij een HS-station. · Perturbations, travaux en cours et travaux planifiés. Uniquement pour une gare CFH.</p>
+      <label class="chk" style="display:flex;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="fia" checked style="width:20px;height:20px"> Storingen en werkzaamheden tonen · Afficher perturbations et travaux</label>
+      <p class="note" id="fian">HS-station: storingen en werkzaamheden (nu en gepland) uit HS-net. NS-station: storingen en werkzaamheden van NS rond dit station. · Gare CFH : avis du réseau CFH. Gare NS : perturbations et travaux NS autour de cette gare.</p>
       <label for="ftx">Eigen tekst NL (optioneel; lege regel = nieuw bericht)</label><textarea id="ftx" rows="3" placeholder="Bijv. De lift naar spoor 3 is buiten gebruik."></textarea>
       <label for="ftxf">Texte libre FR (facultatif ; ligne vide = nouveau message)</label><textarea id="ftxf" rows="3" placeholder="P. ex. L’ascenseur vers la voie 3 est hors service."></textarea>
     </div>
@@ -749,7 +749,10 @@ setInterval(function(){if(CFG.m==="pq"&&onBoard()){var c=document.querySelector(
 /* ---------- informatiebord ----------
    Eigen tekst en/of de meldingen van het HS-net (storing nu, werkzaamheden nu en gepland), om de 12 s het volgende bericht.
    De tekst over treinen en bussen komt uit de dienstregeling (hs-impact.js). Echte NS-gegevens komen hier niet op. */
-var IN={i:0,t0:0,key:"",cache:{},list:[],st:Date.now()};
+var IN={i:0,t0:0,key:"",cache:{},list:[],st:Date.now()},NSD=null,NSDT=0;
+/* NS-station: storingen en werkzaamheden van NS zelf (via de Worker), alleen die dit station raken plus landelijke calamiteiten */
+function nsDis(){if(!CFG.s||!CFG.ia||OWN)return;if(NSDT&&Date.now()-NSDT<55e3)return;NSDT=Date.now();
+ fetch(API+"?disruptions=1",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){NSD=j.disruptions||[];draw()}).catch(function(){})}
 var ITY={werkzaamheden:{c:"#f5941f",t:"#ffb35c",i:"🚧"},storing:{c:"#ff4136",t:"#ff8a80",i:"⚠️"},staking:{c:"#b980ff",t:"#d4b4ff",i:"✊"},nacht:{c:"#5b7cff",t:"#a9bcff",i:"🌙"},info:{c:"#4d7cff",t:"#9fb3ff",i:"ℹ️"}};
 function inDay(t,F){return HS.impact.dayTx(t,F?"fr":"nl")+" "+HS.impact.hmTx(t,F?"fr":"nl")}
 function inPer(a,b,F){return inDay(a,F)+(b?" – "+(new Date(a).toDateString()===new Date(b).toDateString()?HS.impact.hmTx(b,F?"fr":"nl"):inDay(b,F)):(F?" · jusqu’à nouvel ordre":" · tot nader bericht"))}
@@ -763,6 +766,15 @@ function inMsgs(){var F=lang==="fr",now=Date.now(),out=[],I=window.HS&&HS.impact
    var t=ITY[D.type]||ITY.storing,txt=c.A?I.para(c.A,F?"fr":"nl"):"",own=F?(D.fr||D.nl||""):(D.nl||D.fr||"");
    out.push({k:ck,ty:ITY[D.type]?D.type:"storing",h:(F?{werkzaamheden:"Travaux",storing:"Perturbation",staking:"Grève",nacht:"Interruption de nuit"}:{werkzaamheden:"Werkzaamheden",storing:"Storing",staking:"Staking",nacht:"Nachtonderbreking"})[D.type]||(F?"Perturbation":"Storing"),
     wh:I.where(D,F?"fr":"nl"),p:it.k==="stat"&&own&&txt?own.replace(/\.?\s*$/,".")+" "+txt:txt||own,tag:nw?(F?"En cours":"Nu"):(F?"Prévu":"Gepland")+" · "+inIn(+D.from,F),now:nw,meta:inPer(+D.from||+D.t||now,+D.until||0,F),from:+D.from||+D.t||0})})}
+
+ var nsF=function(x){if(!x)return"";var d=new Date(x);return isNaN(d)?"":inDay(d.getTime(),F)};
+ if(!HSM&&CFG.s&&CFG.ia&&NSD){var mine=NSD.filter(function(d){return d.st.indexOf(CFG.s)>-1||d.type==="CALAMITY"});
+  mine.sort(function(a,b){return(b.type==="CALAMITY")-(a.type==="CALAMITY")||(a.type==="MAINTENANCE")-(b.type==="MAINTENANCE")||(b.impact||0)-(a.impact||0)}).slice(0,6).forEach(function(d){
+   var wk=d.type==="MAINTENANCE",st=d.start?new Date(d.start).getTime():0,nw=!wk||!st||st<=now,p=[d.sit,d.extra,d.alt,(d.advice||[])[0]].filter(Boolean).map(function(x){return String(x).replace(/\.?\s*$/,".")}).join(" ");
+   out.push({k:"ns:"+d.id+"|"+p,ty:wk?"werkzaamheden":"storing",h:"NS · "+(wk?(F?"Travaux":"Werkzaamheden"):(F?"Perturbation":"Storing")),wh:d.title||"",p:p||d.desc||"",tag:nw?(F?"En cours":"Nu"):(F?"Prévu":"Gepland")+" · "+inIn(st,F),now:nw,meta:d.period||(d.start?nsF(d.start)+(d.end?" – "+nsF(d.end):""):"")})})}
+ if(!out.length&&!HSM&&CFG.s){out.push({k:"nsok",ty:"info",h:"NS",p:(F?"Aucune perturbation signalée autour de ":"Geen storingen rond ")+(CFG.n||CFG.s)+"."});
+  out.push({k:"nsapp",ty:"info",h:F?"Préparez votre voyage":"Plan je reis",p:F?"Utilisez l’appli NS pour les horaires actuels et les conseils de voyage.":"Gebruik de NS-app voor actuele reistijden en reisadvies."});
+  out.push({k:"vl",ty:"info",h:F?"Sécurité":"Veiligheid",p:F?"Restez derrière la ligne de sécurité jusqu’à l’arrêt complet du train.":"Blijf achter de veiligheidslijn tot de trein helemaal stilstaat."})}
  if(!out.length){out.push({k:"ok",ty:"info",h:F?"Information":"Informatie",p:HSM&&CFG.ia?(F?"Tous les trains du réseau CFH circulent selon l’horaire.":"Op het HS-net rijden alle treinen volgens de dienstregeling."):(F?"Bienvenue à la gare.":"Welkom op het station.")});
   out.push({k:"rp",ty:"info",h:F?"Préparez votre voyage":"Plan je reis",p:F?"Consultez le planificateur CFH avant de partir : il tient compte des travaux et des perturbations.":"Kijk vóór vertrek in de HS-reisplanner. Die rekent met werkzaamheden en storingen."});
   out.push({k:"vl",ty:"info",h:F?"Sécurité":"Veiligheid",p:F?"Restez derrière la ligne de sécurité jusqu’à l’arrêt complet du train.":"Blijf achter de veiligheidslijn tot de trein helemaal stilstaat."})}
@@ -773,12 +785,12 @@ function drawIn(){var E=$("in"),F=lang==="fr",here=HSM&&HSST?HS.net.name(HSST,F)
  var m=L[IN.i],t=ITY[m.ty]||ITY.info;
  var h='<div class="hdr"><span class="hl">'+logoC()+'</span><div class="ht"><b>'+esc(here)+'</b></div><span class="ichip">'+(F?"Info voyageurs":"Reisinformatie")+'</span><span class="hclk clkv">'+hm(now)+'</span></div>'+
   '<div class="icard" style="--ic:'+t.c+';--it:'+t.t+'"><div class="ibar"></div><div class="iin"><div class="ih"><span>'+t.i+' '+esc(m.h)+(m.wh?' · '+esc(m.wh):'')+'</span>'+(m.tag?'<span class="itag'+(m.now?" now":"")+'">'+esc(m.tag)+'</span>':'')+'</div><div class="ip">'+esc(m.p)+'</div>'+(m.meta?'<div class="imeta">'+esc(m.meta)+'</div>':'')+'</div></div>'+
-  '<div class="ift">'+(L.length>1?'<div class="idots">'+L.map(function(x,k){return '<i'+(k===IN.i?' class="on"':'')+'></i>'}).join("")+'</div><span>'+(IN.i+1)+'/'+L.length+' · </span>':'')+'<span>'+(F?"Planifiez votre trajet avec le planificateur CFH":"Plan je reis in de HS-reisplanner")+'</span></div><div class="tri"><i></i><i></i><i></i></div>';
+  '<div class="ift">'+(L.length>1?'<div class="idots">'+L.map(function(x,k){return '<i'+(k===IN.i?' class="on"':'')+'></i>'}).join("")+'</div><span>'+(IN.i+1)+'/'+L.length+' · </span>':'')+'<span>'+(HSM?(F?"Planifiez votre trajet avec le planificateur CFH":"Plan je reis in de HS-reisplanner"):CFG.s?(F?"Source : NS · Utilisez l’appli NS":"Bron: NS · Gebruik de NS-app"):(F?"Bon voyage":"Goede reis"))+'</span></div><div class="tri"><i></i><i></i><i></i></div>';
  var k=lang+"|"+IN.i+"|"+m.k+"|"+m.p+"|"+m.tag+"|"+L.length+"|"+here;if(E.dataset.k===k)return;E.dataset.k=k;E.innerHTML=h;
  var P=E.querySelector(".ip"),B=E.querySelector(".iin"),fs=60;while(fs>30&&B.scrollHeight>B.clientHeight+2){fs-=3;P.style.fontSize=fs+"px"}}
-setInterval(function(){if(CFG.m==="in"&&onBoard())drawIn()},1000);
+setInterval(function(){if(CFG.m==="in"&&onBoard()){drawIn();if(!HSM)nsDis()}},1000);
 function draw(){setTimeout(prDep,0);statusBar();if(CFG.m==="in")drawIn();else if(CFG.m==="pq")drawPq();else if(isPr())drawPr();else drawOv();fitAll();clocks();}
-function load(){if(OWN||(CFG.m==="in"&&!HSM))return;if(HSM){HS.net.load(HSOK).then(function(){HSOK=true;HSST=HS.net.st(CFG.hs);ERR=HSST?0:1;draw()}).catch(function(){ERR=1;draw()});return}var u=API+"?station="+encodeURIComponent(CFG.s)+"&n="+(isPr()?30:12)+"&stock="+(isPr()&&CFG.t?"t:"+encodeURIComponent(CFG.t):"0");
+function load(){if(CFG.m==="in"&&!HSM){nsDis();return}if(OWN)return;if(HSM){HS.net.load(HSOK).then(function(){HSOK=true;HSST=HS.net.st(CFG.hs);ERR=HSST?0:1;draw()}).catch(function(){ERR=1;draw()});return}var u=API+"?station="+encodeURIComponent(CFG.s)+"&n="+(isPr()?30:12)+"&stock="+(isPr()&&CFG.t?"t:"+encodeURIComponent(CFG.t):"0");
  fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DATA=j;ERR=0;draw()}).catch(function(){ERR=1;if(!DATA)draw()})}
 
 /* ---------- start bord ---------- */

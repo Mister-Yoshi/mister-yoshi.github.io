@@ -339,4 +339,5 @@ Een derde soort bord naast het vertrekbord en het perronbord. Kies "Informatiebo
   - In de URL: `tx`, `txf`, en `ia=0` om de HS-meldingen uit te zetten.
 - Zijn er meerdere berichten, dan wisselt het bord ze elke 12 seconden af, met bolletjes en een teller.
 - Zonder meldingen toont het bord algemene informatie: alles rijdt volgens de dienstregeling, plan je reis, en veiligheid op het perron.
-- Bij een NS-station staan er geen HS-meldingen op, alleen eigen tekst en algemene informatie.
+- Bij een NS-station komen de meldingen van NS zelf (Worker `?disruptions=1`): storingen en werkzaamheden die dit station raken, plus landelijke calamiteiten (maximaal 6). Onderaan staat "Bron: NS · Gebruik de NS-app". HS-gegevens komen hier nooit op.
+- Zonder NS-meldingen toont een NS-station "Geen storingen rond …", de tip om de NS-app te gebruiken, en veiligheid.
