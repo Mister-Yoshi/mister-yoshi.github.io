@@ -327,7 +327,7 @@ function render(l,fmt){var story=fmt==="story",W=1080,H=story?1920:1350,t=S.tx[l
  RL.forEach(function(o){var r=o.r;cx.fillStyle=RC[r.i]||"#13204a";rr(PX,top,ic,ic,16);cx.fill();font(400,story?34:28);cx.textAlign="center";cx.textBaseline="middle";cx.fillText(r.i,PX+ic/2,top+ic/2+2);cx.textAlign="left";cx.textBaseline="alphabetic";
   var yy=top;if(r.h){font(800,rs);cx.fillStyle="#eef3fc";yy+=rs*.95;cx.fillText(r.h,PX+ic+20,yy)}font(500,ps);cx.fillStyle="#c9d3ea";o.pl.forEach(function(s,i){yy+=ps*1.3;cx.fillText(s,PX+ic+20,yy)});top+=o.h+gap});
  /* voettekst */
- font(700,story?32:27);cx.fillStyle="#eef3fc";cx.fillText(t.foot||"",PX,fy-(story?40:34));font(500,story?28:24);cx.fillStyle="#9fb3ff";cx.fillText("mister-yoshi.github.io",PX,fy);
+ font(700,story?32:27);cx.fillStyle="#eef3fc";cx.fillText(t.foot||"",PX,fy);font(500,story?28:24);cx.fillStyle="#9fb3ff";
  cx.textAlign="right";cx.fillText(l==="fr"?"Chemin de Fer Hoggynesiéns":"Hoggynesische Spoorwegen",W-PX,fy);cx.textAlign="left"}
 function mapDraw0(A,X,Y,W,H,l,sc){cx.fillStyle="#0b1430";rr(X,Y,W,H,24);cx.fill();cx.strokeStyle="#1d2a55";cx.lineWidth=2;cx.stroke();try{mapDraw(A,X,Y,W,H,l,sc)}catch(e){console.error(e)}}
 function draw(){render(S.il,S.fmt);$("pv").classList.toggle("story",S.fmt==="story")}
