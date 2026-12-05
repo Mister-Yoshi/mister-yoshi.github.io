@@ -713,14 +713,14 @@ function oaRender(s,last,dl,stor,rn,rf){const sc=$('screen'),on=$('sty').value==
 /* ---------- splitsen / koppelen: kaart op het scherm vanaf de halte ervoor tot vertrek van het splits- of koppelstation ---------- */
 function splHtml(E,Bx,lg){const k=$('spk').value,at=$('spat').value;if(!k||!at||!S.length)return'';const j=S.findIndex(x=>x.n===at);if(j<0)return'';
  if(!(i===j||(stopped&&i===j-1)))return'';
- const here=i===j&&stopped,own=$('spme').value.trim()||($('ttype').value+' '+$('lnum').value).trim(),oth=$('spot').value.trim()||'?',od=$('spod').value.trim()||'?',dest=S[S.length-1].n,front=$('sppos').value!=='b';
+ const here=i===j&&stopped,own=$('spme').value.trim()||($('ttype').value+' '+$('lnum').value).trim(),oth=$('spot').value.trim()||'?',od=$('spod').value.trim().replace(/^\?$/,''),dest=S[S.length-1].n,front=$('sppos').value!=='b';
  const unit=(nr,b,me,side,cap)=>`<div class="tu ${side}${me?' me':''}"><div class="tb">${me?'<span class="pin">📍</span>':''}${E(nr)}</div><b>${E(b)}</b><small>${me?Bx('U zit hier','Vous êtes ici'):cap||'&nbsp;'}</small></div>`;
  const two=(A,B,sg)=>`<div class="tp">${A}<div class="sg">${sg}</div>${B}</div>`;
  const both=(a,b)=>lg.nl&&lg.fr?`${E(a)}<small>${E(b)}</small>`:lg.fr?E(b):E(a);
- if(k==='split'){const mine=unit(own,dest,1,front?'l':'r'),other=unit(oth,od,0,front?'r':'l');
+ if(k==='split'){const mine=unit(own,dest,1,front?'l':'r'),other=unit(oth,od||(lg.nl?'andere bestemming':'autre destination'),0,front?'r':'l');
   const fd=front?dest:od,bd=front?od:dest;
-  return `<div class="osp"><h5>✂️ ${here?Bx('Deze trein splitst hier','Ce train est divisé ici'):Bx('Deze trein splitst in '+E(at),'Ce train sera divisé à '+E(at))}</h5>${two(front?mine:other,front?other:mine,'⟷')}<p>${both('Het voorste deel rijdt naar '+fd+', het achterste deel naar '+bd+'.','La partie avant va à '+fd+', la partie arrière à '+bd+'.')}</p></div>`}
- const mine=unit(own,dest,1,front?'l':'r'),other=unit(oth,(lg.nl?'uit ':'de ')+od,0,front?'r':'l',Bx('wordt aangekoppeld','sera attelé'));
+  return `<div class="osp"><h5>✂️ ${here?Bx('Deze trein splitst hier','Ce train est divisé ici'):Bx('Deze trein splitst in '+E(at),'Ce train sera divisé à '+E(at))}</h5>${two(front?mine:other,front?other:mine,'⟷')}<p>${od?both('Het voorste deel rijdt naar '+fd+', het achterste deel naar '+bd+'.','La partie avant va à '+fd+', la partie arrière à '+bd+'.'):both('Alleen het deel met 📍 rijdt verder naar '+dest+'.','Seule la partie marquée 📍 continue vers '+dest+'.')}</p></div>`}
+ const mine=unit(own,dest,1,front?'l':'r'),other=unit(oth,od?(lg.nl?'uit ':'de ')+od:(lg.nl?'extra deel':'partie ajoutée'),0,front?'r':'l',Bx('wordt aangekoppeld','sera attelé'));
  return `<div class="osp"><h5>🔗 ${here?Bx('Deze trein wordt hier gekoppeld','Ce train est attelé ici'):Bx('In '+E(at)+' wordt een treindeel aangekoppeld','Attelage à '+E(at))}</h5>${two(front?mine:other,front?other:mine,'+')}<p>${both('Daarna rijden beide delen samen verder naar '+dest+'. U kunt blijven zitten.','Ensuite, les deux parties continuent ensemble vers '+dest+'. Vous pouvez rester à bord.')}</p></div>`}
 function splOpts(){const cur=$('spat').value,names=S.slice(1,-1).map(x=>x.n);$('spat').innerHTML='<option value="">–</option>'+names.map(n=>`<option>${String(n).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</option>`).join('');if(names.includes(cur))$('spat').value=cur}
 ['spk','spat','spme','spot','spod','sppos'].forEach(id=>$(id).addEventListener('input',()=>{$('spodl').firstChild.textContent=$('spk').value==='couple'?'Ander deel komt uit':'Ander deel naar';render()}));
@@ -735,8 +735,8 @@ function hsSpl(l,t){const N=HS.net,nm=id=>N.name(N.st(id),false);const main=l.wi
 /* NS: treindelen per halte uit de reis (materieelnummers); minder delen = splitsen, meer = koppelen */
 function nsSpl(st){for(let k=1;k<st.length-1;k++){const a=(st[k-1].parts||[]),b=(st[k].parts||[]),c=(st[k+1].parts||[]);const here=b.length?b:a;
   if(here.length&&c.length&&c.length<here.length){const stay=here.filter(x=>c.includes(x)),go=here.filter(x=>!c.includes(x));if(!stay.length||!go.length)continue;
-   const ds=(st[k].ds||[]).map(x=>x.dest).filter(Boolean),dest=st[st.length-1].n,od=ds.find(x=>x!==dest)||'';return {k:'split',at:st[k].n,me:stay.join(' + '),ot:go.join(' + '),od:od||'?',pos:'f'}}
-  if(a.length&&here.length>a.length&&a.every(x=>here.includes(x))){const add=here.filter(x=>!a.includes(x));return {k:'couple',at:st[k].n,me:a.join(' + '),ot:add.join(' + '),od:'?',pos:'f'}}}
+   const ds=(st[k].ds||[]).map(x=>x.dest).filter(Boolean),dest=st[st.length-1].n,od=ds.find(x=>x!==dest)||'';return {k:'split',at:st[k].n,me:stay.join(' + '),ot:go.join(' + '),od:od||'',pos:'f'}}
+  if(a.length&&here.length>a.length&&a.every(x=>here.includes(x))){const add=here.filter(x=>!a.includes(x));return {k:'couple',at:st[k].n,me:a.join(' + '),ot:add.join(' + '),od:'',pos:'f'}}}
  return null}
 
 /* volledig scherm: OBIS en RIS mee laten schalen met het scherm */

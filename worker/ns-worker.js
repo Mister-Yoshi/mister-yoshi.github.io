@@ -359,7 +359,7 @@ async function handle(req, env) {
       const j = await r.json();
       if (q.get("raw") === "1") return out(j, 200, 30);
       /* treindelen per halte (materieelnummers) en, bij splitsen, alle vertrekken met hun bestemming */
-      const sk = (s) => { const k = s.actualStock || s.plannedStock || {}; return (k.trainParts || []).map((p) => String(p.stockIdentifier || "")).filter(Boolean); };
+      const sk = (s) => { const k = s.actualStock || s.plannedStock || {}; return (k.trainParts || []).map((p) => String(p.stockIdentifier || "")).filter((x) => x && x !== "0"); };
       const stops = ((j.payload && j.payload.stops) || [])
         .filter((s) => s.status !== "PASSING")
         .map((s) => {
