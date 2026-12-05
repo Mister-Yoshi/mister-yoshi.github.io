@@ -338,6 +338,18 @@ async function handle(req, env) {
       return out({ t: Date.now(), trains: list }, 200, 10);
     }
 
+    // Treindelen met hun eigen bestemming (?units=3049, optioneel &st=UT): materieelnummer, type en eindbestemming per deel
+    if (q.has("units")) {
+      const nr = (q.get("units") || "").replace(/\D/g, ""), st = (q.get("st") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!nr) return out({ error: 400 }, 400);
+      const r = await fetch("https://gateway.apiportal.ns.nl/virtual-train-api/api/v1/trein/" + nr + (st ? "/" + st : ""), H);
+      if (!r.ok) return out({ error: r.status }, r.status);
+      const t = await r.json();
+      if (q.get("raw") === "1") return out(t, 200, 30);
+      const md = t.materieeldelen || [];
+      return out({ nr, st: t.station || st, units: md.map((m) => ({ nr: String(m.materieelnummer || ""), type: m.type || "", dest: (m.eindbestemming && (m.eindbestemming.naam || m.eindbestemming)) || m.bestemming || "" })) }, 200, 30);
+    }
+
     // Tussenhaltes van een trein (?journey=1634): alle stops met tijden en sporen
     if (q.has("journey")) {
       const nr = (q.get("journey") || "").replace(/\D/g, "");
