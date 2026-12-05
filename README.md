@@ -322,6 +322,6 @@ Maakt Instagram-plaatjes van meldingen op het HS-net. Tegel bij Diensten op de s
   - welke treinen niet rijden, omrijden of niet stoppen;
   - welke vervangende bussen er rijden;
   - een tip met een lijn die gewoon rijdt.
-- Het kaartje toont het spoor rond de melding. Rood is spoor waar treinen rijden, donkerrood is dicht spoor en geel gestreept zijn de bussen.
+- Het kaartje toont het spoor rond de melding. Blauw is spoor waar treinen rijden, rood is dicht spoor en geel gestreept zijn de bussen.
 - Alle teksten zijn aan te passen, in NL en FR apart.
 - Formaten: post (1080×1350) en story (1080×1920). Je kunt één plaatje downloaden of alle vier (NL/FR, post en story) in één keer.
