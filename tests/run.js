@@ -239,6 +239,15 @@ test("bijzondere dag met tijdvak: alleen binnen het tijdvak de bijzondere dienst
   ok(n(1200, 1260) > n(600, 660), "oudjaar: na 20:00 meer treinen per uur dan overdag (" + n(1200, 1260) + " tegen " + n(600, 660) + ")");
 });
 
+test("bijzondere dagen over twee dagen: van zaterdag 20:00 tot zondag 06:00 geen treinen", () => {
+  setup({ extra: (n) => { n.cal = [{ d: "2026-12-26", d2: "2026-12-27", t: "x", h0: "20:00", h1: "06:00" }]; } });
+  const T = (d) => N.trips(N.line("SPR"), new Date(d)), dep = (tr) => tr.stops[0].dep;
+  const za = T(at(2026, 12, 26)), zo = T(at(2026, 12, 27)), ma = T(at(2026, 12, 28));
+  ok(za.some((tr) => dep(tr) < 1200) && !za.some((tr) => dep(tr) >= 1200), "zaterdag: tot 20:00 treinen, daarna niet");
+  ok(!zo.some((tr) => dep(tr) < 360) && zo.some((tr) => dep(tr) >= 360), "zondag: tot 06:00 geen treinen, daarna wel");
+  eq(ma.length, T(at(2026, 12, 29)).length, "maandag gewoon");
+});
+
 /* ---------- extra ritten ---------- */
 test("extra rit: tijden, doorrijden, reisplanner en storing", () => {
   setup({ extra: (n) => { n.sx = [{ id: "x1", cat: "IC", nr: "9901", mt: "icng", d0: "2026-12-09", t: "10:20", stops: [{ s: "A" }, { s: "B", p: 1 }, { s: "C" }, { s: "D" }] }]; } });

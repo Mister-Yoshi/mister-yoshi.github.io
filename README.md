@@ -393,4 +393,5 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
 - Bij een bijzondere dag (feestdag of evenement) kun je nu ook kiezen **van** welk uur **tot** welk uur hij geldt. Laat je dat leeg, dan geldt hij de hele dag.
 - Alleen ritten die in dat tijdvak vertrekken, rijden volgens de bijzondere dienst (weekenddienst, geen treinen of extra treinen). Ervoor en erna rijdt de gewone dienst.
 - Een eindtijd die vroeger is dan de begintijd betekent tot de volgende ochtend, bijvoorbeeld oudjaar van 20:00 tot 02:00.
-- Opslag: `cal[].h0` en `cal[].h1` ("HH:MM"). De Worker bewaart ze.
+- Met **t/m datum** geldt het voor meerdere dagen achter elkaar (maximaal 14). Het loopt door van de eerste dag om de begintijd tot de laatste dag om de eindtijd, en de dagen ertussen helemaal. Een voorbeeld: zaterdag 20:00 tot zondag 06:00 geen treinen.
+- Opslag: `cal[].d2` (laatste datum), `cal[].h0` en `cal[].h1` ("HH:MM"). De Worker bewaart ze.

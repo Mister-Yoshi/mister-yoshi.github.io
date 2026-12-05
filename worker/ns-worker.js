@@ -105,6 +105,7 @@ async function handle(req, env) {
         // bijzondere dagen: per datum werkdag-/weekenddienst of geen treinen, eventueel extra treinen
         const cal = (Array.isArray(n.cal) ? n.cal : []).filter((c) => c && /^\d{4}-\d{2}-\d{2}$/.test(c.d) && ["wk", "we", "x"].includes(c.t)).slice(0, 400).map((c) => ({
           d: c.d, t: c.t, n: txt2(c.n, 60), x2: c.x2 ? 1 : 0, ln: (Array.isArray(c.ln) ? c.ln : []).filter(sid).slice(0, 60),
+          ...(/^\d{4}-\d{2}-\d{2}$/.test(c.d2 || "") && c.d2 > c.d && (Date.parse(c.d2) - Date.parse(c.d)) <= 14 * 864e5 ? { d2: c.d2 } : {}),
           ...(/^\d{1,2}:\d{2}$/.test(c.h0 || "") ? { h0: c.h0 } : {}), ...(/^\d{1,2}:\d{2}$/.test(c.h1 || "") ? { h1: c.h1 } : {}) }));
         // extra ritten (handmatig ingelegd): route met stoppen/doorrijden, materieel, datum(s) en vertrektijd; oude (> 7 dagen voorbij) vallen weg
         const old = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), dRe = /^\d{4}-\d{2}-\d{2}$/;

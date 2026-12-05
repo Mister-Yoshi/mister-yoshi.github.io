@@ -232,11 +232,14 @@
   function addDay(d, n) { var x = new Date(d); return new Date(x.getFullYear(), x.getMonth(), x.getDate() + n); }
   /* bijzondere dagen (NET.cal): per datum een andere dienst. t: "wk" werkdagdienst, "we" weekenddienst, "x" geen treinen;
      x2: extra treinen (dubbele frequentie) voor de gekozen lijnen (leeg = alle);
-     h0/h1 ("HH:MM", optioneel): de bijzondere dienst geldt alleen voor ritten die tussen h0 en h1 vertrekken, daarbuiten rijdt de gewone dienst */
+     h0/h1 ("HH:MM", optioneel): de bijzondere dienst geldt alleen voor ritten die tussen h0 en h1 vertrekken, daarbuiten rijdt de gewone dienst;
+     d2 (optioneel): laatste datum; dan loopt het door van d om h0 tot d2 om h1 (de dagen ertussen helemaal) */
   function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  function calAt(date) { var k = ymd(date); return (NET.cal || []).filter(function (c) { return c && c.d === k; })[0] || null; }
+  function calAt(date) { var k = ymd(date); return (NET.cal || []).filter(function (c) { return c && (c.d === k || (c.d2 && c.d2 > c.d && k > c.d && k <= c.d2)); })[0] || null; }
   function calLine(c, l) { return !!c && (!c.ln || !c.ln.length || c.ln.indexOf(l.id) >= 0); }
-  function calWin(c) { if (!c) return null; var a = mins(c.h0), b = mins(c.h1); if (a == null && b == null) return null; if (a == null) a = 0; if (b == null) b = 1440; if (b <= a) b += 1440; return [a, b]; }
+  function calWin(c, date) { if (!c) return null; var a = mins(c.h0), b = mins(c.h1);
+    if (c.d2 && c.d2 > c.d) { var k = ymd(date), f = k === c.d, l = k === c.d2; a = f && a != null ? a : 0; b = l && b != null ? b : 1440 * 2; return a <= 0 && b >= 1440 * 2 ? null : [a, b]; }
+    if (a == null && b == null) return null; if (a == null) a = 0; if (b == null) b = 1440; if (b <= a) b += 1440; return [a, b]; }
   function pattern(l, date, plain) {
     var tt = l.tt || {}, c = plain ? null : calAt(date), we = date.getDay() === 0 || date.getDay() === 6;
     if (c && c.t && calLine(c, l)) { if (c.t === "x") return null; if (c.t === "we") return tt.we || tt.wk || null; if (c.t === "wk") return tt.wk || null; }
@@ -408,9 +411,9 @@
   }
   /* bijzondere dag met tijdvak: binnen het tijdvak de bijzondere dienst, daarbuiten de gewone */
   function baseTrips(l, date) {
-    var CA = calAt(date), W = CA && calLine(CA, l) ? calWin(CA) : null;
+    var CA = calAt(date), W = CA && calLine(CA, l) ? calWin(CA, date) : null;
     if (!W) return baseTrips1(l, date, false);
-    var inW = function (tr) { var t = tr.stops[0].dep; return (t >= W[0] && t < W[1]) || (t + 1440 >= W[0] && t + 1440 < W[1]); };
+    var inW = function (tr) { var t = tr.stops[0].dep; return t >= W[0] && t < W[1]; };
     return baseTrips1(l, date, true).filter(function (tr) { return !inW(tr); }).concat(baseTrips1(l, date, false).filter(inW)).sort(function (x, y) { return x.stops[0].dep - y.stops[0].dep; });
   }
   function baseTrips1(l, date, plain) {
