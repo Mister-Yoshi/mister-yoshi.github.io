@@ -362,6 +362,56 @@ label.ck{white-space:nowrap}
 .arv .ast{display:flex;align-items:center;background:#b3261e;color:#fff;padding:0 calc(var(--u)*4);font-size:calc(var(--u)*5);line-height:1.15;border-top:calc(var(--u)*.8) solid #20a79c}
 .screen.isarv:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;box-shadow:none;max-width:none}
 
+/* ---------- OBIS (modern, 16:9): grote halte links, haltelijst rechts, onderbalk ---------- */
+.screen.isoa{background:#0a1020!important;color:#eef3fc;aspect-ratio:16/9;min-height:0;border-radius:14px;display:block!important;padding:0!important;overflow:hidden;container-type:size;border:0;box-shadow:0 20px 50px -20px rgba(0,0,0,.7),0 0 0 1px #1c2747}
+.screen.isoa>:not(.oa){display:none!important}
+.oa{--u:min(1cqh,.5625cqw);display:grid;grid-template-columns:1fr calc(var(--u)*58);grid-template-rows:calc(var(--u)*10.6) calc(var(--u)*.7) 1fr calc(var(--u)*7.6);width:100%;height:100%;font-family:Outfit,Arial,sans-serif;line-height:1.1}
+.oa>*{min-width:0;min-height:0}
+.oa .oh{grid-column:1/3;display:flex;align-items:center;gap:calc(var(--u)*2.4);padding:0 calc(var(--u)*4);background:#0d1530}
+.oa .oh .pl{background:#fff;border-radius:calc(var(--u)*1.3);padding:calc(var(--u)*.7) calc(var(--u)*1.1);display:flex}.oa .oh .pl img{height:calc(var(--u)*4.9);display:block}
+.oa .ob{display:inline-flex;align-items:center;gap:calc(var(--u)*.9);font-weight:800;font-size:calc(var(--u)*3.1);border-radius:calc(var(--u)*1.1);padding:calc(var(--u)*.6) calc(var(--u)*1.3);background:#1f4e8c;color:#fff;white-space:nowrap}
+.oa .ob.tgv{background:#8e1f33}.oa .ob i{font-style:normal;background:#fff;color:#1f4e8c;border-radius:calc(var(--u)*.7);padding:0 calc(var(--u)*.9)}.oa .ob.tgv i{color:#8e1f33}
+.oa .od{flex:1;min-width:0;font-size:calc(var(--u)*3.8);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oa .od small{font-size:.62em;color:#8fa3cc;font-weight:500;margin-left:calc(var(--u)*1.5)}
+.oa .oc{font-size:calc(var(--u)*5.8);font-weight:700;font-variant-numeric:tabular-nums}
+.oa .otri{grid-column:1/3;display:flex;gap:calc(var(--u)*.7)}.oa .otri i{transform:skewX(-35deg)}.oa .otri i:nth-child(1){flex:5;background:#8e1f33}.oa .otri i:nth-child(2){flex:4;background:#1f4e8c}.oa .otri i:nth-child(3){flex:2;background:#8b8d8f;margin-right:-10px}
+.oa .om{padding:calc(var(--u)*5.5) calc(var(--u)*7) calc(var(--u)*3);display:flex;flex-direction:column;gap:calc(var(--u)*3.4);overflow:hidden}
+.oa .ol{font-size:calc(var(--u)*3.3);color:#9fb3ff;font-weight:600}.oa .ol span{color:#5d6f99}
+.oa .on{font-size:calc(var(--u)*16.5);font-weight:800;letter-spacing:-.025em;line-height:.92;white-space:nowrap}
+.oa .on.sm{white-space:normal;font-size:calc(var(--u)*7)}
+.oa .ot{display:flex;gap:calc(var(--u)*2);flex-wrap:wrap}
+.oa .ot div{background:#141f3f;border-radius:calc(var(--u)*2.4);padding:calc(var(--u)*2.2) calc(var(--u)*3.2);min-width:calc(var(--u)*24)}
+.oa .ot small{display:block;font-size:calc(var(--u)*2.4);color:#9fb3ff}.oa .ot small span{color:inherit;opacity:.8}
+.oa .ot b{display:block;font-size:calc(var(--u)*7);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}.oa .ot b em{font-style:normal;font-size:.45em;color:#ff8a9a;margin-left:.3em}
+.oa .ot .hot{background:#e0556b;color:#fff}.oa .ot .hot small{color:#fff;opacity:.9}
+.oa .opb{height:calc(var(--u)*1.1);border-radius:99px;background:#1a2547}.oa .opb i{display:block;height:100%;border-radius:99px;background:#e0556b}
+.oa .ox{display:flex;flex-wrap:wrap;gap:calc(var(--u)*1.2);align-items:center;font-size:calc(var(--u)*2.8);color:#c9d3ea}
+.oa .ox b{background:#141f3f;border-radius:calc(var(--u)*1.1);padding:calc(var(--u)*.6) calc(var(--u)*1.5);font-weight:700;color:#eef3fc}
+.oa .ocn{display:grid;gap:calc(var(--u)*1)}
+.oa .ocn div{display:grid;grid-template-columns:calc(var(--u)*11) 1fr auto calc(var(--u)*14);gap:calc(var(--u)*2);align-items:center;background:#141f3f;border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*1.2) calc(var(--u)*2);font-size:calc(var(--u)*3)}
+.oa .ocn .t{font-weight:800;font-variant-numeric:tabular-nums}.oa .ocn .ok{color:#5be0a4;text-align:right}.oa .ocn .hurry{color:#ffc917;text-align:right;font-weight:700}.oa .ocn .miss{color:#ff8a9a;text-align:right;font-weight:700}
+.oa .oal{background:#b3261e;color:#fff;border-radius:calc(var(--u)*1.8);padding:calc(var(--u)*1.6) calc(var(--u)*2.4);font-size:calc(var(--u)*3);font-weight:600}.oa .oal small{display:block;font-size:.8em;opacity:.9;font-weight:500}
+.oa .os{background:#0d1530;border-left:1px solid #1c2747;padding:calc(var(--u)*4.6) calc(var(--u)*4.2);position:relative;overflow:hidden}
+.oa .os h4{margin:0 0 calc(var(--u)*2.4);font-size:calc(var(--u)*2.7);color:#9fb3ff;font-weight:600}
+.oa .osl{position:relative}
+.oa .osl::before{content:"";position:absolute;left:calc(var(--u)*2.1);top:calc(var(--u)*3);bottom:calc(var(--u)*3);width:calc(var(--u)*.65);border-radius:9px;background:#eef3fc}
+.oa .osl div{position:relative;display:grid;grid-template-columns:calc(var(--u)*4.8) 1fr auto;align-items:center;height:calc(var(--u)*9.4);font-size:calc(var(--u)*3.3);font-weight:600}
+.oa .osl div i{justify-self:center;width:calc(var(--u)*2);height:calc(var(--u)*2);border-radius:50%;background:#eef3fc;z-index:1}
+.oa .osl div span{padding-left:calc(var(--u)*1.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oa .osl div b{font-weight:600;font-variant-numeric:tabular-nums;padding-left:calc(var(--u)*1)}
+.oa .osl .done{color:#5d6f99;font-weight:500;font-size:calc(var(--u)*2.9)}.oa .osl .done i{background:#3a4a75;width:calc(var(--u)*1.6);height:calc(var(--u)*1.6)}
+.oa .osl .now{font-size:calc(var(--u)*4);font-weight:800;color:#fff;height:calc(var(--u)*12)}.oa .osl .now i{background:#e0556b;width:calc(var(--u)*3.1);height:calc(var(--u)*3.1);box-shadow:0 0 0 calc(var(--u)*.9) rgba(224,85,107,.28)}
+.oa .osl .end{font-weight:800;font-size:calc(var(--u)*3.6)}.oa .osl .end i{width:calc(var(--u)*2.7);height:calc(var(--u)*2.7);background:#0d1530;border:calc(var(--u)*.55) solid #eef3fc}
+.oa .osl .gap{height:calc(var(--u)*4.6);color:#5d6f99}.oa .osl .gap i{background:transparent}
+.oa .osl .dly b{color:#ff8a9a}
+.oa .osl.first::before{top:calc(var(--u)*6)}
+.oa .of{grid-column:1/3;display:flex;align-items:center;gap:calc(var(--u)*2.2);padding:0 calc(var(--u)*4);background:#0d1530;border-top:1px solid #1c2747;font-size:calc(var(--u)*2.7);color:#c9d3ea;white-space:nowrap;overflow:hidden}
+.oa .of .dot{width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);border-radius:50%;background:#1fd38a;flex:none}.oa .of.olt .dot{background:#ffc917}
+.oa .of.ost{background:#b3261e;color:#fff}.oa .of.ost .dot{background:#fff}
+.oa .of .sp{flex:1}.oa .of .fx{overflow:hidden;text-overflow:ellipsis}
+.oa .oe{grid-column:1/3;display:flex;flex-direction:column;justify-content:center;padding:0 calc(var(--u)*7);gap:calc(var(--u)*2)}
+.oa .oe b{font-size:calc(var(--u)*7);font-weight:800}.oa .oe small{font-size:calc(var(--u)*3.6);color:#9fb3ff}
+.screen.isoa:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;max-width:none}
+
 .cg.lockc>*:not(.cgh),.cg.lockc .cgh label{opacity:.4;filter:grayscale(.6)}.cg.lockc .cgh>b::after{content:' 🔒';font-size:.85em}
 </style>
 </head>
@@ -377,6 +427,7 @@ label.ck{white-space:nowrap}
   <div class="route"><div class="line" id="line"></div></div>
   <div class="ris" id="ris"></div>
   <div class="arv" id="arv"></div>
+  <div class="oa" id="oa"></div>
 </section>
 
 <section class="ctl">
@@ -420,13 +471,13 @@ label.ck{white-space:nowrap}
     <div class="cg">
       <div class="cgh"><b>Weergave</b></div>
       <div class="cgb">
-        <label>Scherm<select id="sty"><option value="obis">OBIS</option><option value="ris">RIS (SLT)</option><option value="arv" hidden disabled>Arriva-scherm</option></select></label>
+        <label>Scherm<select id="sty"><option value="obis">OBIS</option><option value="obc">OBIS klassiek</option><option value="ris">RIS (SLT)</option><option value="arv" hidden disabled>Arriva-scherm</option></select></label>
         <label>Inhoud<select id="view"><option value="auto">Automatisch</option><option value="journey">Rit</option><option value="conn">Aansluitingen</option></select></label>
         <div class="lgs"><span>Taal</span><label class="ck"><input id="lnl" type="checkbox" checked> NL</label><label class="ck"><input id="lfr" type="checkbox" checked> FR</label></div>
       </div>
       <div class="cgb">
         <label id="rdl" class="ck" style="display:none"><input id="rdark" type="checkbox"> RIS donker</label>
-        <label id="rtl" style="display:none">Tekst rechtsonder (RIS)<input id="rtxt" maxlength="40" value="HS40298872833"></label>
+        <label id="rtl" style="display:none">Tekst rechtsonder<input id="rtxt" maxlength="40" value="HS40298872833"></label>
       </div>
     </div>
 
@@ -493,7 +544,7 @@ function connHtml(s,dl){if(typeof LIVEC!=='undefined'&&LIVEC&&LIVEC.n===s.n)retu
 function render(){
   parse();const ris=$('sty').value==='ris';
   Array.from($('ttype').options).forEach(o=>{if(o.value==='TGV')o.disabled=ris});if(ris&&$('ttype').value==='TGV')$('ttype').value='IC';
-  $('rdl').style.display=ris?'grid':'none';$('rtl').style.display=ris?'grid':'none';$('screen').classList.toggle('isris',ris);$('screen').classList.toggle('rd',ris&&$('rdark').checked);$('screen').classList.add('dark');$('screen').classList.toggle('empty',!S.length);if(!S.length){empty();return}
+  $('rdl').style.display=ris?'grid':'none';$('rtl').style.display=ris||$('sty').value==='obis'?'grid':'none';$('screen').classList.toggle('isris',ris);$('screen').classList.toggle('rd',ris&&$('rdark').checked);$('screen').classList.add('dark');$('screen').classList.toggle('empty',!S.length);if(!S.length){empty();oaRender(null);return}
   const s=S[i],dl=s.dl,last=i===S.length-1;
   setBadge();$('type').className='badge'+($('ttype').value==='TGV'?' tgv':'');
   {const l=LG(),e=S[S.length-1].n;$('dest').innerHTML=l.nl&&l.fr?'Naar '+e+'<small>Vers '+e+'</small>':(l.fr?'Vers ':'Naar ')+e}
@@ -529,6 +580,37 @@ function render(){
   $('clock').textContent=$('manual').value;
   risRender(s,last,dl,t,stor,rn,rf);
   arvRender(s,last,dl,stor,rn,rf);
+  oaRender(s,last,dl,stor,rn,rf);
+}
+
+
+/* ---------- OBIS modern: grote halte links, haltelijst rechts (zonder deurkant) ---------- */
+function oaRender(s,last,dl,stor,rn,rf){const sc=$('screen'),on=$('sty').value==='obis';sc.classList.toggle('isoa',on);if(!on)return;
+ const E=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),lg=LG(),Bx=(a,b)=>lg.nl&&lg.fr?`${a} <span>· ${b}</span>`:lg.fr?b:a;
+ const logo=(document.querySelector('#screen .top img.logo')||{}).src||'',ty=$('ttype').value,ln=$('lnum').value.trim();
+ const head=`<div class="oh"><span class="pl"><img src="${logo}" alt="HS"></span><span class="ob${ty==='TGV'?' tgv':''}">${E(ty)}${ln?`<i>${E(ln)}</i>`:''}</span><div class="od">${S.length?E(S[S.length-1].n)+`<small>${lg.nl&&lg.fr?'naar · vers':lg.fr?'vers':'naar'}</small>`:''}</div><div class="oc">${E($('manual').value)}</div></div><div class="otri"><i></i><i></i><i></i></div>`;
+ const rtx=E($('rtxt').value||'');
+ if(!s){$('oa').innerHTML=head+`<div class="oe"><b>${lg.nl?'Momenteel geen reisinformatie beschikbaar':'Aucune information de voyage disponible pour le moment'}</b>${lg.nl&&lg.fr?'<small>Aucune information de voyage disponible pour le moment</small>':''}</div><div class="of"><span class="sp"></span><span class="fx">${rtx}</span></div>`;return}
+ const vw=$('view').value,tm=x=>add(x.t,x.dl),dpt=add('00:00',s.dm+dl),em=dl?`<em>+${dl}</em>`:'',T=(k,v,c)=>`<div class="${c||''}"><small>${k}</small><b>${v}</b></div>`;
+ let lbl,tiles='',bar='';
+ if(stopped){lbl=last?Bx('Eindstation','Terminus'):Bx('U bent in','Vous êtes à');tiles=(last?'':T(Bx(i===0?'Vertrek':'Vertrek','Départ'),dpt+em,'hot'))+(s.pl?T(Bx('Spoor','Voie'),E(s.pl)):'')}
+ else{const arr=s.m+dl,c=cl(arr),rem=arr-c,p0=i>0?S[i-1].dm+S[i-1].dl:arr-10,pct=Math.max(0,Math.min(100,Math.round((c-p0)/Math.max(1,arr-p0)*100)));
+  lbl=rem<=2&&rem>=0?Bx('Wij naderen','Nous approchons'):Bx('Volgende halte','Prochain arrêt');
+  tiles=T(Bx('Aankomst','Arrivée'),tm(s)+em)+(s.pl?T(Bx('Spoor','Voie'),E(s.pl)):'')+T(Bx('Over','Dans'),rem>0?rem+' min':(lg.nl?'nu':'maintenant'),'hot');bar=`<div class="opb"><i style="width:${pct}%"></i></div>`}
+ const L=s.tr?s.tr.split(',').map(x=>x.trim()).filter(Boolean):[];
+ const cn=()=>{if(typeof LIVEC!=='undefined'&&LIVEC&&LIVEC.n===s.n&&LIVEC.rows)return `<div class="ocn">`+LIVEC.rows.slice(0,5).map(r=>{const rm=Math.round((r.at-LIVEC.arr)/6e4),st=r.x?['miss',lg.nl?'Vervalt':'Supprimé']:rm<=0?['miss',lg.nl?'Gemist':'Manqué']:rm<=3?['hurry',lg.nl?'Haast u':'Vite']:['ok',rm+' min'];return `<div><span class="t">${E(hmL(r.pt))}</span><span>${E(r.txt)}</span><span>${Bx('Spoor','Voie')} ${E(r.pl||'–')}</span><span class="${st[0]}">${st[1]}</span></div>`}).join('')+'</div>';
+  return `<div class="ocn">`+L.slice(0,5).map((c,k)=>{const off=4+k*5,rm=off-dl,p=((parseInt(s.pl)||1)+k*2)%8+1,st=rm<=0?['miss',lg.nl?'Gemist':'Manqué']:rm<=3?['hurry',lg.nl?'Haast u':'Vite']:['ok',rm+' min'];return `<div><span class="t">${add(s.t,off)}</span><span>${E(c)}</span><span>${Bx('Spoor','Voie')} ${p}</span><span class="${st[0]}">${st[1]}</span></div>`}).join('')+'</div>'};
+ const al=stor?`<div class="oal">${E(lg.nl?'Storing: '+(rn||''):'Perturbation : '+(rf||''))}${lg.nl&&lg.fr?`<small>${E('Perturbation : '+(rf||''))}</small>`:''}</div>`:'';
+ let main;
+ if(vw==='conn')main=al+`<div class="ol">${Bx('Aansluitingen in '+E(s.n),'Correspondances à '+E(s.n))}</div>`+(L.length?cn():`<div class="on sm">${Bx('Geen aansluitingen','Aucune correspondance')}</div>`);
+ else{const showC=vw==='auto'&&stopped&&L.length;main=al+`<div class="ol">${lbl}</div><div class="on">${E(s.n)}</div><div class="ot">${tiles}</div>${bar}`+(showC?`<div class="ol">${Bx('Overstappen','Correspondances')}</div>`+cn():L.length?`<div class="ox">🔁 ${Bx('Overstappen','Correspondances')}: ${L.map(x=>`<b>${E(x)}</b>`).join('')}</div>`:'')}
+ /* haltelijst: vorige halte, de huidige, de volgende en altijd het eindstation */
+ const n=S.length,MAX=6,a=Math.max(0,i-1);let idx=[];for(let k=a;k<n&&idx.length<MAX;k++)idx.push(k);if(idx[idx.length-1]!==n-1){idx[idx.length-1]=n-1;idx.splice(idx.length-1,0,-1)}
+ const row=k=>{if(k<0)return `<div class="gap"><i></i><span>⋯</span><b></b></div>`;const x=S[k],cls=k<i?'done':k===i?'now':k===n-1?'end':'';return `<div class="${cls}${x.dl?' dly':''}"><i></i><span>${E(x.n)}</span><b>${k===0?add('00:00',x.dm+x.dl):tm(x)}</b></div>`};
+ const side=`<div class="os"><h4>${Bx('Deze trein stopt in','Arrêts')}</h4><div class="osl${a===0?' first':''}">${idx.map(row).join('')}</div></div>`;
+ const foot=`<div class="of${stor?' ost':dl?' olt':''}"><span class="dot"></span><span class="fx">${stor?E(lg.nl?'Storing: '+(rn||''):'Perturbation : '+(rf||'')):dl?(lg.nl&&lg.fr?`${dl} min vertraging · ${dl} min de retard`:lg.fr?dl+' min de retard':dl+' min vertraging'):Bx('Op tijd','À l’heure')}</span><span class="sp"></span><span class="fx">${rtx}</span></div>`;
+ $('oa').innerHTML=head+`<div class="om">${main}</div>`+side+foot;
+ const nm=$('oa').querySelector('.on');if(nm&&!nm.classList.contains('sm')){const box=$('oa').querySelector('.om');let f=parseFloat(getComputedStyle(nm).fontSize),k=0;while(nm.scrollWidth>box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)*2&&k<30){f*=.92;nm.style.fontSize=f+'px';k++}}
 }
 
 /* volledig scherm: OBIS en RIS mee laten schalen met het scherm */
