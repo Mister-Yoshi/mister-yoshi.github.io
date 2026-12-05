@@ -842,7 +842,11 @@ function liveLoad(nr){if(typeof HSR!=='undefined'){HSR=null;clearInterval(HSRT);
   const c=(j.cat||'').toUpperCase(),op=j.op||'',ns=!op||/^ns\b|nederlandse spoorwegen/i.test(op);LIVE.op=op;
   const ty=ns?(['IC','SPR','RE','RS'].includes(c)?c:c==='SNG'||c==='ST'?'SPR':'IC'):(['SPR','ST','STP','SNG','RS'].includes(c)?'ST':'S');$('ttype').value=ty;
   const ao=$('sty').querySelector('option[value=arv]');if(/arriva/i.test(op)){ao.hidden=false;ao.disabled=false;$('sty').value='arv';$('sty').disabled=true}else{if($('sty').value==='arv')$('sty').value='obis';ao.hidden=true;ao.disabled=true;$('sty').disabled=false}
-  $('stops').dispatchEvent(new Event('input'));{const q=nsSpl(st);if(q)splSet(q.k,q.at,q.me,q.ot,q.od,q.pos);else if(!LIVE.spl)splSet('')}$('screen').classList.add('live');liveLock(true);
+  $('stops').dispatchEvent(new Event('input'));{const q=nsSpl(st);if(q){splSet(q.k,q.at,q.me,q.ot,q.od,q.pos);
+   /* bestemming per treindeel (zoals treinposities die toont), als NS die meegeeft */
+   if(q.k==='split')fetch(API+'?units='+nr,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(u=>{if(!u||!u.units||!LIVE||LIVE.nr!==nr)return;const D={};u.units.forEach(x=>{if(x.dest)D[x.nr]=x.dest});
+    const od=q.ot.split(' + ').map(x=>D[x]).find(Boolean);if(od&&od!==st[st.length-1].n){$('spod').value=od;render()}}).catch(()=>{})}
+   else if(!LIVE.spl)splSet('')}$('screen').classList.add('live');liveLock(true);
   livePos();nsSt('Live: '+(j.cat||'')+' '+nr+(op&&!ns?' ('+op+')':'')+' naar '+(j.dest||st[st.length-1].n)+' · bijgewerkt '+hmL(Date.now())+' · bron NS');
   liveConnLoad();
   clearInterval(liveT);if($('nsfol').checked)liveT=setInterval(()=>liveLoad(LIVE.nr),6e4);
