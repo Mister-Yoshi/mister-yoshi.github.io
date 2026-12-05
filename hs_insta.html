@@ -307,7 +307,7 @@ function render(l,fmt){var story=fmt==="story",W=1080,H=story?1920:1350,t=S.tx[l
  /* titel */
  var ts=story?124:92;font(900,ts);var tw=cx.measureText(t.title||"").width;if(tw>CW&&tw*.7<=CW){ts=Math.floor(ts*CW/tw);font(900,ts)}var tl=wrap(t.title,CW);if(tl.length>2){ts=Math.round(ts*.78);font(900,ts);tl=wrap(t.title,CW).slice(0,3)}
  y+=story?70:40;cx.fillStyle="#eef3fc";tl.forEach(function(s,i){cx.fillText(s,PX,y+ts*.8+i*ts*.98)});y+=ts*.8+(tl.length-1)*ts*.98;
- if(t.sub){var ss=story?44:38;font(700,ss);cx.fillStyle=S.type==="werkzaamheden"||S.type==="storing"?"#ff8a80":"#c9d3ea";wrap(t.sub,CW).slice(0,2).forEach(function(s,i){y+=ss*1.25;cx.fillText(s,PX,y)});}
+ y+=ts*.24;if(t.sub){var ss=story?44:38;font(700,ss);cx.fillStyle=S.type==="werkzaamheden"||S.type==="storing"?"#ff8a80":"#c9d3ea";wrap(t.sub,CW).slice(0,2).forEach(function(s,i){y+=ss*1.25;cx.fillText(s,PX,y)});}
  /* datum */
  y+=story?40:28;var dh=story?120:108,ds=story?58:50;
  var box=function(x,top,sm,big){font(600,24);var w1=cx.measureText(sm).width;font(800,ds);var w=Math.max(w1,cx.measureText(big).width)+44;cx.fillStyle="#101b3f";rr(x,top,w,dh,18);cx.fill();cx.strokeStyle="#24366e";cx.lineWidth=2;cx.stroke();
