@@ -378,3 +378,12 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
   - Onderaan het scherm staat "Bron: HS Net" of "Bron: NS".
   - Handmatig onthoudt je eigen haltes.
   - `?trein=` opent NS live.
+
+## HS OBIS: splitsen en koppelen
+
+- De kaart "✂️ Deze trein splitst in …" of "🔗 In … wordt een treindeel aangekoppeld" verschijnt vanaf de halte ervoor tot het vertrek van dat station.
+  - Op de kaart staan beide treindelen met nummer en bestemming of herkomst. Je eigen deel krijgt 📍 "U zit hier".
+  - Een regel uitleg zegt welk deel waarheen rijdt.
+- **HS:** komt uit de vleugeltreinen in HS Net (`l.vl`). De tak staat ook als eigen lijn in de rittenlijst ("tak naar …").
+- **NS live:** de Worker geeft per halte de treindelen (materieelnummers) en bij meerdere vertrekken hun bestemming (`?journey=` → `parts`, `ds`). Minder delen naar de volgende halte betekent splitsen, meer delen betekent koppelen.
+- **Handmatig:** stel het zelf in op de kaart "Splitsen of koppelen". Daar kies je ook of dit deel voorop of achteraan zit.

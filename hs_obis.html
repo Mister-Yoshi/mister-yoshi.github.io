@@ -470,6 +470,23 @@ body[data-src=ns] #c-stor{display:none!important}
 @media (min-width:1180px){#c-src{grid-column:2;grid-row:2}#c-hs,#c-ns{grid-row:3!important}#c-play{grid-row:4}#c-view{grid-row:5}#c-train{grid-row:6}#c-stor{grid-row:7}.lcol{grid-row:2/span 6!important}}
 @media (max-width:1179px){#c-src{order:0}#c-hs,#c-ns{order:0!important}}
 
+/* splitsen / koppelen */
+#c-spl .spg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (min-width:1180px){#c-spl{grid-column:2;grid-row:8}#c-stor{grid-row:9!important}.lcol{grid-row:2/span 8!important}}
+@media (max-width:1179px){#c-spl{order:4}}
+.oa .osp{background:#141f3f;border-radius:calc(var(--u)*2.4);padding:calc(var(--u)*2.2) calc(var(--u)*3);display:grid;gap:calc(var(--u)*1.6)}
+.oa .osp h5{margin:0;font-size:calc(var(--u)*3.3);font-weight:800}.oa .osp h5 span{color:#9fb3ff;font-weight:600;font-size:.8em}
+.oa .osp .tp{display:flex;gap:calc(var(--u)*2);align-items:flex-start;margin-top:calc(var(--u)*2.2)}
+.oa .osp .tu{display:grid;justify-items:center;gap:calc(var(--u)*.6);position:relative}
+.oa .osp .tb{position:relative;width:calc(var(--u)*24);height:calc(var(--u)*6.2);border:calc(var(--u)*.55) solid #eef3fc;border-radius:calc(var(--u)*1);display:grid;place-items:center;font-size:calc(var(--u)*2.6);font-weight:700}
+.oa .osp .tu.l .tb{border-top-left-radius:calc(var(--u)*5)}.oa .osp .tu.r .tb{border-top-right-radius:calc(var(--u)*5)}
+.oa .osp .tu.me .tb{border-color:#e0556b;background:rgba(224,85,107,.15)}
+.oa .osp .tu .pin{position:absolute;left:calc(var(--u)*-1.4);top:calc(var(--u)*-3.4);font-size:calc(var(--u)*3.2)}
+.oa .osp .tu b{font-size:calc(var(--u)*3);font-weight:800}.oa .osp .tu.me b{color:#ff8a9a}
+.oa .osp .tu small{font-size:calc(var(--u)*1.9);color:#9fb3ff}
+.oa .osp .sg{font-size:calc(var(--u)*4);color:#5d6f99;align-self:center;margin-top:calc(var(--u)*-4)}
+.oa .osp p{margin:0;font-size:calc(var(--u)*2.5);color:#c9d3ea;line-height:1.25}.oa .osp p small{display:block;color:#8fa3cc;font-size:.9em}
+
 .cg.lockc>*:not(.cgh),.cg.lockc .cgh label{opacity:.4;filter:grayscale(.6)}.cg.lockc .cgh>b::after{content:' 🔒';font-size:.85em}
 </style>
 </head>
@@ -561,6 +578,17 @@ body[data-src=ns] #c-stor{display:none!important}
       </div>
     </div>
 
+    <div class="cg" id="c-spl">
+      <div class="cgh"><b>Splitsen of koppelen</b><span class="hint">Vult zich bij HS-ritten en NS live vanzelf in.</span></div>
+      <div class="cgb spg">
+        <label>Wat gebeurt er<select id="spk"><option value="">Niets</option><option value="split">Trein splitst</option><option value="couple">Trein koppelt</option></select></label>
+        <label>Op station<select id="spat"></select></label>
+        <label>Dit deel (nummer)<input id="spme" placeholder="bijv. 4012"></label>
+        <label>Ander deel (nummer)<input id="spot" placeholder="bijv. 4112"></label>
+        <label id="spodl">Ander deel naar<input id="spod" placeholder="bestemming"></label>
+        <label>Dit deel zit<select id="sppos"><option value="f">voorop</option><option value="b">achteraan</option></select></label>
+      </div>
+    </div>
     <div class="cg" id="c-stor">
       <div class="cgh"><b>Storing</b><label class="ck sw"><input id="storing" type="checkbox"> Aan</label></div>
       <div class="cgb"><label class="grow">Reden (NL ; FR)<input id="smsg" value="seinstoring bij Rutledge ; dérangement de signalisation à Rutledge"></label></div>
@@ -672,7 +700,7 @@ function oaRender(s,last,dl,stor,rn,rf){const sc=$('screen'),on=$('sty').value==
  const al=stor?`<div class="oal">${E(lg.nl?STL(0)+(rn||''):STL(1)+(rf||''))}${lg.nl&&lg.fr?`<small>${E(STL(1)+(rf||''))}</small>`:''}</div>`:'';
  let main;
  if(vw==='conn')main=al+`<div class="ol">${Bx('Aansluitingen in '+E(s.n),'Correspondances à '+E(s.n))}</div>`+(L.length?cn():`<div class="on sm">${Bx('Geen aansluitingen','Aucune correspondance')}</div>`);
- else{const showC=vw==='auto'&&stopped&&L.length;main=al+`<div class="ol">${lbl}</div><div class="on">${E(s.n)}</div><div class="ot">${tiles}</div>${bar}`+(showC?`<div class="ol">${Bx('Overstappen','Correspondances')}</div>`+cn():L.length?`<div class="ox">🔁 ${Bx('Overstappen','Correspondances')}: ${L.map(x=>`<b>${E(x)}</b>`).join('')}</div>`:'')}
+ else{const sp=splHtml(E,Bx,lg),showC=vw==='auto'&&stopped&&L.length&&!sp;main=al+`<div class="ol">${lbl}</div><div class="on">${E(s.n)}</div><div class="ot">${tiles}</div>${sp?'':bar}`+(sp?sp:showC?`<div class="ol">${Bx('Overstappen','Correspondances')}</div>`+cn():L.length?`<div class="ox">🔁 ${Bx('Overstappen','Correspondances')}: ${L.map(x=>`<b>${E(x)}</b>`).join('')}</div>`:'')}
  /* haltelijst: vorige halte, de huidige, de volgende en altijd het eindstation */
  const n=S.length,MAX=6,a=Math.max(0,i-1);let idx=[];for(let k=a;k<n&&idx.length<MAX;k++)idx.push(k);if(idx[idx.length-1]!==n-1){idx[idx.length-1]=n-1;idx.splice(idx.length-1,0,-1)}
  const row=k=>{if(k<0)return `<div class="gap"><i></i><span>⋯</span><b></b></div>`;const x=S[k],cls=k<i?'done':k===i?'now':k===n-1?'end':'';return `<div class="${cls}${x.dl?' dly':''}"><i></i><span>${E(x.n)}</span><b>${k===0?add('00:00',x.dm+x.dl):tm(x)}</b></div>`};
@@ -681,6 +709,35 @@ function oaRender(s,last,dl,stor,rn,rf){const sc=$('screen'),on=$('sty').value==
  $('oa').innerHTML=head+`<div class="om">${main}</div>`+side+foot;
  const nm=$('oa').querySelector('.on');if(nm&&!nm.classList.contains('sm')){const box=$('oa').querySelector('.om');let f=parseFloat(getComputedStyle(nm).fontSize),k=0;while(nm.scrollWidth>box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)*2&&k<30){f*=.92;nm.style.fontSize=f+'px';k++}}
 }
+
+/* ---------- splitsen / koppelen: kaart op het scherm vanaf de halte ervoor tot vertrek van het splits- of koppelstation ---------- */
+function splHtml(E,Bx,lg){const k=$('spk').value,at=$('spat').value;if(!k||!at||!S.length)return'';const j=S.findIndex(x=>x.n===at);if(j<0)return'';
+ if(!(i===j||(stopped&&i===j-1)))return'';
+ const here=i===j&&stopped,own=$('spme').value.trim()||($('ttype').value+' '+$('lnum').value).trim(),oth=$('spot').value.trim()||'?',od=$('spod').value.trim()||'?',dest=S[S.length-1].n,front=$('sppos').value!=='b';
+ const unit=(nr,b,me,side,cap)=>`<div class="tu ${side}${me?' me':''}"><div class="tb">${me?'<span class="pin">📍</span>':''}${E(nr)}</div><b>${E(b)}</b><small>${me?Bx('U zit hier','Vous êtes ici'):cap||'&nbsp;'}</small></div>`;
+ const two=(A,B,sg)=>`<div class="tp">${A}<div class="sg">${sg}</div>${B}</div>`;
+ const both=(a,b)=>lg.nl&&lg.fr?`${E(a)}<small>${E(b)}</small>`:lg.fr?E(b):E(a);
+ if(k==='split'){const mine=unit(own,dest,1,front?'l':'r'),other=unit(oth,od,0,front?'r':'l');
+  const fd=front?dest:od,bd=front?od:dest;
+  return `<div class="osp"><h5>✂️ ${here?Bx('Deze trein splitst hier','Ce train est divisé ici'):Bx('Deze trein splitst in '+E(at),'Ce train sera divisé à '+E(at))}</h5>${two(front?mine:other,front?other:mine,'⟷')}<p>${both('Het voorste deel rijdt naar '+fd+', het achterste deel naar '+bd+'.','La partie avant va à '+fd+', la partie arrière à '+bd+'.')}</p></div>`}
+ const mine=unit(own,dest,1,front?'l':'r'),other=unit(oth,(lg.nl?'uit ':'de ')+od,0,front?'r':'l',Bx('wordt aangekoppeld','sera attelé'));
+ return `<div class="osp"><h5>🔗 ${here?Bx('Deze trein wordt hier gekoppeld','Ce train est attelé ici'):Bx('In '+E(at)+' wordt een treindeel aangekoppeld','Attelage à '+E(at))}</h5>${two(front?mine:other,front?other:mine,'+')}<p>${both('Daarna rijden beide delen samen verder naar '+dest+'. U kunt blijven zitten.','Ensuite, les deux parties continuent ensemble vers '+dest+'. Vous pouvez rester à bord.')}</p></div>`}
+function splOpts(){const cur=$('spat').value,names=S.slice(1,-1).map(x=>x.n);$('spat').innerHTML='<option value="">–</option>'+names.map(n=>`<option>${String(n).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</option>`).join('');if(names.includes(cur))$('spat').value=cur}
+['spk','spat','spme','spot','spod','sppos'].forEach(id=>$(id).addEventListener('input',()=>{$('spodl').firstChild.textContent=$('spk').value==='couple'?'Ander deel komt uit':'Ander deel naar';render()}));
+$('stops').addEventListener('input',()=>{parse();splOpts()});
+function splSet(k,at,me,ot,od,pos){$('stops').dispatchEvent(new Event('input'));$('spk').value=k||'';splOpts();$('spat').value=at||'';$('spme').value=me||'';$('spot').value=ot||'';$('spod').value=od||'';if(pos)$('sppos').value=pos;$('spk').dispatchEvent(new Event('input'))}
+/* HS: vleugeltrein uit HS Net (l.vl / de tak l.id+"~v") */
+function hsSpl(l,t){const N=HS.net,nm=id=>N.name(N.st(id),false);const main=l.wing?l.of:l;if(!main||!main.vl||!main.vl.at)return null;
+ const W=N.line(main.id+'~v');if(!W)return null;const X=W.vx,at=main.vl.at,k=t.stops.findIndex(z=>z.s===at);if(k<=0||k>=t.stops.length-1)return null;
+ const split=(t.stops[0].i!=null?t.stops[0].i:0)<X,dn=+main.vl.dn||100,nr=+t.nr;
+ const other=l.wing?(nr?String(nr-dn):''):(nr?String(nr+dn):''),od=l.wing?nm(main.stops[main.stops.length-1].s):nm(W.stops[W.stops.length-1].s);
+ return {k:split?'split':'couple',at:nm(at),me:t.nr?String(t.nr):'',ot:other,od,pos:l.wing?'b':'f'}}
+/* NS: treindelen per halte uit de reis (materieelnummers); minder delen = splitsen, meer = koppelen */
+function nsSpl(st){for(let k=1;k<st.length-1;k++){const a=(st[k-1].parts||[]),b=(st[k].parts||[]),c=(st[k+1].parts||[]);const here=b.length?b:a;
+  if(here.length&&c.length&&c.length<here.length){const stay=here.filter(x=>c.includes(x)),go=here.filter(x=>!c.includes(x));if(!stay.length||!go.length)continue;
+   const ds=(st[k].ds||[]).map(x=>x.dest).filter(Boolean),dest=st[st.length-1].n,od=ds.find(x=>x!==dest)||'';return {k:'split',at:st[k].n,me:stay.join(' + '),ot:go.join(' + '),od:od||'?',pos:'f'}}
+  if(a.length&&here.length>a.length&&a.every(x=>here.includes(x))){const add=here.filter(x=>!a.includes(x));return {k:'couple',at:st[k].n,me:a.join(' + '),ot:add.join(' + '),od:'?',pos:'f'}}}
+ return null}
 
 /* volledig scherm: OBIS en RIS mee laten schalen met het scherm */
 function fsScale(){const sc=$('screen'),on=document.fullscreenElement===sc&&!sc.classList.contains('isarv'),els=['.top','.mid','.route','.ris'].map(q=>sc.querySelector(q)).filter(Boolean),set=z=>els.forEach(e=>e.style.zoom=z===1?'':z);
@@ -785,7 +842,7 @@ function liveLoad(nr){if(typeof HSR!=='undefined'){HSR=null;clearInterval(HSRT);
   const c=(j.cat||'').toUpperCase(),op=j.op||'',ns=!op||/^ns\b|nederlandse spoorwegen/i.test(op);LIVE.op=op;
   const ty=ns?(['IC','SPR','RE','RS'].includes(c)?c:c==='SNG'||c==='ST'?'SPR':'IC'):(['SPR','ST','STP','SNG','RS'].includes(c)?'ST':'S');$('ttype').value=ty;
   const ao=$('sty').querySelector('option[value=arv]');if(/arriva/i.test(op)){ao.hidden=false;ao.disabled=false;$('sty').value='arv';$('sty').disabled=true}else{if($('sty').value==='arv')$('sty').value='obis';ao.hidden=true;ao.disabled=true;$('sty').disabled=false}
-  $('stops').dispatchEvent(new Event('input'));$('screen').classList.add('live');liveLock(true);
+  $('stops').dispatchEvent(new Event('input'));{const q=nsSpl(st);if(q)splSet(q.k,q.at,q.me,q.ot,q.od,q.pos);else if(!LIVE.spl)splSet('')}$('screen').classList.add('live');liveLock(true);
   livePos();nsSt('Live: '+(j.cat||'')+' '+nr+(op&&!ns?' ('+op+')':'')+' naar '+(j.dest||st[st.length-1].n)+' · bijgewerkt '+hmL(Date.now())+' · bron NS');
   liveConnLoad();
   clearInterval(liveT);if($('nsfol').checked)liveT=setInterval(()=>liveLoad(LIVE.nr),6e4);
@@ -806,7 +863,7 @@ function liveConnLoad(){if(!LIVE)return;const x=LIVE.stops.find(z=>z.n===S[i].n)
 function liveOff(){clearInterval(liveT);clearInterval(liveC);LIVE=null;LIVEC=null;$('screen').classList.remove('live');liveLock(false);{const ao=$('sty').querySelector('option[value=arv]');if($('sty').value==='arv')$('sty').value='obis';ao.hidden=true;ao.disabled=true;$('sty').disabled=false;render()}nsSt('Live uit. Je kunt de rit nu zelf aanpassen of afspelen.')}
 $('nsgo').onclick=()=>liveLoad($('nsnr').value);$('nsnr').addEventListener('keydown',e=>{if(e.key==='Enter')liveLoad($('nsnr').value)});
 $('nsoff').onclick=liveOff;$('nsfol').onchange=()=>{clearInterval(liveT);if(LIVE&&$('nsfol').checked)liveT=setInterval(()=>liveLoad(LIVE.nr),6e4)};
-const LOCK=['adv','back','auto','rst','manual','spd','ttype','lnum','delay','storing','smsg'];function liveLock(on){LOCK.forEach(id=>{$(id).disabled=on;$(id).title=on?'Niet beschikbaar tijdens NS live. Gebruik Stop live om zelf te bedienen.':''});$('nsoff').disabled=!on;const ed=document.querySelector('.ctl .sted');if(ed){ed.inert=on;ed.classList.toggle('locked',on)}
+const LOCK=['adv','back','auto','rst','manual','spd','ttype','lnum','delay','storing','smsg','spk','spat','spme','spot','spod'];function liveLock(on){LOCK.forEach(id=>{$(id).disabled=on;$(id).title=on?'Niet beschikbaar tijdens NS live. Gebruik Stop live om zelf te bedienen.':''});$('nsoff').disabled=!on;const ed=document.querySelector('.ctl .sted');if(ed){ed.inert=on;ed.classList.toggle('locked',on)}
  ['ttype','storing','adv'].forEach(id=>{const g=$(id).closest('.cg');if(g)g.classList.toggle('lockc',on)});if(on&&$('storing').checked){$('storing').checked=false;$('storing').dispatchEvent(new Event('input'));$('storing').dispatchEvent(new Event('change'))}}
 liveLock(false);
 /* ---------- HS-rit uit HS Net (alleen HS-data, nooit gemengd met NS live) ---------- */
@@ -815,7 +872,7 @@ const p2=n=>String(n).padStart(2,'0'),mHM=m=>{m=((m%1440)+1440)%1440;return p2(M
 function hsDate(){const v=$('hsdt').value.split('-');return v.length===3?new Date(+v[0],+v[1]-1,+v[2]):new Date()}
 function hsInit(){const N=HS.net,d=new Date();$('hsdt').value=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
  N.load().then(n=>{if(!n.ln.length){$('hsln').innerHTML='<option value="">Nog geen HS-lijnen</option>';$('hsst').textContent='Maak eerst lijnen in HS Net.';return}
-  $('hsln').innerHTML=n.ln.map(l=>`<option value="${esc2(l.id)}">${esc2(N.lab(l))}${l.name?' · '+esc2(l.name):''}</option>`).join('');hsTrips()}).catch(()=>{$('hsst').textContent='HS Net kon niet laden.'})}
+  $('hsln').innerHTML=n.ln.concat(n.ln.filter(l=>l.vl&&l.vl.at).map(l=>HS.net.line(l.id+'~v')).filter(Boolean)).map(l=>`<option value="${esc2(l.id)}">${esc2(N.lab(l))}${l.name?' · '+esc2(l.name):''}${l.wing?' · tak naar '+esc2(N.name(N.st(l.stops[l.stops.length-1].s),false)):''}</option>`).join('');hsTrips()}).catch(()=>{$('hsst').textContent='HS Net kon niet laden.'})}
 function hsTrips(){const N=HS.net,l=N.line($('hsln').value);if(!l){$('hstr').innerHTML='';return}const now=Date.now(),T=N.trips(l,hsDate());
  const nm=id=>N.name(N.st(id),false);let sel=-1;
  $('hstr').innerHTML=T.map((t,k)=>{const a=t.stops[0],b=t.stops[t.stops.length-1];if(sel<0&&(N.ms?N.ms(t,b.arr):t.day+b.arr*6e4)>now)sel=k;return `<option value="${k}">${mHM(a.dep)} ${esc2(nm(a.s))} → ${esc2(nm(b.s))}${t.nr?' · '+t.nr:''}</option>`}).join('')||'<option value="">Geen ritten op deze dag</option>';
@@ -831,6 +888,7 @@ function hsApply(l,t,keep){const N=HS.net,nm=id=>N.name(N.st(id),false),nmf=id=>
    .map(d=>({pt:d.pt,at:d.t,dl:d.dl||0,txt:(d.bus?'Bus':N.lab(d.line))+(d.nr&&!d.bus?' '+d.nr:'')+' → '+nm(d.dest),pl:d.tr||'',x:!!d.x}));return {n:nm(z.s),arr,rows}});
  const dly=t.stops.some(z=>z.dl);
  $('stops').value=t.stops.map((z,k)=>[nm(z.s),k===0?'':mHM(z.arr),k===last?'':mHM(z.dep),z.tr||'',(C[k]?C[k].rows.filter(r=>!r.x).slice(0,4).map(r=>r.txt.split(' → ')[0].replace(/ \d+$/,'')).filter((v,j,a)=>a.indexOf(v)===j).join(', '):''),'R',dly?String(z.dl||0):''].map(v=>String(v).replace(/[;\n]/g,',')).join(';')).join('\n');
+ {const q=hsSpl(l,t);if(q)splSet(q.k,q.at,q.me,q.ot,q.od,keep?null:q.pos);else splSet('')}
  $('ttype').value=({IC:'IC',ICD:'IC',SPR:'SPR',ST:'ST',HS:'TGV',HSI:'TGV',S:'S'}[l.cat])||'IC';$('lnum').value=String(l.nr||'');$('delay').value=0;$('rtxt').value='HS '+(t.nr||'');
  /* storing of werkzaamheden van HS-net die deze rit raken */
  const K=t.dk||(t.stops.find(z=>z.dk)||{}).dk||null,hit=K&&(t.cx||t.cut||t.om||t.ins||t.dl||t.stops.some(z=>z.cx||z.dl));
@@ -866,7 +924,7 @@ function srcSet(v,init){v=['hs','ns','man'].includes(v)?v:'hs';const old=SRC;SRC
  if(init&&old===v&&!init.force)return;
  if(old==='man'&&!init){try{localStorage.setItem('obis_man',$('stops').value)}catch(e){}}
  if(typeof LIVE!=='undefined'&&LIVE)liveOff();if(typeof HSR!=='undefined'){HSR=null;clearInterval(HSRT);HSRT=null}LIVEC=null;stopAuto();
- $('storing').checked=false;$('delay').value=0;$('rtxt').value=v==='ns'?'':'HS40298872833';
+ $('storing').checked=false;$('delay').value=0;$('rtxt').value=v==='ns'?'':'HS40298872833';$('spk').value='';
  let txt='';if(v==='man'){try{txt=localStorage.getItem('obis_man')}catch(e){}if(txt==null)txt=DEFSTOPS}
  $('stops').value=txt;i=0;stopped=true;$('stops').dispatchEvent(new Event('input'));$('storing').dispatchEvent(new Event('change'));
  if(v==='hs')$('hsst').textContent='Kies een lijn en rit uit HS Net.';if(v==='ns')nsSt('Voer een NS-treinnummer in om de echte rit te tonen.');render()}

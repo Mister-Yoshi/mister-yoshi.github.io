@@ -345,11 +345,16 @@ async function handle(req, env) {
       const r = await fetch(API + "/v2/journey?train=" + nr, H);
       if (!r.ok) return out({ error: r.status }, r.status);
       const j = await r.json();
+      if (q.get("raw") === "1") return out(j, 200, 30);
+      /* treindelen per halte (materieelnummers) en, bij splitsen, alle vertrekken met hun bestemming */
+      const sk = (s) => { const k = s.actualStock || s.plannedStock || {}; return (k.trainParts || []).map((p) => String(p.stockIdentifier || "")).filter(Boolean); };
       const stops = ((j.payload && j.payload.stops) || [])
         .filter((s) => s.status !== "PASSING")
         .map((s) => {
           const a = (s.arrivals || [])[0] || {}, d = (s.departures || [])[0] || {};
+          const ds = (s.departures || []).length > 1 ? (s.departures || []).map((x) => ({ dest: (x.destination && x.destination.name) || "", nr: (x.product && x.product.number) || "" })) : undefined;
           return {
+            parts: sk(s), ds, kind: s.kind || "",
             n: (s.stop && s.stop.name) || "", uic: (s.stop && s.stop.uicCode) || "", st: s.status || "",
             pa: a.plannedTime || null, aa: a.actualTime || null,
             pd: d.plannedTime || null, ad: d.actualTime || null,
