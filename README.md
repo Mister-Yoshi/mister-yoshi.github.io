@@ -354,3 +354,12 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
 - **Onderbalk:** "Op tijd", de vertraging of de storing (rood), met rechts de vrije tekst.
 - Er staat geen deurkant op het scherm.
 - Het scherm schaalt mee met de schermgrootte, ook in volledig scherm.
+- De bedieningspagina is vernieuwd:
+  - een vaste app-balk bovenaan;
+  - op een breed scherm staan het scherm en de omroeptekst links (ze blijven staan tijdens het scrollen), de bediening rechts en de haltes eronder;
+  - op een telefoon staat alles onder elkaar, met Afspelen bovenaan.
+- Opgeloste fouten:
+  - "RIS donker" stond ook bij OBIS;
+  - het moderne scherm verscheen ook onder OBIS klassiek;
+  - de tijden in de haltelijst werden afgekapt;
+  - op een telefoon liep de pagina breder dan het scherm.
