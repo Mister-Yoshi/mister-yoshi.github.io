@@ -7,7 +7,7 @@
 <title>HS Insta-generator · Générateur Insta CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261203k"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261203k"></script><script src="hs-impact.js?v=20261205a"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -124,28 +124,18 @@ function setLang(nl){L={nl:nl,fr:!nl};var o=HS.ls("hsstart4")||{};o.nl=L.nl;o.fr
 $("bnl").onclick=function(){setLang(true)};$("bfr").onclick=function(){setLang(false)};applyLang();
 
 /* soorten: kleur van het label op het plaatje */
-var TY={werkzaamheden:{c:"#ffc917",k:"#141a2b",i:"🚧",nl:"Werkzaamheden",fr:"Travaux"},storing:{c:"#ff4136",k:"#fff",i:"⚠️",nl:"Storing",fr:"Perturbation"},
- staking:{c:"#b980ff",k:"#141a2b",i:"✊",nl:"Staking",fr:"Grève"},nacht:{c:"#5b7cff",k:"#fff",i:"🌙",nl:"Nachtonderbreking",fr:"Interruption de nuit"},
- info:{c:"#4d7cff",k:"#fff",i:"ℹ️",nl:"Reisinformatie",fr:"Info voyageurs"}};
+var I=HS.impact,TY=I.TY,blank=I.blank,dayTx=I.dayTx,hmTx=I.hmTx,where=I.where,analyze=I.analyze,andJ=I.andJ,texts=I.texts,focus=I.focus;
 $("ty").innerHTML=Object.keys(TY).map(function(k){return '<option value="'+k+'">'+TY[k].nl+' / '+TY[k].fr+'</option>'}).join("");
 
 var S={src:null,fmt:"post",map:true,il:"nl",type:"werkzaamheden",from:0,until:0,an:null,tx:{nl:blank("nl"),fr:blank("fr")}};
-function blank(l){var f=l==="fr";return{chip:TY.werkzaamheden[l],title:"",sub:"",foot:f?"Planifiez votre trajet avec le planificateur CFH":"Plan je reis in de HS-reisplanner",
- r:[{on:1,i:"🚆",h:"",t:""},{on:1,i:"🚌",h:"",t:""},{on:1,i:"💡",h:"",t:""}]}}
 
 /* ---------- datum en tijd ---------- */
-var DNL=["zo","ma","di","wo","do","vr","za"],DFR=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."],MNL=["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"],MFR=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
-function dayTx(t,l){var d=new Date(t);return l==="fr"?DFR[d.getDay()]+" "+d.getDate()+" "+MFR[d.getMonth()]:DNL[d.getDay()]+" "+d.getDate()+" "+MNL[d.getMonth()]}
-function hmTx(t,l){var d=new Date(t),h=("0"+d.getHours()).slice(-2),m=("0"+d.getMinutes()).slice(-2);return l==="fr"?h+"h"+m:h+":"+m}
 function toLocal(t){if(!t)return"";var d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
 function fromLocal(v){return v?new Date(v).getTime():0}
 
 /* ---------- bronnen: actuele status en geplande werkzaamheden ---------- */
 var STAT=null,PL=[];
 function per(a,b){var l=fr()?"fr":"nl";return dayTx(a,l)+" "+hmTx(a,l)+(b?" – "+(new Date(a).toDateString()===new Date(b).toDateString()?"":dayTx(b,l)+" "):"")+(b?hmTx(b,l):"")}
-function where(D,l){var f=l==="fr";if(D.at)return N.name(N.st(D.at),f);if(D.dis&&D.dis.length)return D.dis.map(function(x){return N.name(N.st(x.a),f)+" – "+N.name(N.st(x.b),f)}).join(", ");
- if(D.hsl&&D.hsl.length)return D.hsl.map(function(n){return N.hslName(n,f)}).join(", ");
- if(D.ln&&D.ln.length)return D.ln.map(function(id){var x=N.line(id);return x?N.lab(x,f):id}).join(", ");return f?"Tout le réseau CFH":"Hele HS-net"}
 function srcList(){var now=Date.now(),h="",f=fr(),items=[];
  if(STAT&&STAT.type&&STAT.type!=="operationeel"&&!(STAT.until&&now>STAT.until))items.push({k:"stat",D:STAT,id:"stat"});
  PL.filter(function(p){return +p.until>now}).forEach(function(p){items.push({k:"plan",p:p,D:N.planStat(p),id:"p:"+p.id})});
@@ -157,74 +147,7 @@ function srcList(){var now=Date.now(),h="",f=fr(),items=[];
 $("src").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var id=b.dataset.id;
  if(id==="leeg"){pick({id:"leeg",k:"leeg"});return}var it=(srcList.items||[]).filter(function(x){return x.id===id})[0];if(it)pick(it)});
 
-/* ---------- wat gebeurt er? uit de dienstregeling van het HS-net ---------- */
-function analyze(it){
- var D=it.D,w0=+(D.from||D.t)||Date.now(),w1=D.until?Math.min(+D.until,w0+864e5):w0+6*36e5,
-  mine=function(tr){var k=tr&&tr.dk;if(!k)return false;return it.k==="plan"?k.plan===it.p.id:!k.plan},
-  LN={},BUS={},RUN={},RC={},day=function(t){var d=new Date(t);d.setHours(0,0,0,0);return d};
- var path=function(l,a,b){var k=(l?N.tyOf(l)||"":"b")+"|"+a+"|"+b;if(RC[k])return RC[k];var r=null;try{r=l?N.routeFor(l,a,b):N.route(a,b)}catch(e){}return RC[k]=(r&&r.path)||[a,b]};
- for(var d=day(w0-864e5);d.getTime()<=w1;d.setDate(d.getDate()+1)){var D0=new Date(d);
-  N.lines().forEach(function(l){var tt;try{tt=N.trips(l,D0)}catch(e){return}
-   tt.forEach(function(tr){if(tr.bus||!tr.stops||tr.stops.length<2)return;var t0=N.ms(tr,tr.stops[0].dep),t1=N.ms(tr,tr.stops[tr.stops.length-1].arr);if(t1<w0||t0>w1)return;
-    if(!tr.cx)for(var j=1;j<tr.stops.length;j++){if(N.ms(tr,tr.stops[j-1].dep)<w0+15*6e4)continue;var p=path(tr.line||l,tr.stops[j-1].s,tr.stops[j].s);for(var q=1;q<p.length;q++)RUN[N.segKey(p[q-1],p[q])]=1}
-    if(!mine(tr))return;var ln=tr.line||l,e=LN[ln.id]||(LN[ln.id]={l:ln,ok:0,cx:0,turn:{},om:0,ds:{},dl:0,n:0});e.n++;
-    if(tr.cx){e.cx++;return}e.ok++;
-    if(tr.cut){var z=tr.stops[tr.stops.length-1].s;if(z!==D.at)e.turn[z]=1}
-    if(tr.ins){var a=tr.ins.from&&tr.ins.from!==tr.stops[0].s?tr.stops[0].s:tr.stops[0].s;if(a!==D.at)e.turn[a]=1}
-    if(tr.om){if(tr.om.seg||(!tr.om.ds&&tr.om.d))e.om=Math.max(e.om,tr.om.d||1);(tr.om.sk||[]).concat(tr.om.ds||!tr.om.d?[tr.om.at]:[]).forEach(function(s){if(s)e.ds[s]=1})}
-    if(tr.dl&&!tr.om)e.dl=Math.max(e.dl,tr.dl)})});
-  var bt=[];try{bt=N.busTrips(D0)}catch(e){}
-  bt.forEach(function(b){if(!b.of||!mine(b.of)||!b.stops||b.stops.length<2)return;var t=N.ms(b,b.stops[0].dep);if(t<w0-36e5||t>w1)return;
-   var ids=b.stops.map(function(x){return x.s}),k=ids.join(">"),r=ids.slice().reverse().join(">");if(!BUS[k]&&!BUS[r])BUS[k]=ids})}
- /* dicht spoor nooit als "trein rijdt" tekenen */
- var CL={};if(D.at&&D.mode==="ux")N.get().sp.forEach(function(g){if(g.a===D.at||g.b===D.at)CL[N.segKey(g.a,g.b)]=1});
- (D.dis||[]).forEach(function(x){var p=path(null,x.a,x.b);for(var q=1;q<p.length;q++)CL[N.segKey(p[q-1],p[q])]=1});
- if(D.hsl&&D.hsl.length)N.hslGroups().forEach(function(g){if(D.hsl.indexOf(g.n)<0)return;g.segs.forEach(function(id){var sg=N.get().sp.filter(function(x){return x.id===id})[0];if(sg)CL[N.segKey(sg.a,sg.b)]=1})});
- Object.keys(CL).forEach(function(k){delete RUN[k]});
- /* busroutes die helemaal in een langere route vallen weglaten */
- var BR=Object.keys(BUS).map(function(k){return BUS[k]}).sort(function(a,b){return b.length-a.length}),keep=[];
- BR.forEach(function(r){var s=r.join(">"),rv=r.slice().reverse().join(">");if(!keep.some(function(K){var J=">"+K.join(">")+">";return J.indexOf(">"+s+">")>=0||J.indexOf(">"+rv+">")>=0}))keep.push(r)});
- return{D:D,LN:LN,bus:keep,run:RUN,cl:CL,path:path,w0:w0,w1:w1}}
-
 /* ---------- teksten opbouwen ---------- */
-function andJ(a,l,or){if(a.length<2)return a[0]||"";var w=l==="fr"?(or?" ou ":" et "):(or?" of ":" en ");return a.slice(0,-1).join(", ")+w+a[a.length-1]}
-function texts(A,l){var f=l==="fr",D=A?A.D:{},t=TY[D.type]||TY.werkzaamheden,o=blank(l);o.chip=t[l];
- if(!A)return o;
- o.title=where(D,l);
- var mode=D.mode||"",sub;
- if(D.type==="staking")sub=f?"Trafic réduit ou interrompu":"Minder of geen treinen";
- else if(D.type==="nacht")sub=f?"Pas de trains cette nuit":"Vannacht rijden er geen treinen";
- else if(mode==="vt")sub=(f?"Retards jusqu’à ":"Vertraging tot ")+(+D.dl||10)+" min";
- else if(D.at)sub=mode==="ux"?(f?"Aucun train par cette gare":"Geen treinen via dit station"):mode==="ds"?(f?"Les trains ne s’arrêtent pas ici":"Treinen stoppen hier niet"):(f?"Trains déviés ou limités":"Treinen rijden om of keren eerder");
- else if((D.dis&&D.dis.length)||(D.hsl&&D.hsl.length))sub=f?"Aucun train sur ce tronçon":"Geen treinen op dit traject";
- else sub=f?"Horaires adaptés":"Aangepaste dienstregeling";
- o.sub=sub;
- /* treinen */
- var nm=function(id){return N.name(N.st(id),f)},G={},X=[],OM={},DS={},DL=[];
- Object.keys(A.LN).forEach(function(k){var e=A.LN[k],lb=N.lab(e.l,f);if(!e.ok){X.push(lb);return}
-  var tk=Object.keys(e.turn).sort().join("|");if(tk)(G[tk]=G[tk]||[]).push(lb);
-  if(e.om)(OM[e.om]=OM[e.om]||[]).push(lb);var dk=Object.keys(e.ds).sort().join("|");if(dk)(DS[dk]=DS[dk]||[]).push(lb);if(e.dl)DL.push(lb+" +"+e.dl+" min")});
- var P=[];
- Object.keys(G).forEach(function(tk){var ls=G[tk],sts=tk.split("|").map(nm);P.push(f?andJ(ls,l)+(ls.length>1?" font":" fait")+" demi-tour à "+andJ(sts,l,1)+".":andJ(ls,l)+(ls.length>1?" keren":" keert")+" in "+andJ(sts,l,1)+".")});
- if(X.length)P.push(f?(X.length>1?"Les "+andJ(X,l)+" ne circulent pas.":"Le "+X[0]+" ne circule pas."):andJ(X,l)+(X.length>1?" rijden niet.":" rijdt niet."));
- Object.keys(OM).forEach(function(m){var ls=OM[m];P.push(f?andJ(ls,l)+(ls.length>1?" sont déviés":" est dévié")+" (+"+m+" min).":andJ(ls,l)+(ls.length>1?" rijden om":" rijdt om")+" (+"+m+" min).")});
- Object.keys(DS).forEach(function(dk){var ls=DS[dk],sts=dk.split("|").map(nm);P.push(f?andJ(ls,l)+(ls.length>1?" ne s’arrêtent pas à ":" ne s’arrête pas à ")+andJ(sts,l)+".":andJ(ls,l)+(ls.length>1?" stoppen niet in ":" stopt niet in ")+andJ(sts,l)+".")});
- if(DL.length)P.push((f?"Retards : ":"Vertraging: ")+andJ(DL,l)+".");
- var h0=Object.keys(G).length?(f?"Les trains font demi-tour":"Treinen keren eerder"):X.length&&!Object.keys(OM).length?(f?"Trains supprimés":"Treinen rijden niet"):Object.keys(OM).length||Object.keys(DS).length?(f?"Trains déviés":"Treinen rijden anders"):DL.length?(f?"Retards":"Vertraging"):(f?"Trains":"Treinen");
- o.r[0]={on:P.length?1:0,i:"🚆",h:h0,t:P.join(" ")||(f?"Les trains circulent selon un horaire adapté.":"Treinen rijden volgens een aangepaste dienstregeling.")};
- if(!P.length)o.r[0].on=1;
- /* bussen */
- var B=A.bus.slice(0,3).map(function(r){return r.map(nm).join(" ↔ ")});
- o.r[1]={on:B.length?1:0,i:"🚌",h:f?"Bus de remplacement":"Vervangende bussen",t:B.join("\n")+(A.bus.length>3?(f?" et d’autres.":" en meer."):"")};
- /* tip: een lijn die niet getroffen is en tussen twee haltes uit het gebied rijdt */
- var foc={},ord=[];Object.keys(A.LN).forEach(function(k){Object.keys(A.LN[k].turn).forEach(function(s){foc[s]=1})});A.bus.forEach(function(r){r.forEach(function(s){foc[s]=1})});delete foc[D.at];
- var tip="";
- N.lines().some(function(l){if(A.LN[l.id]||l.bus)return false;var ids=(l.stops||[]).map(function(x){return x.s}),hit=ids.filter(function(s){return foc[s]});if(hit.length<2||ids.indexOf(D.at)>=0)return false;
-  var a=hit[0],b=hit[hit.length-1],i0=ids.indexOf(a),i1=ids.indexOf(b),via=ids.slice(i0+1,i1).filter(function(s){return!foc[s]}).slice(0,1).map(nm);
-  tip=f?"Entre "+nm(a)+" et "+nm(b)+", le "+N.lab(l,f)+" circule normalement"+(via.length?" via "+via[0]:"")+".":"Tussen "+nm(a)+" en "+nm(b)+" rijdt de "+N.lab(l,f)+" gewoon"+(via.length?" via "+via[0]:"")+".";return true});
- o.r[2]={on:1,i:"💡",h:f?"Conseil":"Tip",t:tip||(f?"Le planificateur CFH tient déjà compte de ces changements. Vérifiez votre trajet avant de partir.":"De HS-reisplanner rekent al met deze aanpassingen. Kijk je reis na voordat je vertrekt.")};
- return o}
-
 function pick(it){S.src=it;S.an=null;
  if(it.k==="leeg"){S.type="info";S.from=Date.now();S.until=0;S.tx={nl:blank("nl"),fr:blank("fr")};S.tx.nl.chip=TY.info.nl;S.tx.fr.chip=TY.info.fr;S.map=false;$("mp").checked=false}
  else{var A=null;try{A=analyze(it)}catch(e){console.error(e)}S.an=A;S.type=TY[it.D.type]?it.D.type:"storing";S.from=+(it.D.from||it.D.t)||Date.now();S.until=+it.D.until||0;S.tx={nl:texts(A,"nl"),fr:texts(A,"fr")};S.map=!!(A&&focus(A).length>1);$("mp").checked=S.map}
@@ -248,10 +171,6 @@ var cv=$("cv"),cx=cv.getContext("2d"),FF="Outfit, 'Helvetica Neue', Arial, sans-
 function font(w,s){cx.font=w+" "+s+"px "+FF}
 function wrap(txt,max){var out=[];String(txt||"").split("\n").forEach(function(par){var w=par.split(/\s+/),line="";w.forEach(function(x){var t=line?line+" "+x:x;if(cx.measureText(t).width>max&&line){out.push(line);line=x}else line=t});out.push(line)});return out}
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
-function focus(A){var F={},D=A.D;if(D.at)F[D.at]=1;(D.dis||[]).forEach(function(x){F[x.a]=1;F[x.b]=1});
- Object.keys(A.LN).forEach(function(k){Object.keys(A.LN[k].turn).forEach(function(s){F[s]=1});Object.keys(A.LN[k].ds).forEach(function(s){F[s]=1})});A.bus.forEach(function(r){r.forEach(function(s){F[s]=1})});
- if(D.hsl&&D.hsl.length)N.hslGroups().forEach(function(g){if(D.hsl.indexOf(g.n)<0)return;g.segs.forEach(function(id){var sg=N.get().sp.filter(function(x){return x.id===id})[0];if(sg){F[sg.a]=1;F[sg.b]=1}})});
- return Object.keys(F).filter(function(id){return N.st(id)})}
 function mapDraw(A,X,Y,W,H,l,sc){var f=l==="fr",NET=N.get(),F=focus(A);if(F.length<1)return;
  var xs=F.map(function(id){return N.st(id).x}),ys=F.map(function(id){return N.st(id).y}),x0=Math.min.apply(0,xs),x1=Math.max.apply(0,xs),y0=Math.min.apply(0,ys),y1=Math.max.apply(0,ys);
  var pw=Math.max(x1-x0,40),ph=Math.max(y1-y0,40);x0-=pw*.18;x1+=pw*.18;y0-=ph*.22;y1+=ph*.22;

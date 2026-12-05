@@ -7,7 +7,7 @@
 <title>HS Reisinformatie · Information voyageurs CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261203k"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261203k"></script><script src="hs-impact.js?v=20261205a"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -22,6 +22,21 @@ body{-webkit-font-smoothing:antialiased}
 .hid{display:none!important}
 /* 16:9-scherm van 1600×900 eenheden, geschaald naar het venster */
 #stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0;background:var(--bg);overflow:hidden;user-select:none;font-variant-numeric:tabular-nums}
+/* ---------- informatiebord ---------- */
+#in{position:absolute;inset:0;background:radial-gradient(1200px 700px at 80% 10%,#16275e 0%,#0b1430 55%,#060b18 100%);display:flex;flex-direction:column}
+#in .hdr{background:transparent}
+#in .ichip{font-size:24px;font-weight:800;padding:6px 18px;border-radius:999px;background:#f5941f;color:#141a2b;white-space:nowrap}
+#in .icard{margin:6px 40px 0;flex:1;min-height:0;display:grid;grid-template-columns:22px 1fr;border-radius:24px;overflow:hidden;background:#0f1c3f;border:2px solid rgba(160,182,235,.15)}
+#in .ibar{background:var(--ic,#f5941f)}
+#in .iin{padding:40px 54px;display:flex;flex-direction:column;justify-content:center;gap:24px;min-height:0;overflow:hidden}
+#in .ih{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:center;font-size:40px;font-weight:800;color:var(--it,#ffb35c);line-height:1.15}
+#in .itag{font-size:22px;font-weight:800;padding:5px 14px;border-radius:10px;background:rgba(255,255,255,.12);color:#eef3fc;white-space:nowrap}
+#in .itag.now{background:var(--ic,#f5941f);color:#141a2b}
+#in .ip{font-size:60px;line-height:1.2;font-weight:500;color:#eef3fc;white-space:pre-line}
+#in .imeta{font-size:28px;color:#9fb3ff;font-weight:600}
+#in .ift{display:flex;align-items:center;gap:16px;padding:20px 40px 26px;font-size:24px;font-weight:600;color:#c9d3ea}
+#in .idots{display:flex;gap:10px}#in .idots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.25)}#in .idots i.on{background:#eef3fc}
+#in .tri{height:10px}
 /* drie schuine blokken (rood, blauw, grijs) als streep */
 .tri{display:flex;height:5px;gap:5px;padding:0}
 .tri i{display:block;transform:skewX(-35deg)}
@@ -136,9 +151,11 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 .sbox label,.sbox .lbl{display:block;font-size:14px;font-weight:600;margin:16px 0 6px;opacity:.92}
 .sbox input,.sbox select{width:100%;font:inherit;font-size:17px;padding:11px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff}
 .sbox select option{color:#000}
+.sbox textarea{width:100%;font:inherit;font-size:16px;padding:10px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;resize:vertical;line-height:1.35}
 .sbox input:focus,.sbox select:focus,.sbox button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg.three{grid-template-columns:1fr 1fr 1fr}
+.seg.four{grid-template-columns:1fr 1fr}
 #fk{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .seg button{font:inherit;font-size:15px;font-weight:600;padding:11px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;cursor:pointer;line-height:1.25}
 .seg button small{font-weight:500;opacity:.8}
@@ -326,6 +343,7 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
   </section>
   <section id="pr" class="hid"></section>
   <section id="pq" class="hid"></section>
+  <section id="in" class="hid"></section>
   <div id="prdep" class="hid" role="alert" aria-live="assertive"></div>
   <div id="hsbar" class="hsbar hid" role="status"></div>
 </div>
@@ -360,10 +378,17 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
     </div>
 
     <span class="lbl">Soort bord · Type d’écran</span>
-    <div class="seg three" id="fm">
+    <div class="seg four" id="fm">
       <button type="button" data-v="ov" aria-pressed="true">Vertrekbord<br><small>Départs</small></button>
       <button type="button" data-v="pr" aria-pressed="false">Perronbord<br><small>Écran de quai</small></button>
       <button type="button" data-v="pq" aria-pressed="false">Perronbord groot<br><small>Grand écran de quai</small></button>
+      <button type="button" data-v="in" aria-pressed="false">Informatiebord<br><small>Écran d’information</small></button>
+    </div>
+    <div id="fiw" class="hid">
+      <label class="chk" style="display:flex;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="fia" checked style="width:20px;height:20px"> Meldingen van het HS-net tonen · Afficher les avis du réseau CFH</label>
+      <p class="note" id="fian">Storingen, werkzaamheden die nu bezig zijn en geplande werkzaamheden. Alleen bij een HS-station. · Perturbations, travaux en cours et travaux planifiés. Uniquement pour une gare CFH.</p>
+      <label for="ftx">Eigen tekst NL (optioneel; lege regel = nieuw bericht)</label><textarea id="ftx" rows="3" placeholder="Bijv. De lift naar spoor 3 is buiten gebruik."></textarea>
+      <label for="ftxf">Texte libre FR (facultatif ; ligne vide = nouveau message)</label><textarea id="ftxf" rows="3" placeholder="P. ex. L’ascenseur vers la voie 3 est hors service."></textarea>
     </div>
     <div id="ftw" class="hid">
       <div id="dvw" class="hid">
@@ -412,7 +437,7 @@ var W={nl:{exp:"Verwacht vertrek",night:"Geen treinen",nightsub:"Er rijden nu ge
        fr:{exp:"Départ prévu",night:"Pas de trains",nightsub:"Aucun train ne circule actuellement depuis cette gare",pbus:"Bus de remplacement",pbus2:"départ à la gare routière",pnxt:"Prochain train qui circule",pallx:"Aucun train sur cette voie pour le moment",tijd:"Heure",vertrek:"Départs",trein:"Train",best:"Destination",spoor:"Voie",x:"Supprimé",ch:"Changement de voie",next:"Train suivant :",none:"Aucun départ",nonesub:"Revenez plus tard",prnone:"Aucun train",err:"Pas d’information en direct",errsub:"Réessayez plus tard",load:"Chargement…",fs:"⛶ Plein écran",set:"⚙ Réglages",bak:"{n} voitures",st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_nacht:"Interruption de nuit",st_plan:"Prévu",st_rec:"Rétablissement",tgv:"10 véhicules, dont 8 voitures voyageurs",res:"Réservation obligatoire",volgt:"Voie communiquée peu avant le départ",tr:"train {n}",live:"En direct · NS",own:"Horaire CFH",sp:"Voie"}};
 
 var P=new URLSearchParams(location.search);
-var CFG={s:(P.get("s")||"").toUpperCase(),hs:P.get("hs")||"",own:P.get("own")||"",n:P.get("n")||"",m:/^(pr|pq)$/.test(P.get("m")||"")?P.get("m"):"ov",t:P.get("t")||"",l:/^(nl|fr)$/.test(P.get("l")||"")?P.get("l"):"w"};
+var CFG={s:(P.get("s")||"").toUpperCase(),hs:P.get("hs")||"",own:P.get("own")||"",n:P.get("n")||"",m:/^(pr|pq|in)$/.test(P.get("m")||"")?P.get("m"):"ov",tx:P.get("tx")||"",txf:P.get("txf")||"",ia:P.get("ia")!=="0",t:P.get("t")||"",l:/^(nl|fr)$/.test(P.get("l")||"")?P.get("l"):"w"};
 function isPrV(m){return m==="pr"||m==="pq"}function isPr(){return isPrV(CFG.m)}
 var lang=CFG.l==="fr"?"fr":"nl",DATA=null,ERR=0,OWN=null,HSM=!!CFG.hs,HSOK=false,HSST=null;
 function w(k,o){var s=W[lang][k];if(o)for(var x in o)s=s.replace("{"+x+"}",o[x]);return s}
@@ -612,7 +637,7 @@ function curStat(){var S=HSSTAT&&HSSTAT.type&&HSSTAT.type!=="operationeel"?HSSTA
  return {S:S,up:up}}
 function statusBar(){var b=$("hsbar"),cs=curStat(),S=cs.S,up=cs.up;
  /* de lange storingsbalk alleen op het vertrekbord; het perronbord toont de balk onder de treinsoort */
- if(isPr()){if(b)b.classList.add("hid");document.body.classList.remove("sbar");SBK="";return}
+ if(isPr()||CFG.m==="in"){if(b)b.classList.add("hid");document.body.classList.remove("sbar");SBK="";return}
  if(!HSM||!S){if(b)b.classList.add("hid");document.body.classList.remove("sbar");SBK="";return}
  var ty=up?"plan":S.rec?"rec":S.type,both=CFG.l==="w",nl=(up?"":shortTxt(S,false))||S.nl||"",fr=(up?"":shortTxt(S,true))||S.fr||nl,t=both?(nl&&fr&&nl!==fr?nl+"   •   "+fr:nl||fr):(lang==="fr"?fr:nl),lab=w("st_"+ty)||"";
  if(both){var o=lang;lang="nl";var a=w("st_"+ty);lang="fr";var c=w("st_"+ty);lang=o;lab=a===c?a:a+" / "+c}
@@ -721,15 +746,46 @@ function drawPq(){var E=$("pq"),F=lang==="fr",now=new Date(),clk='<div class="pq
   h+='<div class="pq-band"><div class="rw"><span class="k">'+(F?"Repères de quai":"Perronsectoren")+'</span><span class="v">'+secs+'</span></div><div class="rw" style="min-height:62px"><span class="k">'+(F?"N° voitures":"Rijtuignummers")+'</span><span class="v">'+cars+und+'</span></div><div class="rw"><span class="k">'+(F?"Destination":"Bestemming")+'</span><span class="v">'+dsts+'</span></div></div>'}
  E.innerHTML=h;if(!np&&!ps)pqScroll(d);else if(PQA){try{PQA.cancel()}catch(e){}PQA=null}}
 setInterval(function(){if(CFG.m==="pq"&&onBoard()){var c=document.querySelector(".pq-clk");if(c){var n=new Date();c.innerHTML=hm(n)+'<small>'+pad(n.getSeconds())+'</small>'}}},1000);
-function draw(){setTimeout(prDep,0);statusBar();if(CFG.m==="pq")drawPq();else if(isPr())drawPr();else drawOv();fitAll();clocks();}
-function load(){if(OWN)return;if(HSM){HS.net.load(HSOK).then(function(){HSOK=true;HSST=HS.net.st(CFG.hs);ERR=HSST?0:1;draw()}).catch(function(){ERR=1;draw()});return}var u=API+"?station="+encodeURIComponent(CFG.s)+"&n="+(isPr()?30:12)+"&stock="+(isPr()&&CFG.t?"t:"+encodeURIComponent(CFG.t):"0");
+/* ---------- informatiebord ----------
+   Eigen tekst en/of de meldingen van het HS-net (storing nu, werkzaamheden nu en gepland), om de 12 s het volgende bericht.
+   De tekst over treinen en bussen komt uit de dienstregeling (hs-impact.js). Echte NS-gegevens komen hier niet op. */
+var IN={i:0,t0:0,key:"",cache:{},list:[],st:Date.now()};
+var ITY={werkzaamheden:{c:"#f5941f",t:"#ffb35c",i:"🚧"},storing:{c:"#ff4136",t:"#ff8a80",i:"⚠️"},staking:{c:"#b980ff",t:"#d4b4ff",i:"✊"},nacht:{c:"#5b7cff",t:"#a9bcff",i:"🌙"},info:{c:"#4d7cff",t:"#9fb3ff",i:"ℹ️"}};
+function inDay(t,F){return HS.impact.dayTx(t,F?"fr":"nl")+" "+HS.impact.hmTx(t,F?"fr":"nl")}
+function inPer(a,b,F){return inDay(a,F)+(b?" – "+(new Date(a).toDateString()===new Date(b).toDateString()?HS.impact.hmTx(b,F?"fr":"nl"):inDay(b,F)):(F?" · jusqu’à nouvel ordre":" · tot nader bericht"))}
+function inIn(t,F){var d=Math.round((new Date(t).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/864e5);return d<=0?(F?"aujourd’hui":"vandaag"):d===1?(F?"demain":"morgen"):(F?"dans "+d+" jours":"over "+d+" dagen")}
+function inMsgs(){var F=lang==="fr",now=Date.now(),out=[],I=window.HS&&HS.impact;
+ var free=(F?(CFG.txf||CFG.tx):(CFG.tx||CFG.txf)).split(/\n\s*\n/).map(function(x){return x.trim()}).filter(Boolean);
+ free.forEach(function(t,k){out.push({k:"free"+k,ty:"info",h:F?"Information":"Informatie",p:t})});
+ if(HSM&&HSOK&&CFG.ia&&I){var hi=now+30*864e5;
+  I.items(HSSTAT,now).filter(function(it){return(+it.D.from||+it.D.t||0)<=hi}).forEach(function(it){var D=it.D,nw=(+D.from||+D.t||0)<=now,ck=it.id+"|"+(+D.from||+D.t||0)+"|"+(+D.until||0)+"|"+(D.at||"")+"|"+(D.mode||"")+"|"+JSON.stringify(D.dis||[])+(D.hsl||[]).join()+(D.ln||[]).join();
+   var c=IN.cache[ck];if(!c||now-c.t>3e5){var A=null;try{A=I.analyze(it)}catch(e){}c=IN.cache[ck]={t:now,A:A}}
+   var t=ITY[D.type]||ITY.storing,txt=c.A?I.para(c.A,F?"fr":"nl"):"",own=F?(D.fr||D.nl||""):(D.nl||D.fr||"");
+   out.push({k:ck,ty:ITY[D.type]?D.type:"storing",h:(F?{werkzaamheden:"Travaux",storing:"Perturbation",staking:"Grève",nacht:"Interruption de nuit"}:{werkzaamheden:"Werkzaamheden",storing:"Storing",staking:"Staking",nacht:"Nachtonderbreking"})[D.type]||(F?"Perturbation":"Storing"),
+    wh:I.where(D,F?"fr":"nl"),p:it.k==="stat"&&own&&txt?own.replace(/\.?\s*$/,".")+" "+txt:txt||own,tag:nw?(F?"En cours":"Nu"):(F?"Prévu":"Gepland")+" · "+inIn(+D.from,F),now:nw,meta:inPer(+D.from||+D.t||now,+D.until||0,F),from:+D.from||+D.t||0})})}
+ if(!out.length){out.push({k:"ok",ty:"info",h:F?"Information":"Informatie",p:HSM&&CFG.ia?(F?"Tous les trains du réseau CFH circulent selon l’horaire.":"Op het HS-net rijden alle treinen volgens de dienstregeling."):(F?"Bienvenue à la gare.":"Welkom op het station.")});
+  out.push({k:"rp",ty:"info",h:F?"Préparez votre voyage":"Plan je reis",p:F?"Consultez le planificateur CFH avant de partir : il tient compte des travaux et des perturbations.":"Kijk vóór vertrek in de HS-reisplanner. Die rekent met werkzaamheden en storingen."});
+  out.push({k:"vl",ty:"info",h:F?"Sécurité":"Veiligheid",p:F?"Restez derrière la ligne de sécurité jusqu’à l’arrêt complet du train.":"Blijf achter de veiligheidslijn tot de trein helemaal stilstaat."})}
+ return out}
+function drawIn(){var E=$("in"),F=lang==="fr",here=HSM&&HSST?HS.net.name(HSST,F):(CFG.n||CFG.s||"HS"),L=inMsgs(),now=Date.now();
+ var keys=L.map(function(m){return m.k}).join(",");if(keys!==IN.key){var cur=IN.list[IN.i];IN.key=keys;IN.list=L;var j=cur&&now-IN.st>2e4?keys.split(",").indexOf(cur.k):-1;IN.i=j>=0?j:0;IN.t0=now}else IN.list=L;
+ if(now-IN.t0>=12e3&&L.length>1){IN.i=(IN.i+1)%L.length;IN.t0=now}if(IN.i>=L.length)IN.i=0;
+ var m=L[IN.i],t=ITY[m.ty]||ITY.info;
+ var h='<div class="hdr"><span class="hl">'+logoC()+'</span><div class="ht"><b>'+esc(here)+'</b></div><span class="ichip">'+(F?"Info voyageurs":"Reisinformatie")+'</span><span class="hclk clkv">'+hm(now)+'</span></div>'+
+  '<div class="icard" style="--ic:'+t.c+';--it:'+t.t+'"><div class="ibar"></div><div class="iin"><div class="ih"><span>'+t.i+' '+esc(m.h)+(m.wh?' · '+esc(m.wh):'')+'</span>'+(m.tag?'<span class="itag'+(m.now?" now":"")+'">'+esc(m.tag)+'</span>':'')+'</div><div class="ip">'+esc(m.p)+'</div>'+(m.meta?'<div class="imeta">'+esc(m.meta)+'</div>':'')+'</div></div>'+
+  '<div class="ift">'+(L.length>1?'<div class="idots">'+L.map(function(x,k){return '<i'+(k===IN.i?' class="on"':'')+'></i>'}).join("")+'</div><span>'+(IN.i+1)+'/'+L.length+' · </span>':'')+'<span>'+(F?"Planifiez votre trajet avec le planificateur CFH":"Plan je reis in de HS-reisplanner")+'</span></div><div class="tri"><i></i><i></i><i></i></div>';
+ var k=lang+"|"+IN.i+"|"+m.k+"|"+m.p+"|"+m.tag+"|"+L.length+"|"+here;if(E.dataset.k===k)return;E.dataset.k=k;E.innerHTML=h;
+ var P=E.querySelector(".ip"),B=E.querySelector(".iin"),fs=60;while(fs>30&&B.scrollHeight>B.clientHeight+2){fs-=3;P.style.fontSize=fs+"px"}}
+setInterval(function(){if(CFG.m==="in"&&onBoard())drawIn()},1000);
+function draw(){setTimeout(prDep,0);statusBar();if(CFG.m==="in")drawIn();else if(CFG.m==="pq")drawPq();else if(isPr())drawPr();else drawOv();fitAll();clocks();}
+function load(){if(OWN||(CFG.m==="in"&&!HSM))return;if(HSM){HS.net.load(HSOK).then(function(){HSOK=true;HSST=HS.net.st(CFG.hs);ERR=HSST?0:1;draw()}).catch(function(){ERR=1;draw()});return}var u=API+"?station="+encodeURIComponent(CFG.s)+"&n="+(isPr()?30:12)+"&stock="+(isPr()&&CFG.t?"t:"+encodeURIComponent(CFG.t):"0");
  fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DATA=j;ERR=0;draw()}).catch(function(){ERR=1;if(!DATA)draw()})}
 
 /* ---------- start bord ---------- */
 function startBoard(){
  if(HSM){HSOK=false;DATA={payload:{departures:[]}};CFG.n=CFG.n||"HS";}
  if(CFG.own){OWN=LINKED||ownAll().find(function(x){return x.id===CFG.own})||null;if(!OWN){setup();$("fe").textContent="Dit eigen station staat niet op dit apparaat · Gare introuvable sur cet appareil";return}CFG.n=OWN.n}
- $("setup").classList.add("hid");$("stage").classList.remove("hid");$("ov").classList.toggle("hid",isPr());$("pr").classList.toggle("hid",CFG.m!=="pr");$("pq").classList.toggle("hid",CFG.m!=="pq");
+ $("setup").classList.add("hid");$("stage").classList.remove("hid");$("ov").classList.toggle("hid",isPr()||CFG.m==="in");$("in").classList.toggle("hid",CFG.m!=="in");$("pr").classList.toggle("hid",CFG.m!=="pr");$("pq").classList.toggle("hid",CFG.m!=="pq");
  document.title=(CFG.n||CFG.s)+" · HS Reisinformatie";fit();draw();load();
  setInterval(load,3e4); /* ook HS Net elke 30 s: een nieuwe testrit of wijziging staat dan snel op het bord */if(HSM){loadStatus();setInterval(function(){if(!document.hidden)loadStatus()},1e4);document.addEventListener("visibilitychange",function(){if(!document.hidden)loadStatus()})}setInterval(function(){clocks();if(new Date().getSeconds()%15===0)draw()},1e3);
  if(CFG.l==="w")setInterval(function(){lang=lang==="nl"?"fr":"nl";document.documentElement.lang=lang;draw()},8e3);
@@ -826,11 +882,11 @@ function setup(){$("setup").classList.remove("hid");$("stage").classList.add("hi
  var last=null;try{last=JSON.parse(localStorage.getItem("hsri")||"null")}catch(e){}
  ownList(CFG.own||(last&&last.o));$("fkown").classList.toggle("hid",!ownAll().length);
  var PK=!!P.get("pick");kind(PK?(CFG.hs?"hs":"ns"):CFG.own||(last&&last.k==="own"&&ownAll().length)?"own":(CFG.hs||(last&&last.k==="hs"))?"hs":"ns");if(segVal("fk")==="hs")hsList(CFG.hs||(last&&last.h));
- seg("fm",PK?CFG.m:(last&&last.m)||CFG.m);seg("fl",(last&&last.l)||CFG.l);$("ft").value=PK?"":(last&&last.t)||CFG.t;$("ftw").classList.toggle("hid",!isPrV(segVal("fm")));if(PK&&CFG.n)$("fs").value=CFG.n;else if(last&&last.n)$("fs").value=last.n;
+ seg("fm",PK?CFG.m:(last&&last.m)||CFG.m);$("fiw").classList.toggle("hid",segVal("fm")!=="in");$("ftx").value=CFG.tx||(last&&last.tx)||"";$("ftxf").value=CFG.txf||(last&&last.txf)||"";$("fia").checked=P.get("ia")?CFG.ia:!(last&&last.ia===0);seg("fl",(last&&last.l)||CFG.l);$("ft").value=PK?"":(last&&last.t)||CFG.t;$("ftw").classList.toggle("hid",!isPrV(segVal("fm")));if(PK&&CFG.n)$("fs").value=CFG.n;else if(last&&last.n)$("fs").value=last.n;
  fetch(API+"?stations=1").then(function(r){return r.json()}).then(function(j){STN=(j.stations||[]).filter(function(s){return s.l==="NL"||!s.l});
   $("fsl").innerHTML=STN.map(function(s){return '<option value="'+esc(s.n)+'">'}).join("");dvmUI()}).catch(function(){if(segVal("fk")==="ns")$("fe").textContent="Stationslijst niet beschikbaar · Liste des gares indisponible"})}
 $("fk").addEventListener("click",function(e){var b=e.target.closest("button");if(b)kind(b.dataset.v)});
-$("fm").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;seg("fm",b.dataset.v);$("ftw").classList.toggle("hid",!isPrV(b.dataset.v));hsTracks()});
+$("fm").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;seg("fm",b.dataset.v);$("ftw").classList.toggle("hid",!isPrV(b.dataset.v));$("fiw").classList.toggle("hid",b.dataset.v!=="in");hsTracks()});
 $("fh").addEventListener("change",function(){$("ft").value="";hsTracks()});
 /* DVM-keuze alleen bij Schiphol Airport */
 function isShl(){var v=$("fs").value.trim().toLowerCase();if(segVal("fk")!=="ns")return false;var s=STN.find(function(x){return x.n.toLowerCase()===v});return s?s.c==="SHL":v==="schiphol airport"}
@@ -838,16 +894,18 @@ function dvmUI(){var on=isShl();$("dvw").classList.toggle("hid",!on);if(!on){if(
 $("fd").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;seg("fd",b.dataset.v);$("ft").value=b.dataset.v;$("ftone").classList.toggle("hid",!!b.dataset.v)});
 $("fs").addEventListener("input",dvmUI);$("fs").addEventListener("change",dvmUI);$("fk").addEventListener("click",function(){setTimeout(dvmUI,0)});
 $("fl").addEventListener("click",function(e){var b=e.target.closest("button");if(b)seg("fl",b.dataset.v)});
+function inQ(q,m){if(m!=="in")return q;var a=$("ftx").value.trim(),b=$("ftxf").value.trim();if(a)q.set("tx",a.slice(0,1500));if(b)q.set("txf",b.slice(0,1500));if(!$("fia").checked)q.set("ia","0");
+ try{var o=JSON.parse(localStorage.getItem("hsri")||"{}");o.tx=a;o.txf=b;o.ia=$("fia").checked?1:0;localStorage.setItem("hsri",JSON.stringify(o))}catch(x){}return q}
 $("sf").onsubmit=function(e){e.preventDefault();var m=segVal("fm"),l=segVal("fl"),t=ntrk($("ft").value).replace(/[^0-9A-Z-]/g,"").slice(0,7),q;
  if(segVal("fk")==="hs"){var hid=$("fh").value;if(!hid){$("fe").textContent="Kies een HS-station · Choisissez une gare CFH";return}var hst=HS.net.st(hid);
-  try{localStorage.setItem("hsri",JSON.stringify({k:"hs",h:hid,m:m,l:l,t:t}))}catch(x){}q=new URLSearchParams({hs:hid,n:hst?hst.n:"",m:m,l:l});if(isPrV(m)&&t)q.set("t",t);location.search=q.toString();return}
+  try{localStorage.setItem("hsri",JSON.stringify({k:"hs",h:hid,m:m,l:l,t:t}))}catch(x){}q=new URLSearchParams({hs:hid,n:hst?hst.n:"",m:m,l:l});if(isPrV(m)&&t)q.set("t",t);location.search=inQ(q,m).toString();return}
  if(segVal("fk")==="own"){var id=$("fo").value;if(!id){$("fe").textContent="Maak eerst een eigen station · Créez d’abord une gare";return}
   try{localStorage.setItem("hsri",JSON.stringify({k:"own",o:id,m:m,l:l,t:t}))}catch(x){}q=new URLSearchParams({own:id,m:m,l:l})}
  else{var v=$("fs").value.trim().toLowerCase();
   var s=STN.find(function(x){return x.n.toLowerCase()===v})||STN.find(function(x){return (x.s||"").toLowerCase().split("|").indexOf(v)>=0})||STN.find(function(x){return x.c.toLowerCase()===v});
   if(!s){$("fe").textContent="Kies een station uit de lijst · Choisissez une gare dans la liste";return}
   try{localStorage.setItem("hsri",JSON.stringify({k:"ns",n:s.n,m:m,l:l,t:t}))}catch(x){}q=new URLSearchParams({s:s.c,n:s.n,m:m,l:l})}
- if(isPrV(m)&&t)q.set("t",t);location.search=q.toString()};
+ if(isPrV(m)&&t)q.set("t",t);location.search=inQ(q,m).toString()};
 
 if((CFG.s||CFG.own||CFG.hs)&&!P.get("pick"))startBoard();else setup(); /* pick=1: keuzescherm met station en bord al ingevuld (vanuit de zoekbalk), alleen het spoor kiezen */
 /* opnieuw passend maken zodra het lettertype (Outfit) geladen is */

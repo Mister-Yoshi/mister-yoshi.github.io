@@ -325,3 +325,18 @@ Maakt Instagram-plaatjes van meldingen op het HS-net. Tegel bij Diensten op de s
 - Het kaartje toont het spoor rond de melding. Blauw is spoor waar treinen rijden, rood is dicht spoor en geel gestreept zijn de bussen.
 - Alle teksten zijn aan te passen, in NL en FR apart.
 - Formaten: post (1080×1350) en story (1080×1920). Je kunt één plaatje downloaden of alle vier (NL/FR, post en story) in één keer.
+
+## HS Reisinformatie: informatiebord (`m=in`)
+
+Een derde soort bord naast het vertrekbord en het perronbord. Kies "Informatiebord" bij Soort bord.
+
+- Bij een HS-station toont het bord vanzelf de meldingen van het HS-net:
+  - de storing die nu loopt;
+  - werkzaamheden die nu bezig zijn;
+  - werkzaamheden die binnen 30 dagen beginnen, met "Gepland · over N dagen".
+- De tekst over treinen en bussen komt uit de dienstregeling. Hij staat in `hs-impact.js`, dat de Insta-generator ook gebruikt.
+- Eigen tekst kan erbij, in NL en FR. Een lege regel begint een nieuw bericht.
+  - In de URL: `tx`, `txf`, en `ia=0` om de HS-meldingen uit te zetten.
+- Zijn er meerdere berichten, dan wisselt het bord ze elke 12 seconden af, met bolletjes en een teller.
+- Zonder meldingen toont het bord algemene informatie: alles rijdt volgens de dienstregeling, plan je reis, en veiligheid op het perron.
+- Bij een NS-station staan er geen HS-meldingen op, alleen eigen tekst en algemene informatie.
