@@ -457,6 +457,19 @@ main{max-width:1480px;padding:0 20px 28px;gap:16px}
 }
 @media (max-width:560px){main{padding:0 12px 20px}.cbar{margin:0 -12px;padding:10px 12px;display:flex}.cbar .clogo,.ctt{display:none}.cbar>*{flex:1}#c-train .cgb{grid-template-columns:1fr 1fr}#c-train .cgb label:last-child{grid-column:1/-1}}
 
+/* bron kiezen: HS-net, NS live of handmatig */
+.srcs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.srcs button{display:grid;gap:2px;text-align:left;padding:10px 12px!important;border-radius:12px;background:#091127;border:1px solid #24345f;color:#eef3fc;font-size:15px}
+.srcs button small{font-size:11.5px;font-weight:500;color:#8fa3cc}
+.srcs button.on[data-v=hs]{background:#1f4e8c;border-color:#4d7cff}.srcs button.on[data-v=ns]{background:#8e1f33;border-color:#e0556b}.srcs button.on[data-v=man]{background:#3a4566;border-color:#8b8d8f}
+.srcs button.on small{color:#e3ebf6}
+body[data-src=ns] #c-hs,body[data-src=man] #c-hs,body[data-src=hs] #c-ns,body[data-src=man] #c-ns{display:none!important}
+body[data-src=ns] #c-stor{display:none!important}
+#c-hs label.ck{white-space:normal;grid-column:1/-1}
+.oa .of .src{color:#8fa3cc}
+@media (min-width:1180px){#c-src{grid-column:2;grid-row:2}#c-hs,#c-ns{grid-row:3!important}#c-play{grid-row:4}#c-view{grid-row:5}#c-train{grid-row:6}#c-stor{grid-row:7}.lcol{grid-row:2/span 6!important}}
+@media (max-width:1179px){#c-src{order:0}#c-hs,#c-ns{order:0!important}}
+
 .cg.lockc>*:not(.cgh),.cg.lockc .cgh label{opacity:.4;filter:grayscale(.6)}.cg.lockc .cgh>b::after{content:' 🔒';font-size:.85em}
 </style>
 </head>
@@ -484,6 +497,11 @@ main{max-width:1480px;padding:0 20px 28px;gap:16px}
 
 <section class="ctl">
   <div class="cbar"><a class="hmb" href="index.html#diensten" aria-label="Terug naar het hoofdmenu">‹ Hoofdmenu</a><span class="clogo" aria-hidden="true"><svg viewBox="0 0 48 30" height="22"><path d="M10 2h12L14 28H2z" fill="#e0556b"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg></span><b class="ctt">HS OBIS<small>Bediening van het reizigersscherm</small></b><span class="ctsp"></span><button id="say" class="ghost">🔊 Omroepen</button><button id="fs" class="ghost" title="Volledig scherm">⛶ Scherm</button></div>
+
+  <div class="cg" id="c-src">
+    <div class="cgh"><b>Bron</b><span class="hint" id="srch">HS en NS staan nooit tegelijk op het scherm.</span></div>
+    <div class="srcs" id="src" role="tablist"><button type="button" data-v="hs" role="tab">HS-net<small>Dienstregeling HS</small></button><button type="button" data-v="ns" role="tab">NS live<small>Echte NS-rit</small></button><button type="button" data-v="man" role="tab">Handmatig<small>Zelf haltes invullen</small></button></div>
+  </div>
 
   <div class="cg nsl hsl" id="c-hs">
     <div class="cgh"><b>HS-rit</b><span class="nsst" id="hsst">Kies een lijn en rit uit HS Net (dienstregeling van de HS, los van NS).</span></div>
@@ -659,7 +677,7 @@ function oaRender(s,last,dl,stor,rn,rf){const sc=$('screen'),on=$('sty').value==
  const n=S.length,MAX=6,a=Math.max(0,i-1);let idx=[];for(let k=a;k<n&&idx.length<MAX;k++)idx.push(k);if(idx[idx.length-1]!==n-1){idx[idx.length-1]=n-1;idx.splice(idx.length-1,0,-1)}
  const row=k=>{if(k<0)return `<div class="gap"><i></i><span>⋯</span><b></b></div>`;const x=S[k],cls=k<i?'done':k===i?'now':k===n-1?'end':'';return `<div class="${cls}${x.dl?' dly':''}"><i></i><span>${E(x.n)}</span><b>${k===0?add('00:00',x.dm+x.dl):tm(x)}</b></div>`};
  const side=`<div class="os"><h4>${Bx('Deze trein stopt in','Arrêts')}</h4><div class="osl${a===0?' first':''}">${idx.map(row).join('')}</div></div>`;
- const foot=`<div class="of${stor?' ost':dl?' olt':''}"><span class="dot"></span><span class="fx">${stor?E(lg.nl?STL(0)+(rn||''):STL(1)+(rf||'')):dl?(lg.nl&&lg.fr?`${dl} min vertraging · ${dl} min de retard`:lg.fr?dl+' min de retard':dl+' min vertraging'):Bx('Op tijd','À l’heure')}</span><span class="sp"></span><span class="fx">${rtx}</span></div>`;
+ const foot=`<div class="of${stor?' ost':dl?' olt':''}"><span class="dot"></span><span class="fx">${stor?E(lg.nl?STL(0)+(rn||''):STL(1)+(rf||'')):dl?(lg.nl&&lg.fr?`${dl} min vertraging · ${dl} min de retard`:lg.fr?dl+' min de retard':dl+' min vertraging'):Bx('Op tijd','À l’heure')}</span><span class="sp"></span>${SRC==="hs"?'<span class="src">'+(lg.nl?"Bron: HS Net":"Source : réseau CFH")+'</span>':SRC==="ns"?'<span class="src">'+(lg.nl?"Bron: NS":"Source : NS")+'</span>':""}<span class="fx">${rtx}</span></div>`;
  $('oa').innerHTML=head+`<div class="om">${main}</div>`+side+foot;
  const nm=$('oa').querySelector('.on');if(nm&&!nm.classList.contains('sm')){const box=$('oa').querySelector('.om');let f=parseFloat(getComputedStyle(nm).fontSize),k=0;while(nm.scrollWidth>box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)*2&&k<30){f*=.92;nm.style.fontSize=f+'px';k++}}
 }
@@ -816,7 +834,7 @@ function hsApply(l,t,keep){const N=HS.net,nm=id=>N.name(N.st(id),false),nmf=id=>
  $('ttype').value=({IC:'IC',ICD:'IC',SPR:'SPR',ST:'ST',HS:'TGV',HSI:'TGV',S:'S'}[l.cat])||'IC';$('lnum').value=String(l.nr||'');$('delay').value=0;$('rtxt').value='HS '+(t.nr||'');
  /* storing of werkzaamheden van HS-net die deze rit raken */
  const K=t.dk||(t.stops.find(z=>z.dk)||{}).dk||null,hit=K&&(t.cx||t.cut||t.om||t.ins||t.dl||t.stops.some(z=>z.cx||z.dl));
- if(hit){const fx=f=>N.fxText(Object.assign({},t,{dest:t.stops[last].s}),f),w=f=>N.whyText(K,f);$('smsg').value=(w(false)+(fx(false)?'. '+fx(false):'')+' ; '+w(true)+(fx(true)?'. '+fx(true):'')).replace(/\n/g,' ');if(!$('storing').checked){$('storing').checked=true}}
+ if(hit){const fx=f=>N.fxText(Object.assign({},t,{dest:t.stops[last].s}),f),w=f=>N.whyText(K,f).replace(/^(Door|En raison de)\s+(d[e’'] ?|des\s+|une?\s+|een\s+)?(geplande werkzaamheden|travaux planifiés|werkzaamheden|travaux|storing|perturbation|staking|grève|nachtonderbreking|interruption de nuit)\s*/i,''),m=f=>{const a=w(f),b=fx(f);return (a+(b?' · '+b.charAt(0).toLowerCase()+b.slice(1):'')).trim()};$('smsg').value=(m(false)+' ; '+m(true)).replace(/\n/g,' ');if(!$('storing').checked){$('storing').checked=true}}
  else if(!keep||(HSR&&HSR.st)){$('storing').checked=false}
  HSR={lid:l.id,day:hsDate(),nr:t.nr,d0:t.stops[0].dep,dir:t.dir,C,st:!!hit,wk:!!(hit&&K&&(K.plan||K.type==='werkzaamheden'))};
  if(!keep){$('manual').value=mHM(t.stops[0].dep-2);$('stops').dispatchEvent(new Event('input'));try{$('rst').click()}catch(e){}}else $('stops').dispatchEvent(new Event('input'));
@@ -839,7 +857,22 @@ $('hsgo').onclick=()=>{if(!window.HS||!HS.net)return;const N=HS.net,l=N.line($('
  $('hsst').textContent='HS '+N.lab(l)+(t.nr?' · trein '+t.nr:'')+' naar '+nm(t.stops[last].s)+' geladen uit HS Net (dienstregeling, geen live data).'+(r.hit?' Let op: '+N.whyText(r.K,false)+'; de storingsmelding staat aan.':'')+(fol?' Het scherm loopt mee met de klok.':' Gebruik Afspelen of Volgende.');
  hsFollow()};
 ['adv','back'].forEach(id=>$(id).addEventListener('click',e=>{if(LIVE){e.stopImmediatePropagation();e.preventDefault()}},true));
-try{const q=new URLSearchParams(location.search).get('trein');if(q){$('nsnr').value=q;liveLoad(q)}}catch(e){}
+
+/* ---------- bron: HS-net, NS live of handmatig; wisselen wist het scherm, zodat HS en NS nooit samen te zien zijn ---------- */
+var SRC='hs';const DEFSTOPS=$('stops').value;
+function srcSet(v,init){v=['hs','ns','man'].includes(v)?v:'hs';const old=SRC;SRC=v;document.body.dataset.src=v;try{localStorage.setItem('obis_src',v)}catch(e){}
+ document.querySelectorAll('#src button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+ $('srch').textContent=v==='hs'?'Ritten uit je eigen HS Net, met storingen, werkzaamheden en aansluitingen van HS.':v==='ns'?'Echte NS-ritten met een treinnummer. Geen HS-gegevens op het scherm.':'Zelf haltes invullen en afspelen.';
+ if(init&&old===v&&!init.force)return;
+ if(old==='man'&&!init){try{localStorage.setItem('obis_man',$('stops').value)}catch(e){}}
+ if(typeof LIVE!=='undefined'&&LIVE)liveOff();if(typeof HSR!=='undefined'){HSR=null;clearInterval(HSRT);HSRT=null}LIVEC=null;stopAuto();
+ $('storing').checked=false;$('delay').value=0;$('rtxt').value=v==='ns'?'':'HS40298872833';
+ let txt='';if(v==='man'){try{txt=localStorage.getItem('obis_man')}catch(e){}if(txt==null)txt=DEFSTOPS}
+ $('stops').value=txt;i=0;stopped=true;$('stops').dispatchEvent(new Event('input'));$('storing').dispatchEvent(new Event('change'));
+ if(v==='hs')$('hsst').textContent='Kies een lijn en rit uit HS Net.';if(v==='ns')nsSt('Voer een NS-treinnummer in om de echte rit te tonen.');render()}
+$('src').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==SRC)srcSet(b.dataset.v)});
+$('stops').addEventListener('input',()=>{if(SRC==='man'){try{localStorage.setItem('obis_man',$('stops').value)}catch(e){}}});
+{let q=null;try{q=new URLSearchParams(location.search).get('trein')}catch(e){}let v='hs';try{v=localStorage.getItem('obis_src')||'hs'}catch(e){}if(q)v='ns';srcSet(v,{force:true});if(q){$('nsnr').value=q;liveLoad(q)}}
 
 </script>
 </body>

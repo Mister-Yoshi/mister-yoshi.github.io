@@ -373,3 +373,8 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
 - **Storingen en werkzaamheden van HS-net:** raakt een storing of werkzaamheid de rit, dan gaat de storingsmelding vanzelf aan, met oorzaak en gevolg in NL en FR. Bij werkzaamheden staat er "Werkzaamheden" in plaats van "Storing".
 - **Vertraging per halte** komt uit de dienstregeling, bijvoorbeeld bij een storing met vertraging.
 - HS-gegevens en NS live blijven gescheiden: NS live laden zet de HS-rit uit.
+- **Bron kiezen** bovenaan de bediening: **HS-net**, **NS live** of **Handmatig**. Je ziet alleen de bediening van de gekozen bron.
+  - Wisselen wist het scherm, zodat HS- en NS-gegevens nooit samen te zien zijn.
+  - Onderaan het scherm staat "Bron: HS Net" of "Bron: NS".
+  - Handmatig onthoudt je eigen haltes.
+  - `?trein=` opent NS live.
