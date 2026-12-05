@@ -311,3 +311,17 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **Startpagina: tab Storingen**: NS en HS elk in een eigen sub-tab, niet meer in Vertrek live. NS: storingen en werkzaamheden (zoals voorheen). HS: "Nu" (de actuele status en geplande werkzaamheden die nu bezig zijn) en "Gepland" (alle werkzaamheden die nog komen, met periode en "over N dagen"). Ververst elke minuut zolang de tab open is. De NS- en HS-helften van de statusbalk openen deze tab.
 
 - **Perronbord groot: scrollende haltes**: bij een lange route staan alle haltes op het bord en scrollt de lijst langzaam omhoog (eerst 3,5 s stil bovenaan, ± één halte per seconde, 3,5 s stil bij de eindhalte, vervagen en opnieuw), ook bij splitsende treinen met hun aftakking. Past de route, dan staat hij stil. De verversing laat de lijst niet opnieuw beginnen; alleen een nieuwe trein begint bovenaan. Met "minder beweging" aan blijft de korte lijst met "…".
+
+## HS Insta-generator (`hs_insta.html`)
+
+Maakt Instagram-plaatjes van meldingen op het HS-net. Tegel bij Diensten op de startpagina.
+
+- Kies een melding: de actuele storing of een geplande werkzaamheid uit HS Net. Je kunt ook een eigen bericht maken.
+- De teksten worden vanzelf ingevuld uit de dienstregeling:
+  - welke treinen keren en waar;
+  - welke treinen niet rijden, omrijden of niet stoppen;
+  - welke vervangende bussen er rijden;
+  - een tip met een lijn die gewoon rijdt.
+- Het kaartje toont het spoor rond de melding. Rood is spoor waar treinen rijden, donkerrood is dicht spoor en geel gestreept zijn de bussen.
+- Alle teksten zijn aan te passen, in NL en FR apart.
+- Formaten: post (1080×1350) en story (1080×1920). Je kunt één plaatje downloaden of alle vier (NL/FR, post en story) in één keer.
