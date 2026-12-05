@@ -363,3 +363,13 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
   - het moderne scherm verscheen ook onder OBIS klassiek;
   - de tijden in de haltelijst werden afgekapt;
   - op een telefoon liep de pagina breder dan het scherm.
+
+## HS OBIS: beter gekoppeld aan HS Net
+
+- **Meelopen met de klok:** een HS-rit van vandaag loopt vanzelf mee. Het scherm toont de juiste halte en of de trein rijdt of stilstaat, en ververst HS Net elke minuut.
+  - Zelf bedienen (Volgende, Vorige, Afspelen, Reset of de klok) zet meelopen uit.
+- **Echte aansluitingen:** per halte de vertrekken uit HS Net tot een uur na aankomst, met tijd, spoor en bestemming. Deze rit en dezelfde lijn in dezelfde richting staan er niet bij.
+  - De lijnen staan ook in het overstapveld van de haltes.
+- **Storingen en werkzaamheden van HS-net:** raakt een storing of werkzaamheid de rit, dan gaat de storingsmelding vanzelf aan, met oorzaak en gevolg in NL en FR. Bij werkzaamheden staat er "Werkzaamheden" in plaats van "Storing".
+- **Vertraging per halte** komt uit de dienstregeling, bijvoorbeeld bij een storing met vertraging.
+- HS-gegevens en NS live blijven gescheiden: NS live laden zet de HS-rit uit.

@@ -492,6 +492,7 @@ main{max-width:1480px;padding:0 20px 28px;gap:16px}
       <label>Datum<input id="hsdt" type="date"></label>
       <label class="grow">Rit<select id="hstr"></select></label>
       <button class="main" id="hsgo">Rit laden</button>
+      <label class="ck"><input id="hsfol" type="checkbox" checked> Meelopen met de klok (vandaag)</label>
     </div>
   </div>
 
@@ -568,6 +569,8 @@ Noordhaven;09:58;;3;RER A;R;</textarea>
 <script>
 const $=id=>document.getElementById(id);
 let S=[],i=0,stopped=false;
+/* label van de melding: werkzaamheden uit HS-net heten zo, al het andere is een storing */
+function STL(f){const wk=typeof HSR!=='undefined'&&HSR&&HSR.wk;return f?(wk?'Travaux : ':'Perturbation : '):(wk?'Werkzaamheden: ':'Storing: ')}
 const TR_NOT=/\b(bus|tram|metro|streekbus|taxi|ferry|veer|boot)\b/i,nrm=v=>v.split(',').map(x=>x.trim()).filter(Boolean),trn=v=>nrm(v).filter(x=>!TR_NOT.test(x)).join(', ');
 function edWarn(){document.querySelectorAll('#se .tr').forEach(e=>{const bad=nrm(e.value).some(x=>TR_NOT.test(x));e.classList.toggle('warn',bad);e.title=bad?'Alleen treinen tellen (bijv. RER B): bus, tram, metro en ander streekvervoer worden genegeerd':'Aansluitende treinen, gescheiden door komma'})}
 function ps(l){const p=l.split(';').map(x=>x.trim());return p.length>=6?{n:p[0],t:p[1]||'',dp:p[2]||'',pl:p[3]||'',tr:p[4]||'',d:(p[5]||'R').toUpperCase(),dv:p[6]||''}:{n:p[0],t:p[1]||'',dp:'',pl:p[2]||'',tr:p[3]||'',d:(p[4]||'R').toUpperCase(),dv:''}}
@@ -590,7 +593,7 @@ function connHtml(s,dl){if(typeof LIVEC!=='undefined'&&LIVEC&&LIVEC.n===s.n)retu
     const st=rem<=0?['miss',B('Gemist','Manqué')]:rem<=3?['hurry',B('Haast u','Vite')]:['ok',rem+' min'];
     return `<div class="cr"><span class="t">${add(s.t,off)}</span><span>${c}</span><span>${B('Spoor','Voie')} ${p}</span><span class="${st[0]}">${st[1]}</span></div>`}).join('')+'</div>'}
 function render(){
-  parse();const ris=$('sty').value==='ris';
+  parse();if(HSR&&HSR.C&&S[i])LIVEC=HSR.C[i]&&HSR.C[i].n===S[i].n?HSR.C[i]:null;const ris=$('sty').value==='ris';
   Array.from($('ttype').options).forEach(o=>{if(o.value==='TGV')o.disabled=ris});if(ris&&$('ttype').value==='TGV')$('ttype').value='IC';
   $('rdl').classList.toggle('hidx',!ris);$('rtl').classList.toggle('hidx',!(ris||$('sty').value==='obis'));$('screen').classList.toggle('isris',ris);$('screen').classList.toggle('rd',ris&&$('rdark').checked);$('screen').classList.add('dark');$('screen').classList.toggle('empty',!S.length);if(!S.length){empty();oaRender(null);return}
   const s=S[i],dl=s.dl,last=i===S.length-1;
@@ -615,7 +618,7 @@ function render(){
   const stor=$('storing').checked,[rn,rf]=$('smsg').value.split(';').map(x=>x.trim()),vw=$('view').value;
   const conn=vw==='conn',both=vw==='auto'&&stopped&&!!s.tr;
   $('screen').classList.toggle('storing',stor);
-  const lg=LG(),al=stor?`<div class="alert">${lg.nl?'Storing: '+(rn||''):'Perturbation : '+(rf||'')}${lg.nl&&lg.fr?'<small>Perturbation : '+(rf||'')+'</small>':''}</div>`:'';
+  const lg=LG(),al=stor?`<div class="alert">${lg.nl?STL(0)+(rn||''):STL(1)+(rf||'')}${lg.nl&&lg.fr?'<small>Perturbation : '+(rf||'')+'</small>':''}</div>`:'';
   const nx=S.slice(i+1,i+3).map(x=>`<span>${x.n}<b>${add(x.t,x.dl)}</b></span>`).join('');
   $('mid').innerHTML=al+(conn?connHtml(s,dl):h+(both?`<div class="ocon"><h4>${B('Overstappen','Correspondances')}</h4>${connHtml(s,dl)}</div>`:(nx?`<div class="then"><small>${B('Daarna','Ensuite')}</small>${nx}</div>`:'')));
   $('line').innerHTML=S.map((x,k)=>`<div class="st ${k<i||(k===i&&stopped&&false)?'done':k===i?'now':''}">${x.n}<i>${k===0?add('00:00',x.dm+x.dl):add(x.t,x.dl)}</i>${k===i&&!stopped&&i>0?`<u class="trn" style="--p:${window._pct||0}"></u>`:''}</div>`).join('');
@@ -646,9 +649,9 @@ function oaRender(s,last,dl,stor,rn,rf){const sc=$('screen'),on=$('sty').value==
   lbl=rem<=2&&rem>=0?Bx('Wij naderen','Nous approchons'):Bx('Volgende halte','Prochain arrêt');
   tiles=T(Bx('Aankomst','Arrivée'),tm(s)+em)+(s.pl?T(Bx('Spoor','Voie'),E(s.pl)):'')+T(Bx('Over','Dans'),rem>0?rem+' min':(lg.nl?'nu':'maintenant'),'hot');bar=`<div class="opb"><i style="width:${pct}%"></i></div>`}
  const L=s.tr?s.tr.split(',').map(x=>x.trim()).filter(Boolean):[];
- const cn=()=>{if(typeof LIVEC!=='undefined'&&LIVEC&&LIVEC.n===s.n&&LIVEC.rows)return `<div class="ocn">`+LIVEC.rows.slice(0,5).map(r=>{const rm=Math.round((r.at-LIVEC.arr)/6e4),st=r.x?['miss',lg.nl?'Vervalt':'Supprimé']:rm<=0?['miss',lg.nl?'Gemist':'Manqué']:rm<=3?['hurry',lg.nl?'Haast u':'Vite']:['ok',rm+' min'];return `<div><span class="t">${E(hmL(r.pt))}</span><span>${E(r.txt)}</span><span>${Bx('Spoor','Voie')} ${E(r.pl||'–')}</span><span class="${st[0]}">${st[1]}</span></div>`}).join('')+'</div>';
+ const cn=()=>{if(typeof LIVEC!=='undefined'&&LIVEC&&LIVEC.n===s.n&&LIVEC.rows)return `<div class="ocn">`+LIVEC.rows.slice(0,stor?3:4).map(r=>{const rm=Math.round((r.at-LIVEC.arr)/6e4),st=r.x?['miss',lg.nl?'Vervalt':'Supprimé']:rm<=0?['miss',lg.nl?'Gemist':'Manqué']:rm<=3?['hurry',lg.nl?'Haast u':'Vite']:['ok',rm+' min'];return `<div><span class="t">${E(hmL(r.pt))}</span><span>${E(r.txt)}</span><span>${Bx('Spoor','Voie')} ${E(r.pl||'–')}</span><span class="${st[0]}">${st[1]}</span></div>`}).join('')+'</div>';
   return `<div class="ocn">`+L.slice(0,5).map((c,k)=>{const off=4+k*5,rm=off-dl,p=((parseInt(s.pl)||1)+k*2)%8+1,st=rm<=0?['miss',lg.nl?'Gemist':'Manqué']:rm<=3?['hurry',lg.nl?'Haast u':'Vite']:['ok',rm+' min'];return `<div><span class="t">${add(s.t,off)}</span><span>${E(c)}</span><span>${Bx('Spoor','Voie')} ${p}</span><span class="${st[0]}">${st[1]}</span></div>`}).join('')+'</div>'};
- const al=stor?`<div class="oal">${E(lg.nl?'Storing: '+(rn||''):'Perturbation : '+(rf||''))}${lg.nl&&lg.fr?`<small>${E('Perturbation : '+(rf||''))}</small>`:''}</div>`:'';
+ const al=stor?`<div class="oal">${E(lg.nl?STL(0)+(rn||''):STL(1)+(rf||''))}${lg.nl&&lg.fr?`<small>${E(STL(1)+(rf||''))}</small>`:''}</div>`:'';
  let main;
  if(vw==='conn')main=al+`<div class="ol">${Bx('Aansluitingen in '+E(s.n),'Correspondances à '+E(s.n))}</div>`+(L.length?cn():`<div class="on sm">${Bx('Geen aansluitingen','Aucune correspondance')}</div>`);
  else{const showC=vw==='auto'&&stopped&&L.length;main=al+`<div class="ol">${lbl}</div><div class="on">${E(s.n)}</div><div class="ot">${tiles}</div>${bar}`+(showC?`<div class="ol">${Bx('Overstappen','Correspondances')}</div>`+cn():L.length?`<div class="ox">🔁 ${Bx('Overstappen','Correspondances')}: ${L.map(x=>`<b>${E(x)}</b>`).join('')}</div>`:'')}
@@ -656,7 +659,7 @@ function oaRender(s,last,dl,stor,rn,rf){const sc=$('screen'),on=$('sty').value==
  const n=S.length,MAX=6,a=Math.max(0,i-1);let idx=[];for(let k=a;k<n&&idx.length<MAX;k++)idx.push(k);if(idx[idx.length-1]!==n-1){idx[idx.length-1]=n-1;idx.splice(idx.length-1,0,-1)}
  const row=k=>{if(k<0)return `<div class="gap"><i></i><span>⋯</span><b></b></div>`;const x=S[k],cls=k<i?'done':k===i?'now':k===n-1?'end':'';return `<div class="${cls}${x.dl?' dly':''}"><i></i><span>${E(x.n)}</span><b>${k===0?add('00:00',x.dm+x.dl):tm(x)}</b></div>`};
  const side=`<div class="os"><h4>${Bx('Deze trein stopt in','Arrêts')}</h4><div class="osl${a===0?' first':''}">${idx.map(row).join('')}</div></div>`;
- const foot=`<div class="of${stor?' ost':dl?' olt':''}"><span class="dot"></span><span class="fx">${stor?E(lg.nl?'Storing: '+(rn||''):'Perturbation : '+(rf||'')):dl?(lg.nl&&lg.fr?`${dl} min vertraging · ${dl} min de retard`:lg.fr?dl+' min de retard':dl+' min vertraging'):Bx('Op tijd','À l’heure')}</span><span class="sp"></span><span class="fx">${rtx}</span></div>`;
+ const foot=`<div class="of${stor?' ost':dl?' olt':''}"><span class="dot"></span><span class="fx">${stor?E(lg.nl?STL(0)+(rn||''):STL(1)+(rf||'')):dl?(lg.nl&&lg.fr?`${dl} min vertraging · ${dl} min de retard`:lg.fr?dl+' min de retard':dl+' min vertraging'):Bx('Op tijd','À l’heure')}</span><span class="sp"></span><span class="fx">${rtx}</span></div>`;
  $('oa').innerHTML=head+`<div class="om">${main}</div>`+side+foot;
  const nm=$('oa').querySelector('.on');if(nm&&!nm.classList.contains('sm')){const box=$('oa').querySelector('.om');let f=parseFloat(getComputedStyle(nm).fontSize),k=0;while(nm.scrollWidth>box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)*2&&k<30){f*=.92;nm.style.fontSize=f+'px';k++}}
 }
@@ -679,7 +682,7 @@ function arvRender(s,last,dl,stor,rn,rf){const on=$('sty').value==='arv';$('scre
  $('arv').innerHTML=`<div class="ah"><b class="al">${E(ty)} ${E(nr)}</b><span class="ad">${E(dest)}</span><span class="ac">${E($('manual').value)}</span></div>`+
   `<div class="ab"><b>${E(band.n)}</b><small>${sub}</small></div>`+
     `<ul class="ali">${nxt||`<li class="aem">${last?B('Wij wensen u een prettige dag','Nous vous souhaitons une bonne journée'):''}</li>`}</ul>`+
-  (stor?`<div class="ast"><span>${B('Storing: '+E(rn||''),'Perturbation : '+E(rf||''))}</span></div>`:`<div class="af"><span>${E(opn)}</span></div>`)}
+  (stor?`<div class="ast"><span>${B(STL(0)+E(rn||''),STL(1)+E(rf||''))}</span></div>`:`<div class="af"><span>${E(opn)}</span></div>`)}
 
 function risRender(s,last,dl,t,stor,rn,rf){
   if($('sty').value!=='ris')return;
@@ -703,7 +706,7 @@ function risRender(s,last,dl,t,stor,rn,rf){
     else{if(showConn){cls=' dense';below=`<div class="rcon"><h4>${BB('Overstappen','Correspondances')}</h4>${connHtml(s,dl)}</div>`}else if(!last)below=list;if(last)below+=bye}
     b=stopped?`<div class="rstop"><div class="rst-txt"><div class="lbl">${lbl}</div><div class="rbig">${s.n}</div><div class="facts">${tiles}</div></div>${window._dv}</div>${below}`:`<div class="lbl">${lbl}</div><div class="rbig">${s.n}</div><div class="facts">${tiles}</div>${below}`;
   }
-  const m=stor?`${lg.nl?'Storing: '+(rn||''):'Perturbation : '+(rf||'')}${lg.nl&&lg.fr?' <span>/ '+(rf||'')+'</span>':''}`:dl?B(`Wij hebben ${dl} minuten vertraging`,`Nous avons ${dl} minutes de retard`):'';
+  const m=stor?`${lg.nl?STL(0)+(rn||''):STL(1)+(rf||'')}${lg.nl&&lg.fr?' <span>/ '+(rf||'')+'</span>':''}`:dl?B(`Wij hebben ${dl} minuten vertraging`,`Nous avons ${dl} minutes de retard`):'';
   $('ris').innerHTML=`<div class="rbody${cls}">${b}</div><div class="rfoot"><div>${m}</div><b id="rft"></b></div>`;
   $('rft').textContent=$('rtxt').value;
 }
@@ -752,7 +755,7 @@ function liveConn(s){const L=LIVEC.rows;if(!L.length)return `<div class="lbl">${
   const st=c.x?['miss',B('Vervalt','Supprimé')]:rem<=0?['miss',B('Gemist','Manqué')]:rem<=3?['hurry',B('Haast u','Vite')]:['ok',rem+' min'];
   return `<div class="cr"><span class="t">${hmL(c.pt)}${c.dl>0?' <em style="color:#e0556b">+'+c.dl+'</em>':''}</span><span>${esc2(c.txt)}</span><span>${B('Spoor','Voie')} ${esc2(c.pl||'–')}</span><span class="${st[0]}">${st[1]}</span></div>`}).join('')+'</div>'}
 function nsSt(t){$('nsst').textContent=t}
-function liveLoad(nr){nr=String(nr||'').replace(/\D/g,'');if(!nr){nsSt('Voer een geldig treinnummer in.');return}
+function liveLoad(nr){if(typeof HSR!=='undefined'){HSR=null;clearInterval(HSRT);HSRT=null}nr=String(nr||'').replace(/\D/g,'');if(!nr){nsSt('Voer een geldig treinnummer in.');return}
  nsSt('Rit '+nr+' ophalen…');
  fetch(API+'?journey='+nr,{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{
   const st=(j.stops||[]).filter(x=>x.n&&(x.pa||x.pd));if(st.length<2)throw 'leeg';
@@ -800,16 +803,41 @@ function hsTrips(){const N=HS.net,l=N.line($('hsln').value);if(!l){$('hstr').inn
  $('hstr').innerHTML=T.map((t,k)=>{const a=t.stops[0],b=t.stops[t.stops.length-1];if(sel<0&&(N.ms?N.ms(t,b.arr):t.day+b.arr*6e4)>now)sel=k;return `<option value="${k}">${mHM(a.dep)} ${esc2(nm(a.s))} → ${esc2(nm(b.s))}${t.nr?' · '+t.nr:''}</option>`}).join('')||'<option value="">Geen ritten op deze dag</option>';
  if(sel>=0)$('hstr').value=String(sel)}
 $('hsln').onchange=hsTrips;$('hsdt').onchange=hsTrips;
+/* rit uit HS Net toepassen: haltes, tijden, vertraging en storing uit de dienstregeling (met werkzaamheden en storingen van HS-net),
+   aansluitingen = echte vertrekken uit HS Net op elke halte. keep: positie in de rit laten staan (verversen tijdens meelopen). */
+var HSR=null,HSRT=null;
+function hsApply(l,t,keep){const N=HS.net,nm=id=>N.name(N.st(id),false),nmf=id=>N.name(N.st(id),true),n=N.get(),last=t.stops.length-1;
+ /* aansluitingen: treinen die na aankomst vertrekken, niet deze rit en niet dezelfde lijn in dezelfde richting */
+ const C=t.stops.map((z,k)=>{if(k===0)return null;const arr=N.ms(t,z.arr)+((z.dl||0)*6e4);let D=[];try{D=N.departures(z.s,new Date(arr+6e4),14)}catch(e){}
+  const rows=D.filter(d=>!d.pass&&!d.np&&!(d.trip===t)&&!(d.nr&&t.nr&&String(d.nr)===String(t.nr))&&!(d.line&&d.line.id===l.id&&d.trip&&d.trip.dir===t.dir)&&d.t<=arr+60*6e4).slice(0,5)
+   .map(d=>({pt:d.pt,at:d.t,dl:d.dl||0,txt:(d.bus?'Bus':N.lab(d.line))+(d.nr&&!d.bus?' '+d.nr:'')+' → '+nm(d.dest),pl:d.tr||'',x:!!d.x}));return {n:nm(z.s),arr,rows}});
+ const dly=t.stops.some(z=>z.dl);
+ $('stops').value=t.stops.map((z,k)=>[nm(z.s),k===0?'':mHM(z.arr),k===last?'':mHM(z.dep),z.tr||'',(C[k]?C[k].rows.filter(r=>!r.x).slice(0,4).map(r=>r.txt.split(' → ')[0].replace(/ \d+$/,'')).filter((v,j,a)=>a.indexOf(v)===j).join(', '):''),'R',dly?String(z.dl||0):''].map(v=>String(v).replace(/[;\n]/g,',')).join(';')).join('\n');
+ $('ttype').value=({IC:'IC',ICD:'IC',SPR:'SPR',ST:'ST',HS:'TGV',HSI:'TGV',S:'S'}[l.cat])||'IC';$('lnum').value=String(l.nr||'');$('delay').value=0;$('rtxt').value='HS '+(t.nr||'');
+ /* storing of werkzaamheden van HS-net die deze rit raken */
+ const K=t.dk||(t.stops.find(z=>z.dk)||{}).dk||null,hit=K&&(t.cx||t.cut||t.om||t.ins||t.dl||t.stops.some(z=>z.cx||z.dl));
+ if(hit){const fx=f=>N.fxText(Object.assign({},t,{dest:t.stops[last].s}),f),w=f=>N.whyText(K,f);$('smsg').value=(w(false)+(fx(false)?'. '+fx(false):'')+' ; '+w(true)+(fx(true)?'. '+fx(true):'')).replace(/\n/g,' ');if(!$('storing').checked){$('storing').checked=true}}
+ else if(!keep||(HSR&&HSR.st)){$('storing').checked=false}
+ HSR={lid:l.id,day:hsDate(),nr:t.nr,d0:t.stops[0].dep,dir:t.dir,C,st:!!hit,wk:!!(hit&&K&&(K.plan||K.type==='werkzaamheden'))};
+ if(!keep){$('manual').value=mHM(t.stops[0].dep-2);$('stops').dispatchEvent(new Event('input'));try{$('rst').click()}catch(e){}}else $('stops').dispatchEvent(new Event('input'));
+ $('storing').dispatchEvent(new Event('change'));
+ return {hit,K}}
+function hsToday(){const d=hsDate(),n=new Date();return d.toDateString()===n.toDateString()}
+/* meelopen: klok = nu, halte en rijden/stilstaan volgen uit de tijden (zoals bij NS live) */
+function hsPos(){if(!HSR||!$('hsfol').checked||!hsToday())return;const d=new Date();$('manual').value=p2(d.getHours())+':'+p2(d.getMinutes());parse();if(!S.length)return;
+ const c=cl(S[0].dm+S[0].dl);let ni=S.length-1,ns=true;
+ if(c<S[0].dm+S[0].dl){ni=0;ns=true}else{for(let k=1;k<S.length;k++){const a=S[k].m+S[k].dl,dp=S[k].dm+S[k].dl;if(c<a){ni=k;ns=false;break}if(k<S.length-1&&c<dp){ni=k;ns=true;break}}}
+ i=ni;stopped=ns;render()}
+function hsRefresh(){if(!HSR)return;const N=HS.net;Promise.resolve(N.load(true)).catch(()=>{}).then(()=>{if(!HSR)return;const l=N.line(HSR.lid);if(!l)return;const T=N.trips(l,HSR.day),t=T.find(x=>String(x.nr||'')===String(HSR.nr||'')&&x.stops[0].dep===HSR.d0)||T.find(x=>x.stops[0].dep===HSR.d0);if(t){hsApply(l,t,true);hsPos()}})}
+function hsFollow(){clearInterval(HSRT);HSRT=null;if(HSR&&$('hsfol').checked&&hsToday()){hsPos();let k=0;HSRT=setInterval(()=>{if(++k%12===0)hsRefresh();else hsPos()},5e3)}}
+$('hsfol').onchange=hsFollow;
+['adv','back','auto','rst'].forEach(id=>$(id).addEventListener('click',e=>{if(HSRT&&e.isTrusted){$('hsfol').checked=false;hsFollow();$('hsst').textContent+=' Meelopen staat uit omdat je zelf bedient.'}}));
+$('manual').addEventListener('input',e=>{if(HSRT&&e.isTrusted){$('hsfol').checked=false;hsFollow()}});
 $('hsgo').onclick=()=>{if(!window.HS||!HS.net)return;const N=HS.net,l=N.line($('hsln').value);if(!l)return;const t=N.trips(l,hsDate())[+$('hstr').value];if(!t){$('hsst').textContent='Kies een rit.';return}
- if(LIVE)liveOff();stopAuto();
- const nm=id=>N.name(N.st(id),false),n=N.get(),last=t.stops.length-1;
- const other=id=>n.ln.filter(x=>x.id!==l.id&&x.stops.some(z=>z.s===id)).map(x=>(x.cat==='SPR'?'S':HS.net.catTx(x.cat,false)+' ')+(x.nr||'')).filter((v,k,a)=>a.indexOf(v)===k).join(', ');
- $('stops').value=t.stops.map((z,k)=>[nm(z.s),k===0?'':mHM(z.arr),k===last?'':mHM(z.dep),z.tr||'',other(z.s),'R',''].map(v=>String(v).replace(/[;\n]/g,',')).join(';')).join('\n');
- $('ttype').value=({IC:'IC',ICD:'IC',SPR:'SPR',ST:'ST',HS:'TGV',HSI:'TGV'}[l.cat])||'IC';$('lnum').value=String(l.nr||'');$('delay').value=0;$('rtxt').value='HS '+(t.nr||'');
- const cx=t.stops.filter((z,k)=>z.cx&&k<last).map(z=>nm(z.s)),D=N.dis();
- if(cx.length&&D){$('storing').checked=true;$('smsg').value=((D.nl||'Treinen vallen uit')+' ; '+(D.fr||D.nl||'Trains supprimés')).replace(/\n/g,' ');$('storing').dispatchEvent(new Event('change'))}
- $('manual').value=mHM(t.stops[0].dep-2);$('stops').dispatchEvent(new Event('input'));try{$('rst').click()}catch(e){}
- $('hsst').textContent='HS '+N.lab(l)+(t.nr?' · trein '+t.nr:'')+' naar '+nm(t.stops[last].s)+' geladen (dienstregeling HS Net, geen live data)'+(cx.length?'. Let op: deze rit valt uit vanaf '+cx[0]+' door de HS-storing (storingsmodus staat aan)':'')+'. Gebruik Afspelen.'};
+ if(LIVE)liveOff();stopAuto();const nm=id=>N.name(N.st(id),false),last=t.stops.length-1;
+ const r=hsApply(l,t,false),fol=$('hsfol').checked&&hsToday();
+ $('hsst').textContent='HS '+N.lab(l)+(t.nr?' · trein '+t.nr:'')+' naar '+nm(t.stops[last].s)+' geladen uit HS Net (dienstregeling, geen live data).'+(r.hit?' Let op: '+N.whyText(r.K,false)+'; de storingsmelding staat aan.':'')+(fol?' Het scherm loopt mee met de klok.':' Gebruik Afspelen of Volgende.');
+ hsFollow()};
 ['adv','back'].forEach(id=>$(id).addEventListener('click',e=>{if(LIVE){e.stopImmediatePropagation();e.preventDefault()}},true));
 try{const q=new URLSearchParams(location.search).get('trein');if(q){$('nsnr').value=q;liveLoad(q)}}catch(e){}
 
