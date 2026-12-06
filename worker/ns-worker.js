@@ -554,21 +554,28 @@ async function handle(req, env) {
       const nt = (x) => String(x || "").toUpperCase().replace(/\s+/g, "").replace(/[\/|]/g, "-");
       const tr = nt(SK.slice(2)), P = tr.split("-");
       // DVM-perron (bijv. Schiphol 1-2): treinen van beide sporen
-      sdeps = deps.filter((d) => {
+      // zelfde regels als het bord: spoor 1 toont ook 1a en 1b
+      const base = (x) => x.replace(/[A-Z]+$/, "");
+      sdeps = deps.concat(j.first ? [j.first] : []).filter((d) => {
         if (d.cancelled) return false;
         const t = nt(d.actualTrack || d.plannedTrack);
-        return t === tr || (P.length > 1 && t.split("-").some((x) => P.includes(x) || P.includes(x.replace(/[A-Z]+$/, ""))));
+        return t === tr || (P.length > 1 && t.split("-").some((x) => P.includes(x) || P.includes(base(x)))) || (/^\d+$/.test(tr) && base(t) === tr);
       }).slice(0, 2);
     }
     await Promise.all(sdeps.map(async (d) => {
       const nr = d.product && d.product.number;
       if (!nr || UIC) return;
       try {
-        const v = await fetch(
+        let v = await fetch(
           `https://gateway.apiportal.ns.nl/virtual-train-api/api/v1/trein/${nr}/${ST}`, H
         );
-        if (!v.ok) return;
-        const t = await v.json();
+        let t = v.ok ? await v.json() : null;
+        // geen samenstelling voor dit station (bijv. trein nog niet onderweg): probeer de trein zonder station
+        if (!t || !(t.materieeldelen || []).length) {
+          v = await fetch(`https://gateway.apiportal.ns.nl/virtual-train-api/api/v1/trein/${nr}`, H);
+          if (v.ok) { const t2 = await v.json(); if ((t2.materieeldelen || []).length) t = t2; }
+        }
+        if (!t || !(t.materieeldelen || []).length) return;
         d.stock = {
           type: t.type || "",
           parts: (t.materieeldelen || []).map((m) => m.type).filter(Boolean),

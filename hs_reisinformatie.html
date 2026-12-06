@@ -545,7 +545,10 @@ function onTrack(d){var t=trk(d),c=ntrk(CFG.t);if(!c)return true;if(t===c)return
 /* "TGV Duplex + TGV Duplex" → "2× TGV Duplex" */
 function stkTxt(P){var o=[];P.forEach(function(p){var l=o[o.length-1];if(l&&l.n===p)l.c++;else o.push({n:p,c:1})});return o.map(function(x){return(x.c>1?x.c+"× ":"")+x.n}).join(" + ")}
 function bays(type){var t=String(type||"").trim(),TY=window.HS&&HS.net&&HS.net.TYPES;if(TY)for(var k in TY)if(TY[k].rt&&TY[k].n.toLowerCase()===t.toLowerCase())return TY[k].rt; /* bekend materieel met vast aantal rijtuigen (TGV Réseau: 8) */
- var m=t.match(/(\d)\s*$/);return m?Math.max(2,Math.min(8,+m[1])):4}
+ /* aantal bakken uit het type: "ICNG 8", "SNG 3", "VIRM IV", "VIRMm2 VI", "FLIRT 3 FFF" */
+ var m=t.match(/(?:^|\s)(\d{1,2})(?=\s|$)/);if(m)return Math.max(2,Math.min(12,+m[1]));
+ var R={II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8},r=t.match(/(?:^|\s)(VIII|VII|VI|IV|V|III|II)(?=\s|$)/);if(r)return R[r[1]];
+ m=t.match(/(\d)\s*$/);return m?Math.max(2,Math.min(8,+m[1])):4}
 /* treinstel als lijntekening: neuzen, ramen per bak en deuren */
 function unitSvg(n){var bw=60,w=n*bw+60,h=104,s='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">';
  s+='<path d="M34 12H'+(w-34)+'C'+(w-14)+' 12 '+(w-6)+' 34 '+(w-4)+' 62V84H4V62C6 34 14 12 34 12Z"/>';
@@ -791,8 +794,12 @@ function drawIn(){var E=$("in"),F=lang==="fr",here=HSM&&HSST?HS.net.name(HSST,F)
  var P=E.querySelector(".ip"),B=E.querySelector(".iin"),fs=60;while(fs>30&&B.scrollHeight>B.clientHeight+2){fs-=3;P.style.fontSize=fs+"px"}}
 setInterval(function(){if(CFG.m==="in"&&onBoard()){drawIn();if(!HSM)nsDis()}},1000);
 function draw(){setTimeout(prDep,0);statusBar();if(CFG.m==="in")drawIn();else if(CFG.m==="pq")drawPq();else if(isPr())drawPr();else drawOv();fitAll();clocks();}
+/* materieel per treinnummer onthouden (15 min), zodat het niet even verdwijnt als NS het een keer niet meestuurt */
+var STKC={};function stkKeep(j){var now=Date.now(),L=((j&&j.payload&&j.payload.departures)||[]).concat(j&&j.first?[j.first]:[]);
+ L.forEach(function(d){var nr=d.product&&d.product.number;if(!nr)return;if(d.stock&&d.stock.parts&&d.stock.parts.length)STKC[nr]={s:d.stock,t:now};else if(STKC[nr]&&now-STKC[nr].t<9e5)d.stock=STKC[nr].s});
+ Object.keys(STKC).forEach(function(k){if(now-STKC[k].t>36e5)delete STKC[k]})}
 function load(){if(CFG.m==="in"&&!HSM){nsDis();return}if(OWN)return;if(HSM){HS.net.load(HSOK).then(function(){HSOK=true;HSST=HS.net.st(CFG.hs);ERR=HSST?0:1;draw()}).catch(function(){ERR=1;draw()});return}var u=API+"?station="+encodeURIComponent(CFG.s)+"&n="+(isPr()?30:12)+"&stock="+(isPr()&&CFG.t?"t:"+encodeURIComponent(CFG.t):"0");
- fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DATA=j;ERR=0;draw()}).catch(function(){ERR=1;if(!DATA)draw()})}
+ fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){stkKeep(j);DATA=j;ERR=0;draw()}).catch(function(){ERR=1;if(!DATA)draw()})}
 
 /* ---------- start bord ---------- */
 function startBoard(){
