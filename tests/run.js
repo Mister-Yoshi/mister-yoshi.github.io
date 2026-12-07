@@ -77,6 +77,18 @@ test("afkoppelen/koppelen: tak vanaf het splitsstation, samen rijden op het geme
   const pl = N.plan("B", "E", new Date(NOW), { max: 4 }); ok(pl.some((j) => j.legs.length === 1 && j.legs[0].line.wing), "reisplanner: B naar E zonder overstap met de tak");
 });
 
+test("meer takken: tweede tak op hetzelfde splitsstation, eigen nummer, een minuut later", () => {
+  setup({ extra: (n) => { n.st.push({ id: "F", n: "F", x: 80, y: -40 }); n.sp.push({ id: "6", a: "C", b: "F", t: "gew", v: 160 });
+    const l = n.ln.find((x) => x.id === "SPR"); l.mt = "icng8"; l.mt2 = "icng"; l.vl = { at: "C", stops: [{ s: "E" }] }; l.vlx = [{ at: "C", stops: [{ s: "F" }], mt: "slt" }]; } });
+  const W1 = N.line("SPR~v"), W2 = N.line("SPR~v2"); ok(W1 && W2, "twee tak-lijnen");
+  eq(W2.stops.map((x) => x.s), ["A", "B", "C", "F"]); eq(W2.mt, "slt", "eigen materieel");
+  const day = new Date(NOW), m1 = N.trips(W2.of, day).find((t) => t.dir === 1), v1 = N.trips(W1, day).find((t) => t.dir === 1 && t.wingOf === m1.nr), v2 = N.trips(W2, day).find((t) => t.dir === 1 && t.wingOf === m1.nr);
+  eq(v2.nr, String(+m1.nr + 200), "tweede tak: nummer + 200");
+  eq([v1.stops[2].dep - m1.stops[2].dep, v2.stops[2].dep - m1.stops[2].dep], [1, 2], "vertrekken na elkaar in C");
+  const m2 = N.trips(W2.of, day).find((t) => t.dir === -1), w2 = N.trips(W2, day).find((t) => t.dir === -1 && t.wingOf === m2.nr);
+  eq(w2.stops.map((x) => x.s), ["F", "C", "B", "A"], "terug: koppelen in C");
+});
+
 test("Nimbus TGV: 450 km/u alleen waar de HSL het toelaat", () => {
   setup();
   const net = makeNet(); const l = net.ln.find(x => x.stops.length > 1);

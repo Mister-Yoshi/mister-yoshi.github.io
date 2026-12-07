@@ -726,12 +726,20 @@ function splOpts(){const cur=$('spat').value,names=S.slice(1,-1).map(x=>x.n);$('
 ['spk','spat','spme','spot','spod','sppos'].forEach(id=>$(id).addEventListener('input',()=>{$('spodl').firstChild.textContent=$('spk').value==='couple'?'Ander deel komt uit':'Ander deel naar';render()}));
 $('stops').addEventListener('input',()=>{parse();splOpts()});
 function splSet(k,at,me,ot,od,pos){$('stops').dispatchEvent(new Event('input'));$('spk').value=k||'';splOpts();$('spat').value=at||'';$('spme').value=me||'';$('spot').value=ot||'';$('spod').value=od||'';if(pos)$('sppos').value=pos;$('spk').dispatchEvent(new Event('input'))}
-/* HS: vleugeltrein uit HS Net (l.vl / de tak l.id+"~v") */
-function hsSpl(l,t){const N=HS.net,nm=id=>N.name(N.st(id),false);const main=l.wing?l.of:l;if(!main||!main.vl||!main.vl.at)return null;
- const W=N.line(main.id+'~v');if(!W)return null;const X=W.vx,at=main.vl.at,k=t.stops.findIndex(z=>z.s===at);if(k<=0||k>=t.stops.length-1)return null;
- const split=(t.stops[0].i!=null?t.stops[0].i:0)<X,dn=+main.vl.dn||100,nr=+t.nr;
- const other=l.wing?(nr?String(nr-dn):''):(nr?String(nr+dn):''),od=l.wing?nm(main.stops[main.stops.length-1].s):nm(W.stops[W.stops.length-1].s);
- return {k:split?'split':'couple',at:nm(at),me:t.nr?String(t.nr):'',ot:other,od,pos:l.wing?'b':'f'}}
+/* HS: vleugeltrein uit HS Net (takken l.id+"~v", "~v2", … ): eerste splits- of koppelstation op deze rit, met alle delen die daar los- of aangaan */
+function hsSpl(l,t){const N=HS.net,nm=id=>N.name(N.st(id),false);const main=l.wing?l.of:l;if(!main)return null;
+ const WS=N.lines().filter(x=>x.wing&&x.of===main);if(!WS.length)return null;const nr=+t.nr,last=t.stops.length-1;
+ const vdn=W=>+(W.vd&&W.vd.dn)||100*((W.vk||0)+1),side=W=>(t.stops[0].i!=null?t.stops[0].i:0)<W.vx; /* true: gemeenschappelijk deel eerst = splitsen */
+ /* stations waar iets gebeurt, in volgorde van de rit */
+ const at=W=>W.of.stops[W.vx]&&W.of.stops[W.vx].s;let ev=null;
+ if(l.wing){const s0=at(l),k=t.stops.findIndex(z=>z.s===s0);if(k>0&&k<last)ev={k,s:s0,here:WS.filter(W=>W!==l&&at(W)===s0)}}
+ else for(let k=1;k<last&&!ev;k++){const s=t.stops[k].s,here=WS.filter(W=>at(W)===s);if(here.length)ev={k,s,here}}
+ if(!ev)return null;
+ const split=side(l.wing?l:ev.here[0]),base=l.wing?nr-vdn(l):nr;
+ /* de andere delen: bij een tak het hoofddeel plus andere takken op dit station; bij het hoofddeel alle takken hier */
+ const others=(l.wing?[{nr:base,dest:main.stops[main.stops.length-1].s,org:main.stops[main.stops.length-1].s}]:[]).concat(ev.here.filter(W=>W!==l).map(W=>({nr:base+vdn(W),dest:W.stops[W.stops.length-1].s,org:W.stops[W.stops.length-1].s})));
+ const ot=others.map(o=>o.nr?String(o.nr):'').filter(Boolean).join(' + '),od=others.map(o=>nm(o.dest)).filter((v,i,a)=>a.indexOf(v)===i).join(' / ');
+ return {k:split?'split':'couple',at:nm(ev.s),me:t.nr?String(t.nr):'',ot,od,pos:l.wing?'b':'f'}}
 /* NS: treindelen per halte uit de reis (materieelnummers); minder delen = splitsen, meer = koppelen */
 function nsSpl(st){for(let k=1;k<st.length-1;k++){const a=(st[k-1].parts||[]),b=(st[k].parts||[]),c=(st[k+1].parts||[]);const here=b.length?b:a;
   if(here.length&&c.length&&c.length<here.length){const stay=here.filter(x=>c.includes(x)),go=here.filter(x=>!c.includes(x));if(!stay.length||!go.length)continue;
@@ -871,12 +879,12 @@ const LOCK=['adv','back','auto','rst','manual','spd','ttype','lnum','delay','sto
  ['ttype','storing','adv'].forEach(id=>{const g=$(id).closest('.cg');if(g)g.classList.toggle('lockc',on)});if(on&&$('storing').checked){$('storing').checked=false;$('storing').dispatchEvent(new Event('input'));$('storing').dispatchEvent(new Event('change'))}}
 liveLock(false);
 /* ---------- HS-rit uit HS Net (alleen HS-data, nooit gemengd met NS live) ---------- */
-(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261207a';sc.onload=hsInit;sc.onerror=()=>{$('hsst').textContent='HS Net kon niet laden.'};document.head.appendChild(sc)})();
+(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261207b';sc.onload=hsInit;sc.onerror=()=>{$('hsst').textContent='HS Net kon niet laden.'};document.head.appendChild(sc)})();
 const p2=n=>String(n).padStart(2,'0'),mHM=m=>{m=((m%1440)+1440)%1440;return p2(Math.floor(m/60))+':'+p2(m%60)};
 function hsDate(){const v=$('hsdt').value.split('-');return v.length===3?new Date(+v[0],+v[1]-1,+v[2]):new Date()}
 function hsInit(){const N=HS.net,d=new Date();$('hsdt').value=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
  N.load().then(n=>{if(!n.ln.length){$('hsln').innerHTML='<option value="">Nog geen HS-lijnen</option>';$('hsst').textContent='Maak eerst lijnen in HS Net.';return}
-  $('hsln').innerHTML=n.ln.concat(n.ln.filter(l=>l.vl&&l.vl.at).map(l=>HS.net.line(l.id+'~v')).filter(Boolean)).map(l=>`<option value="${esc2(l.id)}">${esc2(N.lab(l))}${l.name?' · '+esc2(l.name):''}${l.wing?' · tak naar '+esc2(N.name(N.st(l.stops[l.stops.length-1].s),false)):''}</option>`).join('');hsTrips()}).catch(()=>{$('hsst').textContent='HS Net kon niet laden.'})}
+  $('hsln').innerHTML=n.ln.concat(HS.net.lines().filter(l=>l.wing)).map(l=>`<option value="${esc2(l.id)}">${esc2(N.lab(l))}${l.name?' · '+esc2(l.name):''}${l.wing?' · tak naar '+esc2(N.name(N.st(l.stops[l.stops.length-1].s),false)):''}</option>`).join('');hsTrips()}).catch(()=>{$('hsst').textContent='HS Net kon niet laden.'})}
 function hsTrips(){const N=HS.net,l=N.line($('hsln').value);if(!l){$('hstr').innerHTML='';return}const now=Date.now(),T=N.trips(l,hsDate());
  const nm=id=>N.name(N.st(id),false);let sel=-1;
  $('hstr').innerHTML=T.map((t,k)=>{const a=t.stops[0],b=t.stops[t.stops.length-1];if(sel<0&&(N.ms?N.ms(t,b.arr):t.day+b.arr*6e4)>now)sel=k;return `<option value="${k}">${mHM(a.dep)} ${esc2(nm(a.s))} → ${esc2(nm(b.s))}${t.nr?' · '+t.nr:''}</option>`}).join('')||'<option value="">Geen ritten op deze dag</option>';

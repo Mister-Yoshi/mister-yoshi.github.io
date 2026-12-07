@@ -411,3 +411,15 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
 - Treinen rijden door spoorpunten heen, maar stoppen er niet. Spoorpunten staan niet in de stationslijst, de reisplanner, op de borden of als doorrijstation op het perronbord.
 - Tik in Bekijken op een spoorpunt om er een **station van te maken** (met een naam; het spoor blijft liggen), of om het met zijn spoor te **verwijderen**.
 - Opslag: `NET.wp` = `[{id, x, y}]`. Spoorstukken (`sp`) kunnen naar een spoorpunt wijzen.
+
+## HS Net: meer takken per lijn (tot vier)
+
+- Bij Afkoppelen / koppelen onderweg kun je met **＋ Nog een tak** tot vier takken maken.
+- Elke tak heeft:
+  - een eigen splits- of koppelstation (dat mag hetzelfde zijn);
+  - een eigen nummer erbij (standaard 100, 200, 300, 400);
+  - een eigen materieel. Voor tak 2 tot en met 4 kies je dat apart, of je laat het "zoals het tweede deel".
+- Op hetzelfde station vertrekt elk volgend deel een minuut later. Terug komt het een minuut eerder aan en wordt het gekoppeld.
+- Opslag: `l.vl` is de eerste tak, `l.vlx` = `[{at, stops, dn, mt, mtn}]` de volgende. Afgeleide lijnen: `~v`, `~v2`, `~v3`, `~v4`.
+- **Borden:** het vertrekbord toont alle bestemmingen ("A / B / C"), het perronbord een regel per tak. Het grote perronbord toont alle delen met rijtuignummers en bestemming. De haltelijst rechts toont wel alleen het hoofddeel en de eerste tak.
+- **OBIS:** de kaart Splitsen of koppelen noemt alle andere delen, bijvoorbeeld "9101 + 9201".
