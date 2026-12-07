@@ -764,6 +764,24 @@ function inIn(t,F){var d=Math.round((new Date(t).setHours(0,0,0,0)-new Date().se
 function inMsgs(){var F=lang==="fr",now=Date.now(),out=[],I=window.HS&&HS.impact;
  var free=(F?(CFG.txf||CFG.tx):(CFG.tx||CFG.txf)).split(/\n\s*\n/).map(function(x){return x.trim()}).filter(Boolean);
  free.forEach(function(t,k){out.push({k:"free"+k,ty:"info",h:F?"Information":"Informatie",p:t})});
+ /* bijzondere dagen uit HS Net: vanaf een week ervoor tot ze voorbij zijn, als "Informatie" (na de storingen en werkzaamheden) */
+ var CALO=[];
+ if(HSM&&HSOK&&CFG.ia){var H=HS.net,NT=H.get()||{},dd=function(k){return new Date(k+"T00:00")},fl=F?"fr":"nl";
+  (NT.cal||[]).forEach(function(c){if(!c||!c.d)return;var a=dd(c.d).getTime(),z=dd(c.d2||c.d).getTime()+864e5;
+   if(c.h0)a+=(+c.h0.slice(0,2)*60+ +c.h0.slice(3))*6e4;if(c.h1){var e=dd(c.d2||c.d).getTime()+(+c.h1.slice(0,2)*60+ +c.h1.slice(3))*6e4;if(!c.d2&&c.h0&&c.h1<=c.h0)e+=864e5;z=e}
+   if(now>=z||now<a-7*864e5)return;
+   var day=function(k){return HS.impact.dayTx(dd(k).getTime(),fl)},per=day(c.d)+(c.d2?" – "+day(c.d2):"")+(c.h0||c.h1?(F?", ":", ")+(c.h0||"00:00")+"–"+(c.h1||"24:00"):"");
+   var ls=(c.ln||[]).map(function(id){var l=H.line(id);return l?H.lab(l,F):""}).filter(Boolean),LJ=HS.impact.andJ(ls,fl),pl=ls.length>1;
+   /* wanneer: één dag (met of zonder tijdvak) of meerdere dagen */
+   var when=c.d2?(F?"du "+day(c.d)+(c.h0?" "+c.h0.replace(":","h"):"")+" au "+day(c.d2)+(c.h1?" "+c.h1.replace(":","h"):""):"van "+day(c.d)+(c.h0?" "+c.h0:"")+" tot "+day(c.d2)+(c.h1?" "+c.h1:""))
+    :(F?"le "+day(c.d)+(c.h0||c.h1?" de "+(c.h0||"00:00").replace(":","h")+" à "+(c.h1||"24:00").replace(":","h"):""):"op "+day(c.d)+(c.h0||c.h1?" van "+(c.h0||"00:00")+" tot "+(c.h1||"24:00"):""));
+   var svc;
+   if(c.t==="x")svc=F?(ls.length?(pl?"les "+LJ+" ne circulent pas":"le "+LJ+" ne circule pas"):"aucun train ne circule"):(ls.length?"rijd"+(pl?"en ":"t ")+LJ+" niet":"rijden er geen treinen");
+   else{var dn=c.t==="we"?(F?"l’horaire du week-end":"de weekenddienst"):(F?"l’horaire de semaine":"de doordeweekse dienst");svc=F?(ls.length?(pl?"les "+LJ+" circulent":"le "+LJ+" circule"):"les trains circulent")+" selon "+dn:(ls.length?"rijd"+(pl?"en ":"t ")+LJ:"rijden de treinen")+" volgens "+dn;
+    if(c.x2)svc+=F?", avec des trains supplémentaires":", met extra treinen"}
+   var p=F?when.charAt(0).toUpperCase()+when.slice(1)+", "+svc+".":when.charAt(0).toUpperCase()+when.slice(1)+" "+svc+".";
+   p+=" "+(F?"Consultez le planificateur CFH avant de partir.":"Kijk vóór vertrek in de HS-reisplanner.");
+   var nw=now>=a;CALO.push({k:"cal:"+c.d+(c.d2||"")+(c.h0||"")+(c.h1||"")+c.t,ty:"info",h:F?"Information":"Informatie",wh:c.n||"",p:p,tag:nw?(F?"En cours":"Nu"):inIn(a,F),now:nw,meta:per,a:a})})}
  if(HSM&&HSOK&&CFG.ia&&I){var hi=now+30*864e5;
   I.items(HSSTAT,now).filter(function(it){return(+it.D.from||+it.D.t||0)<=hi}).forEach(function(it){var D=it.D,nw=(+D.from||+D.t||0)<=now,ck=it.id+"|"+(+D.from||+D.t||0)+"|"+(+D.until||0)+"|"+(D.at||"")+"|"+(D.mode||"")+"|"+JSON.stringify(D.dis||[])+(D.hsl||[]).join()+(D.ln||[]).join();
    var c=IN.cache[ck];if(!c||now-c.t>3e5){var A=null;try{A=I.analyze(it)}catch(e){}c=IN.cache[ck]={t:now,A:A}}
@@ -771,6 +789,7 @@ function inMsgs(){var F=lang==="fr",now=Date.now(),out=[],I=window.HS&&HS.impact
    out.push({k:ck,ty:ITY[D.type]?D.type:"storing",h:(F?{werkzaamheden:"Travaux",storing:"Perturbation",staking:"Grève",nacht:"Interruption de nuit"}:{werkzaamheden:"Werkzaamheden",storing:"Storing",staking:"Staking",nacht:"Nachtonderbreking"})[D.type]||(F?"Perturbation":"Storing"),
     wh:I.where(D,F?"fr":"nl"),p:it.k==="stat"&&own&&txt?own.replace(/\.?\s*$/,".")+" "+txt:txt||own,tag:nw?(F?"En cours":"Nu"):(F?"Prévu":"Gepland")+" · "+inIn(+D.from,F),now:nw,meta:inPer(+D.from||+D.t||now,+D.until||0,F),from:+D.from||+D.t||0})})}
 
+ CALO.sort(function(x,y){return(y.now?1:0)-(x.now?1:0)||(x.a-y.a)});out=out.concat(CALO);
  var nsF=function(x){if(!x)return"";var d=new Date(x);return isNaN(d)?"":inDay(d.getTime(),F)};
  if(!HSM&&CFG.s&&CFG.ia&&NSD){var mine=NSD.filter(function(d){return d.st.indexOf(CFG.s)>-1||d.type==="CALAMITY"});
   mine.sort(function(a,b){return(b.type==="CALAMITY")-(a.type==="CALAMITY")||(a.type==="MAINTENANCE")-(b.type==="MAINTENANCE")||(b.impact||0)-(a.impact||0)}).slice(0,6).forEach(function(d){

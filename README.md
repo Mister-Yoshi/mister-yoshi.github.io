@@ -395,3 +395,6 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
 - Een eindtijd die vroeger is dan de begintijd betekent tot de volgende ochtend, bijvoorbeeld oudjaar van 20:00 tot 02:00.
 - Met **t/m datum** geldt het voor meerdere dagen achter elkaar (maximaal 14). Het loopt door van de eerste dag om de begintijd tot de laatste dag om de eindtijd, en de dagen ertussen helemaal. Een voorbeeld: zaterdag 20:00 tot zondag 06:00 geen treinen.
 - Opslag: `cal[].d2` (laatste datum), `cal[].h0` en `cal[].h1` ("HH:MM"). De Worker bewaart ze.
+- **Bijzondere dagen** uit HS Net komen op het informatiebord van een HS-station als "Informatie". Ze verschijnen vanaf een week van tevoren ("over 3 dagen") en blijven staan tot ze voorbij zijn ("Nu").
+  - De tekst zegt wanneer het is (dag, tijdvak of meerdere dagen), welke treinseries het betreft en welke dienst er rijdt.
+  - Ze staan na de storingen en werkzaamheden.
