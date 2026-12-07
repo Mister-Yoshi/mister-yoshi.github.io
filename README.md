@@ -400,3 +400,12 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
   - Ze staan na de storingen en werkzaamheden.
 - Op het **vertrekbord** van een HS-station staan ze in de balk onderaan ("ℹ Informatie", blauw), als er geen storing of werkzaamheid is. Een storing gaat altijd voor.
 - Op het perronbord komen ze nooit.
+
+## HS Net: spoorpunten (spoor zonder station)
+
+- In de modus **Spoor** tik je gewoon op de kaart waar geen station is. Er komt dan een **spoorpunt** (◆): een knooppunt van het spoor zonder station. Zo kun je spoor leggen door gebied dat (nog) geen station krijgt.
+  - Tik nog een keer op het laatste punt om te stoppen.
+  - Een bestaand spoorpunt kun je weer aantikken om verder te leggen of af te takken.
+- Treinen rijden door spoorpunten heen, maar stoppen er niet. Spoorpunten staan niet in de stationslijst, de reisplanner, op de borden of als doorrijstation op het perronbord.
+- Tik in Bekijken op een spoorpunt om er een **station van te maken** (met een naam; het spoor blijft liggen), of om het met zijn spoor te **verwijderen**.
+- Opslag: `NET.wp` = `[{id, x, y}]`. Spoorstukken (`sp`) kunnen naar een spoorpunt wijzen.

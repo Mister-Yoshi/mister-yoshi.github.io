@@ -10,7 +10,7 @@
   /* caches: routes en ritten worden vaak opnieuw gevraagd (borden, planner); leeg bij elke wijziging van het net of de storing */
   var RUNC = {}, RC = {}, TC = {}, BC = {}, AC = {}, DX = {}, CC = {};
   function flush() { RUNC = {}; RC = {}; TC = {}; BC = {}; WC = {}; AC = {}; DX = {}; CC = {}; }
-  function use(net) { flush(); NET = net || { st: [], sp: [], ln: [], cfg: {} }; NET.cfg = NET.cfg || {}; NET.poi = NET.poi || []; NET.plan = NET.plan || []; NET.cal = NET.cal || []; NET.sx = NET.sx || []; NET.td = NET.td || []; NET.snet = NET.snet || []; IDX = {}; NET.st.forEach(function (s) { IDX[s.id] = s; }); sxBuildLines(); vlBuild(); disCalc(); return NET; }
+  function use(net) { flush(); NET = net || { st: [], sp: [], ln: [], cfg: {} }; NET.cfg = NET.cfg || {}; NET.poi = NET.poi || []; NET.wp = NET.wp || []; NET.plan = NET.plan || []; NET.cal = NET.cal || []; NET.sx = NET.sx || []; NET.td = NET.td || []; NET.snet = NET.snet || []; IDX = {}; NET.st.forEach(function (s) { IDX[s.id] = s; }); sxBuildLines(); vlBuild(); disCalc(); return NET; }
 
   /* ---------- HS-storing uit Beheer (?hsstatus): uitval per traject en vervangende bussen ----------
      status = {type, nl, fr, t, until (ms, 0 = onbekend), dis:[{a,b}], ln:[lijn-ids]}
@@ -75,14 +75,15 @@
   function recState(t) { var D = DIS; if (!D || !D.rec || t < D.end) return null; var R = D.norm - D.end, f = (t - D.end) / R; if (f >= 1) return { dl: 0 };
     if (D.mode === "vt") return { dl: Math.round((+D.dl || 10) * (1 - f)) };
     if (f < 0.4) return { cx: 1 }; return { dl: Math.round(10 * (1 - (f - 0.4) / 0.6)) }; }
-  function reindex() { IDX = {}; NET.st.forEach(function (s) { IDX[s.id] = s; }); }
+  /* spoorpunten (NET.wp): knooppunten van het spoor zonder station; wel in de index voor routes en tekenen, niet in de stationslijst */
+  function reindex() { IDX = {}; NET.st.forEach(function (s) { IDX[s.id] = s; }); (NET.wp || []).forEach(function (w) { w.wp = 1; IDX[w.id] = w; }); }
   /* laden, 60 s bewaard in de sessie zodat niet elke pagina opnieuw vraagt */
   function loadDis() { return fetch(API + "?hsstatus=1", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { setDis(j && j.status); return STAT; }).catch(function () { return STAT; }); }
   function load(force) { var d = loadDis(); return loadNet(force).then(function (n) { return d.then(function () { disCalc(); return n; }); }); }
   function loadNet(force) {
     if (!force) { try { var c = JSON.parse(sessionStorage.getItem("hsnet_c") || "null"); if (c && Date.now() - c.t < 6e4) return Promise.resolve(use(c.net)); } catch (e) {} }
     return fetch(API + "?hsnet=1", { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
-      if (!j.ok) throw 0; var n = j.net || {}; n = { st: n.st || [], sp: n.sp || [], ln: n.ln || [], poi: n.poi || [], plan: n.plan || [], cal: n.cal || [], sx: n.sx || [], td: n.td || [], snet: n.snet || [], cfg: n.cfg || {}, rev: n.rev || "" };
+      if (!j.ok) throw 0; var n = j.net || {}; n = { st: n.st || [], sp: n.sp || [], ln: n.ln || [], poi: n.poi || [], wp: n.wp || [], plan: n.plan || [], cal: n.cal || [], sx: n.sx || [], td: n.td || [], snet: n.snet || [], cfg: n.cfg || {}, rev: n.rev || "" };
       try { sessionStorage.setItem("hsnet_c", JSON.stringify({ t: Date.now(), net: n })); } catch (e) {}
       return use(n);
     });
@@ -269,7 +270,7 @@
       if (!legHit(l, x.s, y.s) || !inWin(ms(tr, x.dep))) continue;
       useType(tyOf(l)); var r = route(x.s, y.s); useType(null); if (!r || r.path.length < 3) continue;
       var P = r.path.map(st), L0 = [0]; for (var k = 1; k < P.length; k++) L0.push(L0[k - 1] + (P[k] && P[k - 1] ? km(P[k - 1], P[k]) : 0)); var tot = L0[L0.length - 1] || 1;
-      for (k = 1; k < P.length - 1; k++) { var t = x.dep + (y.arr - x.dep) * L0[k] / tot; out.push({ s: r.path[k], i: -1, arr: t, dep: t, tr: "", ps: 1, fine: 1 }); ch = true; }
+      for (k = 1; k < P.length - 1; k++) { if (P[k] && P[k].wp) continue; var t = x.dep + (y.arr - x.dep) * L0[k] / tot; out.push({ s: r.path[k], i: -1, arr: t, dep: t, tr: "", ps: 1, fine: 1 }); ch = true; }
     }
     if (!ch) return tr; var c = {}; for (var q in tr) c[q] = tr[q]; c.stops = out; return c;
   }

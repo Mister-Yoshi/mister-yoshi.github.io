@@ -1248,7 +1248,7 @@ function stSub(v){stCur=v==="hs"?"hs":"ns";try{localStorage.setItem("hs_stab",st
  $("sp-ns").hidden=stCur!=="ns";$("sp-hs").hidden=stCur!=="hs";if(stCur==="hs")hsStoDraw()}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#stab button");if(b){stSub(b.dataset.s);if(b.dataset.s==="ns")stoUp();else hsStoUp()}});
 var hsStoT=0,hsStoBusy=0;
-function hsNetLoad(cb){if(window.HS&&HS.net)return cb();var sc=document.createElement("script");sc.src="hs-net.js?v=20261205c";sc.onload=cb;sc.onerror=function(){hsStoBusy=0};document.head.appendChild(sc)}
+function hsNetLoad(cb){if(window.HS&&HS.net)return cb();var sc=document.createElement("script");sc.src="hs-net.js?v=20261207a";sc.onload=cb;sc.onerror=function(){hsStoBusy=0};document.head.appendChild(sc)}
 function hsStoUp(){if(hsStoBusy)return;hsStoBusy=1;hsNetLoad(function(){hsStoGo()})}
 function hsStoGo(){Promise.resolve(HS.net.load(true)).catch(function(){}).then(function(){hsStoBusy=0;hsStoT=Date.now();hsStoDraw()})}
 setInterval(function(){var p=$("p-storingen");if(p&&p.classList.contains("on")&&!document.hidden){if(stCur==="hs")hsStoUp();else stoUp()}},6e4);
@@ -1340,7 +1340,7 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 document.addEventListener("keydown",function(e){if(e.key!=="Enter")return;var r=e.target.closest&&e.target.closest(".bvs tr.rw");if(r)r.click()});
 /* ---------- Vertrek: HS-sectie, los van NS (alleen HS-dienstregeling uit HS Net), stil ---------- */
 var HSV={on:0,st:"",tmr:0,html:""};
-function hsvLoad(cb){if(window.HS&&HS.net)return cb();var sc=document.createElement("script");sc.src="hs-net.js?v=20261205c";sc.onload=cb;sc.onerror=function(){$("hsv").innerHTML='<div class="card pms">'+T("HS Net is niet bereikbaar.","Le réseau CFH est indisponible.")+'</div>'};document.head.appendChild(sc)}
+function hsvLoad(cb){if(window.HS&&HS.net)return cb();var sc=document.createElement("script");sc.src="hs-net.js?v=20261207a";sc.onload=cb;sc.onerror=function(){$("hsv").innerHTML='<div class="card pms">'+T("HS Net is niet bereikbaar.","Le réseau CFH est indisponible.")+'</div>'};document.head.appendChild(sc)}
 function hsvInit(){if(HSV.on)return hsvDraw();HSV.on=1;$("hsv").innerHTML='<div class="card pms">'+T("HS Net laden…","Chargement du réseau CFH…")+'</div>';
  hsvLoad(function(){HS.net.load().then(function(n){try{HSV.st=localStorage.getItem("hs_hsv")||""}catch(e){}if(!HS.net.st(HSV.st)){var c=n.st.filter(function(x){return x.cap})[0]||n.st.filter(function(x){return !x.ext})[0];HSV.st=c?c.id:""}
   hsvDraw();clearInterval(HSV.tmr);HSV.tmr=setInterval(function(){if(vtCur==="hs"&&!document.hidden&&$("p-vertrek").classList.contains("on"))HS.net.loadDis().then(hsvDraw)},1.5e4)}).catch(function(){$("hsv").innerHTML='<div class="card pms">'+T("HS Net is niet bereikbaar.","Le réseau CFH est indisponible.")+'</div>'})})}

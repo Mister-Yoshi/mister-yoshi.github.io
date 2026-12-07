@@ -7,7 +7,7 @@
 <title>HS Net · Réseau CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261205c"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261207a"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c;--sea:#07122b}
 *{box-sizing:border-box}
@@ -257,9 +257,11 @@ var CATS=["IC","ICD","SPR","S","ST","NT","HS","HSI"];
 var CATN={IC:["Intercity","Intercité"],ICD:["Intercity direct","Intercité direct"],SPR:["Sprinter","Sprinter"],S:["S-Trein (S)","Trains S (S)"],ST:["Stoptrein","Omnibus"],NT:["Nachttrein","Train de nuit"],HS:["Hogesnelheidstrein (HST)","Train à grande vitesse (TGV)"],HSI:["HS International","CFH International"]};
 var COLS=["#ff4136","#4d7cff","#ffc917","#1fd38a","#b06cff","#ff8a1f","#22c3d6","#ff5fa2","#a5a8ab"];
 
-function stById(id){for(var i=0;i<NET.st.length;i++)if(NET.st[i].id===id)return NET.st[i];return null}
+function stById(id){for(var i=0;i<NET.st.length;i++)if(NET.st[i].id===id)return NET.st[i];var W=NET.wp||[];for(i=0;i<W.length;i++)if(W[i].id===id)return W[i];return null}
+/* spoorpunt: knooppunt van het spoor zonder station (spoor leggen waar (nog) geen station is) */
+function wpById(id){return (NET.wp||[]).filter(function(w){return w.id===id})[0]||null}
 function lnById(id){for(var i=0;i<NET.ln.length;i++)if(NET.ln[i].id===id)return NET.ln[i];return null}
-function nm(s){return s?(L.fr&&!L.nl?(s.nf||s.n):s.n):"?"}
+function nm(s){return s?(s.wp&&!s.n?(L.fr&&!L.nl?"point de voie":"spoorpunt"):(L.fr&&!L.nl?(s.nf||s.n):s.n)):"?"}
 function km(a,b){return Math.hypot(a.x-b.x,a.y-b.y)*((NET.cfg&&+NET.cfg.scale)||SCALE)}
 function segKey(a,b){return a<b?a+"|"+b:b+"|"+a}
 function segOf(a,b){var k=segKey(a,b);for(var i=0;i<NET.sp.length;i++)if(segKey(NET.sp[i].a,NET.sp[i].b)===k)return NET.sp[i];return null}
@@ -361,6 +363,7 @@ function draw(){zlnUpd();if(!G)return;var k=px(),h="";
   if(s0)h+='<line x1="'+q.x+'" y1="'+q.y+'" x2="'+s0.x+'" y2="'+s0.y+'" stroke="#a9c0ff" stroke-opacity=".55" stroke-width="'+(1.3*k)+'" stroke-dasharray="'+(3*k)+' '+(3*k)+'"/>';
   h+='<circle cx="'+q.x+'" cy="'+q.y+'" r="'+(10*k)+'" fill="'+t.c+'" stroke="'+(sel?"#ffc917":"#0b1430")+'" stroke-width="'+((sel?3:2)*k)+'"/><text x="'+q.x+'" y="'+(q.y+4.5*k)+'" font-size="'+(12*k)+'" text-anchor="middle">'+t.i+'</text>'+
    '<text x="'+(q.x+13*k)+'" y="'+(q.y+4*k)+'" font-size="'+(12.5*k)+'" font-style="italic" fill="#dfe7fb" class="bl">'+esc(pnm(q))+'</text>'});
+ (NET.wp||[]).forEach(function(w){var sel=SPA===w.id||SEL.wp===w.id,r=(MODE==="sp"||sel?4:2.6)*k;h+='<rect x="'+(w.x-r)+'" y="'+(w.y-r)+'" width="'+(2*r)+'" height="'+(2*r)+'" transform="rotate(45 '+w.x+' '+w.y+')" fill="'+(sel?"#ffc917":"#c9d3ea")+'" stroke="#0b1430" stroke-width="'+(1.4*k)+'"/>'});
  if(SPA){var A=stById(SPA);if(A)h+='<circle cx="'+A.x+'" cy="'+A.y+'" r="'+(12*k)+'" fill="none" stroke="#ffc917" stroke-width="'+(2*k)+'" stroke-dasharray="'+(4*k)+' '+(3*k)+'"/>'}
  svg.innerHTML='<style>.bl,.sl{font-family:Outfit,sans-serif;paint-order:stroke;stroke:#07122b;stroke-width:'+(3*k)+'px;stroke-linejoin:round}.sl{stroke-width:'+(4*k)+'px}</style>'+h}
 
@@ -412,12 +415,12 @@ function renderPoi(){var P=$("ppop"),q=(NET.poi||[]).filter(function(x){return x
 function nearSeg(p,maxPx){var k=px(),best=null,bd=(maxPx||14)*k;NET.sp.forEach(function(g){var a=stById(g.a),b=stById(g.b);if(!a||!b)return;var dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/L2)),d=Math.hypot(a.x+t*dx-p.x,a.y+t*dy-p.y);if(d<bd){bd=d;best=g}});return best}
 function nearest(p,list,maxPx){var k=px(),best=null,bd=(maxPx||16)*k;list.forEach(function(o){var d=Math.hypot(o.x-p.x,o.y-p.y);if(d<bd){bd=d;best=o}});return best}
 function tap(cx,cy,target){var p=toMap(cx,cy),st=nearest(p,NET.st,18);
- if(MODE==="view"){var q0=nearest(p,NET.poi||[],14);if(q0&&!st){selPoi(q0.id);return}if(st){selSt(st.id);return}var sp=target&&target.getAttribute&&target.getAttribute("data-sp");if(!sp){var g=nearSeg(p,14);if(g)sp=g.id}if(sp){selSp(sp);return}SEL={st:null,sp:null,ln:SEL.ln};draw();return}
+ if(MODE==="view"){var q0=nearest(p,NET.poi||[],14);if(q0&&!st){selPoi(q0.id);return}if(st){selSt(st.id);return}var w1=nearest(p,NET.wp||[],12);if(w1){selWp(w1.id);return}var sp=target&&target.getAttribute&&target.getAttribute("data-sp");if(!sp){var g=nearSeg(p,14);if(g)sp=g.id}if(sp){selSp(sp);return}SEL={st:null,sp:null,ln:SEL.ln};draw();return}
  if(MODE==="st"){if(st){selSt(st.id);return}var b=nearest(p,G.burgs.concat(G.nbcap),16);if(!b){hint(T("Tik op een plaats (stip) op de kaart.","Touchez un lieu (point) sur la carte."));return}addStation(b);return}
  if(MODE==="ext"){addExt(p);return}
  if(MODE==="poi"){var q=nearest(p,NET.poi||[],16);if(q){selPoi(q.id);return}addPoi(p);return}
- if(MODE==="sp"){if(!st){SPA=null;draw();hint(T("Tik op een station om te beginnen.","Touchez une gare pour commencer."));return}
-  if(!SPA){SPA=st.id;draw();hint(T("Tik op het volgende station om spoor te leggen.","Touchez la gare suivante pour poser la voie."));return}
+ if(MODE==="sp"){if(!st){var w0=nearest(p,NET.wp||[],14);if(w0)st=w0;else{NET.wp=NET.wp||[];st={id:"w"+Date.now().toString(36),x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,wp:1};NET.wp.push(st);mark()}}
+  if(!SPA){SPA=st.id;draw();hint(T("Tik op het volgende station, of ergens op de kaart voor een spoorpunt. Tik nog een keer op het laatste punt om te stoppen.","Touchez la gare suivante, ou n’importe où sur la carte pour un point de voie. Touchez encore le dernier point pour arrêter."));return}
   if(SPA===st.id){SPA=null;draw();return}
   if(!segOf(SPA,st.id)){var t=$("tty").value,v=+$("tsp").value||(t==="hsl"?300:160);NET.sp.push({id:"t"+Date.now().toString(36),a:SPA,b:st.id,t:t,v:v,e:t==="hsl"?"25":"3",p:t==="hsl"?"hcts":"htc"});mark()}
   SPA=st.id;renderSp();draw();return}
@@ -427,7 +430,7 @@ function tap(cx,cy,target){var p=toMap(cx,cy),st=nearest(p,NET.st,18);
 function hint(h){$("hint").innerHTML=h||""}
 function setMode(m){MODE=m;SPA=null;[].forEach.call($("tools").querySelectorAll("button"),function(b){b.classList.toggle("on",b.dataset.m===m)});$("tsel").classList.toggle("hid",m!=="sp");
  var H={view:"",st:T("Tik op een plaats om er een station van te maken. Gele stip = hoofdstad, blauw vierkant = hoofdstad van een buurland.","Touchez un lieu pour en faire une gare. Point jaune = capitale, carré bleu = capitale d’un pays voisin."),
-  sp:T("Tik op twee stations achter elkaar om spoor te leggen. Kies hierboven gewoon spoor of HSL.","Touchez deux gares à la suite pour poser la voie. Choisissez voie normale ou LGV ci-dessus."),
+  sp:T("Tik op stations achter elkaar om spoor te leggen. Waar geen station is, tik je gewoon op de kaart: dan komt er een spoorpunt (knooppunt zonder station). Kies hierboven gewoon spoor of HSL.","Touchez les gares à la suite pour poser la voie. Là où il n’y a pas de gare, touchez simplement la carte : un point de voie est créé (nœud sans gare). Choisissez voie normale ou LGV ci-dessus."),
   ln:T("Tik de haltes van de gekozen lijn op volgorde aan. Nog een keer op de laatste halte haalt die weer weg.","Touchez les arrêts de la ligne dans l’ordre. Touchez à nouveau le dernier arrêt pour l’enlever."),
   poi:T("Tik op de kaart om een locatie te zetten (luchthaven, haven, stadion, ziekenhuis…). Ze wordt gekoppeld aan het dichtstbijzijnde station.","Touchez la carte pour placer un lieu (aéroport, port, stade, hôpital…). Il est relié à la gare la plus proche."),
   ext:T("Tik aan de rand van de kaart, in de richting van het buitenland, voor een HS International-station (bijv. Brussel-Zuid).","Touchez le bord de la carte, vers l’étranger, pour une gare CFH International (p. ex. Bruxelles-Midi).")};
@@ -441,7 +444,8 @@ function addStation(b){var id="s"+b.i;if(stById(id)){selSt(id);return}var intl=!
  var s={id:id,b:b.i,n:b.n,nf:b.n,c:code(b.n),x:b.x,y:b.y,sp:2,cap:b.cap?1:0,intl:intl?1:0,land:b.land||""};NET.st.push(s);mark();selSt(id)}
 function addExt(p){var s={id:"x"+Date.now().toString(36),b:null,n:"",nf:"",c:"",x:Math.round(p.x),y:Math.round(p.y),sp:0,ext:1,intl:1,land:"BE"};NET.st.push(s);mark();selSt(s.id);setTimeout(function(){var e=$("fn");if(e)e.focus()},40)}
 function selSt(id){SEL.st=id;if(SEL.sp){SEL.sp=null;renderSp()}if(SEL.poi){SEL.poi=null;renderPoi()}tab("st");renderSt();draw();var li=$("s-st").querySelector('li[data-id="'+id+'"]');if(li)li.scrollIntoView({block:"nearest"})}
-function selSp(id){SEL.sp=id;if(SEL.st){SEL.st=null;renderSt()}if(SEL.poi){SEL.poi=null;renderPoi()}tab("sp");renderSp();draw();var li=$("s-sp").querySelector('li[data-id="'+id+'"]');if(li)li.scrollIntoView({block:"nearest"})}
+function selWp(id){SEL.wp=id;SEL.sp=null;if(SEL.st){SEL.st=null;renderSt()}if(SEL.poi){SEL.poi=null;renderPoi()}tab("sp");renderSp();draw()}
+function selSp(id){SEL.sp=id;SEL.wp=null;if(SEL.st){SEL.st=null;renderSt()}if(SEL.poi){SEL.poi=null;renderPoi()}tab("sp");renderSp();draw();var li=$("s-sp").querySelector('li[data-id="'+id+'"]');if(li)li.scrollIntoView({block:"nearest"})}
 document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;if(SEL.sp){SEL.sp=null;renderSp()}if(SEL.st){SEL.st=null;renderSt()}if(SEL.poi){SEL.poi=null;renderPoi()}draw()});
 var delArm=null;
 function arm(btn,key,fn){if(delArm===key){delArm=null;fn();return}delArm=key;btn.classList.add("sure");btn.innerHTML=T("Tik nogmaals","Touchez encore");setTimeout(function(){if(delArm===key){delArm=null;renderAll()}},4000)}
@@ -492,7 +496,12 @@ function renderSp(){var E=$("s-sp"),h="",sg=null;for(var i=0;i<NET.sp.length;i++
    return '<span class="hsv"><select data-hv="'+esc(g.n)+'" aria-label="'+esc((L.fr&&!L.nl?"Vitesse LGV ":"Snelheid HSL ")+g.n)+'">'+(v0!==v1?'<option value="" selected>'+v0+'–'+v1+' km/'+TX("u","h")+'</option>':'')+VS.map(function(v){return '<option value="'+v+'"'+(v0===v1&&v===v0?" selected":"")+'>'+v+' km/'+TX("u","h")+'</option>'}).join("")+'</select>'+(v0<=160?' <span class="hsw" title="'+esc(TX("Een of meer stukken van deze HSL staan op "+v0+" km/u","Un ou plusieurs tronçons de cette LGV sont à "+v0+" km/h"))+'">⚠</span>':'')+'</span><b>'+esc((L.fr&&!L.nl?"LGV ":"HSL ")+g.n)+'</b> '+esc(g.st.map(function(id){return nm(stById(id))}).slice(0,4).join(" – "))+(g.st.length>4?" …":"")+(g.auto?' <i>'+TX("(automatisch)","(automatique)")+'</i>':'')}).join("<br>")+'</p>'+
   (G.some(function(g){return g.auto})?'<div class="bt"><button class="btn" type="button" id="hnum">'+T("Nummers vastzetten","Fixer les numéros")+'</button></div><p class="note">'+T("Zonder vast nummer telt HS Net de HSL's zelf (van west naar oost). Zet ze vast, dan veranderen ze niet als je spoor toevoegt. Je kunt een nummer ook per spoorstuk aanpassen.","Sans numéro fixe, le réseau numérote les LGV lui-même (d’ouest en est). Fixez-les pour qu’ils ne changent pas quand vous ajoutez des voies. Vous pouvez aussi modifier le numéro par tronçon.")+'</p>':'')+'</div>'})();
  h+='<p class="note">'+T("Leg spoor met <b>Spoor</b> boven de kaart. Een HSL is apart hogesnelheidsspoor; de snelheid bepaalt de voorgestelde rijtijd.","Posez la voie avec <b>Voie</b> au-dessus de la carte. Une LGV est une ligne à grande vitesse ; la vitesse détermine le temps de parcours proposé.")+'</p>';
- var ph="";if(sg){var a=stById(sg.a),b=stById(sg.b);
+ var ph="",wq=SEL.wp?wpById(SEL.wp):null;
+ if(wq){var nS=NET.sp.filter(function(g){return g.a===wq.id||g.b===wq.id}).length;
+  ph+='<div class="form"><button type="button" class="px" id="wx" aria-label="Sluiten">✕</button><h3>◆ '+T("Spoorpunt","Point de voie")+'</h3><p class="note">'+T("Knooppunt van het spoor zonder station. Treinen rijden er doorheen, maar stoppen er niet en het staat niet in de reisplanner of op de borden.","Nœud de la voie sans gare. Les trains y passent sans s’arrêter ; il n’apparaît ni dans le planificateur ni sur les écrans.")+' '+nS+' '+T("spoorstuk(ken)","tronçon(s)")+'.</p>'+
+   '<label for="wn">'+T("Er een station van maken","En faire une gare")+'</label><div class="row"><input id="wn" placeholder="'+esc(TX("Naam van het station","Nom de la gare"))+'" style="flex:1"><button class="btn pri" type="button" id="wst">'+T("Station maken","Créer la gare")+'</button></div>'+
+   '<div class="bt"><button class="btn" type="button" id="wdel">'+T("Spoorpunt en zijn spoor verwijderen","Supprimer le point et sa voie")+'</button></div></div>'}
+ if(sg){var a=stById(sg.a),b=stById(sg.b);
   ph+='<div class="form"><button type="button" class="px" id="gx" aria-label="Sluiten">✕</button><h3>'+esc(nm(a))+' – '+esc(nm(b))+'</h3><p class="note">'+Math.round(km(a,b))+' km · ≈ '+Math.max(1,Math.round(segMin(sg)))+' min</p>'+
   '<div class="g2"><div><label for="gt">'+T("Soort spoor","Type de voie")+'</label><select id="gt"><option value="n"'+(sg.t!=="hsl"?" selected":"")+'>'+(L.fr&&!L.nl?"Voie normale":"Gewoon spoor")+'</option><option value="hsl"'+(sg.t==="hsl"?" selected":"")+'>HSL / LGV</option></select></div>'+
   '<div><label for="gv">'+T("Max. snelheid (km/u)","Vitesse max. (km/h)")+'</label><input id="gv" type="number" min="40" max="500" step="10" value="'+(sg.v||(sg.t==="hsl"?300:160))+'"></div></div>'+
@@ -506,7 +515,12 @@ function renderSp(){var E=$("s-sp"),h="",sg=null;for(var i=0;i<NET.sp.length;i++
   :'<p class="empty">'+T("Nog geen spoor.","Pas encore de voie.")+'</p>';
  E.innerHTML=h;E.querySelectorAll("li[data-id]").forEach(function(li){li.onclick=function(){selSp(li.dataset.id)}});
  /* het spoorstuk bewerken gebeurt in een pop-up op de kaart (ook bij tikken op de kaart), zodat je niet hoeft te scrollen */
- var PP=$("spop");PP.innerHTML=ph;PP.classList.toggle("hid",!sg);
+ var PP=$("spop");PP.innerHTML=ph;PP.classList.toggle("hid",!sg&&!wq);
+ if(wq){$("wx").onclick=function(){SEL.wp=null;renderSp();draw()};
+  $("wst").onclick=function(){var n=$("wn").value.trim();if(!n){$("wn").focus();hint(TX("Geef het station een naam.","Donnez un nom à la gare."));return}
+   var st={id:"q"+Date.now().toString(36),b:null,n:n,nf:n,c:code(n),x:wq.x,y:wq.y,sp:2,cap:0,intl:0,land:""};NET.st.push(st);
+   NET.sp.forEach(function(g){if(g.a===wq.id)g.a=st.id;if(g.b===wq.id)g.b=st.id});NET.wp=NET.wp.filter(function(w){return w.id!==wq.id});SEL.wp=null;mark();renderAll();selSt(st.id);hint(TX("Het spoorpunt is nu een station.","Le point de voie est maintenant une gare."))};
+  $("wdel").onclick=function(){arm(this,"wp"+wq.id,function(){NET.sp=NET.sp.filter(function(g){return g.a!==wq.id&&g.b!==wq.id});NET.wp=NET.wp.filter(function(w){return w.id!==wq.id});SEL.wp=null;mark();renderAll();draw()})}}
  $("glay").onchange=function(){LAYER=this.value;renderSp();draw()};
  E.querySelectorAll("[data-hv]").forEach(function(se){se.onchange=function(){var v=+se.value;if(!v)return;var g=HS.net.hslGroups().filter(function(x){return x.n===se.dataset.hv})[0];if(!g)return;g.segs.forEach(function(id){var x=NET.sp.filter(function(y){return y.id===id})[0];if(x){if(v===300)delete x.v;else x.v=v}});mark();renderSp();draw()}});
  if($("hnum"))$("hnum").onclick=function(){HS.net.hslGroups().forEach(function(g){if(!g.auto)return;g.segs.forEach(function(id){var x=NET.sp.filter(function(y){return y.id===id})[0];if(x)x.hn=g.n})});mark();renderSp();hint(TX("HSL-nummers vastgezet.","Numéros de LGV fixés."))};
@@ -1013,7 +1027,7 @@ function renderSet(){var E=$("s-set"),sc=(NET.cfg&&+NET.cfg.scale)||SCALE,h="";
  $("xpng").onclick=function(){exportMap("png")};$("xsvg").onclick=function(){exportMap("svg")};
  if($("xrev"))$("xrev").onclick=function(){try{localStorage.removeItem("hsnet_draft")}catch(e){}DIRTY=false;location.reload()};
  bkBind();
- $("xwipe").onclick=function(){arm(this,"wipe",function(){bkLocal();NET.st=[];NET.sp=[];NET.ln=[];NET.poi=[];SEL={st:null,sp:null,ln:null};SPA=null;mark();renderAll();$("xm")&&($("xm").textContent="")})}}
+ $("xwipe").onclick=function(){arm(this,"wipe",function(){bkLocal();NET.st=[];NET.sp=[];NET.wp=[];NET.ln=[];NET.poi=[];SEL={st:null,sp:null,ln:null};SPA=null;mark();renderAll();$("xm")&&($("xm").textContent="")})}}
 
 /* ---------- back-up: hele HS-net als JSON downloaden en weer laden ---------- */
 function bkHtml(){var lb=null;try{lb=JSON.parse(localStorage.getItem("hsnet_backup")||"null")}catch(e){}
@@ -1024,13 +1038,13 @@ function bkHtml(){var lb=null;try{lb=JSON.parse(localStorage.getItem("hsnet_back
 function bkLocal(){try{localStorage.setItem("hsnet_backup",JSON.stringify({t:Date.now(),net:NET}))}catch(e){}}
 function bkCheck(n){if(n&&n.net&&!Array.isArray(n.st))n=n.net;if(!n||!Array.isArray(n.st)||!Array.isArray(n.sp)||!Array.isArray(n.ln))return null;
  var ok=function(x){return x&&typeof x.id==="string"};if(!n.st.every(ok)||!n.sp.every(function(x){return ok(x)&&typeof x.a==="string"&&typeof x.b==="string"})||!n.ln.every(function(x){return ok(x)&&Array.isArray(x.stops)}))return null;
- return {v:n.v||1,st:n.st,sp:n.sp,poi:Array.isArray(n.poi)?n.poi.filter(function(q){return q&&typeof q.id==="string"&&isFinite(q.x)&&isFinite(q.y)}):[],ln:n.ln.map(function(l){l.tt=l.tt||{wk:{f:60,a:"06:00",z:"22:00",nr:"",both:true},we:null};return l}),plan:Array.isArray(n.plan)?n.plan:[],cal:Array.isArray(n.cal)?n.cal:[],sx:Array.isArray(n.sx)?n.sx:[],td:Array.isArray(n.td)?n.td:[],snet:Array.isArray(n.snet)?n.snet:[],cfg:n.cfg&&typeof n.cfg==="object"?n.cfg:(NET.cfg||{})}}
+ return {v:n.v||1,st:n.st,sp:n.sp,wp:Array.isArray(n.wp)?n.wp.filter(function(w){return w&&typeof w.id==="string"&&isFinite(w.x)&&isFinite(w.y)}):[],poi:Array.isArray(n.poi)?n.poi.filter(function(q){return q&&typeof q.id==="string"&&isFinite(q.x)&&isFinite(q.y)}):[],ln:n.ln.map(function(l){l.tt=l.tt||{wk:{f:60,a:"06:00",z:"22:00",nr:"",both:true},we:null};return l}),plan:Array.isArray(n.plan)?n.plan:[],cal:Array.isArray(n.cal)?n.cal:[],sx:Array.isArray(n.sx)?n.sx:[],td:Array.isArray(n.td)?n.td:[],snet:Array.isArray(n.snet)?n.snet:[],cfg:n.cfg&&typeof n.cfg==="object"?n.cfg:(NET.cfg||{})}}
 function bkUse(n,msg){var E=bkCheck(n);if(!E){$("bkm").innerHTML=T("Dit bestand is geen HS-net.","Ce fichier n’est pas un réseau CFH.");return false}
  bkLocal();NET.st=E.st;NET.sp=E.sp;NET.ln=E.ln;NET.poi=E.poi;NET.cfg=E.cfg;SEL={st:null,sp:null,ln:null};SPA=null;mark();renderAll();tab("set");
  $("bkm").innerHTML=msg+" "+E.st.length+" "+T("stations","gares")+", "+E.sp.length+" "+T("spoorstukken","tronçons")+", "+E.ln.length+" "+T("lijnen","lignes")+". "+T("Druk op Opslaan om het voor iedereen te laten gelden.","Appuyez sur Enregistrer pour l’appliquer à tous.");return true}
 function bkBind(){if(!$("bkdl"))return;
  $("bkdl").onclick=function(){var d=new Date(),f="hs-net-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+".json";
-  var b=new Blob([JSON.stringify({app:"hs-net",saved:d.toISOString(),rev:REV,net:{v:NET.v||1,st:NET.st,sp:NET.sp,ln:NET.ln,poi:NET.poi||[],plan:NET.plan||[],cal:NET.cal||[],sx:NET.sx||[],td:NET.td||[],snet:NET.snet||[],cfg:NET.cfg||{}}},null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+  var b=new Blob([JSON.stringify({app:"hs-net",saved:d.toISOString(),rev:REV,net:{v:NET.v||1,st:NET.st,sp:NET.sp,wp:NET.wp||[],ln:NET.ln,poi:NET.poi||[],plan:NET.plan||[],cal:NET.cal||[],sx:NET.sx||[],td:NET.td||[],snet:NET.snet||[],cfg:NET.cfg||{}}},null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
   $("bkm").innerHTML=T("Gedownload: ","Téléchargé : ")+esc(f)};
  $("bkld").onclick=function(){$("bkf").click()};
  $("bkf").onchange=function(){var f=this.files&&this.files[0];if(!f)return;if(f.size>5e6){$("bkm").innerHTML=T("Bestand is te groot.","Fichier trop volumineux.");return}
@@ -1141,7 +1155,7 @@ function snetExport(q,fmt,fr){var m=$("snm"),r=snetSVG(q,fr);if(!r){if(m)m.inner
  if(fmt==="svg"){download(new Blob([r.svg],{type:"image/svg+xml"}),file+".svg");if(m)m.innerHTML=T("SVG gedownload.","SVG téléchargé.");return}
  var img=new Image();img.onload=function(){var c=document.createElement("canvas");c.width=r.w*2;c.height=r.h*2;var g=c.getContext("2d");g.scale(2,2);g.drawImage(img,0,0);c.toBlob(function(b){download(b,file+(fr?"-fr":"")+".png");if(m)m.innerHTML=T("PNG gedownload.","PNG téléchargé.")},"image/png")};
  img.onerror=function(){if(m)m.innerHTML=T("PNG maken mislukt; probeer SVG.","Échec du PNG ; essayez SVG.")};img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(r.svg)}
-window.__hsSnet=snetSVG;
+window.__hsSnet=snetSVG;window.__hsNet=function(){return NET};window.__hsSvg=function(){return svg};
 
 /* ================= Treindienst: tijdelijke spoorwijzigingen bovenop HS Net (leeg = geen effect) ================= */
 var TD={st:"",sel:null,ok2:"",ex:{}};
@@ -1255,9 +1269,9 @@ addEventListener("beforeunload",function(e){if(DIRTY){e.preventDefault();e.retur
 function load(){applyLang();setMode("view");
  Promise.all([fetch("data/hsr-geo.json").then(function(r){return r.json()}),fetch(API+"?hsnet=1",{cache:"no-store"}).then(function(r){return r.json()}).catch(function(){return null})]).then(function(a){
   G=a[0];SCALE=G.scale||3;G.burgs.forEach(function(b){BURG[b.i]=b});
-  var srv=a[1]&&a[1].ok?a[1].net:null;if(srv){NET={st:srv.st||[],sp:srv.sp||[],ln:srv.ln||[],poi:srv.poi||[],plan:srv.plan||[],cal:srv.cal||[],sx:srv.sx||[],td:srv.td||[],snet:srv.snet||[],cfg:srv.cfg||{}};REV=srv.rev||""}
+  var srv=a[1]&&a[1].ok?a[1].net:null;if(srv){NET={st:srv.st||[],sp:srv.sp||[],wp:srv.wp||[],ln:srv.ln||[],poi:srv.poi||[],plan:srv.plan||[],cal:srv.cal||[],sx:srv.sx||[],td:srv.td||[],snet:srv.snet||[],cfg:srv.cfg||{}};REV=srv.rev||""}
   var dr=null;try{dr=JSON.parse(localStorage.getItem("hsnet_draft")||"null")}catch(e){}
-  if(dr&&dr.net&&dr.rev===REV&&JSON.stringify(dr.net)!==JSON.stringify(NET)){NET=dr.net;NET.cfg=NET.cfg||{};NET.poi=NET.poi||[];NET.plan=NET.plan||[];NET.cal=NET.cal||[];NET.sx=NET.sx||[];NET.td=NET.td||[];NET.snet=NET.snet||[];DIRTY=true}
+  if(dr&&dr.net&&dr.rev===REV&&JSON.stringify(dr.net)!==JSON.stringify(NET)){NET=dr.net;NET.cfg=NET.cfg||{};NET.poi=NET.poi||[];NET.wp=NET.wp||[];NET.plan=NET.plan||[];NET.cal=NET.cal||[];NET.sx=NET.sx||[];NET.td=NET.td||[];NET.snet=NET.snet||[];DIRTY=true}
   if(!a[1])status(T("HS-net niet geladen (geen verbinding)","Réseau non chargé (pas de connexion)"),"err");
   HS.net.use(NET);snapInit();fit();renderAll()}).catch(function(){hint(T("Kaart kon niet laden.","La carte n’a pas pu être chargée."))})}
 $("undo").onclick=function(){undoStep(true)};$("redo").onclick=function(){undoStep(false)};
