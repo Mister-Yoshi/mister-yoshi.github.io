@@ -419,7 +419,10 @@ function tap(cx,cy,target){var p=toMap(cx,cy),st=nearest(p,NET.st,18);
  if(MODE==="st"){if(st){selSt(st.id);return}var b=nearest(p,G.burgs.concat(G.nbcap),16);if(!b){hint(T("Tik op een plaats (stip) op de kaart.","Touchez un lieu (point) sur la carte."));return}addStation(b);return}
  if(MODE==="ext"){addExt(p);return}
  if(MODE==="poi"){var q=nearest(p,NET.poi||[],16);if(q){selPoi(q.id);return}addPoi(p);return}
- if(MODE==="sp"){if(!st){var w0=nearest(p,NET.wp||[],14);if(w0)st=w0;else{NET.wp=NET.wp||[];st={id:"w"+Date.now().toString(36),x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,wp:1};NET.wp.push(st);mark()}}
+ if(MODE==="sp"){if(!st){var w0=nearest(p,NET.wp||[],14);if(w0)st=w0;else{NET.wp=NET.wp||[];
+   /* tik op een plaats (stip): het spoorpunt komt precies op die plaats en onthoudt de naam (handig als het later een station wordt) */
+   var pb=nearest(p,G.burgs.concat(G.nbcap||[]),16);
+   st=pb?{id:"w"+Date.now().toString(36),x:pb.x,y:pb.y,wp:1,b:pb.i,pn:pb.n}:{id:"w"+Date.now().toString(36),x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,wp:1};NET.wp.push(st);mark()}}
   if(!SPA){SPA=st.id;draw();hint(T("Tik op het volgende station, of ergens op de kaart voor een spoorpunt. Tik nog een keer op het laatste punt om te stoppen.","Touchez la gare suivante, ou n’importe où sur la carte pour un point de voie. Touchez encore le dernier point pour arrêter."));return}
   if(SPA===st.id){SPA=null;draw();return}
   if(!segOf(SPA,st.id)){var t=$("tty").value,v=+$("tsp").value||(t==="hsl"?300:160);NET.sp.push({id:"t"+Date.now().toString(36),a:SPA,b:st.id,t:t,v:v,e:t==="hsl"?"25":"3",p:t==="hsl"?"hcts":"htc"});mark()}
@@ -498,8 +501,8 @@ function renderSp(){var E=$("s-sp"),h="",sg=null;for(var i=0;i<NET.sp.length;i++
  h+='<p class="note">'+T("Leg spoor met <b>Spoor</b> boven de kaart. Een HSL is apart hogesnelheidsspoor; de snelheid bepaalt de voorgestelde rijtijd.","Posez la voie avec <b>Voie</b> au-dessus de la carte. Une LGV est une ligne à grande vitesse ; la vitesse détermine le temps de parcours proposé.")+'</p>';
  var ph="",wq=SEL.wp?wpById(SEL.wp):null;
  if(wq){var nS=NET.sp.filter(function(g){return g.a===wq.id||g.b===wq.id}).length;
-  ph+='<div class="form"><button type="button" class="px" id="wx" aria-label="Sluiten">✕</button><h3>◆ '+T("Spoorpunt","Point de voie")+'</h3><p class="note">'+T("Knooppunt van het spoor zonder station. Treinen rijden er doorheen, maar stoppen er niet en het staat niet in de reisplanner of op de borden.","Nœud de la voie sans gare. Les trains y passent sans s’arrêter ; il n’apparaît ni dans le planificateur ni sur les écrans.")+' '+nS+' '+T("spoorstuk(ken)","tronçon(s)")+'.</p>'+
-   '<label for="wn">'+T("Er een station van maken","En faire une gare")+'</label><div class="row"><input id="wn" placeholder="'+esc(TX("Naam van het station","Nom de la gare"))+'" style="flex:1"><button class="btn pri" type="button" id="wst">'+T("Station maken","Créer la gare")+'</button></div>'+
+  ph+='<div class="form"><button type="button" class="px" id="wx" aria-label="Sluiten">✕</button><h3>◆ '+T("Spoorpunt","Point de voie")+(wq.pn?' · '+esc(wq.pn):'')+'</h3><p class="note">'+T("Knooppunt van het spoor zonder station. Treinen rijden er doorheen, maar stoppen er niet en het staat niet in de reisplanner of op de borden.","Nœud de la voie sans gare. Les trains y passent sans s’arrêter ; il n’apparaît ni dans le planificateur ni sur les écrans.")+' '+nS+' '+T("spoorstuk(ken)","tronçon(s)")+'.</p>'+
+   '<label for="wn">'+T("Er een station van maken","En faire une gare")+'</label><div class="row"><input id="wn" value="'+esc(wq.pn||"")+'" placeholder="'+esc(TX("Naam van het station","Nom de la gare"))+'" style="flex:1"><button class="btn pri" type="button" id="wst">'+T("Station maken","Créer la gare")+'</button></div>'+
    '<div class="bt"><button class="btn" type="button" id="wdel">'+T("Spoorpunt en zijn spoor verwijderen","Supprimer le point et sa voie")+'</button></div></div>'}
  if(sg){var a=stById(sg.a),b=stById(sg.b);
   ph+='<div class="form"><button type="button" class="px" id="gx" aria-label="Sluiten">✕</button><h3>'+esc(nm(a))+' – '+esc(nm(b))+'</h3><p class="note">'+Math.round(km(a,b))+' km · ≈ '+Math.max(1,Math.round(segMin(sg)))+' min</p>'+
@@ -518,7 +521,7 @@ function renderSp(){var E=$("s-sp"),h="",sg=null;for(var i=0;i<NET.sp.length;i++
  var PP=$("spop");PP.innerHTML=ph;PP.classList.toggle("hid",!sg&&!wq);
  if(wq){$("wx").onclick=function(){SEL.wp=null;renderSp();draw()};
   $("wst").onclick=function(){var n=$("wn").value.trim();if(!n){$("wn").focus();hint(TX("Geef het station een naam.","Donnez un nom à la gare."));return}
-   var st={id:"q"+Date.now().toString(36),b:null,n:n,nf:n,c:code(n),x:wq.x,y:wq.y,sp:2,cap:0,intl:0,land:""};NET.st.push(st);
+   var st={id:"q"+Date.now().toString(36),b:wq.b!=null&&wq.pn===n?wq.b:null,n:n,nf:n,c:code(n),x:wq.x,y:wq.y,sp:2,cap:0,intl:0,land:""};NET.st.push(st);
    NET.sp.forEach(function(g){if(g.a===wq.id)g.a=st.id;if(g.b===wq.id)g.b=st.id});NET.wp=NET.wp.filter(function(w){return w.id!==wq.id});SEL.wp=null;mark();renderAll();selSt(st.id);hint(TX("Het spoorpunt is nu een station.","Le point de voie est maintenant une gare."))};
   $("wdel").onclick=function(){arm(this,"wp"+wq.id,function(){NET.sp=NET.sp.filter(function(g){return g.a!==wq.id&&g.b!==wq.id});NET.wp=NET.wp.filter(function(w){return w.id!==wq.id});SEL.wp=null;mark();renderAll();draw()})}}
  $("glay").onchange=function(){LAYER=this.value;renderSp();draw()};
@@ -1155,7 +1158,7 @@ function snetExport(q,fmt,fr){var m=$("snm"),r=snetSVG(q,fr);if(!r){if(m)m.inner
  if(fmt==="svg"){download(new Blob([r.svg],{type:"image/svg+xml"}),file+".svg");if(m)m.innerHTML=T("SVG gedownload.","SVG téléchargé.");return}
  var img=new Image();img.onload=function(){var c=document.createElement("canvas");c.width=r.w*2;c.height=r.h*2;var g=c.getContext("2d");g.scale(2,2);g.drawImage(img,0,0);c.toBlob(function(b){download(b,file+(fr?"-fr":"")+".png");if(m)m.innerHTML=T("PNG gedownload.","PNG téléchargé.")},"image/png")};
  img.onerror=function(){if(m)m.innerHTML=T("PNG maken mislukt; probeer SVG.","Échec du PNG ; essayez SVG.")};img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(r.svg)}
-window.__hsSnet=snetSVG;window.__hsNet=function(){return NET};window.__hsSvg=function(){return svg};
+window.__hsSnet=snetSVG;window.__hsNet=function(){return NET};window.__hsG=function(){return G};window.__hsSvg=function(){return svg};
 
 /* ================= Treindienst: tijdelijke spoorwijzigingen bovenop HS Net (leeg = geen effect) ================= */
 var TD={st:"",sel:null,ok2:"",ex:{}};
