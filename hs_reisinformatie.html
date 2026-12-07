@@ -192,6 +192,7 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 #tools button{font:600 14px var(--font);padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(5,20,64,.88);color:#fff;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#tools{transition:none}}
 .hsbar.nacht{background:#22306b;color:#fff}.hsbar.nacht b{background:#fff;color:#22306b}
+.hsbar.info{background:#1f4e8c;color:#fff}.hsbar.info b{background:#fff;color:#1f4e8c}
 
 /* perronbord: opmaak bij verstoringen */
 .pr-v .x{display:inline-flex;align-items:center;gap:18px;font-size:60px;padding:8px 34px 8px 24px;border-radius:14px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
@@ -642,6 +643,11 @@ function curStat(){var S=HSSTAT&&HSSTAT.type&&HSSTAT.type!=="operationeel"?HSSTA
 function statusBar(){var b=$("hsbar"),cs=curStat(),S=cs.S,up=cs.up;
  /* de lange storingsbalk alleen op het vertrekbord; het perronbord toont de balk onder de treinsoort */
  if(isPr()||CFG.m==="in"){if(b)b.classList.add("hid");document.body.classList.remove("sbar");SBK="";return}
+ if(HSM&&!S){var CL=function(f){return hsCal(f).map(function(c){return (c.n?c.n+": ":"")+c.p}).join("   •   ")},cn=CL(false),cf=CL(true);
+  if(cn){var bo=CFG.l==="w",t2=bo?(cn!==cf?cn+"   •   "+cf:cn):(lang==="fr"?cf:cn),lb=bo?"Informatie / Information":(lang==="fr"?"Information":"Informatie"),k2="cal|"+t2+"|"+lb;document.body.classList.add("sbar");b.className="hsbar info";if(k2===SBK)return;SBK=k2;
+   b.innerHTML='<b><i class="hsi">ℹ</i>'+esc(lb)+'</b><span class="mqw"><span class="mqi">'+esc(t2)+'</span></span>';
+   requestAnimationFrame(function(){var W=b.querySelector(".mqw"),I=b.querySelector(".mqi");if(!W||!I)return;if(I.scrollWidth<=W.clientWidth+2){W.classList.remove("run");return}
+    var gap="\u00a0\u00a0\u00a0\u00a0\u00a0•\u00a0\u00a0\u00a0\u00a0\u00a0";I.textContent=t2+gap+t2+gap;W.classList.add("run");I.style.animationDuration=Math.max(8,I.scrollWidth/2/110)+"s"});return}}
  if(!HSM||!S){if(b)b.classList.add("hid");document.body.classList.remove("sbar");SBK="";return}
  var ty=up?"plan":S.rec?"rec":S.type,both=CFG.l==="w",nl=(up?"":shortTxt(S,false))||S.nl||"",fr=(up?"":shortTxt(S,true))||S.fr||nl,t=both?(nl&&fr&&nl!==fr?nl+"   •   "+fr:nl||fr):(lang==="fr"?fr:nl),lab=w("st_"+ty)||"";
  if(both){var o=lang;lang="nl";var a=w("st_"+ty);lang="fr";var c=w("st_"+ty);lang=o;lab=a===c?a:a+" / "+c}
@@ -758,15 +764,9 @@ var IN={i:0,t0:0,key:"",cache:{},list:[],st:Date.now()},NSD=null,NSDT=0;
 function nsDis(){if(!CFG.s||!CFG.ia||OWN)return;if(NSDT&&Date.now()-NSDT<55e3)return;NSDT=Date.now();
  fetch(API+"?disruptions=1",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){NSD=j.disruptions||[];draw()}).catch(function(){})}
 var ITY={werkzaamheden:{c:"#f5941f",t:"#ffb35c",i:"🚧"},storing:{c:"#ff4136",t:"#ff8a80",i:"⚠️"},staking:{c:"#b980ff",t:"#d4b4ff",i:"✊"},nacht:{c:"#5b7cff",t:"#a9bcff",i:"🌙"},info:{c:"#4d7cff",t:"#9fb3ff",i:"ℹ️"}};
-function inDay(t,F){return HS.impact.dayTx(t,F?"fr":"nl")+" "+HS.impact.hmTx(t,F?"fr":"nl")}
-function inPer(a,b,F){return inDay(a,F)+(b?" – "+(new Date(a).toDateString()===new Date(b).toDateString()?HS.impact.hmTx(b,F?"fr":"nl"):inDay(b,F)):(F?" · jusqu’à nouvel ordre":" · tot nader bericht"))}
-function inIn(t,F){var d=Math.round((new Date(t).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/864e5);return d<=0?(F?"aujourd’hui":"vandaag"):d===1?(F?"demain":"morgen"):(F?"dans "+d+" jours":"over "+d+" dagen")}
-function inMsgs(){var F=lang==="fr",now=Date.now(),out=[],I=window.HS&&HS.impact;
- var free=(F?(CFG.txf||CFG.tx):(CFG.tx||CFG.txf)).split(/\n\s*\n/).map(function(x){return x.trim()}).filter(Boolean);
- free.forEach(function(t,k){out.push({k:"free"+k,ty:"info",h:F?"Information":"Informatie",p:t})});
- /* bijzondere dagen uit HS Net: vanaf een week ervoor tot ze voorbij zijn, als "Informatie" (na de storingen en werkzaamheden) */
- var CALO=[];
- if(HSM&&HSOK&&CFG.ia){var H=HS.net,NT=H.get()||{},dd=function(k){return new Date(k+"T00:00")},fl=F?"fr":"nl";
+/* bijzondere dagen uit HS Net die binnen een week beginnen of nu bezig zijn (informatiebord en vertrekbord, nooit het perronbord) */
+function hsCal(F,now){var L=[];if(!HSM||!HSOK||!window.HS||!HS.impact)return L;now=now||Date.now();var H=HS.net,NT=H.get()||{},dd=function(k){return new Date(k+"T00:00")},fl=F?"fr":"nl";
+var H=HS.net,NT=H.get()||{},dd=function(k){return new Date(k+"T00:00")},fl=F?"fr":"nl";
   (NT.cal||[]).forEach(function(c){if(!c||!c.d)return;var a=dd(c.d).getTime(),z=dd(c.d2||c.d).getTime()+864e5;
    if(c.h0)a+=(+c.h0.slice(0,2)*60+ +c.h0.slice(3))*6e4;if(c.h1){var e=dd(c.d2||c.d).getTime()+(+c.h1.slice(0,2)*60+ +c.h1.slice(3))*6e4;if(!c.d2&&c.h0&&c.h1<=c.h0)e+=864e5;z=e}
    if(now>=z||now<a-7*864e5)return;
@@ -780,8 +780,17 @@ function inMsgs(){var F=lang==="fr",now=Date.now(),out=[],I=window.HS&&HS.impact
    else{var dn=c.t==="we"?(F?"l’horaire du week-end":"de weekenddienst"):(F?"l’horaire de semaine":"de doordeweekse dienst");svc=F?(ls.length?(pl?"les "+LJ+" circulent":"le "+LJ+" circule"):"les trains circulent")+" selon "+dn:(ls.length?"rijd"+(pl?"en ":"t ")+LJ:"rijden de treinen")+" volgens "+dn;
     if(c.x2)svc+=F?", avec des trains supplémentaires":", met extra treinen"}
    var p=F?when.charAt(0).toUpperCase()+when.slice(1)+", "+svc+".":when.charAt(0).toUpperCase()+when.slice(1)+" "+svc+".";
-   p+=" "+(F?"Consultez le planificateur CFH avant de partir.":"Kijk vóór vertrek in de HS-reisplanner.");
-   var nw=now>=a;CALO.push({k:"cal:"+c.d+(c.d2||"")+(c.h0||"")+(c.h1||"")+c.t,ty:"info",h:F?"Information":"Informatie",wh:c.n||"",p:p,tag:nw?(F?"En cours":"Nu"):inIn(a,F),now:nw,meta:per,a:a})})}
+   var nw=now>=a;L.push({k:"cal:"+c.d+(c.d2||"")+(c.h0||"")+(c.h1||"")+c.t,n:c.n||"",p:p,tag:nw?(F?"En cours":"Nu"):inIn(a,F),now:nw,meta:per,a:a})});
+
+ return L.sort(function(x,y){return(y.now?1:0)-(x.now?1:0)||(x.a-y.a)})}
+function inDay(t,F){return HS.impact.dayTx(t,F?"fr":"nl")+" "+HS.impact.hmTx(t,F?"fr":"nl")}
+function inPer(a,b,F){return inDay(a,F)+(b?" – "+(new Date(a).toDateString()===new Date(b).toDateString()?HS.impact.hmTx(b,F?"fr":"nl"):inDay(b,F)):(F?" · jusqu’à nouvel ordre":" · tot nader bericht"))}
+function inIn(t,F){var d=Math.round((new Date(t).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/864e5);return d<=0?(F?"aujourd’hui":"vandaag"):d===1?(F?"demain":"morgen"):(F?"dans "+d+" jours":"over "+d+" dagen")}
+function inMsgs(){var F=lang==="fr",now=Date.now(),out=[],I=window.HS&&HS.impact;
+ var free=(F?(CFG.txf||CFG.tx):(CFG.tx||CFG.txf)).split(/\n\s*\n/).map(function(x){return x.trim()}).filter(Boolean);
+ free.forEach(function(t,k){out.push({k:"free"+k,ty:"info",h:F?"Information":"Informatie",p:t})});
+ /* bijzondere dagen uit HS Net als "Informatie" (na de storingen en werkzaamheden) */
+ var CALO=CFG.ia?hsCal(F,now).map(function(c){return{k:c.k,ty:"info",h:F?"Information":"Informatie",wh:c.n,p:c.p+" "+(F?"Consultez le planificateur CFH avant de partir.":"Kijk vóór vertrek in de HS-reisplanner."),tag:c.tag,now:c.now,meta:c.meta}}):[];
  if(HSM&&HSOK&&CFG.ia&&I){var hi=now+30*864e5;
   I.items(HSSTAT,now).filter(function(it){return(+it.D.from||+it.D.t||0)<=hi}).forEach(function(it){var D=it.D,nw=(+D.from||+D.t||0)<=now,ck=it.id+"|"+(+D.from||+D.t||0)+"|"+(+D.until||0)+"|"+(D.at||"")+"|"+(D.mode||"")+"|"+JSON.stringify(D.dis||[])+(D.hsl||[]).join()+(D.ln||[]).join();
    var c=IN.cache[ck];if(!c||now-c.t>3e5){var A=null;try{A=I.analyze(it)}catch(e){}c=IN.cache[ck]={t:now,A:A}}
@@ -789,7 +798,7 @@ function inMsgs(){var F=lang==="fr",now=Date.now(),out=[],I=window.HS&&HS.impact
    out.push({k:ck,ty:ITY[D.type]?D.type:"storing",h:(F?{werkzaamheden:"Travaux",storing:"Perturbation",staking:"Grève",nacht:"Interruption de nuit"}:{werkzaamheden:"Werkzaamheden",storing:"Storing",staking:"Staking",nacht:"Nachtonderbreking"})[D.type]||(F?"Perturbation":"Storing"),
     wh:I.where(D,F?"fr":"nl"),p:it.k==="stat"&&own&&txt?own.replace(/\.?\s*$/,".")+" "+txt:txt||own,tag:nw?(F?"En cours":"Nu"):(F?"Prévu":"Gepland")+" · "+inIn(+D.from,F),now:nw,meta:inPer(+D.from||+D.t||now,+D.until||0,F),from:+D.from||+D.t||0})})}
 
- CALO.sort(function(x,y){return(y.now?1:0)-(x.now?1:0)||(x.a-y.a)});out=out.concat(CALO);
+ out=out.concat(CALO);
  var nsF=function(x){if(!x)return"";var d=new Date(x);return isNaN(d)?"":inDay(d.getTime(),F)};
  if(!HSM&&CFG.s&&CFG.ia&&NSD){var mine=NSD.filter(function(d){return d.st.indexOf(CFG.s)>-1||d.type==="CALAMITY"});
   mine.sort(function(a,b){return(b.type==="CALAMITY")-(a.type==="CALAMITY")||(a.type==="MAINTENANCE")-(b.type==="MAINTENANCE")||(b.impact||0)-(a.impact||0)}).slice(0,6).forEach(function(d){

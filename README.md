@@ -398,3 +398,5 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
 - **Bijzondere dagen** uit HS Net komen op het informatiebord van een HS-station als "Informatie". Ze verschijnen vanaf een week van tevoren ("over 3 dagen") en blijven staan tot ze voorbij zijn ("Nu").
   - De tekst zegt wanneer het is (dag, tijdvak of meerdere dagen), welke treinseries het betreft en welke dienst er rijdt.
   - Ze staan na de storingen en werkzaamheden.
+- Op het **vertrekbord** van een HS-station staan ze in de balk onderaan ("ℹ Informatie", blauw), als er geen storing of werkzaamheid is. Een storing gaat altijd voor.
+- Op het perronbord komen ze nooit.
