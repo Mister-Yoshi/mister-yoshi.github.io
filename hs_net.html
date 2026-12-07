@@ -259,6 +259,17 @@ var COLS=["#ff4136","#4d7cff","#ffc917","#1fd38a","#b06cff","#ff8a1f","#22c3d6",
 
 function stById(id){for(var i=0;i<NET.st.length;i++)if(NET.st[i].id===id)return NET.st[i];var W=NET.wp||[];for(i=0;i<W.length;i++)if(W[i].id===id)return W[i];return null}
 /* spoorpunt: knooppunt van het spoor zonder station (spoor leggen waar (nog) geen station is) */
+/* kust: de kustlijn van de kaart is grof, plaatsen aan de kust liggen soms net op of buiten de lijn. Nieuwe spoorpunten en stations
+   aan de kust een paar kaartpunten landinwaarts zetten, zodat ze niet "in het water" staan */
+var COAST=null,NBP=null;function polysOf(d){var out=[];String(d||"").split("M").forEach(function(part){var n=part.trim().replace(/[LZz]/g," ").split(/[\s,]+/).map(Number).filter(function(v){return isFinite(v)}),P=[];for(var i=0;i+1<n.length;i+=2)P.push([n[i],n[i+1]]);if(P.length>2)out.push(P)});return out}
+function coastPolys(){if(COAST)return COAST;COAST=G&&G.land?polysOf(G.land):[];return COAST}
+function inPolys(L,x,y){var c=false;L.forEach(function(P){for(var i=0,j=P.length-1;i<P.length;j=i++){var a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}});return c}
+function inLand(x,y){return inPolys(coastPolys(),x,y)}
+function inNb(x,y){if(!NBP){NBP=[];(G&&G.nb||[]).forEach(function(n){NBP=NBP.concat(polysOf(n.d))})}return inPolys(NBP,x,y)}
+function landIn(x,y,d){d=d||4;var best=null,bd=1e9;coastPolys().forEach(function(P){for(var i=0,j=P.length-1;i<P.length;j=i++){var a=P[j],b=P[i],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L2)),qx=a[0]+t*dx,qy=a[1]+t*dy,dd=Math.hypot(x-qx,y-qy);if(dd<bd){bd=dd;best=[qx,qy,dx,dy]}}});
+ var IN=inLand(x,y);if(!best||bd>=d&&IN||!IN&&inNb(x,y))return{x:x,y:y}; /* in een buurland: niet verplaatsen */if(bd>d*3&&!IN)return{x:x,y:y}; /* echt op zee: laten staan (bijv. een brug of veer) */
+ var nx=-best[3],ny=best[2],L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;if(!inLand(best[0]+nx*d,best[1]+ny*d)){nx=-nx;ny=-ny}
+ return{x:Math.round((best[0]+nx*d)*10)/10,y:Math.round((best[1]+ny*d)*10)/10}}
 function wpById(id){return (NET.wp||[]).filter(function(w){return w.id===id})[0]||null}
 function lnById(id){for(var i=0;i<NET.ln.length;i++)if(NET.ln[i].id===id)return NET.ln[i];return null}
 function nm(s){return s?(s.wp&&!s.n?(L.fr&&!L.nl?"point de voie":"spoorpunt"):(L.fr&&!L.nl?(s.nf||s.n):s.n)):"?"}
@@ -318,7 +329,7 @@ function draw(){zlnUpd();if(!G)return;var k=px(),h="";
  h+='<path d="'+G.hsr+'" fill="none" stroke="#ff4136" stroke-width="'+(2*k)+'" stroke-opacity=".75"/>';
  G.rivers.forEach(function(r){h+='<path d="'+r.d+'" fill="none" stroke="#3567b0" stroke-width="'+(r.w*k)+'" stroke-opacity=".7"/>'});
  /* plaatsen */
- var used={};NET.st.forEach(function(s){if(s.b!=null)used[s.b]=1});
+ var used={};NET.st.forEach(function(s){if(s.b!=null)used[s.b]=1});(NET.wp||[]).forEach(function(w){if(w.b!=null)used[w.b]=1}); /* plaats met spoorpunt: naam staat bij het spoorpunt */
  var BIG={"Merkzavelhazendal":1,"Tourcillesse":1,"Nouvelle Tourcillesse":1,"Gendtricht":1};
  /* namen van alle plaatsen: zoveel als er passen zonder overlap (hoofdstad en grote plaatsen eerst); inzoomen toont ze allemaal */
  var boxes=[],mg=40*k,vx0=VB.x-mg,vx1=VB.x+VB.w+mg,vy0=VB.y-mg,vy1=VB.y+VB.h+mg;
@@ -363,7 +374,7 @@ function draw(){zlnUpd();if(!G)return;var k=px(),h="";
   if(s0)h+='<line x1="'+q.x+'" y1="'+q.y+'" x2="'+s0.x+'" y2="'+s0.y+'" stroke="#a9c0ff" stroke-opacity=".55" stroke-width="'+(1.3*k)+'" stroke-dasharray="'+(3*k)+' '+(3*k)+'"/>';
   h+='<circle cx="'+q.x+'" cy="'+q.y+'" r="'+(10*k)+'" fill="'+t.c+'" stroke="'+(sel?"#ffc917":"#0b1430")+'" stroke-width="'+((sel?3:2)*k)+'"/><text x="'+q.x+'" y="'+(q.y+4.5*k)+'" font-size="'+(12*k)+'" text-anchor="middle">'+t.i+'</text>'+
    '<text x="'+(q.x+13*k)+'" y="'+(q.y+4*k)+'" font-size="'+(12.5*k)+'" font-style="italic" fill="#dfe7fb" class="bl">'+esc(pnm(q))+'</text>'});
- (NET.wp||[]).forEach(function(w){var sel=SPA===w.id||SEL.wp===w.id,r=(MODE==="sp"||sel?4:2.6)*k;h+='<rect x="'+(w.x-r)+'" y="'+(w.y-r)+'" width="'+(2*r)+'" height="'+(2*r)+'" transform="rotate(45 '+w.x+' '+w.y+')" fill="'+(sel?"#ffc917":"#c9d3ea")+'" stroke="#0b1430" stroke-width="'+(1.4*k)+'"/>'});
+ (NET.wp||[]).forEach(function(w){var sel=SPA===w.id||SEL.wp===w.id,r=(MODE==="sp"||sel?4:2.6)*k;if(w.pn){var fs=11*k;h+='<text x="'+(w.x+7*k)+'" y="'+(w.y+fs*.35)+'" font-size="'+fs+'" fill="#b9c6e4" stroke="#0b1430" stroke-width="'+(3*k)+'" paint-order="stroke" font-family="Inter,Arial,sans-serif">'+esc(w.pn)+'</text>'}h+='<rect x="'+(w.x-r)+'" y="'+(w.y-r)+'" width="'+(2*r)+'" height="'+(2*r)+'" transform="rotate(45 '+w.x+' '+w.y+')" fill="'+(sel?"#ffc917":"#c9d3ea")+'" stroke="#0b1430" stroke-width="'+(1.4*k)+'"/>'});
  if(SPA){var A=stById(SPA);if(A)h+='<circle cx="'+A.x+'" cy="'+A.y+'" r="'+(12*k)+'" fill="none" stroke="#ffc917" stroke-width="'+(2*k)+'" stroke-dasharray="'+(4*k)+' '+(3*k)+'"/>'}
  svg.innerHTML='<style>.bl,.sl{font-family:Outfit,sans-serif;paint-order:stroke;stroke:#07122b;stroke-width:'+(3*k)+'px;stroke-linejoin:round}.sl{stroke-width:'+(4*k)+'px}</style>'+h}
 
@@ -422,7 +433,7 @@ function tap(cx,cy,target){var p=toMap(cx,cy),st=nearest(p,NET.st,18);
  if(MODE==="sp"){if(!st){var w0=nearest(p,NET.wp||[],14);if(w0)st=w0;else{NET.wp=NET.wp||[];
    /* tik op een plaats (stip): het spoorpunt komt precies op die plaats en onthoudt de naam (handig als het later een station wordt) */
    var pb=nearest(p,G.burgs.concat(G.nbcap||[]),16);
-   st=pb?{id:"w"+Date.now().toString(36),x:pb.x,y:pb.y,wp:1,b:pb.i,pn:pb.n}:{id:"w"+Date.now().toString(36),x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,wp:1};NET.wp.push(st);mark()}}
+   var q=landIn(pb?pb.x:p.x,pb?pb.y:p.y);st=pb?{id:"w"+Date.now().toString(36),x:q.x,y:q.y,wp:1,b:pb.i,pn:pb.n}:{id:"w"+Date.now().toString(36),x:Math.round(q.x*10)/10,y:Math.round(q.y*10)/10,wp:1};NET.wp.push(st);mark()}}
   if(!SPA){SPA=st.id;draw();hint(T("Tik op het volgende station, of ergens op de kaart voor een spoorpunt. Tik nog een keer op het laatste punt om te stoppen.","Touchez la gare suivante, ou n’importe où sur la carte pour un point de voie. Touchez encore le dernier point pour arrêter."));return}
   if(SPA===st.id){SPA=null;draw();return}
   if(!segOf(SPA,st.id)){var t=$("tty").value,v=+$("tsp").value||(t==="hsl"?300:160);NET.sp.push({id:"t"+Date.now().toString(36),a:SPA,b:st.id,t:t,v:v,e:t==="hsl"?"25":"3",p:t==="hsl"?"hcts":"htc"});mark()}
@@ -444,7 +455,7 @@ $("tty").onchange=function(){$("tsp").value=$("tty").value==="hsl"?300:160};
 /* ================= stations ================= */
 function code(n){var b=n.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z]/g,"").toUpperCase(),c=b.slice(0,3)||"STN",i=2;while(NET.st.some(function(s){return s.c===c})&&i<b.length){c=b.slice(0,2)+b[++i];}var j=2;while(NET.st.some(function(s){return s.c===c}))c=b.slice(0,3)+(j++);return c}
 function addStation(b){var id="s"+b.i;if(stById(id)){selSt(id);return}var intl=!!b.land;
- var s={id:id,b:b.i,n:b.n,nf:b.n,c:code(b.n),x:b.x,y:b.y,sp:2,cap:b.cap?1:0,intl:intl?1:0,land:b.land||""};NET.st.push(s);mark();selSt(id)}
+ var lq=b.cap||!G||intl?{x:b.x,y:b.y}:landIn(b.x,b.y),s={id:id,b:b.i,n:b.n,nf:b.n,c:code(b.n),x:lq.x,y:lq.y,sp:2,cap:b.cap?1:0,intl:intl?1:0,land:b.land||""};NET.st.push(s);mark();selSt(id)}
 function addExt(p){var s={id:"x"+Date.now().toString(36),b:null,n:"",nf:"",c:"",x:Math.round(p.x),y:Math.round(p.y),sp:0,ext:1,intl:1,land:"BE"};NET.st.push(s);mark();selSt(s.id);setTimeout(function(){var e=$("fn");if(e)e.focus()},40)}
 function selSt(id){SEL.st=id;if(SEL.sp){SEL.sp=null;renderSp()}if(SEL.poi){SEL.poi=null;renderPoi()}tab("st");renderSt();draw();var li=$("s-st").querySelector('li[data-id="'+id+'"]');if(li)li.scrollIntoView({block:"nearest"})}
 function selWp(id){SEL.wp=id;SEL.sp=null;if(SEL.st){SEL.st=null;renderSt()}if(SEL.poi){SEL.poi=null;renderPoi()}tab("sp");renderSp();draw()}

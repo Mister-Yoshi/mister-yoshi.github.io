@@ -407,6 +407,7 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
   - Tik nog een keer op het laatste punt om te stoppen.
   - Een bestaand spoorpunt kun je weer aantikken om verder te leggen of af te takken.
   - Tik je op een plaats (stip op de kaart), dan komt het spoorpunt precies op die plaats en onthoudt het de naam. Maak je er later een station van, dan staat die naam al ingevuld.
+  - De kustlijn van de kaart is grof. Spoorpunten en nieuwe stations aan de kust komen daarom een paar kaartpunten landinwaarts te staan, zodat ze niet "in het water" staan. Plaatsen in een buurland en punten echt op zee blijven waar ze zijn. De naam van de plaats staat bij het spoorpunt.
 - Treinen rijden door spoorpunten heen, maar stoppen er niet. Spoorpunten staan niet in de stationslijst, de reisplanner, op de borden of als doorrijstation op het perronbord.
 - Tik in Bekijken op een spoorpunt om er een **station van te maken** (met een naam; het spoor blijft liggen), of om het met zijn spoor te **verwijderen**.
 - Opslag: `NET.wp` = `[{id, x, y}]`. Spoorstukken (`sp`) kunnen naar een spoorpunt wijzen.
