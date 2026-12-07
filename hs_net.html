@@ -327,7 +327,8 @@ function draw(){zlnUpd();if(!G)return;var k=px(),h="";
  G.nb.forEach(function(n){h+='<path d="'+n.d+'" fill="#131d38" stroke="#2c3a5c" stroke-width="'+(1*k)+'"/>'});
  var pf=["#1b2547","#1f2a52","#212f55"];G.prov.forEach(function(p,i){h+='<path d="'+p.d+'" fill="'+pf[i%3]+'" stroke="#3a4b75" stroke-width="'+(1*k)+'" stroke-dasharray="'+(4*k)+' '+(3*k)+'"/>'});
  h+='<path d="'+G.hsr+'" fill="none" stroke="#ff4136" stroke-width="'+(2*k)+'" stroke-opacity=".75"/>';
- G.rivers.forEach(function(r){h+='<path d="'+r.d+'" fill="none" stroke="#3567b0" stroke-width="'+(r.w*k)+'" stroke-opacity=".7"/>'});
+ /* rivieren alleen op het land: de kustlijn is grof, monden staken anders in zee uit */
+ h+='<defs><clipPath id="rvc0"><path d="'+G.land+'"/>'+(G.nb||[]).map(function(n){return '<path d="'+n.d+'"/>'}).join('')+'</clipPath></defs><g clip-path="url(#rvc0)">';G.rivers.forEach(function(r){h+='<path d="'+r.d+'" fill="none" stroke="#3567b0" stroke-width="'+(r.w*k)+'" stroke-opacity=".7"/>'});h+='</g>';
  /* plaatsen */
  var used={};NET.st.forEach(function(s){if(s.b!=null)used[s.b]=1});(NET.wp||[]).forEach(function(w){if(w.b!=null)used[w.b]=1}); /* plaats met spoorpunt: naam staat bij het spoorpunt */
  var BIG={"Merkzavelhazendal":1,"Tourcillesse":1,"Nouvelle Tourcillesse":1,"Gendtricht":1};
@@ -1079,7 +1080,7 @@ function lineMapSVG(title,withBurgs){var W=2400,H=1500,LW=600,M=40,HD=150,mx=M,m
  o+='<svg x="'+ox+'" y="'+oy+'" width="'+(bw*s)+'" height="'+(bh*s)+'" viewBox="'+x0+' '+y0+' '+bw+' '+bh+'" overflow="hidden">';
  o+='<path d="'+G.land+'" fill="#0f1830" stroke="#1d2946" stroke-width="'+(1.2*k)+'"/>';G.nb.forEach(function(n){o+='<path d="'+n.d+'" fill="#111b36"/>'});
  o+='<path d="'+G.hsr+'" fill="#16224a" stroke="#ff4136" stroke-opacity=".55" stroke-width="'+(2*k)+'"/>';
- G.rivers.forEach(function(r){o+='<path d="'+r.d+'" fill="none" stroke="#2b5a9e" stroke-opacity=".55" stroke-width="'+(Math.max(.6,r.w)*k*.8)+'"/>'});
+ o+='<defs><clipPath id="rvc1"><path d="'+G.land+'"/>'+(G.nb||[]).map(function(n){return '<path d="'+n.d+'"/>'}).join('')+'</clipPath></defs><g clip-path="url(#rvc1)">';G.rivers.forEach(function(r){o+='<path d="'+r.d+'" fill="none" stroke="#2b5a9e" stroke-opacity=".55" stroke-width="'+(Math.max(.6,r.w)*k*.8)+'"/>'});o+='</g>';
  if(withBurgs)G.burgs.slice(0,160).forEach(function(b){o+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+(2*k)+'" fill="#6d80ad"/>'});
  /* alleen de lijnen: kaal spoor (HSL en gewoon spoor) wordt niet getekend */
  var CH=lineChains(),LB={};CH.forEach(function(c){LB[c.id]=c.l});
@@ -1146,7 +1147,7 @@ function snetSVG(q,fr){HS.net.use(NET);var LL=q.ln.map(lnById).filter(Boolean);i
  o+='<svg x="0" y="'+HD+'" width="'+MW+'" height="'+MH+'" viewBox="'+bx+' '+by+' '+bw+' '+bh+'" overflow="hidden"><rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" fill="#d9e5f2"/>';
  if(G){o+='<path d="'+G.land+'" fill="#eef1f6" stroke="#b9c6da" stroke-width="'+(1.2*k)+'"/>';(G.nb||[]).forEach(function(n){o+='<path d="'+n.d+'" fill="#e6eaf1" stroke="#c7d0de" stroke-width="'+k+'"/>'});
   o+='<path d="'+G.hsr+'" fill="#fbfcfe" stroke="#9aa9c2" stroke-width="'+(2*k)+'"/>';(G.prov||[]).forEach(function(p){o+='<path d="'+p.d+'" fill="none" stroke="#c9d2e2" stroke-width="'+k+'" stroke-dasharray="'+(5*k)+' '+(4*k)+'"/>'});
-  (G.rivers||[]).forEach(function(r){o+='<path d="'+r.d+'" fill="none" stroke="#8fb6e3" stroke-width="'+(Math.max(.8,r.w)*k*1.1)+'"/>'});
+  o+='<defs><clipPath id="rvc2"><path d="'+G.land+'"/>'+(G.nb||[]).map(function(n){return '<path d="'+n.d+'"/>'}).join('')+'</clipPath></defs><g clip-path="url(#rvc2)">';(G.rivers||[]).forEach(function(r){o+='<path d="'+r.d+'" fill="none" stroke="#8fb6e3" stroke-width="'+(Math.max(.8,r.w)*k*1.1)+'"/>'});o+='</g>';
   var taken={};NET.st.forEach(function(s){if(s.b!=null)taken[s.b]=1});(G.burgs||[]).slice(0,600).forEach(function(b){if(taken[b.i]||NET.st.some(function(z){return Math.hypot(z.x-b.x,z.y-b.y)<6})||b.x<bx||b.x>bx+bw||b.y<by||b.y>by+bh)return;o+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+(2.6*k)+'" fill="#9aa5b8"/><text x="'+(b.x+5*k)+'" y="'+(b.y+4*k)+'" font-size="'+(12*k)+'" fill="#7c879b" font-style="italic">'+esc(b.n)+'</text>'})}
  NET.sp.forEach(function(sg){var a=stById(sg.a),b=stById(sg.b);if(a&&b)o+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(sg.t==="hsl"?"#e3a1a8":"#b8c1d1")+'" stroke-width="'+(2.4*k)+'" stroke-linecap="round"/>'});
  HS.net.bundle(CH,9*k).forEach(function(r){var l=lnById(r.id);if(!l)return;o+='<polyline points="'+polyPts(r.xy)+'" fill="none" stroke="'+(r.tag==="miss"?"#999":esc(l.col||"#00a3a6"))+'" stroke-width="'+(8*k)+'" stroke-linejoin="round" stroke-linecap="round"'+(r.tag==="miss"?' stroke-dasharray="'+(4*k)+' '+(6*k)+'"':'')+'/>'});

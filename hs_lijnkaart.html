@@ -205,7 +205,8 @@ function fit(){var P=N.st.map(function(s){return[s.x,s.y]});if(!P.length)P=[[0,0
 function draw(){var S=$("sv");if(!VB)return;S.setAttribute("viewBox",VB.x+" "+VB.y+" "+VB.w+" "+VB.h);var r=$("map").getBoundingClientRect(),k=VB.w/Math.max(1,r.width),h="";
  h+='<path d="'+G.land+'" fill="#0f1830" stroke="#1d2946" stroke-width="'+(1.2*k)+'"/>';(G.nb||[]).forEach(function(n){h+='<path d="'+n.d+'" fill="#111b36"/>'});
  h+='<path d="'+G.hsr+'" fill="#16224a" stroke="#ff4136" stroke-opacity=".5" stroke-width="'+(2*k)+'"/>';
- (G.rivers||[]).forEach(function(rv){h+='<path d="'+rv.d+'" fill="none" stroke="#2b5a9e" stroke-opacity=".5" stroke-width="'+(Math.max(.6,rv.w)*k*.8)+'"/>'});
+ /* rivieren alleen op het land (de kustlijn is grof) */
+ h+='<defs><clipPath id="rvc"><path d="'+G.land+'"/>'+(G.nb||[]).map(function(n){return '<path d="'+n.d+'"/>'}).join('')+'</clipPath></defs><g clip-path="url(#rvc)">';(G.rivers||[]).forEach(function(rv){h+='<path d="'+rv.d+'" fill="none" stroke="#2b5a9e" stroke-opacity=".5" stroke-width="'+(Math.max(.6,rv.w)*k*.8)+'"/>'});h+='</g>';
  /* plaatsen zonder station: pas bij inzoomen, zoals een echte kaart */
  var zoom=FULL.w/VB.w,nb=zoom<1.6?0:zoom<3?40:zoom<6?160:zoom<12?400:900,taken={};N.st.forEach(function(s){if(s.b!=null)taken[s.b]=1});
  G.burgs.slice(0,nb).forEach(function(b){if(taken[b.i]||b.x<VB.x||b.x>VB.x+VB.w||b.y<VB.y||b.y>VB.y+VB.h)return;h+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+(2*k)+'" fill="#6d80ad"/><text class="burg" x="'+(b.x+5*k)+'" y="'+(b.y+4*k)+'" font-size="'+(12*k)+'">'+esc(b.n)+'</text>'});
