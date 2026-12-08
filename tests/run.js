@@ -457,6 +457,19 @@ test("materieel licht: zonder vloot geen nummers, met vloot elke rit een stel en
   ok(T1.filter((t) => N.stock(t)).length < T1.length, "met één stel krijgen niet alle ritten een nummer");
 });
 
+test("concept-dienstregeling: vanaf de ingangsdatum rijden de lijnen uit het concept, daarvoor de huidige", () => {
+  const net = setup({ now: at(2026, 12, 11, 10, 0) });
+  const nx = JSON.parse(JSON.stringify(net.ln)); const ic = nx.find((l) => l.id === "IC"); ic.tt.wk.f = 60; ic.tt.we.f = 60;
+  net.nx = { d: "2026-12-14", n: "Dienstregeling 2027", ln: nx }; N.use(net);
+  const icCount = (d) => N.trips(N.line("IC", d), d).filter((t) => !t.bus).length;
+  const before = icCount(new Date(at(2026, 12, 13, 12))), after = icCount(new Date(at(2026, 12, 14, 12)));
+  ok(after > 0 && after < before, "na de ingangsdatum minder IC-ritten (voor " + before + ", na " + after + ")");
+  ok(!N.nxOn(new Date(at(2026, 12, 13, 23, 59))) && N.nxOn(new Date(at(2026, 12, 14, 0, 0))), "nxOn wisselt om middernacht");
+  const depsOn = (t) => N.departures("A", new Date(t), 40).filter((x) => x.line.id === "IC" && !x.bus && x.t < t + 2 * 36e5).length;
+  ok(depsOn(at(2026, 12, 14, 10)) < depsOn(at(2026, 12, 13, 10)), "vertrekbord volgt het concept vanaf de ingangsdatum");
+  eq(N.line("IC").tt.wk.f, 30, "vandaag is nog de huidige dienstregeling");
+});
+
 test("combinatietest: alle soorten × plekken × gevolgen × filters × eindtijden volgen de regels", () => {
   const r = require("./matrix.js")(N, { at, hm, makeNet, setNow: (t) => { NOW = t; } });
   if (r.fails.length) throw new Error(r.fails.length + " fout(en) in " + r.n + " combinaties:\n      " + r.fails.slice(0, 25).join("\n      "));

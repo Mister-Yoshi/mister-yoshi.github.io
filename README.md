@@ -234,6 +234,27 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - De nummers staan op het **perronbord groot** (onder het materieel: "Treinstel 4501"), op **Live** (tik op een trein: treinstel en "rijdt hierna als …") en in de **OBIS** (tekst rechtsonder, bij HS-net als bron).
 - Zonder treinstellen verandert er niets: dan tonen de borden alleen het materieeltype zoals eerst.
 
+## HS Net: net controleren
+
+- Knop **🩺** in de balk bovenaan: loopt het hele net na en toont fouten (⛔), waarschuwingen (⚠️) en info (ℹ️), gegroepeerd per onderdeel. Tik op een regel om naar de lijn, het station, het spoorstuk of de tab te gaan. Het getal op de knop is het aantal fouten (of waarschuwingen).
+- Wat wordt nagelopen:
+  - lijnen: minder dan 2 haltes, verwijderde haltes, geen spoor tussen twee haltes, materieel dat de spanning of beveiliging niet aankan, materieel dat niet op de HSL mag (waarschuwing, de lijn wordt dan geknipt), geen dienstregeling;
+  - spoorstukken met een verwijderd eindpunt;
+  - planning, bijzondere dagen, extra ritten en treinstellen die naar iets verwijderds verwijzen;
+  - spoorconflicten (werkdag en weekend) en sporen die niet bestaan;
+  - ritten zonder treinstel (als er een vloot is);
+  - stations zonder lijn (info);
+  - ook de lijnen van een concept-dienstregeling.
+- **Opslaan controleert eerst.** Zijn er fouten, dan opent de lijst; tik binnen 15 seconden nog eens op Opslaan om toch op te slaan.
+
+## HS Net: concept-dienstregeling
+
+- In **📅 Planning**, bovenaan: **Nieuwe dienstregeling (concept)**. Geef een naam en een ingangsdatum en tik op *Concept maken*: het concept begint als kopie van de huidige lijnen.
+- **✏️ Concept bewerken**: de tabs Lijnen, Dienst en Treindienst werken dan op het concept (gele balk op de kaart: "Je bewerkt het concept …", met *Terug naar huidige*). Stations, spoor, extra ritten, planning en materieel gelden voor beide.
+- Het overzicht toont hoeveel lijnen gewijzigd, nieuw of vervallen zijn. Je kunt de naam en datum aanpassen, het concept *Nu laten ingaan* of *Weggooien*.
+- Opgeslagen als `nx:{d, n, nf, ln}`. **Op de ingangsdatum rijden alle borden, de reisplanner, Live, de omlopen en de Insta-generator vanzelf volgens het concept** (`HS.net.lines(datum)`, `line(id, datum)`, `nxOn(datum)` in `hs-net.js`). Lijnen houden hun id, dus planning en spoorwijzigingen blijven werken.
+- Daarna wordt het concept bij de eerstvolgende keer openen (of opslaan) vanzelf de huidige dienstregeling.
+
 ## HS DMI: rit uit HS Net
 
 - Kaart **Rit uit HS Net / Trajet CFH** (in cabinemodus onder *Hoofdmenu*): kies een HS-lijn en richting en druk op *Start rit* (bij stilstand). Het treintype wordt dat van de lijn als het in de DMI bestaat

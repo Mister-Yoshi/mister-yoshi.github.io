@@ -125,7 +125,13 @@ async function handle(req, env) {
         // materieel (licht): vlootlijst met treinstelnummer, soort en (optioneel) depotstation; nummers uniek
         const seenNr = {};
         const fl = (Array.isArray(n.fl) ? n.fl : []).filter((f) => f && /^[A-Za-z0-9 ._-]{1,12}$/.test(String(f.nr || "")) && /^[a-z0-9_]{1,20}$/.test(String(f.mt || "")) && !seenNr[f.nr] && (seenNr[f.nr] = 1)).slice(0, 600).map((f) => ({ nr: String(f.nr), mt: f.mt, ...(sid(f.dp) ? { dp: f.dp } : {}) }));
-        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, poi, wp, cfg, plan, cal, sx, td, snet, fl };
+        // concept-dienstregeling: andere lijnen vanaf een ingangsdatum; is die datum al begonnen, dan wordt het concept de echte dienstregeling
+        let ln = n.ln, nx = null;
+        if (n.nx && /^\d{4}-\d{2}-\d{2}$/.test(n.nx.d || "") && Array.isArray(n.nx.ln) && n.nx.ln.length <= 400) {
+          const today = new Date(Date.now() + 36e5).toISOString().slice(0, 10); // Europe/Amsterdam (wintertijd); een uur verschil is hier niet erg
+          if (n.nx.d <= today) ln = n.nx.ln; else nx = { d: n.nx.d, n: txt2(n.nx.n, 60), nf: txt2(n.nx.nf, 60), ln: n.nx.ln };
+        }
+        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln, poi, wp, cfg, plan, cal, sx, td, snet, fl, ...(nx ? { nx } : {}) };
         await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
         if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
         return out({ ok: true, rev: net.rev, t: net.t });

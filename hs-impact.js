@@ -21,7 +21,7 @@ function analyze(it){
   LN={},BUS={},RUN={},RC={},day=function(t){var d=new Date(t);d.setHours(0,0,0,0);return d};
  var path=function(l,a,b){var k=(l?N.tyOf(l)||"":"b")+"|"+a+"|"+b;if(RC[k])return RC[k];var r=null;try{r=l?N.routeFor(l,a,b):N.route(a,b)}catch(e){}return RC[k]=(r&&r.path)||[a,b]};
  for(var d=day(w0-864e5);d.getTime()<=w1;d.setDate(d.getDate()+1)){var D0=new Date(d);
-  N.lines().forEach(function(l){var tt;try{tt=N.trips(l,D0)}catch(e){return}
+  N.lines(D0).forEach(function(l){var tt;try{tt=N.trips(l,D0)}catch(e){return}
    tt.forEach(function(tr){if(tr.bus||!tr.stops||tr.stops.length<2)return;var t0=N.ms(tr,tr.stops[0].dep),t1=N.ms(tr,tr.stops[tr.stops.length-1].arr);if(t1<w0||t0>w1)return;
     if(!tr.cx)for(var j=1;j<tr.stops.length;j++){if(N.ms(tr,tr.stops[j-1].dep)<w0+15*6e4)continue;var p=path(tr.line||l,tr.stops[j-1].s,tr.stops[j].s);for(var q=1;q<p.length;q++)RUN[N.segKey(p[q-1],p[q])]=1}
     if(!mine(tr))return;var ln=tr.line||l,e=LN[ln.id]||(LN[ln.id]={l:ln,ok:0,cx:0,turn:{},om:0,ds:{},dl:0,n:0});e.n++;
