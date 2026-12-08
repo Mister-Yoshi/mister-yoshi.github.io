@@ -224,6 +224,7 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 ## HS Net: treinstellen en omlopen (materieel licht)
 
 - Tab **🚆 Materieel** in HS Net: voer treinstellen in met nummer, soort (ICNG 5, ICNG 8, TGV, SLT, …) en eventueel een depotstation. Een reeks kan in één keer (bijv. 4001 t/m 4020). Opgeslagen als `fl:[{nr, mt, dp?}]` (max. 600, nummers uniek).
+- Knop **⚡ Stellen automatisch aanmaken**: HS Net rekent voor de komende 7 dagen (ook weekend en bijzondere dagen) uit hoeveel stellen elke soort nodig heeft. Daarna maakt het de ontbrekende stellen aan, met een eigen nummerreeks per soort (bijv. ICNG 5 vanaf 4001, ICNG 8 vanaf 4501, SLT vanaf 2601), een reserve naar keuze (0–20 %, standaard 10 %) en als depot het station waar het stel ’s ochtends begint. Bestaande stellen blijven staan; nogmaals drukken vult alleen aan wat ontbreekt. Zelf stellen toevoegen kan onder "Zelf stellen toevoegen".
 - HS Net rekent **elke dag zelf de omlopen** uit (`HS.net.stock(trip)`, `omloop(nr, dag)`, `stockNext(trip, nr)` in `hs-net.js`):
   - elke rit (ook elke tak van een vleugellijn en elke extra rit) krijgt de stellen van zijn soort, zoveel als bij de lijn is ingesteld;
   - een stel dat ergens aankomt, rijdt na de keertijd van de lijn de eerstvolgende rit vanaf dat station;
