@@ -351,6 +351,32 @@ body:not(.only-nl):not(.only-fr) #p-plan form .nl+.fr::before,body:not(.only-nl)
 .ste{color:var(--dim);margin:4px;font-size:14px}
 .stx{align-self:flex-start}
 .stf{color:var(--dim);font-size:11.5px;margin:10px 4px 0}
+
+/* ===== tab Storingen: overzicht bovenaan, gekleurde kolommen, eenduidige kaarten (NS en HS) ===== */
+.sts-sum{display:flex;align-items:center;gap:16px;border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:0 0 16px;background:linear-gradient(135deg,color-mix(in srgb,var(--sc) 22%,transparent),rgba(14,26,72,.55) 60%);border-left:6px solid var(--sc)}
+.sts-sum .ic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--sc) 28%,transparent)}
+.sts-sum .tx{flex:1;min-width:0}.sts-sum .s1{display:block;font-size:19px;line-height:1.25}.sts-sum .s2{display:block;color:var(--dim);font-size:13.5px;margin-top:3px}
+.sts-sum .rt{flex:none;text-align:right;font-size:12px;color:var(--dim);display:grid;gap:6px;justify-items:end}.sts-sum .rt>i{font-style:normal}
+.sth{padding:0 2px 4px;border-bottom:2px solid var(--ch,rgba(255,255,255,.1));margin-bottom:4px}
+.sth .chi{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:14px;background:color-mix(in srgb,var(--ch) 25%,transparent)}
+.sth .stn{background:color-mix(in srgb,var(--ch) 30%,transparent);color:var(--ink)}
+.stc.k-red{--ch:#ff4136}.stc.k-or{--ch:#f5941f}.stc.k-bl{--ch:#4d7cff}
+.si,.hsc{border-radius:14px;border:1px solid var(--line);background:rgba(14,26,72,.55);transition:background .15s}
+.si{border-left:5px solid #f5941f}.si.x,.si.c{border-left-color:var(--red)}.si.c{background:rgba(255,65,54,.1)}
+.si>summary{padding:12px 14px 12px 14px;position:relative}
+.si>summary::after{content:"›";position:absolute;right:14px;top:12px;font-size:20px;color:var(--dim);transition:transform .15s}
+.si[open]>summary::after{transform:rotate(90deg)}
+.si .sti{padding-right:22px}
+.si .sti .sty{font-size:15px}
+.hsc{border-left:5px solid var(--hc)}
+.cal{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--red);border-radius:6px;padding:1px 7px}
+.stm::before{content:"ⓘ ";opacity:.7}
+.ste{border:1px dashed var(--line);border-radius:14px;padding:14px;margin:0}
+.hsok{border-radius:14px}
+.stfr{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:12px;flex-wrap:wrap}.stfr .stf{margin:0}
+@media(max-width:760px){.sts-sum{flex-wrap:wrap}.sts-sum .rt{width:100%;justify-items:start;text-align:left}}
+@media(prefers-reduced-motion:reduce){.si,.si>summary::after{transition:none}}
+
 .flg{width:30px;height:20px;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.18);vertical-align:middle}
 #sg .flg{width:20px;height:14px}
 @media(max-width:760px){.stw{grid-template-columns:1fr}}
@@ -1231,12 +1257,14 @@ function dt(x){if(!x)return"";var d=new Date(x);return isNaN(d)?"":d.toLocaleDat
 function stoItem(d){var w=d.type==="MAINTENANCE",near=d.st.indexOf("ASN")>-1,when=d.period||(d.start||d.end?(dt(d.start)+(d.end?" – "+dt(d.end):"")):"");
  var meta=[d.cause,d.dur||(!w?"":"")].filter(Boolean).join(" · ");
  var det=[d.extra?'<p><b>'+T("Extra reistijd","Temps de trajet supplémentaire")+'</b> '+esc(d.extra)+'</p>':"",d.alt?'<p><b>'+T("Vervangend vervoer","Transport de remplacement")+'</b> '+esc(d.alt)+'</p>':"",when?'<p><b>'+T("Wanneer","Quand")+'</b> '+esc(when)+'</p>':"",d.desc?'<p>'+esc(d.desc)+'</p>':"",(d.advice||[]).length?'<ul>'+d.advice.map(function(a){return '<li>'+esc(a)+'</li>'}).join("")+'</ul>':""].join("");
- return '<details class="si '+(w?"w":d.type==="CALAMITY"?"c":"x")+(near?" near":"")+'"><summary><span class="sti">'+esc(d.title||T("Melding","Avis"))+(near?'<i class="asn">Assen</i>':'')+'</span>'+(d.sit?'<span class="sts">'+esc(d.sit)+'</span>':'')+(meta?'<span class="stm">'+esc(meta)+'</span>':'')+'</summary><div class="sdd">'+(det||'<p>'+T("Geen extra informatie.","Pas d’informations supplémentaires.")+'</p>')+(d.url?'<p><a href="'+esc(d.url)+'" target="_blank" rel="noopener">ns.nl ↗</a></p>':'')+'</div></details>'}
+ return '<details class="si '+(w?"w":d.type==="CALAMITY"?"c":"x")+(near?" near":"")+'"><summary><span class="sti"><span class="sty" aria-hidden="true">'+(w?"🚧":d.type==="CALAMITY"?"⛔":"⚠️")+'</span>'+esc(d.title||T("Melding","Avis"))+(near?'<i class="asn">Assen</i>':'')+(d.type==="CALAMITY"?'<i class="cal">'+T("Landelijk","National")+'</i>':'')+'</span>'+(d.sit?'<span class="sts">'+esc(d.sit)+'</span>':'')+(meta?'<span class="stm">'+esc(meta)+'</span>':'')+'</summary><div class="sdd">'+(det||'<p>'+T("Geen extra informatie.","Pas d’informations supplémentaires.")+'</p>')+(d.url?'<p><a href="'+esc(d.url)+'" target="_blank" rel="noopener">ns.nl ↗</a></p>':'')+'</div></details>'}
 function stoDraw(err){if(!$("sto"))return;if(!sdata){setH("sto",'<div class="card pms">'+(sErr?T("Storingsinformatie laden lukt nog niet. Ik probeer het automatisch opnieuw…","Chargement des perturbations impossible pour l’instant. Nouvel essai automatique…"):T("Storingen ophalen…","Chargement des perturbations…"))+' <button class="pbt" data-sto="1">'+T("Nu opnieuw","Réessayer")+'</button></div>');return}
  var srt=function(a,b){return(b.type==="CALAMITY")-(a.type==="CALAMITY")||(b.st.indexOf("ASN")>-1)-(a.st.indexOf("ASN")>-1)||(b.impact||0)-(a.impact||0)};
  var A=sdata.filter(function(d){return d.type!=="MAINTENANCE"}).sort(srt),W=sdata.filter(function(d){return d.type==="MAINTENANCE"}).sort(srt),MAX=8;
- var col=function(t,l,emp,more){return '<div class="stc"><div class="sth"><b>'+t+'</b><span class="stn">'+l.length+'</span></div>'+(l.length?l.slice(0,more?l.length:MAX).map(stoItem).join(""):'<p class="ste">'+emp+'</p>')+(!more&&l.length>MAX?'<button class="pbt stx" id="stx">'+T("Toon alle "+l.length,"Afficher les "+l.length)+'</button>':'')+'</div>'};
- setH("sto",'<div class="stw">'+col(T("Storingen","Perturbations"),A,T("Geen actuele storingen.","Aucune perturbation en cours."),true)+col(T("Werkzaamheden","Travaux"),W,T("Geen werkzaamheden op dit moment.","Aucuns travaux en ce moment."),sAll)+'</div><p class="stf">'+T("Bron: NS · bijgewerkt "+hm(sT)+(sErr?" · verversen mislukt, nieuwe poging volgt":"")+" · meldingen rond Assen staan bovenaan","Source : NS · mis à jour "+hm(sT)+(sErr?" · échec, nouvel essai en cours":"")+" · les avis autour d’Assen sont en tête")+' <button class="pbt stv" data-sto="1">'+T("Vernieuwen","Actualiser")+'</button>'+'</p>');
+ var col=function(t,l,emp,more,k,ic){return '<div class="stc '+k+'"><div class="sth"><span class="chi" aria-hidden="true">'+ic+'</span><b>'+t+'</b><span class="stn">'+l.length+'</span></div>'+(l.length?l.slice(0,more?l.length:MAX).map(stoItem).join(""):'<p class="ste">'+emp+'</p>')+(!more&&l.length>MAX?'<button class="pbt stx" id="stx">'+T("Toon alle "+l.length,"Afficher les "+l.length)+'</button>':'')+'</div>'};
+ var K=A.filter(function(d){return d.type==="CALAMITY"}),NR=A.filter(function(d){return d.st.indexOf("ASN")>-1}),top=K[0]||NR[0]||A[0],sc=K.length?"#ff4136":A.length?"#f5941f":"#1fd38a";
+ var sum='<div class="sts-sum" style="--sc:'+sc+'"><div class="ic" aria-hidden="true">'+(K.length?"⛔":A.length?"⚠️":"✓")+'</div><div class="tx"><b class="s1">'+T((A.length?A.length+(A.length>1?" storingen":" storing")+" bij NS":"Geen storingen bij NS")+(W.length?" · "+W.length+" werkzaamheden":""),(A.length?A.length+(A.length>1?" perturbations":" perturbation")+" chez NS":"Aucune perturbation chez NS")+(W.length?" · "+W.length+" travaux":""))+'</b><span class="s2">'+(top?esc((top.title||"")+(top.sit?" · "+top.sit:"")):T("Alle NS-treinen rijden volgens de dienstregeling.","Tous les trains NS circulent selon l’horaire."))+'</span></div><div class="rt"><i>'+T("bijgewerkt "+hm(sT),"mis à jour "+hm(sT))+'</i><button class="pbt" data-sto="1">'+T("Vernieuwen","Actualiser")+'</button></div></div>';
+ setH("sto",sum+'<div class="stw">'+col(T("Storingen","Perturbations"),A,T("✓ Geen actuele storingen.","✓ Aucune perturbation en cours."),true,"k-red","⚠️")+col(T("Werkzaamheden","Travaux"),W,T("Geen werkzaamheden op dit moment.","Aucuns travaux en ce moment."),sAll,"k-or","🚧")+'</div><p class="stf">'+T("Bron: NS"+(sErr?" · verversen mislukt, nieuwe poging volgt":"")+" · meldingen rond Assen staan bovenaan","Source : NS"+(sErr?" · échec, nouvel essai en cours":"")+" · les avis autour d’Assen sont en tête")+'</p>');
  var b=$("stx");if(b)b.onclick=function(){sAll=true;stoDraw()}
  var n=$("vtn");if(n)n.textContent=A.length?A.length:"";
  var near=A.filter(function(d){return d.st.indexOf("ASN")>-1||d.type==="CALAMITY"}),al=$("vtal");
@@ -1265,15 +1293,17 @@ function hsStoDraw(){var E=$("hssto");if(!E)return;var N=window.HS&&HS.net,now=D
  IN.sort(function(x,y){return x.a-y.a});
  var cnt=(act?1:0)+PN.length,hn=$("hsn");if(hn)hn.textContent=cnt||"";
  var card=function(type,title,per,txt,badge,live){var cc=ST[type]||ST.storing;return '<div class="hsc'+(live?" live":"")+'" style="--hc:'+cc.c+'"><div class="hsch"><span class="hsci">'+(STI[type]||"⚠")+'</span><b>'+title+'</b>'+(badge?'<span class="hscb">'+badge+'</span>':'')+'</div>'+(per?'<div class="hscp">'+per+'</div>':'')+(txt?'<p>'+txt+'</p>':'')+'</div>'};
- var h='<div class="stw hsw"><div class="stc"><div class="sth"><b>'+T("Nu","Maintenant")+'</b><span class="stn">'+cnt+'</span></div>';
+ var top=act?{h:T(c.l,c.lf),t:esc((fr?(cfg.fr||cfg.nl||c.fr):(cfg.nl||c.nl)))}:PN[0]?{h:T((ST[PN[0].type]||ST.werkzaamheden).l,(ST[PN[0].type]||ST.werkzaamheden).lf),t:esc(fr?(PN[0].fr||PN[0].nl||""):(PN[0].nl||PN[0].fr||""))}:null,sc=act?c.c:PN.length?(ST[PN[0].type]||ST.werkzaamheden).c:"#1fd38a";
+ var h='<div class="sts-sum" style="--sc:'+sc+'"><div class="ic" aria-hidden="true">'+(act?(STI[cfg.type]||"⚠"):PN.length?(STI[PN[0].type]||"🚧"):"✓")+'</div><div class="tx"><b class="s1">'+(top?top.h+(cnt>1?' <span class="stn">+'+(cnt-1)+'</span>':""):T("HS-net rijdt normaal","Le réseau CFH circule normalement"))+'</b><span class="s2">'+(top?top.t:T("Alle HS-treinen rijden volgens de dienstregeling.","Tous les trains CFH circulent selon l’horaire."))+'</span></div><div class="rt">'+(PL.length||IN.length?'<i>'+T([PL.length?PL.length+" gepland":"",IN.length?IN.length+" informatie":""].filter(Boolean).join(" · "),[PL.length?PL.length+" à venir":"",IN.length?IN.length+" info":""].filter(Boolean).join(" · "))+'</i>':'')+(hsStoT?'<i>'+T("bijgewerkt "+hm(hsStoT),"mis à jour "+hm(hsStoT))+'</i>':'')+'</div></div>';
+ h+='<div class="stw hsw"><div class="stc k-red"><div class="sth"><span class="chi" aria-hidden="true">⚠️</span><b>'+T("Nu","Maintenant")+'</b><span class="stn">'+cnt+'</span></div>';
  if(act)h+=card(cfg.type,T(c.l,c.lf),cfg.until?T("Verwacht tot ","Prévu jusqu’à ")+dt(cfg.until):"",esc((fr?(cfg.fr||cfg.nl||c.fr):(cfg.nl||c.nl))),T("actueel","en cours"),1);
  PN.forEach(function(p){var t=ST[p.type]||ST.werkzaamheden;h+=card(p.type,T(t.l,t.lf),hsPer(p.from,p.until),esc(fr?(p.fr||p.nl||""):(p.nl||p.fr||"")),T("gepland · nu bezig","planifié · en cours"),1)});
  if(!cnt)h+='<div class="hsok">✓ '+T("Geen storingen op het HS-net. Alle treinen rijden volgens de dienstregeling.","Aucune perturbation sur le réseau CFH. Tous les trains circulent selon l’horaire.")+'</div>';
- h+='</div><div class="stc"><div class="sth"><b>'+T("Gepland","À venir")+'</b><span class="stn">'+PL.length+'</span></div>';
+ h+='</div><div class="stc k-or"><div class="sth"><span class="chi" aria-hidden="true">🚧</span><b>'+T("Gepland","À venir")+'</b><span class="stn">'+PL.length+'</span></div>';
  h+=PL.length?PL.slice(0,40).map(function(p){var t=ST[p.type]||ST.werkzaamheden;return card(p.type,T(t.l,t.lf),hsPer(p.from,p.until),esc(fr?(p.fr||p.nl||""):(p.nl||p.fr||"")),hsIn(p.from),0)}).join(""):'<p class="ste">'+T("Geen geplande werkzaamheden.","Aucun travaux planifiés.")+'</p>';
- h+='</div><div class="stc"><div class="sth"><b>'+T("Informatie","Information")+'</b><span class="stn">'+IN.length+'</span></div>';
+ h+='</div><div class="stc k-bl"><div class="sth"><span class="chi" aria-hidden="true">ℹ</span><b>'+T("Informatie","Information")+'</b><span class="stn">'+IN.length+'</span></div>';
   h+=IN.length?IN.map(function(x){var nw=x.a<=now;return '<div class="hsc'+(nw?" live":"")+'" style="--hc:#4d7cff"><div class="hsch"><span class="hsci">ℹ</span><b>'+x.h+'</b><span class="hscb">'+(nw?T("nu","en cours"):hsIn(x.a))+'</span></div><div class="hscp">'+x.per+'</div>'+(x.t?'<p>'+x.t+'</p>':'')+'</div>'}).join(""):'<p class="ste">'+T("Geen bijzonderheden.","Rien de particulier.")+'</p>';
-  h+='</div></div><p class="stf">'+T("Bron: HS"+(hsStoT?" · bijgewerkt "+hm(hsStoT):"")+" · geplande werkzaamheden gaan vanzelf in en uit op de borden en in de reisplanner","Source : CFH"+(hsStoT?" · mis à jour "+hm(hsStoT):"")+" · les travaux planifiés s’activent d’eux-mêmes sur les écrans et dans le planificateur")+'</p>';
+  h+='</div></div><p class="stf">'+T("Bron: HS · geplande werkzaamheden gaan vanzelf in en uit op de borden en in de reisplanner","Source : CFH · les travaux planifiés s’activent d’eux-mêmes sur les écrans et dans le planificateur")+'</p>';
  setH("hssto",h)}
 
 /* reisplanner: echte OV-gegevens en het HS-net strikt gescheiden, elk in een eigen sub-tab */
