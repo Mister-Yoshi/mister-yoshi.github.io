@@ -423,3 +423,12 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
 - Opslag: `l.vl` is de eerste tak, `l.vlx` = `[{at, stops, dn, mt, mtn}]` de volgende. Afgeleide lijnen: `~v`, `~v2`, `~v3`, `~v4`.
 - **Borden:** het vertrekbord toont alle bestemmingen ("A / B / C"), het perronbord een regel per tak. Het grote perronbord toont alle delen met rijtuignummers en bestemming. De haltelijst rechts toont wel alleen het hoofddeel en de eerste tak.
 - **OBIS:** de kaart Splitsen of koppelen noemt alle andere delen, bijvoorbeeld "9101 + 9201".
+
+## HS Net: Informatie (bijv. nieuwe dienstregeling)
+
+- In HS Net → Planning kies je bij Soort nu ook **Informatie**: een bericht met begin, einde en tekst in NL en FR. Het heeft geen gevolgen voor de treinen.
+- Waar het verschijnt:
+  - **Startpagina → Storingen → HS:** in een nieuwe kolom **Informatie**, samen met de bijzondere dagen, vanaf twee weken van tevoren tot het voorbij is.
+  - **Informatiebord:** als "Informatie", vanaf een week van tevoren, na de storingen en werkzaamheden.
+  - **Vertrekbord:** in de blauwe infobalk, als er geen storing is.
+- De engine slaat Informatie over bij het berekenen van storingen. De Worker bewaart het soort `info`.

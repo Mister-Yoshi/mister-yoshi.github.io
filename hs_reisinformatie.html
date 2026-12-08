@@ -7,7 +7,7 @@
 <title>HS Reisinformatie · Information voyageurs CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261207b"></script><script src="hs-impact.js?v=20261205a"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261208a"></script><script src="hs-impact.js?v=20261205a"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -643,7 +643,7 @@ function curStat(){var S=HSSTAT&&HSSTAT.type&&HSSTAT.type!=="operationeel"?HSSTA
 function statusBar(){var b=$("hsbar"),cs=curStat(),S=cs.S,up=cs.up;
  /* de lange storingsbalk alleen op het vertrekbord; het perronbord toont de balk onder de treinsoort */
  if(isPr()||CFG.m==="in"){if(b)b.classList.add("hid");document.body.classList.remove("sbar");SBK="";return}
- if(HSM&&!S){var CL=function(f){return hsCal(f).map(function(c){return (c.n?c.n+": ":"")+c.p}).join("   •   ")},cn=CL(false),cf=CL(true);
+ if(HSM&&!S){var CL=function(f){var now=Date.now(),IP=HSOK?HS.net.plans().filter(function(p){return p.type==="info"&&p.until>now&&p.from<=now+7*864e5}).map(function(p){return f?(p.fr||p.nl||""):(p.nl||p.fr||"")}).filter(Boolean):[];return IP.concat(hsCal(f).map(function(c){return (c.n?c.n+": ":"")+c.p})).join("   •   ")},cn=CL(false),cf=CL(true);
   if(cn){var bo=CFG.l==="w",t2=bo?(cn!==cf?cn+"   •   "+cf:cn):(lang==="fr"?cf:cn),lb=bo?"Informatie / Information":(lang==="fr"?"Information":"Informatie"),k2="cal|"+t2+"|"+lb;document.body.classList.add("sbar");b.className="hsbar info";if(k2===SBK)return;SBK=k2;
    b.innerHTML='<b><i class="hsi">ℹ</i>'+esc(lb)+'</b><span class="mqw"><span class="mqi">'+esc(t2)+'</span></span>';
    requestAnimationFrame(function(){var W=b.querySelector(".mqw"),I=b.querySelector(".mqi");if(!W||!I)return;if(I.scrollWidth<=W.clientWidth+2){W.classList.remove("run");return}
@@ -793,7 +793,10 @@ function inMsgs(){var F=lang==="fr",now=Date.now(),out=[],I=window.HS&&HS.impact
  /* bijzondere dagen uit HS Net als "Informatie" (na de storingen en werkzaamheden) */
  var CALO=CFG.ia?hsCal(F,now).map(function(c){return{k:c.k,ty:"info",h:F?"Information":"Informatie",wh:c.n,p:c.p+" "+(F?"Consultez le planificateur CFH avant de partir.":"Kijk vóór vertrek in de HS-reisplanner."),tag:c.tag,now:c.now,meta:c.meta}}):[];
  if(HSM&&HSOK&&CFG.ia&&I){var hi=now+30*864e5;
-  I.items(HSSTAT,now).filter(function(it){return(+it.D.from||+it.D.t||0)<=hi}).forEach(function(it){var D=it.D,nw=(+D.from||+D.t||0)<=now,ck=it.id+"|"+(+D.from||+D.t||0)+"|"+(+D.until||0)+"|"+(D.at||"")+"|"+(D.mode||"")+"|"+JSON.stringify(D.dis||[])+(D.hsl||[]).join()+(D.ln||[]).join();
+  I.items(HSSTAT,now).filter(function(it){return(+it.D.from||+it.D.t||0)<=hi}).forEach(function(it){var D=it.D,nw=(+D.from||+D.t||0)<=now;
+   /* informatie uit HS Net (bijv. nieuwe dienstregeling): alleen het bericht, vanaf een week van tevoren, na de storingen */
+   if(D.type==="info"){var ot=F?(D.fr||D.nl||""):(D.nl||D.fr||"");if(ot&&(nw||+D.from<=now+7*864e5))CALO.push({k:"inf:"+it.id+ot,ty:"info",h:F?"Information":"Informatie",p:ot,tag:nw?(F?"En cours":"Nu"):inIn(+D.from,F),now:nw,meta:inPer(+D.from,+D.until,F)});return}
+   var ck=it.id+"|"+(+D.from||+D.t||0)+"|"+(+D.until||0)+"|"+(D.at||"")+"|"+(D.mode||"")+"|"+JSON.stringify(D.dis||[])+(D.hsl||[]).join()+(D.ln||[]).join();
    var c=IN.cache[ck];if(!c||now-c.t>3e5){var A=null;try{A=I.analyze(it)}catch(e){}c=IN.cache[ck]={t:now,A:A}}
    var t=ITY[D.type]||ITY.storing,txt=c.A?I.para(c.A,F?"fr":"nl"):"",own=F?(D.fr||D.nl||""):(D.nl||D.fr||"");
    out.push({k:ck,ty:ITY[D.type]?D.type:"storing",h:(F?{werkzaamheden:"Travaux",storing:"Perturbation",staking:"Grève",nacht:"Interruption de nuit"}:{werkzaamheden:"Werkzaamheden",storing:"Storing",staking:"Staking",nacht:"Nachtonderbreking"})[D.type]||(F?"Perturbation":"Storing"),

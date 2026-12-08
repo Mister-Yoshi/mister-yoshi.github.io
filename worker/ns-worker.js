@@ -97,7 +97,7 @@ async function handle(req, env) {
         const poi = Array.isArray(n.poi) ? n.poi.filter((q) => q && typeof q.id === "string" && isFinite(+q.x) && isFinite(+q.y)).slice(0, 400) : []; // locaties: luchthaven, haven…
         // geplande werkzaamheden (HS Net → Planning): alleen bekende velden, oude (> 7 dagen voorbij) vallen weg
         const sid = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v), txt2 = (v, m) => String(v || "").slice(0, m);
-        const plan = (Array.isArray(n.plan) ? n.plan : []).filter((p) => p && +p.until > +p.from && +p.until > Date.now() - 7 * 864e5 && ["storing", "werkzaamheden", "staking"].includes(p.type)).slice(0, 100).map((p) => ({
+        const plan = (Array.isArray(n.plan) ? n.plan : []).filter((p) => p && +p.until > +p.from && +p.until > Date.now() - 7 * 864e5 && ["storing", "werkzaamheden", "staking", "info"].includes(p.type)).slice(0, 100).map((p) => ({
           id: sid(p.id) ? p.id : "p" + Math.random().toString(36).slice(2, 9), type: p.type, from: Math.round(+p.from), until: Math.round(+p.until),
           w: ["tr", "st", "ln", "hsl"].includes(p.w) ? p.w : "tr", hsl: (Array.isArray(p.hsl) ? p.hsl : []).filter((h) => typeof h === "string" && /^[A-Za-z0-9 _-]{1,10}$/.test(h)).slice(0, 12), dis: (Array.isArray(p.dis) ? p.dis : []).filter((d) => d && sid(d.a) && sid(d.b)).slice(0, 20).map((d) => ({ a: d.a, b: d.b })),
           at: sid(p.at) ? p.at : "", ln: (Array.isArray(p.ln) ? p.ln : []).filter(sid).slice(0, 60), mode: ["", "vt", "ds", "ux"].includes(p.mode) ? p.mode : "",

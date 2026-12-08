@@ -45,7 +45,7 @@
     DIS = null; DSEG = {}; LX = {}; LXA = {}; TC = {}; BC = {}; RUNC = {}; AC = {}; DX = {}; CC = {}; CTX = []; PRIM = null; NEXTB = 0; var s = STAT, now = Date.now();
     if (s && s.type && s.type !== "operationeel" && !((s.until && now > s.until && !s.rec) || (s.rec && now > s.norm))) { PRIM = mkCtx(s); CTX.push(PRIM); }
     (NET.plan || []).forEach(function (p) {
-      if (!p || !(+p.until > now - 2 * 864e5) || !(+p.from < +p.until)) return; var c = mkCtx(planStat(p)); CTX.push(c);
+      if (!p || p.type === "info" || !(+p.until > now - 2 * 864e5) || !(+p.from < +p.until)) return; var c = mkCtx(planStat(p)); CTX.push(c); /* informatie: alleen een bericht, geen gevolgen voor treinen */
       if (!PRIM && +p.from <= now && now < +p.until) PRIM = c;
       [+p.from, +p.until].forEach(function (b) { if (b > now && (!NEXTB || b < NEXTB)) NEXTB = b; });
     });
