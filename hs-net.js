@@ -101,9 +101,23 @@
      chains: [{id, ids:[stations], tags:[per spoorstuk]}], tag "miss" = geen spoor (recht, zonder baan).
      Elke lijn krijgt per spoorstuk een vaste baan; de kant hangt aan de kaartrichting, zodat lijnen niet van kant wisselen.
      Uit: [{id, tag, xy:[[x,y],…]}] met nette hoeken (snijpunt van de verschoven stukken). */
+  /* Lijnen die over hetzelfde spoor rijden naast elkaar (rond het spoor gecentreerd). Elke lijn houdt door een station heen dezelfde
+     plek in de bundel (zoals op een metrokaart): de volgorde wordt vanaf het drukste stuk spoor doorgegeven naar de aansluitende stukken,
+     en de zijkant volgt een vaste richting per stuk (laag → hoog id), zodat lijnen bij een station niet van kant wisselen of kruisen. */
   function bundle(chains, gap) {
-    var use = {}, out = [];
+    var use = {}, out = [], SGE = {}, NB = {}, RK = {};
+    chains.forEach(function (c, ci) { RK[c.id] = ci; for (var j = 1; j < c.ids.length; j++) { if (c.tags[j - 1] === "miss") continue; var a0 = c.ids[j - 1], b0 = c.ids[j], k0 = segKey(a0, b0);
+      if (!SGE[k0]) { SGE[k0] = a0 < b0 ? { a: a0, b: b0 } : { a: b0, b: a0 }; (NB[a0] = NB[a0] || []).push(k0); (NB[b0] = NB[b0] || []).push(k0); } } });
     chains.forEach(function (c) { for (var j = 1; j < c.ids.length; j++) { if (c.tags[j - 1] === "miss") continue; var k = segKey(c.ids[j - 1], c.ids[j]); (use[k] = use[k] || []); if (use[k].indexOf(c.id) < 0) use[k].push(c.id); } });
+    var ORD = {}, byRk = function (x, y) { return RK[x] - RK[y]; };
+    var LX = function (k, X) { var o = ORD[k].slice(); return SGE[k].a === X ? o : o.reverse(); }; /* volgorde van links naar rechts, gezien vanaf X het stuk op */
+    Object.keys(use).sort(function (x, y) { return use[y].length - use[x].length || (x < y ? -1 : 1); }).forEach(function (k0) {
+      if (ORD[k0]) return; ORD[k0] = use[k0].slice().sort(byRk); var Q = [k0];
+      while (Q.length) { var k = Q.shift(); [SGE[k].a, SGE[k].b].forEach(function (X) { (NB[X] || []).forEach(function (k2) {
+        if (ORD[k2] || !use[k2]) return; var L2 = use[k2], ref = LX(k, X).reverse().filter(function (id) { return L2.indexOf(id) >= 0; });
+        var rest = L2.filter(function (id) { return ref.indexOf(id) < 0; }).sort(byRk), want = ref.concat(rest);
+        ORD[k2] = SGE[k2].a === X ? want : want.reverse(); Q.push(k2); }); }); }
+    });
     chains.forEach(function (c) {
       var subs = [], cur = null;
       for (var j = 1; j < c.ids.length; j++) {
@@ -115,8 +129,8 @@
       subs.forEach(function (s) {
         var S = [];
         for (var i = 1; i < s.ids.length; i++) {
-          var A = st(s.ids[i - 1]), B = st(s.ids[i]), arr = use[segKey(A.id, B.id)] || [c.id], n = arr.length, o = (arr.indexOf(c.id) - (n - 1) / 2) * gap,
-            dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, sg = (dx > 0 || (dx === 0 && dy > 0)) ? 1 : -1, nx = -dy / L * o * sg, ny = dx / L * o * sg;
+          var A = st(s.ids[i - 1]), B = st(s.ids[i]), kk = segKey(A.id, B.id), arr = ORD[kk] || use[kk] || [c.id], n = arr.length, o = (arr.indexOf(c.id) - (n - 1) / 2) * gap,
+            dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, sg = SGE[kk] && SGE[kk].a !== A.id ? -1 : 1, nx = -dy / L * o * sg, ny = dx / L * o * sg;
           S.push({ p: [A.x + nx, A.y + ny], q: [B.x + nx, B.y + ny], d: [dx, dy] });
         }
         var V = [[S[0].p]];

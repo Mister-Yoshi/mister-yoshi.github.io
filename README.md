@@ -234,6 +234,11 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - De nummers staan op het **perronbord groot** (onder het materieel: "Treinstel 4501"), op **Live** (tik op een trein: treinstel en "rijdt hierna als …") en in de **OBIS** (tekst rechtsonder, bij HS-net als bron).
 - Zonder treinstellen verandert er niets: dan tonen de borden alleen het materieeltype zoals eerst.
 
+## HS Lijnkaart: nettere lijnbundels
+
+- Lijnen die over hetzelfde spoor rijden liggen als bundel gecentreerd over het spoor. Elke lijn houdt door stations heen dezelfde plek in de bundel (de volgorde wordt vanaf het drukste stuk doorgegeven, en de zijkant volgt een vaste richting per spoorstuk). Daardoor geen kruisende lijnen en geen uitstulpingen meer bij stations, zoals vroeger bij Rutledge Centraal het water in. Dit zit in `HS.net.bundle`, dus ook de kaarten in HS Net tekenen zo.
+- Op de Lijnkaart (en Live) zijn de lijnen iets dunner en liggen ze dichter op elkaar. Een station waar meer lijnen naast elkaar langs komen is een witte pil dwars over de bundel, zoals op een metrokaart (hoofdstad geel, internationaal lichtblauw).
+
 ## HS Net: net controleren
 
 - Knop **🩺** in de balk bovenaan: loopt het hele net na en toont fouten (⛔), waarschuwingen (⚠️) en info (ℹ️), gegroepeerd per onderdeel. Tik op een regel om naar de lijn, het station, het spoorstuk of de tab te gaan. Het getal op de knop is het aantal fouten (of waarschuwingen).
