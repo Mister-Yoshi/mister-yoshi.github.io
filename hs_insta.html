@@ -32,13 +32,14 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--dim)}
 .pan{display:grid;gap:14px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .box h2{margin:0 0 10px;font-size:15px;color:var(--dim);font-weight:600}
-.src{display:grid;gap:8px;max-height:280px;overflow:auto}
+.src{display:grid;gap:8px;max-height:380px;overflow:auto}
 .src button{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:#0a1229;border-radius:12px;padding:10px 12px}
 .src button.on{border-color:var(--yel);background:#1a1f2e}
 .src i{font-style:normal;flex:none;width:12px;height:12px;border-radius:50%;margin-top:5px;background:var(--c)}
 .src b{display:block;font-size:15px}
 .src small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
 .src .tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:rgba(255,255,255,.1);margin-left:6px}
+.src .sgh{margin:6px 2px 0;font-size:12px;font-weight:700;color:var(--dim)}.src .sgh:first-child{margin-top:0}
 .src .tag.now{background:var(--yel);color:#141a2b}
 .empty{color:var(--dim);font-size:14px;margin:4px 0}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -73,7 +74,7 @@ label.f textarea{resize:vertical;min-height:58px;line-height:1.3}
 <div class="app">
  <div class="pan">
   <div class="box">
-   <h2><span class="nl">1. Kies een melding van het HS-net</span><span class="fr">1. Choisissez un avis du réseau CFH</span></h2>
+   <h2><span class="nl">1. Kies een melding of reisinformatie van het HS-net</span><span class="fr">1. Choisissez un avis ou une info voyageurs du réseau CFH</span></h2>
    <div class="src" id="src"><p class="empty"><span class="nl">HS-net laden…</span><span class="fr">Chargement du réseau CFH…</span></p></div>
    <p class="stat" id="st"></p>
   </div>
@@ -136,20 +137,45 @@ function fromLocal(v){return v?new Date(v).getTime():0}
 /* ---------- bronnen: actuele status en geplande werkzaamheden ---------- */
 var STAT=null,PL=[];
 function per(a,b){var l=fr()?"fr":"nl";return dayTx(a,l)+" "+hmTx(a,l)+(b?" – "+(new Date(a).toDateString()===new Date(b).toDateString()?"":dayTx(b,l)+" "):"")+(b?hmTx(b,l):"")}
+/* ---------- reisinformatie: berichten van de soort Informatie uit HS Net en bijzondere dagen (tot vier weken vooruit) ---------- */
+function snip(t){t=String(t||"").replace(/\s+/g," ").trim();return t.length>70?t.slice(0,68)+"…":t}
+function calAZ(c){var hm=function(x){return x?(+x.slice(0,2)*60+ +x.slice(3))*6e4:0},d0=new Date(c.d+"T00:00").getTime(),d1=new Date((c.d2||c.d)+"T00:00").getTime(),a=d0+hm(c.h0),z=c.h1?d1+hm(c.h1)+(!c.d2&&c.h0&&c.h1<=c.h0?864e5:0):d1+864e5;return[a,z]}
+function calSvc(c,l){var f=l==="fr",v=c.t==="x"?(f?"Pas de trains":"Geen treinen"):c.t==="we"?(f?"Horaire du week-end":"Weekenddienst"):(f?"Horaire de semaine":"Doordeweekse dienst");if(c.x2&&c.t!=="x")v+=f?", avec trains supplémentaires":", met extra treinen";return v}
+function infoItems(now){var out=[],H=28*864e5;
+ PL.filter(function(p){return p.type==="info"&&+p.until>now&&+p.from<now+H}).forEach(function(p){out.push({k:"info",id:"i:"+p.id,a:+p.from,z:+p.until,tx:{nl:p.nl||p.fr||"",fr:p.fr||p.nl||""}})});
+ ((N&&N.get&&N.get()||{}).cal||[]).forEach(function(c,i){if(!c||!c.d)return;var w=calAZ(c);if(w[1]<=now||w[0]>now+H)return;out.push({k:"cal",id:"c:"+i+":"+c.d,a:w[0],z:w[1],c:c})});
+ return out.sort(function(x,y){return x.a-y.a})}
+function infoTexts(it,l){var f=l==="fr",o=blank(l);o.chip=TY.info[l];
+ if(it.k==="info"){var t=String(it.tx[l]||"").trim(),m=t.match(/^(.{8,70}?[.!?:])(\s|$)/),hd=m?m[1].replace(/[.:]$/,""):(t.length<=60?t:"");
+  o.title=hd||(f?"Info voyageurs":"Reisinformatie");o.sub="";
+  var rest=hd?(m?t.slice(m[0].length).trim():""):t;
+  o.r=[{on:rest?1:0,i:"💡",h:f?"Ce qui change":"Wat verandert er?",t:rest},{on:1,i:"🧭",h:f?"Votre trajet":"Je reis",t:f?"Consultez votre itinéraire dans le planificateur CFH.":"Bekijk je reisadvies in de HS-reisplanner."},{on:0,i:"🚆",h:"",t:""}]}
+ else{var c=it.c,ls=(c.ln||[]).map(function(id){var x=N.line(id);return x?N.lab(x,f):""}).filter(Boolean);
+  o.title=c.n||(f?"Jour particulier":"Bijzondere dag");o.sub=calSvc(c,l);
+  var adv=c.t==="x"?(f?"Aucun train CFH ne circule. Prévoyez votre trajet à l’avance.":"Er rijden geen HS-treinen. Plan je reis van tevoren."):c.t==="we"?(f?"Les trains circulent selon l’horaire du week-end : moins de trains que d’habitude.":"De treinen rijden volgens de weekenddienstregeling: minder treinen dan normaal."):(f?"Les trains circulent selon l’horaire de semaine.":"De treinen rijden volgens de doordeweekse dienstregeling.");
+  if(c.x2&&c.t!=="x")adv+=f?" Des trains supplémentaires circulent.":" Er rijden extra treinen.";
+  o.r=[{on:1,i:"🚆",h:f?"Quels trains":"Welke treinen",t:ls.length?andJ(ls,l)+".":(f?"Toutes les lignes du réseau CFH.":"Alle lijnen van het HS-net.")},{on:1,i:"💡",h:f?"Conseil":"Advies",t:adv},{on:1,i:"🧭",h:f?"Votre trajet":"Je reis",t:f?"Consultez votre itinéraire dans le planificateur CFH.":"Bekijk je reisadvies in de HS-reisplanner."}]}
+ return o}
 function srcList(){var now=Date.now(),h="",f=fr(),items=[];
  if(STAT&&STAT.type&&STAT.type!=="operationeel"&&!(STAT.until&&now>STAT.until))items.push({k:"stat",D:STAT,id:"stat"});
- PL.filter(function(p){return +p.until>now}).forEach(function(p){items.push({k:"plan",p:p,D:N.planStat(p),id:"p:"+p.id})});
- h=items.map(function(it){var D=it.D,t=TY[D.type]||TY.storing,on=S.src&&S.src.id===it.id,nw=(+D.from||+D.t||0)<=now;
-  return '<button type="button" data-id="'+HS.esc(it.id)+'" class="'+(on?"on":"")+'" style="--c:'+t.c+'"><i></i><span><b>'+HS.esc(f?t.fr:t.nl)+' · '+HS.esc(where(D,f?"fr":"nl"))+(nw?'<span class="tag now">'+(f?"en cours":"nu")+'</span>':'<span class="tag">'+(f?"planifié":"gepland")+'</span>')+'</b><small>'+HS.esc(per(+D.from||+D.t||now,+D.until||0))+(D.until?"":(f?" · jusqu’à nouvel ordre":" · tot nader bericht"))+'</small></span></button>'}).join("");
+ PL.filter(function(p){return +p.until>now&&p.type!=="info"}).forEach(function(p){items.push({k:"plan",p:p,D:N.planStat(p),id:"p:"+p.id})});
+ var nd=items.length,IT=infoItems(now);items=items.concat(IT);
+ var row=function(it){if(it.k==="info"||it.k==="cal"){var on=S.src&&S.src.id===it.id,nw=it.a<=now;
+   return '<button type="button" data-id="'+HS.esc(it.id)+'" class="'+(on?"on":"")+'" style="--c:'+TY.info.c+'"><i></i><span><b>'+HS.esc(it.k==="cal"?(it.c.n||(f?"Jour particulier":"Bijzondere dag")):(f?"Information":"Informatie"))+(nw?'<span class="tag now">'+(f?"en cours":"nu")+'</span>':'<span class="tag">'+(f?"à venir":"komt")+'</span>')+'</b><small>'+HS.esc(it.k==="cal"?calSvc(it.c,f?"fr":"nl"):snip(it.tx[f?"fr":"nl"]))+' · '+HS.esc(per(it.a,it.z))+'</small></span></button>'}
+  var D=it.D,t=TY[D.type]||TY.storing,on=S.src&&S.src.id===it.id,nw=(+D.from||+D.t||0)<=now;var D=it.D,t=TY[D.type]||TY.storing,on=S.src&&S.src.id===it.id,nw=(+D.from||+D.t||0)<=now;
+  return '<button type="button" data-id="'+HS.esc(it.id)+'" class="'+(on?"on":"")+'" style="--c:'+t.c+'"><i></i><span><b>'+HS.esc(f?t.fr:t.nl)+' · '+HS.esc(where(D,f?"fr":"nl"))+(nw?'<span class="tag now">'+(f?"en cours":"nu")+'</span>':'<span class="tag">'+(f?"planifié":"gepland")+'</span>')+'</b><small>'+HS.esc(per(+D.from||+D.t||now,+D.until||0))+(D.until?"":(f?" · jusqu’à nouvel ordre":" · tot nader bericht"))+'</small></span></button>'};
+ h=(nd?'<p class="sgh">'+(f?"Perturbations et travaux":"Storingen en werkzaamheden")+'</p>'+items.slice(0,nd).map(row).join(""):"")+(IT.length?'<p class="sgh">'+(f?"Info voyageurs":"Reisinformatie")+'</p>'+IT.map(row).join(""):"");
+ h+='<p class="sgh">'+(f?"Autre":"Anders")+'</p>';
  h+='<button type="button" data-id="leeg" class="'+(S.src&&S.src.id==="leeg"?"on":"")+'" style="--c:#a5a8ab"><i></i><span><b>'+(f?"Message libre":"Eigen bericht")+'</b><small>'+(f?"Commencer avec une image vide":"Begin met een leeg plaatje")+'</small></span></button>';
- if(!items.length)h='<p class="empty">'+(f?"Aucun avis ni travaux planifiés sur le réseau CFH.":"Geen meldingen of geplande werkzaamheden op het HS-net.")+'</p>'+h;
+ if(!items.length)h='<p class="empty">'+(f?"Aucun avis, travaux ni info voyageurs sur le réseau CFH.":"Geen meldingen, werkzaamheden of reisinformatie op het HS-net.")+'</p>'+h;
  $("src").innerHTML=h;srcList.items=items}
 $("src").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var id=b.dataset.id;
  if(id==="leeg"){pick({id:"leeg",k:"leeg"});return}var it=(srcList.items||[]).filter(function(x){return x.id===id})[0];if(it)pick(it)});
 
 /* ---------- teksten opbouwen ---------- */
 function pick(it){S.src=it;S.an=null;
- if(it.k==="leeg"){S.type="info";S.from=Date.now();S.until=0;S.tx={nl:blank("nl"),fr:blank("fr")};S.tx.nl.chip=TY.info.nl;S.tx.fr.chip=TY.info.fr;S.map=false;$("mp").checked=false}
+ if(it.k==="info"||it.k==="cal"){S.type="info";S.from=it.a;S.until=it.z;S.tx={nl:infoTexts(it,"nl"),fr:infoTexts(it,"fr")};S.map=false;$("mp").checked=false}
+ else if(it.k==="leeg"){S.type="info";S.from=Date.now();S.until=0;S.tx={nl:blank("nl"),fr:blank("fr")};S.tx.nl.chip=TY.info.nl;S.tx.fr.chip=TY.info.fr;S.map=false;$("mp").checked=false}
  else{var A=null;try{A=analyze(it)}catch(e){console.error(e)}S.an=A;S.type=TY[it.D.type]?it.D.type:"storing";S.from=+(it.D.from||it.D.t)||Date.now();S.until=+it.D.until||0;S.tx={nl:texts(A,"nl"),fr:texts(A,"fr")};S.map=!!(A&&focus(A).length>1);$("mp").checked=S.map}
  srcList();fill();draw()}
 
@@ -240,14 +266,19 @@ function render(l,fmt){var story=fmt==="story",W=1080,H=story?1920:1350,t=S.tx[l
  R.forEach(function(r){font(500,ps);var pl=wrap(r.t,CW-ic-20).slice(0,4);RL.push({r:r,pl:pl,h:Math.max(ic,(r.h?rs*1.15:0)+pl.length*ps*1.3)})});
  var rh=RL.reduce(function(a,b){return a+b.h},0)+Math.max(0,RL.length-1)*gap;
  var footH=story?84:72,top=y+(story?40:26),bottom=fy-footH-(story?40:24),mapH=bottom-top-rh-(story?36:22);
- var A=S.an;if(S.map&&A&&N&&mapH>=(story?260:200)){mapDraw0(A,PX,top,CW,mapH,l,story?1:.9);top+=mapH+(story?36:22)}else top=Math.max(top,(top+bottom-rh)/2-(story?0:0));
+ var A=S.an;if(S.map&&A&&N&&mapH>=(story?260:200)){mapDraw0(A,PX,top,CW,mapH,l,story?1:.9);top+=mapH+(story?36:22)}
+ else if(RL.length){/* geen kaartje: regels groter maken zodat ze de ruimte vullen, en bovenaan beginnen in plaats van te zweven */
+  var avail=bottom-top,k=1;for(var kk=1.5;kk>1;kk-=.05){var rs2=rs*kk,ps2=ps*kk,ic2=ic*kk,h2=0;R.forEach(function(r){font(500,ps2);var pl=wrap(r.t,CW-ic2-20*kk).slice(0,4);h2+=Math.max(ic2,(r.h?rs2*1.15:0)+pl.length*ps2*1.3)});h2+=Math.max(0,R.length-1)*gap*kk;if(h2<=avail*.8){k=kk;break}}
+  rs*=k;ps*=k;ic*=k;gap*=k;RL=[];R.forEach(function(r){font(500,ps);var pl=wrap(r.t,CW-ic-20*k).slice(0,4);RL.push({r:r,pl:pl,h:Math.max(ic,(r.h?rs*1.15:0)+pl.length*ps*1.3)})});
+  rh=RL.reduce(function(a,b){return a+b.h},0)+Math.max(0,RL.length-1)*gap;top=top+Math.min(story?60:30,Math.max(0,(avail-rh)/2))}
  /* regels */
- var RC={"🚆":"#3a0f14","🚌":"#2a2208","💡":"#0f2f22"};
- RL.forEach(function(o){var r=o.r;cx.fillStyle=RC[r.i]||"#13204a";rr(PX,top,ic,ic,16);cx.fill();font(400,story?34:28);cx.textAlign="center";cx.textBaseline="middle";cx.fillText(r.i,PX+ic/2,top+ic/2+2);cx.textAlign="left";cx.textBaseline="alphabetic";
-  var yy=top;if(r.h){font(800,rs);cx.fillStyle="#eef3fc";yy+=rs*.95;cx.fillText(r.h,PX+ic+20,yy)}font(500,ps);cx.fillStyle="#c9d3ea";o.pl.forEach(function(s,i){yy+=ps*1.3;cx.fillText(s,PX+ic+20,yy)});top+=o.h+gap});
+ var RC=S.type==="info"?{"🚆":"#13204a","💡":"#0f2f22","🧭":"#13204a"}:{"🚆":"#3a0f14","🚌":"#2a2208","💡":"#0f2f22"};
+ RL.forEach(function(o){var r=o.r;cx.fillStyle=RC[r.i]||"#13204a";rr(PX,top,ic,ic,16*ic/(story?64:54));cx.fill();font(400,Math.round(ic*.52));cx.textAlign="center";cx.textBaseline="middle";cx.fillText(r.i,PX+ic/2,top+ic/2+2);cx.textAlign="left";cx.textBaseline="alphabetic";
+  var yy=top;if(r.h){font(800,rs);cx.fillStyle="#eef3fc";yy+=rs*.95;cx.fillText(r.h,PX+ic+ic*.37,yy)}font(500,ps);cx.fillStyle="#c9d3ea";o.pl.forEach(function(s,i){yy+=ps*1.3;cx.fillText(s,PX+ic+ic*.37,yy)});top+=o.h+gap});
  /* voettekst */
+ var BR=l==="fr"?"Chemin de Fer Hoggynesiéns":"Hoggynesische Spoorwegen";font(700,story?32:27);var fw=cx.measureText(t.foot||"").width;font(500,story?28:24);var bw2=cx.measureText(BR).width;
  font(700,story?32:27);cx.fillStyle="#eef3fc";cx.fillText(t.foot||"",PX,fy);font(500,story?28:24);cx.fillStyle="#9fb3ff";
- cx.textAlign="right";cx.fillText(l==="fr"?"Chemin de Fer Hoggynesiéns":"Hoggynesische Spoorwegen",W-PX,fy);cx.textAlign="left"}
+ if(fw+bw2+40>CW){cx.fillText(BR,PX,fy-(story?46:38))}else{cx.textAlign="right";cx.fillText(BR,W-PX,fy);cx.textAlign="left"}cx.textAlign="left"}
 function mapDraw0(A,X,Y,W,H,l,sc){cx.fillStyle="#0b1430";rr(X,Y,W,H,24);cx.fill();cx.strokeStyle="#1d2a55";cx.lineWidth=2;cx.stroke();try{mapDraw(A,X,Y,W,H,l,sc)}catch(e){console.error(e)}}
 function draw(){render(S.il,S.fmt);$("pv").classList.toggle("story",S.fmt==="story")}
 function fname(l,fmt){var t=(S.tx.nl.title||"bericht").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"");return"HS_"+(S.type||"info")+"_"+t+"_"+l+"_"+fmt+".png"}
@@ -260,8 +291,8 @@ S.tx.nl.chip=TY.werkzaamheden.nl;S.tx.fr.chip=TY.werkzaamheden.fr;fill();draw();
 if(document.fonts&&document.fonts.load)Promise.all([document.fonts.load("900 40px Outfit"),document.fonts.load("800 40px Outfit"),document.fonts.load("500 40px Outfit")]).then(draw,function(){});
 N=HS.net;
 Promise.resolve(N.load(true)).then(function(){return N.loadDis()}).then(function(s){STAT=s||null;PL=N.plans();srcList();
- var it=(srcList.items||[]).filter(function(x){return(+x.D.from||+x.D.t||0)<=Date.now()})[0]||(srcList.items||[])[0];if(it)pick(it);
- $("st").textContent=(fr()?"Réseau CFH chargé à ":"HS-net geladen om ")+hmTx(Date.now(),fr()?"fr":"nl")}).catch(function(){$("src").innerHTML='<p class="empty">'+(fr()?"Impossible de charger le réseau CFH. Vous pouvez quand même créer un message libre.":"Kon het HS-net niet laden. Je kunt wel een eigen bericht maken.")+'</p><button type="button" data-id="leeg" style="--c:#a5a8ab"><i></i><span><b>'+(fr()?"Message libre":"Eigen bericht")+'</b></span></button>'});
+ var it=(srcList.items||[]).filter(function(x){return x.D&&(+x.D.from||+x.D.t||0)<=Date.now()})[0]||(srcList.items||[])[0];if(it)pick(it);
+ $("st").textContent=(fr()?"Réseau CFH chargé à ":"HS-net geladen om ")+hmTx(Date.now(),fr()?"fr":"nl")}).catch(function(e){console.error(e);$("src").innerHTML='<p class="empty">'+(fr()?"Impossible de charger le réseau CFH. Vous pouvez quand même créer un message libre.":"Kon het HS-net niet laden. Je kunt wel een eigen bericht maken.")+'</p><button type="button" data-id="leeg" style="--c:#a5a8ab"><i></i><span><b>'+(fr()?"Message libre":"Eigen bericht")+'</b></span></button>'});
 })();
 </script>
 </body>

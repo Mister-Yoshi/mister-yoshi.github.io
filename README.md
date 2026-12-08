@@ -322,6 +322,10 @@ Maakt Instagram-plaatjes van meldingen op het HS-net. Tegel bij Diensten op de s
   - welke treinen niet rijden, omrijden of niet stoppen;
   - welke vervangende bussen er rijden;
   - een tip met een lijn die gewoon rijdt.
+- Ook **reisinformatie** delen (groep "Reisinformatie" in de lijst): berichten van de soort Informatie uit HS Net Planning en bijzondere dagen, tot vier weken vooruit. Label "Reisinformatie / Info voyageurs" in blauw, zonder kaartje.
+  - Informatiebericht: de eerste zin wordt de titel, de rest komt onder "Wat verandert er?", plus "Je reis" met een verwijzing naar de reisplanner.
+  - Bijzondere dag: naam als titel, de dienst (geen treinen, weekenddienst, extra treinen) als ondertitel, en de regels "Welke treinen", "Advies" en "Je reis".
+- Zonder kaartje worden de regels groter en beginnen ze direct onder de datum. Past het onderschrift niet naast de naam van HS/CFH, dan komt de naam erboven.
 - Het kaartje toont het spoor rond de melding. Blauw is spoor waar treinen rijden, rood is dicht spoor en geel gestreept zijn de bussen.
 - Alle teksten zijn aan te passen, in NL en FR apart.
 - Formaten: post (1080×1350) en story (1080×1920). Je kunt één plaatje downloaden of alle vier (NL/FR, post en story) in één keer.
