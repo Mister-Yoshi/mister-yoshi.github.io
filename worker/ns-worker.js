@@ -122,7 +122,10 @@ async function handle(req, env) {
         const snet = (Array.isArray(n.snet) ? n.snet : []).filter((q) => q && sid(q.id)).slice(0, 50).map((q) => ({ id: q.id, n: txt2(q.n, 60), nf: txt2(q.nf, 60), ln: (Array.isArray(q.ln) ? q.ln : []).filter(sid).slice(0, 40) }));
         // spoorpunten: knooppunten van het spoor zonder station (alleen id en plek)
         const wp = (Array.isArray(n.wp) ? n.wp : []).filter((w) => w && sid(w.id) && isFinite(+w.x) && isFinite(+w.y)).slice(0, 4000).map((w) => ({ id: w.id, x: Math.round(+w.x * 10) / 10, y: Math.round(+w.y * 10) / 10, ...(Number.isInteger(w.b) ? { b: w.b } : {}), ...(w.pn ? { pn: String(w.pn).slice(0, 60) } : {}) }));
-        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, poi, wp, cfg, plan, cal, sx, td, snet };
+        // materieel (licht): vlootlijst met treinstelnummer, soort en (optioneel) depotstation; nummers uniek
+        const seenNr = {};
+        const fl = (Array.isArray(n.fl) ? n.fl : []).filter((f) => f && /^[A-Za-z0-9 ._-]{1,12}$/.test(String(f.nr || "")) && /^[a-z0-9_]{1,20}$/.test(String(f.mt || "")) && !seenNr[f.nr] && (seenNr[f.nr] = 1)).slice(0, 600).map((f) => ({ nr: String(f.nr), mt: f.mt, ...(sid(f.dp) ? { dp: f.dp } : {}) }));
+        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln: n.ln, poi, wp, cfg, plan, cal, sx, td, snet, fl };
         await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
         if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
         return out({ ok: true, rev: net.rev, t: net.t });

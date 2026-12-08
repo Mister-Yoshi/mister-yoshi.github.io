@@ -879,7 +879,7 @@ const LOCK=['adv','back','auto','rst','manual','spd','ttype','lnum','delay','sto
  ['ttype','storing','adv'].forEach(id=>{const g=$(id).closest('.cg');if(g)g.classList.toggle('lockc',on)});if(on&&$('storing').checked){$('storing').checked=false;$('storing').dispatchEvent(new Event('input'));$('storing').dispatchEvent(new Event('change'))}}
 liveLock(false);
 /* ---------- HS-rit uit HS Net (alleen HS-data, nooit gemengd met NS live) ---------- */
-(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261208a';sc.onload=hsInit;sc.onerror=()=>{$('hsst').textContent='HS Net kon niet laden.'};document.head.appendChild(sc)})();
+(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261208b';sc.onload=hsInit;sc.onerror=()=>{$('hsst').textContent='HS Net kon niet laden.'};document.head.appendChild(sc)})();
 const p2=n=>String(n).padStart(2,'0'),mHM=m=>{m=((m%1440)+1440)%1440;return p2(Math.floor(m/60))+':'+p2(m%60)};
 function hsDate(){const v=$('hsdt').value.split('-');return v.length===3?new Date(+v[0],+v[1]-1,+v[2]):new Date()}
 function hsInit(){const N=HS.net,d=new Date();$('hsdt').value=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
@@ -901,7 +901,7 @@ function hsApply(l,t,keep){const N=HS.net,nm=id=>N.name(N.st(id),false),nmf=id=>
  const dly=t.stops.some(z=>z.dl);
  $('stops').value=t.stops.map((z,k)=>[nm(z.s),k===0?'':mHM(z.arr),k===last?'':mHM(z.dep),z.tr||'',(C[k]?C[k].rows.filter(r=>!r.x).slice(0,4).map(r=>r.txt.split(' → ')[0].replace(/ \d+$/,'')).filter((v,j,a)=>a.indexOf(v)===j).join(', '):''),'R',dly?String(z.dl||0):''].map(v=>String(v).replace(/[;\n]/g,',')).join(';')).join('\n');
  {const q=hsSpl(l,t);if(q)splSet(q.k,q.at,q.me,q.ot,q.od,keep?null:q.pos);else splSet('')}
- $('ttype').value=({IC:'IC',ICD:'IC',SPR:'SPR',ST:'ST',HS:'TGV',HSI:'TGV',S:'S'}[l.cat])||'IC';$('lnum').value=String(l.nr||'');$('delay').value=0;$('rtxt').value='HS '+(t.nr||'');
+ $('ttype').value=({IC:'IC',ICD:'IC',SPR:'SPR',ST:'ST',HS:'TGV',HSI:'TGV',S:'S'}[l.cat])||'IC';$('lnum').value=String(l.nr||'');$('delay').value=0;{let U=null;try{U=N.stock?N.stock(t):null}catch(e){}$('rtxt').value=('HS '+(t.nr||'')+(U&&U.length?' · '+U.map(f=>f.nr).join('+'):'')).slice(0,40)} /* treinstelnummer(s) uit de omloop van HS Net */
  /* storing of werkzaamheden van HS-net die deze rit raken */
  const K=t.dk||(t.stops.find(z=>z.dk)||{}).dk||null,hit=K&&(t.cx||t.cut||t.om||t.ins||t.dl||t.stops.some(z=>z.cx||z.dl));
  if(hit){const fx=f=>N.fxText(Object.assign({},t,{dest:t.stops[last].s}),f),w=f=>N.whyText(K,f).replace(/^(Door|En raison de)\s+(d[e’'] ?|des\s+|une?\s+|een\s+)?(geplande werkzaamheden|travaux planifiés|werkzaamheden|travaux|storing|perturbation|staking|grève|nachtonderbreking|interruption de nuit)\s*/i,''),m=f=>{const a=w(f),b=fx(f);return (a+(b?' · '+b.charAt(0).toLowerCase()+b.slice(1):'')).trim()};$('smsg').value=(m(false)+' ; '+m(true)).replace(/\n/g,' ');if(!$('storing').checked){$('storing').checked=true}}

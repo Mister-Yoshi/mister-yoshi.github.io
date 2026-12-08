@@ -221,6 +221,18 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **Omloop**: hoe lang heen en terug duurt (met 2× keertijd) en hoeveel treinen (en treinstellen) nodig zijn bij het interval
 - **📖 Dienstregeling (boekje)**: opent een nette tabel per richting (stations × ritten, met spoor), werkdag en weekend, met knop *Afdrukken / PDF*
 
+## HS Net: treinstellen en omlopen (materieel licht)
+
+- Tab **🚆 Materieel** in HS Net: voer treinstellen in met nummer, soort (ICNG 5, ICNG 8, TGV, SLT, …) en eventueel een depotstation. Een reeks kan in één keer (bijv. 4001 t/m 4020). Opgeslagen als `fl:[{nr, mt, dp?}]` (max. 600, nummers uniek).
+- HS Net rekent **elke dag zelf de omlopen** uit (`HS.net.stock(trip)`, `omloop(nr, dag)`, `stockNext(trip, nr)` in `hs-net.js`):
+  - elke rit (ook elke tak van een vleugellijn en elke extra rit) krijgt de stellen van zijn soort, zoveel als bij de lijn is ingesteld;
+  - een stel dat ergens aankomt, rijdt na de keertijd van de lijn de eerstvolgende rit vanaf dat station;
+  - is er daar geen stel vrij, dan komt er een stel dat die dag nog niet reed (liefst met dat station als depot);
+  - elke dag begint opnieuw vanuit de depots.
+- In de tab zie je per soort hoeveel stellen er in dienst zijn en of er ritten zonder stel zijn (dan zijn er te weinig stellen). Tik op een nummer voor de omloop van die dag. Met de datumkiezer bekijk je een andere dag.
+- De nummers staan op het **perronbord groot** (onder het materieel: "Treinstel 4501"), op **Live** (tik op een trein: treinstel en "rijdt hierna als …") en in de **OBIS** (tekst rechtsonder, bij HS-net als bron).
+- Zonder treinstellen verandert er niets: dan tonen de borden alleen het materieeltype zoals eerst.
+
 ## HS DMI: rit uit HS Net
 
 - Kaart **Rit uit HS Net / Trajet CFH** (in cabinemodus onder *Hoofdmenu*): kies een HS-lijn en richting en druk op *Start rit* (bij stilstand). Het treintype wordt dat van de lijn als het in de DMI bestaat

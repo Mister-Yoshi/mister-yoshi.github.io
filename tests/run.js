@@ -434,6 +434,29 @@ test("storing op één station: een trein die al onderweg is, rijdt ook niet mee
   ok(inC.every((x) => x.x), "geen gewone SPR-vertrekken meer in C, kreeg " + inC.map((x) => hm(x.t) + (x.x ? "✗" : "")).join(","));
 });
 
+test("materieel licht: zonder vloot geen nummers, met vloot elke rit een stel en kloppende omlopen", () => {
+  const net = setup();
+  const tr0 = N.trips(N.line("IC"), new Date(NOW)).filter((t) => !t.bus)[20];
+  eq(N.stock(tr0), null, "zonder vloot");
+  net.fl = []; for (let i = 1; i <= 30; i++) net.fl.push({ nr: String(4000 + i), mt: "icng" });
+  N.use(net);
+  const T = N.trips(N.line("IC"), new Date(NOW)).filter((t) => !t.bus && !t.cx);
+  const miss = T.filter((t) => !(N.stock(t) || []).length);
+  ok(!miss.length, miss.length + " IC-ritten zonder stel");
+  ok(N.trips(N.line("SPR"), new Date(NOW)).every((t) => N.stock(t) === null), "SPR (slt) heeft geen vloot, dus geen nummers");
+  /* elke omloop: volgende rit begint waar de vorige eindigde, na de keertijd */
+  net.fl.forEach((f) => { const O = N.omloop(f.nr, new Date(NOW)); for (let i = 1; i < O.length; i++) { const a = O[i - 1], b = O[i];
+    eq(b.stops[0].s, a.stops[a.stops.length - 1].s, "stel " + f.nr + " springt");
+    ok(N.ms(b, b.stops[0].dep) - N.ms(a, a.stops[a.stops.length - 1].arr) >= 10 * 6e4, "stel " + f.nr + " keert te kort"); } });
+  const used = net.fl.filter((f) => N.omloop(f.nr, new Date(NOW)).length).length;
+  ok(used < 30 && used >= 2, "stellen worden hergebruikt (" + used + " gebruikt)");
+  const x = T[10], s = N.stock(x)[0], nx = N.stockNext(x, s.nr);
+  ok(nx && nx.stops[0].s === x.stops[x.stops.length - 1].s, "volgende rit van het stel begint op het eindstation");
+  net.fl = [{ nr: "4001", mt: "icng" }]; N.use(net);
+  const T1 = N.trips(N.line("IC"), new Date(NOW)).filter((t) => !t.bus && !t.cx);
+  ok(T1.filter((t) => N.stock(t)).length < T1.length, "met één stel krijgen niet alle ritten een nummer");
+});
+
 test("combinatietest: alle soorten × plekken × gevolgen × filters × eindtijden volgen de regels", () => {
   const r = require("./matrix.js")(N, { at, hm, makeNet, setNow: (t) => { NOW = t; } });
   if (r.fails.length) throw new Error(r.fails.length + " fout(en) in " + r.n + " combinaties:\n      " + r.fails.slice(0, 25).join("\n      "));

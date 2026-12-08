@@ -7,7 +7,7 @@
 <title>HS Lijnkaart · Carte des lignes CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261208a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261208b"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -51,6 +51,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--dim)}
 .box h3{margin:0 0 4px;font-size:19px}
 .box .x{float:right;border:0;background:transparent;color:var(--dim);font-size:20px;padding:0 4px}
 .box p{margin:6px 0;color:var(--dim);font-size:14px;line-height:1.45}
+.box .snr{color:var(--ink);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.08);border-radius:6px;padding:1px 7px}
 .box .rv{color:var(--yel);font-weight:600}
 .stl{list-style:none;margin:8px 0 0;padding:0}
 .stl li{position:relative;padding:4px 0 4px 22px;font-size:15px}
@@ -339,7 +340,8 @@ function trBox(o){if(o.stand){var l0=o.tr.line,A=o.stand,rs=fr()?(l0.sx.nprf||l0
   '<p>'+esc(trStatus(o))+'</p><p>'+(dl>=1?'<span style="color:#ff8a80;font-weight:700">+'+dl+' min '+esc(TT("vertraging","de retard"))+'</span>':'<span style="color:#7fe0a8">'+esc(TT("Op tijd","À l’heure"))+'</span>')+
   (tr.om?' · '+esc(TT("rijdt om","dévié")):'')+(tr.cut?' · '+esc(TT("niet verder dan ","limité à ")+nm(dest)):'')+'</p>'+
   (tr.dk?'<p style="font-size:13px">'+esc(H.whyText(tr.dk,fr()))+'</p>':'')+
-  (T0||l.mat?'<p>'+w("mat")+': '+esc(T0?T0.n+" ("+T0.v+" km/"+TT("u","h")+")":l.mat)+'</p>':'')+(l.sx&&!np?'<p style="font-size:13px">'+esc(TT("Extra rit","Train supplémentaire")+(l.name?" · "+l.name:""))+'</p>':'')+
+  (T0||l.mat?'<p>'+w("mat")+': '+esc(T0?T0.n+" ("+T0.v+" km/"+TT("u","h")+")":l.mat)+'</p>':'')+(function(){var U=H.stock?H.stock(tr):null;if(!U||!U.length)return"";var nx=H.stockNext(tr,U[0].nr),zz=nx?nx.stops.filter(function(y){return !y.cx}):[];
+   return '<p>'+esc(TT(U.length>1?"Treinstellen ":"Treinstel ",U.length>1?"Rames ":"Rame "))+'<b class="snr">'+esc(U.map(function(f){return f.nr}).join(" + "))+'</b></p>'+(nx&&zz.length?'<p style="font-size:13px">'+esc(TT("Rijdt hierna als ","Repart ensuite comme ")+((nx.line.of||nx.line).cat||"")+" "+(nx.nr||"")+TT(" naar "," vers ")+nm(zz[zz.length-1].s)+TT(" om "," à ")+hm(H.ms(nx,zz[0].dep)))+'</p>':'')})()+(l.sx&&!np?'<p style="font-size:13px">'+esc(TT("Extra rit","Train supplémentaire")+(l.name?" · "+l.name:""))+'</p>':'')+
   '<p style="color:var(--ink);font-weight:600;margin:12px 0 0">'+esc(TT("Rijdt over","Circule sur"))+'</p>'+routeBox(tripIds(tr),trainPos(o))+'<ul class="tst">'+S.map(function(x,j){var t=H.ms(tr,j?x.arr:x.dep),past=j<ni||(o.at===j?false:t<now&&j<ni),cls=(j<ni?"past":j===ni?"now":"")+(x.ps?" ps":"");
    return '<li class="'+cls+'"><span class="t">'+hm(t)+'</span><span>'+(x.cx?'<s>'+esc(nm(x.s))+'</s>':esc(nm(x.s)))+(x.ps?' · '+esc(TT("doorrijden","sans arrêt")):'')+'</span>'+(function(){var r=H.tdFind&&!x.ps?H.tdFind(x.s,l,tr.nr,tr.day):null,tk=r&&String(r.to)!==String(x.tr||"")?r.to:x.tr;return tk&&!x.ps?'<span class="trk'+(r&&tk===r.to?' sw':'')+'" title="'+(r?esc(TT("Spoor gewijzigd, was ","Voie modifiée, était ")+(x.tr||"–")):"")+'">'+esc(tk)+'</span>':'<span></span>'})()+'</li>'}).join("")+'</ul></div>';
  return h}
