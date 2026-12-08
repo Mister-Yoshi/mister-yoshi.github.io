@@ -243,7 +243,10 @@ function draw(){var S=$("sv");if(!VB)return;S.setAttribute("viewBox",VB.x+" "+VB
   if(s.ext)h+='<path d="M'+(s.x-9*k)+' '+(s.y-8*k)+'L'+(s.x+9*k)+' '+s.y+'L'+(s.x-9*k)+' '+(s.y+8*k)+'Z" fill="#a9c0ff" stroke="#060b18" stroke-width="'+(2.5*k)+'"/>';
   else{var W=0,c2=0,s2=0;Object.keys(BD[s.id]||{}).forEach(function(kk){var m=Object.keys(BU[kk]||{}).length;W=Math.max(W,m);var ab=kk.split("|"),o=H.st(ab[0]===s.id?ab[1]:ab[0]);if(!o)return;var th=Math.atan2(o.y-s.y,o.x-s.x)*2;c2+=Math.cos(th)*m;s2+=Math.sin(th)*m});
    var fc=s.cap?"#ffc917":s.intl?"#a9c0ff":"#fff",sc=sel?"#ffc917":"#060b18",sw=(sel?4:3)*k;
-   if(W>1&&(c2||s2)){var ang=Math.atan2(s2,c2)/2*180/Math.PI+90,hl2=((W-1)*BG)/2+6*k,hh=(s.cap?7.5:6)*k; /* pil dwars over de bundel, zoals op een metrokaart */
+   var tot=0,near=1e9;Object.keys(BD[s.id]||{}).forEach(function(kk){tot+=Object.keys(BU[kk]||{}).length});N.st.forEach(function(o){if(o!==s&&!o.wp){var d=Math.hypot(o.x-s.x,o.y-s.y);if(d<near)near=d}});
+   var coh=tot?Math.hypot(c2,s2)/tot:0,hl2=Math.min((W-1)*BG/2,3*BG)+5*k,hh=(s.cap?7.5:6)*k;
+   /* pil alleen waar de bundel één kant op loopt en er ruimte is; op knooppunten (lijnen alle kanten op) of dicht op elkaar: gewoon een rondje */
+   if(W>1&&coh>.8&&hl2*2.2<near){var ang=Math.atan2(s2,c2)/2*180/Math.PI+90; /* pil dwars over de bundel, zoals op een metrokaart */
     h+='<rect x="'+(s.x-hl2)+'" y="'+(s.y-hh)+'" width="'+(2*hl2)+'" height="'+(2*hh)+'" rx="'+hh+'" fill="'+fc+'" stroke="'+sc+'" stroke-width="'+sw+'" transform="rotate('+ang.toFixed(1)+' '+s.x+' '+s.y+')"/>'}
    else h+='<circle cx="'+s.x+'" cy="'+s.y+'" r="'+(s.cap?r0+2.5*k:r0)+'" fill="'+fc+'" stroke="'+sc+'" stroke-width="'+sw+'"/>'}
   var q=LB[s.id];h+=(q?'<text class="lbl" x="'+q.x+'" y="'+q.y+'" text-anchor="'+q.a+'" font-size="'+q.fs+'" stroke-width="'+(4*k)+'">'+esc(nm(s))+(s.pt&&H.POI[s.pt]?" "+H.POI[s.pt]:"")+'</text>':'')+'</g>'});
