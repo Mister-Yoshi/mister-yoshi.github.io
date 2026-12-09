@@ -206,6 +206,19 @@ def main(src, out):
     for k, sh in shards.items():
         with open(os.path.join(out, k + ".json"), "w", encoding="utf-8") as f:
             json.dump({"v": feed, "routes": sh["routes"], "stops": sh["stops"]}, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    # Haltelijst om op naam te zoeken: perrons van dezelfde halte samen (beide richtingen, alle perrons)
+    grp = {}
+    for sid, c in code_of.items():
+        if c == sid or c not in stops:
+            continue
+        n, la, lo = stops[c]
+        base = re.sub(r"\s*\((perron|halte|platform|kade|spoor)[^)]*\)\s*$", "", n, flags=re.I).strip()
+        g = grp.setdefault(base, [base, la, lo, []])
+        if c not in g[3] and len(g[3]) < 12:
+            g[3].append(c)
+    with open(os.path.join(out, "haltes.json"), "w", encoding="utf-8") as f:
+        json.dump({"v": feed, "h": sorted([[g[0], g[1], g[2], ",".join(sorted(g[3]))] for g in grp.values()])}, f, ensure_ascii=False, separators=(",", ":"))
+    print("haltes om te zoeken:", len(grp), file=sys.stderr)
     with open(os.path.join(out, "meta.json"), "w", encoding="utf-8") as f:
         json.dump({"v": feed, "t": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "n": len(pat), "k": len(shards),
                    "codekolom": col, "kolommen": header, "codes": sum(1 for sid, c in code_of.items() if c != sid), "haltes": len(stops),

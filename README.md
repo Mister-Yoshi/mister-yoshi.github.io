@@ -538,6 +538,7 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
 ## OV-haltegegevens (bus, tram, metro) via OVapi
 
 - **Bron:** de Busrit op Start gebruikt OVapi als hoofdbron. De haltelijst per lijn komt uit `data/ovbtm/` (64 stukken op lijnnummer, `scripts/ov_btm.py`), de live tijden per halte via de Worker (`?ov=<TimingPointCodes>`). Vindt de pagina de rit niet bij OVapi, dan neemt Transitous het over ("Via Transitous" onder de kaart).
+- **Vertrek-tabblad (bus) en halte zoeken:** ook via OVapi. `data/ovbtm/haltes.json` bevat alle haltes met hun OVapi-codes (perrons van één halte samen); zoeken gebeurt in de pagina, vertrektijden via `?ov=`. Opgeslagen haltes van vóór deze wijziging worden vanzelf omgezet. Tik op een rit: haltes uit OVapi. Lukt iets niet, dan Transitous (de bron staat onder het bord). De OV-reisplanner blijft Transitous, want OVapi kan geen reizen plannen.
 - **Vernieuwen:** de GitHub Action `ov-btm.yml` haalt elke nacht rond 04:07 `gtfs-nl.zip` op bij OVapi, maakt de bestanden opnieuw en commit alleen als er iets veranderd is. Alleen ritpatronen die de komende 14 dagen rijden; rond een nieuwe dienstregeling staan oud en nieuw er dus even allebei in. Maximale duur 20 minuten, nooit twee tegelijk.
 - **Knop in Diensten** ("Haltegegevens vernieuwen", achter de Diensten-code): start dezelfde Action via de Worker. Daarna 30 minuten wachten en maximaal 4 keer per dag (bijgehouden in KV, `ovupd`).
 
