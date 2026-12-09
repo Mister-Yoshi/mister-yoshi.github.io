@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060b18">
+<title>HS OBIS vervangbus · OBIS bus de remplacement CFH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261209a"></script>
+<style>
+:root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--bord:#8e1f33;--blu:#1f4e8c;--gry:#8b8d8f;--rose:#e0556b}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif}
+.nl,.fr{display:inline}
+body:not(.only-nl):not(.only-fr) .fr{display:none}
+body.only-fr .nl{display:none}body.only-nl .fr{display:none}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.hid{display:none!important}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:#0a1229;position:sticky;top:0;z-index:5}
+header a.bk{color:var(--dim);text-decoration:none;font-size:24px;padding:2px 8px;border-radius:8px}
+header svg{width:40px;height:25px;flex:0 0 40px}
+header h1{margin:0;font-size:20px;flex:1;line-height:1.1}
+header h1 small{display:block;font-size:12px;font-weight:500;color:var(--dim)}
+.lg2{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lg2 button{border:0;background:transparent;padding:6px 10px;font-size:13px;font-weight:700;color:var(--dim)}
+.lg2 button.on{background:var(--ink);color:var(--bg)}
+.app{display:grid;grid-template-columns:1fr minmax(300px,380px);gap:18px;padding:18px;align-items:start}
+@media (max-width:1000px){.app{grid-template-columns:1fr}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.box h2{margin:0 0 10px;font-size:15px;color:var(--dim);font-weight:600}
+.pan{display:grid;gap:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:#0a1229;border-radius:10px;padding:7px 11px;font-size:14px;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select,input,textarea{background:#0a1229;border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+textarea{min-height:130px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+label.f{display:block;font-size:13px;color:var(--dim);margin:8px 0 4px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.row button{border:1px solid var(--line);background:#0a1229;border-radius:10px;padding:8px 12px;font-weight:600}
+.note{color:var(--dim);font-size:13px;margin:6px 0 0}
+/* ---------- het scherm (16:9, schaalt mee via container-eenheden) ---------- */
+.wrap{width:100%}
+.scr{container-type:inline-size;aspect-ratio:16/9;width:100%;background:#0b1430;border-radius:12px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;color:#eef3fc;font-family:Outfit,system-ui,sans-serif;cursor:pointer;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.wrap:fullscreen{background:#000;display:grid;place-items:center}
+.wrap:fullscreen .scr{width:min(100vw,177.78vh);border-radius:0}
+.st{display:flex;align-items:center;gap:2.2cqw;background:#fff;color:#10294d;padding:1.3cqw 2.4cqw;border-bottom:.7cqw solid;border-image:linear-gradient(90deg,var(--bord) 0 33%,var(--blu) 33% 66%,var(--gry) 66%) 1}
+.st svg{width:6.5cqw;flex:none}
+.bdg{background:#ffc917;color:#3a2a00;font-weight:700;font-size:2.1cqw;padding:.5cqw 1.3cqw;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);white-space:nowrap}
+.st .t{font-size:2.3cqw;font-weight:600;line-height:1.15;flex:1;min-width:0}.st .t small{display:block;font-size:1.55cqw;color:#5a6b8a;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .clk{font-size:3.1cqw;font-weight:700;font-variant-numeric:tabular-nums}
+.mid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:2cqw;padding:2.2cqw 2.4cqw 1cqw;min-height:0}
+.mid.one{grid-template-columns:1fr}
+.lbl{font-size:1.8cqw;color:#9aa8d6;line-height:1.25}.lbl b{color:#eef3fc;font-weight:600}
+.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:4.8cqw;font-weight:700;line-height:1.04;margin:.4cqw 0 .8cqw;letter-spacing:-.02em}
+.tiles{display:flex;gap:1.2cqw;margin-top:1.4cqw}
+.tl{background:var(--blu);padding:1cqw 1.8cqw;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);min-width:12cqw}
+.tl b{display:block;font-size:3.3cqw;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}.tl small{font-size:1.4cqw;color:#c9d6ef;white-space:nowrap;display:block}
+.tl.g{background:var(--gry);color:#0d1a33}.tl.g small{color:#1d2a44}.tl.r{background:var(--bord);order:-1}.tl.k b{color:#ffb3c0}
+.msg{font-size:2cqw;line-height:1.35;margin-top:1.6cqw}.msg span{display:block;color:#9aa8d6}
+.cn{background:rgba(31,78,140,.25);border-radius:1.2cqw;padding:1.3cqw 1.6cqw;align-self:start}
+.cn h4{margin:0 0 .7cqw;font-size:1.65cqw;font-weight:600;color:#9aa8d6}
+.cr{display:grid;grid-template-columns:7cqw 1fr auto;gap:1cqw;align-items:center;font-size:1.75cqw;padding:.5cqw 0;border-top:1px solid rgba(255,255,255,.08)}.cr:first-of-type{border-top:0}
+.cr .ty{background:#fff;color:#10294d;text-align:center;font-weight:700;font-size:1.35cqw;padding:.2cqw .4cqw;clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);white-space:nowrap;overflow:hidden}
+.cr .ty.hs{background:var(--bord);color:#fff}.cr em{font-style:normal;color:#9aa8d6;font-variant-numeric:tabular-nums}.cr s{text-decoration:none;color:#ff8a9b}
+.cr .dn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cn .no{font-size:1.6cqw;color:#9aa8d6}
+.rt{display:flex;align-items:flex-start;padding:.6cqw 2.4cqw 1.4cqw;font-size:1.45cqw;color:#9aa8d6;min-height:7cqw}
+.rt .s{display:flex;flex-direction:column;align-items:center;gap:.5cqw;flex:0 0 13cqw;text-align:center;line-height:1.2}
+.rt .s i{width:1.6cqw;height:1.6cqw;transform:skewX(-16deg);background:#2b3a66;display:block}
+.rt .s.p i{background:#8fa0c4}.rt .s.p{color:#6f7fa6}
+.rt .s.on i{background:var(--rose);box-shadow:0 0 0 .5cqw rgba(224,85,107,.3)}.rt .s.on{color:#fff;font-weight:600}
+.rt .s small{font-size:1.25cqw;color:#7d8bb0;font-variant-numeric:tabular-nums}
+.rt .ln{flex:1;height:.5cqw;background:#2b3a66;margin-top:.55cqw;position:relative;min-width:2cqw}.rt .ln.p{background:#8fa0c4}
+.rt .ln .bu{position:absolute;top:-.85cqw;height:2.2cqw;width:2.2cqw;margin-left:-1.1cqw;background:var(--rose);border-radius:.5cqw;display:grid;place-items:center;font-size:1.3cqw}
+.rt .more{flex:0 0 4cqw;text-align:center;color:#6f7fa6;font-size:2cqw;margin-top:-.4cqw}
+.ft{display:flex;justify-content:space-between;gap:2cqw;background:#15325a;padding:1cqw 2.4cqw;font-size:1.5cqw;color:#c9d6ef}
+.ft span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft b{font-weight:600;white-space:nowrap}
+.emp{display:grid;place-items:center;text-align:center;font-size:2.6cqw;color:#9aa8d6;padding:4cqw}
+.emp b{display:block;color:#eef3fc;font-size:3.2cqw;margin-bottom:1cqw}
+</style>
+</head>
+<body>
+<header>
+  <a class="bk" href="index.html#diensten" aria-label="Terug">‹</a>
+  <svg viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg>
+  <h1><span class="nl">HS OBIS vervangbus</span><span class="fr">OBIS bus de remplacement CFH</span><small><span class="nl">Reizigersscherm in de bussen van HS Touring</span><span class="fr">Écran voyageurs dans les bus CFH Touring</span></small></h1>
+  <div class="lg2"><button id="bnl" type="button">NL</button><button id="bfr" type="button">FR</button></div>
+</header>
+<div class="app">
+ <div>
+  <div class="wrap" id="wrap"><div class="scr" id="scr" title="Tik voor volledig scherm"></div></div>
+  <p class="note"><span class="nl">Tik op het scherm voor volledig scherm. Pijltjes ← → gaan een halte terug of verder.</span><span class="fr">Touchez l’écran pour le plein écran. Les flèches ← → reculent ou avancent d’un arrêt.</span></p>
+ </div>
+ <div class="pan">
+  <div class="box"><h2><span class="nl">Bron</span><span class="fr">Source</span></h2>
+   <div class="seg" id="src"><button type="button" data-v="hs">HS Net</button><button type="button" data-v="man"><span class="nl">Handmatig</span><span class="fr">Manuel</span></button></div>
+   <div id="phs">
+    <label class="f" for="bsel"><span class="nl">Vervangende bus</span><span class="fr">Bus de remplacement</span></label>
+    <select id="bsel"></select>
+    <p class="note" id="hsn"></p>
+   </div>
+   <div id="pman" class="hid">
+    <label class="f" for="mst"><span class="nl">Haltes: één per regel, naam ; tijd (UU:MM)</span><span class="fr">Arrêts : un par ligne, nom ; heure (HH:MM)</span></label>
+    <textarea id="mst" spellcheck="false" placeholder="Monville ; 11:20&#10;Klein-Oever ; 11:31&#10;Rutledge Centraal ; 11:50"></textarea>
+    <label class="f" for="mvv"><span class="nl">Vervangt (bijv. HS 9005)</span><span class="fr">Remplace (p. ex. CFH 9005)</span></label><input id="mvv" maxlength="30">
+    <label class="f" for="mwy"><span class="nl">Reden (onderste balk)</span><span class="fr">Motif (barre du bas)</span></label><input id="mwy" maxlength="120">
+   </div>
+  </div>
+  <div class="box"><h2><span class="nl">Tijd</span><span class="fr">Heure</span></h2>
+   <div class="seg" id="clk"><button type="button" data-v="live"><span class="nl">Klok volgen</span><span class="fr">Suivre l’horloge</span></button><button type="button" data-v="sim"><span class="nl">Afspelen</span><span class="fr">Lecture</span></button><button type="button" data-v="step"><span class="nl">Per halte</span><span class="fr">Par arrêt</span></button></div>
+   <div class="row" id="simc"><select id="spd" style="width:auto"><option value="30">1 min = 2 s</option><option value="60" selected>1 min = 1 s</option><option value="150">1 min = 0,4 s</option></select><button type="button" id="rst"><span class="nl">Opnieuw</span><span class="fr">Recommencer</span></button></div>
+   <div class="row" id="stepc"><button type="button" id="prv">← <span class="nl">Vorige</span><span class="fr">Précédent</span></button><button type="button" id="nxt"><span class="nl">Volgende</span><span class="fr">Suivant</span> →</button></div>
+  </div>
+  <div class="box"><h2><span class="nl">Taal op het scherm</span><span class="fr">Langue de l’écran</span></h2>
+   <div class="seg" id="sl"><button type="button" data-v="nl">NL</button><button type="button" data-v="fr">FR</button><button type="button" data-v="nf">NL + FR</button></div>
+  </div>
+ </div>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},esc=HS.esc,N=HS.net;
+var L=HS.lang();function fr(){return L.fr&&!L.nl}
+function applyLang(){document.body.classList.toggle("only-nl",L.nl&&!L.fr);document.body.classList.toggle("only-fr",L.fr&&!L.nl);$("bnl").classList.toggle("on",!fr());$("bfr").classList.toggle("on",fr());document.documentElement.lang=fr()?"fr":"nl";list();render()}
+function setLang(nl){L={nl:nl,fr:!nl};var o=HS.ls("hsstart4")||{};o.nl=L.nl;o.fr=L.fr;HS.ls("hsstart4",o);applyLang()}
+$("bnl").onclick=function(){setLang(true)};$("bfr").onclick=function(){setLang(false)};
+
+var S=HS.ls("hs_obisbus")||{};S.src=S.src||"hs";S.clk=S.clk||"live";S.sl=S.sl||"nf";S.sel=S.sel||"auto";
+function save(){HS.ls("hs_obisbus",{src:S.src,clk:S.clk,sl:S.sl,sel:S.sel,spd:S.spd,man:$("mst").value,mvv:$("mvv").value,mwy:$("mwy").value})}
+if(S.man)$("mst").value=S.man;if(S.mvv)$("mvv").value=S.mvv;if(S.mwy)$("mwy").value=S.mwy;if(S.spd)$("spd").value=S.spd;
+
+/* schermtekst in de gekozen taal: NL, FR of NL met FR eronder */
+function B(nl,frt){return S.sl==="fr"?frt:S.sl==="nl"?nl:nl+' <span style="opacity:.7">/ '+frt+'</span>'}
+function BB(nl,frt){return S.sl==="fr"?frt:S.sl==="nl"?nl:nl+'<span>'+frt+'</span>'}
+var p2=function(n){return String(n).padStart(2,"0")},hm=function(t){var d=new Date(t);return p2(d.getHours())+":"+p2(d.getMinutes())};
+function nm(id){var x=N.st(id);return x?(S.sl==="fr"?(x.nf||x.n):x.n):id}
+
+/* ---------- ritten: vervangende bussen uit HS Net (vandaag en morgen) ---------- */
+var BUSES=[],READY=false;
+function busList(){var out=[];[0,1].forEach(function(dd){var d=new Date();d.setDate(d.getDate()+dd);try{N.busTrips(d).forEach(function(b){if(b.stops&&b.stops.length>1)out.push(b)})}catch(e){}});
+ return out.map(function(b){return{b:b,t0:N.ms(b,b.stops[0].dep),t1:N.ms(b,b.stops[b.stops.length-1].arr)}}).filter(function(x){return x.t1>Date.now()-15*6e4}).sort(function(a,b){return a.t0-b.t0})}
+function ofLab(b){var o=b.of;if(!o||!o.line)return"";var l=o.line.of||o.line;return (l.cat||"HS")+(o.nr?" "+o.nr:"")}
+function list(){if(!READY)return;BUSES=busList();var F=fr(),h='<option value="auto">'+(F?"Automatique : le bus en cours ou le prochain":"Automatisch: de rijdende of eerstvolgende bus")+'</option>';
+ BUSES.forEach(function(x,i){var b=x.b,k=keyOf(b);h+='<option value="'+esc(k)+'"'+(S.sel===k?" selected":"")+'>'+hm(x.t0)+" "+esc(nm(b.stops[0].s))+" → "+esc(nm(b.stops[b.stops.length-1].s))+(ofLab(b)?(F?" (remplace ":" (vervangt ")+esc(ofLab(b))+")":"")+'</option>'});
+ $("bsel").innerHTML=h;if(S.sel!=="auto"&&!BUSES.some(function(x){return keyOf(x.b)===S.sel}))S.sel="auto";$("bsel").value=S.sel;
+ $("hsn").textContent=BUSES.length?(F?BUSES.length+" bus(s) de remplacement aujourd’hui et demain.":BUSES.length+" vervangende bus(sen) vandaag en morgen."):(F?"Aucun bus de remplacement sur le réseau CFH pour le moment.":"Op dit moment geen vervangende bussen op het HS-net.")}
+function keyOf(b){return b.day+":"+b.stops[0].dep+":"+b.stops.map(function(z){return z.s}).join(">")}
+$("bsel").onchange=function(){S.sel=this.value;save();SIM=null;STEP=0;render()};
+
+/* ---------- huidige rit als lijst haltes {n, id, a, d} (ms) ---------- */
+function curTrip(){
+ if(S.src==="man"){var rows=$("mst").value.split(/\n/).map(function(l){var p=l.split(";");return{n:(p[0]||"").trim(),t:(p[1]||"").trim()}}).filter(function(r){return r.n&&/^\d{1,2}:\d{2}$/.test(r.t)});if(rows.length<2)return null;
+  var d0=new Date();d0.setHours(0,0,0,0);var last=-1,st=rows.map(function(r){var m=+r.t.split(":")[0]*60+ +r.t.split(":")[1];while(m<last)m+=1440;last=m;var id=stByName(r.n);return{n:r.n,id:id,a:d0.getTime()+m*6e4,d:d0.getTime()+m*6e4}});
+  return{st:st,vv:$("mvv").value.trim(),why:$("mwy").value.trim()}}
+ if(!READY||!BUSES.length)return null;var x=null,now=Date.now();
+ if(S.sel==="auto"){x=BUSES.filter(function(y){return y.t0<=now&&y.t1>=now-60e3})[0]||BUSES.filter(function(y){return y.t0>now})[0]||null}else x=BUSES.filter(function(y){return keyOf(y.b)===S.sel})[0]||null;
+ if(!x)return null;var b=x.b,F=S.sl==="fr";
+ return{st:b.stops.map(function(z){return{n:nm(z.s),id:z.s,a:N.ms(b,z.arr),d:N.ms(b,z.dep)}}),vv:ofLab(b),why:b.of&&b.of.dk?N.whyText(b.of.dk,F):"",whyNl:b.of&&b.of.dk?N.whyText(b.of.dk,false):"",whyFr:b.of&&b.of.dk?N.whyText(b.of.dk,true):""}}
+function stByName(n){if(!READY)return null;var g=(N.get()||{}).st||[],k=n.toLowerCase().replace(/\s+/g," ").trim(),x=g.filter(function(s){return(s.n||"").toLowerCase()===k||(s.nf||"").toLowerCase()===k})[0];return x?x.id:null}
+
+/* ---------- tijd: klok, afspelen of per halte ---------- */
+var SIM=null,STEP=0,TMR=0;
+function nowFor(T){if(S.clk==="live")return Date.now();if(S.clk==="sim"){if(!SIM){SIM={t:T.st[0].d-3*6e4,w:Date.now()}}var sp=+$("spd").value||60;return SIM.t+(Date.now()-SIM.w)*sp}
+ /* per halte: stap 0 = vertrek, stap 2k-1 = onderweg naar halte k, stap 2k = aan halte k */
+ var n=T.st.length,s=Math.max(0,Math.min(STEP,2*(n-1)));STEP=s;if(s===0)return T.st[0].d-6e4;var k=Math.ceil(s/2);return s%2?Math.max(T.st[k-1].d+1,T.st[k].a-6*6e4):T.st[k].a+1}
+
+/* ---------- aansluitende treinen bij een halte (HS Net, geen live data) ---------- */
+var CC={};
+function conns(id,t){if(!id||!READY)return null;var k=id+"|"+Math.round(t/6e4);if(CC[k])return CC[k];var D=[];try{D=N.departures(id,new Date(t+4*6e4),16)}catch(e){}
+ var R=D.filter(function(d){return !d.pass&&!d.np&&!d.bus&&!d.x&&d.t<=t+75*6e4}).slice(0,4);CC={};CC[k]=R;return R}
+
+function render(){var E=$("scr"),T=curTrip(),F=S.sl==="fr";
+ if(!T){E.innerHTML=top(null,null)+'<div class="emp"><div><b>'+B("Geen ritinformatie","Pas d’information de trajet")+'</b>'+B("Deze bus heeft op dit moment geen rit.","Ce bus n’a pas de trajet pour le moment.")+'</div></div><div></div>'+foot("");return}
+ var t=nowFor(T),st=T.st,n=st.length,last=st[n-1],k=0,state="dep";
+ if(t<st[0].d){state="dep";k=0}else if(t>=last.a){state="end";k=n-1}else{for(var i=1;i<n;i++){if(t<st[i].a){state="go";k=i;break}if(t<st[i].d){state="at";k=i;break}}}
+ var cur=st[k],h=top(T,t);
+ if(state==="end"){var C=conns(cur.id,cur.a);h+='<div class="mid"><div><div class="lbl">'+B("Eindhalte","Terminus")+'</div><div class="nm">'+esc(cur.n)+'</div><div class="lbl">'+B("Busstation","Gare routière")+'</div>'+
+   '<div class="msg">'+BB("Einde van deze rit. Vergeet uw bagage niet.","Fin de ce trajet. N’oubliez pas vos bagages.")+'</div></div>'+cnHtml(C)+'</div>'}
+ else if(state==="dep"){var mn=Math.max(0,Math.ceil((cur.d-t)/6e4));h+='<div class="mid"><div><div class="lbl">'+B("Welkom in de bus naar","Bienvenue dans le bus vers")+'</div><div class="nm">'+esc(last.n)+'</div><div class="lbl">'+B("Vertrek vanaf het busstation","Départ de la gare routière")+' <b>'+esc(cur.n)+'</b></div>'+
+   '<div class="tiles"><div class="tl"><b>'+hm(cur.d)+'</b><small>'+B("vertrek","départ")+'</small></div><div class="tl g"><b>'+(mn<1?B("nu","maint."):mn+" min")+'</b><small>'+B("nog","encore")+'</small></div><div class="tl k"><b>'+hm(last.a)+'</b><small>'+B("aankomst","arrivée")+' '+esc(last.n)+'</small></div></div></div>'+viaHtml(st)+'</div>'}
+ else{var C2=conns(cur.id,cur.a),mn2=Math.max(0,Math.ceil((cur.a-t)/6e4)),near=state==="go"&&mn2<=2;
+  h+='<div class="mid"><div><div class="lbl">'+(state==="at"?B("U bent in","Vous êtes à"):near?B("Wij naderen","Nous approchons de"):B("Volgende halte","Prochain arrêt"))+'</div><div class="nm">'+esc(cur.n)+'</div><div class="lbl">'+B("Busstation","Gare routière")+'</div>'+
+   '<div class="tiles">'+(state==="at"?'<div class="tl"><b>'+hm(cur.d)+'</b><small>'+B("vertrek","départ")+'</small></div>':'<div class="tl"><b>'+hm(cur.a)+'</b><small>'+B("aankomst","arrivée")+'</small></div><div class="tl g"><b>'+(mn2<1?B("nu","maint."):mn2+" min")+'</b><small>'+B("nog","encore")+'</small></div>')+'<div class="tl k"><b>'+hm(last.a)+'</b><small>'+esc(last.n)+'</small></div></div></div>'+cnHtml(C2)+'</div>'}
+ h+=route(st,t,k,state)+foot(T.whyNl!=null?(S.sl==="fr"?T.whyFr:S.sl==="nl"?T.whyNl:T.whyNl+(T.whyFr?" · "+T.whyFr:"")):T.why);E.innerHTML=h}
+function top(T,t){var last=T?T.st[T.st.length-1].n:"";
+ return '<div class="st"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#8e1f33"/><path d="M24 2h12l-8 26H16z" fill="#1f4e8c"/><path d="M38 2h8l-8 26h-8z" fill="#8b8d8f"/></svg><span class="bdg">Bus</span><div class="t">'+(T?(S.sl==="fr"?"Bus de remplacement vers "+esc(last):"Treinvervangende bus naar "+esc(last)):B("Treinvervangende bus","Bus de remplacement"))+
+  (T?'<small>'+(S.sl==="nf"?"Bus de remplacement vers "+esc(last):"")+(T.vv?(S.sl==="nf"?" · ":"")+(S.sl==="fr"?"remplace ":"vervangt ")+esc(T.vv)+(S.sl==="nf"?" / remplace "+esc(T.vv):""):"")+'</small>':'')+'</div><div class="clk">'+hm(t||Date.now())+'</div></div>'}
+function foot(why){return '<div class="ft"><span>'+esc(why||"")+'</span><b>HS Touring</b></div>'}
+function cnHtml(C){if(C==null)return '<div></div>';return '<div class="cn"><h4>'+B("Verder met de trein","Correspondances")+'</h4>'+(C.length?C.map(function(d){var l=d.line.of||d.line,lt=d.dl>0?'<s>+'+d.dl+'</s> ':'';return '<div class="cr"><span class="ty'+(l.cat==="HS"?" hs":"")+'">'+esc(l.cat||"")+'</span><span class="dn">'+esc(nm(d.dest))+'</span><em>'+lt+hm(d.pt||d.t)+(d.tr?" · "+B("sp ","v. ")+esc(d.tr):"")+'</em></div>'}).join(""):'<div class="no">'+B("Geen treinen in het komende uur.","Pas de train dans l’heure.")+'</div>')+'</div>'}
+function viaHtml(st){if(st.length<3)return '<div></div>';return '<div class="cn"><h4>'+B("Deze bus stopt in","Ce bus dessert")+'</h4>'+st.slice(1).map(function(z){return '<div class="cr" style="grid-template-columns:1fr auto"><span class="dn">'+esc(z.n)+'</span><em>'+hm(z.a)+'</em></div>'}).join("")+'</div>'}
+function route(st,t,k,state){var n=st.length,a=0,b=n-1;if(n>6){a=Math.max(0,Math.min(k-2,n-6));b=a+5}var h='<div class="rt">';if(a>0)h+='<div class="more">…</div>';
+ for(var i=a;i<=b;i++){var z=st[i],pass=i<k||(i===k&&state==="end"&&false),on=i===k&&state!=="dep"||(state==="dep"&&i===0);
+  if(i>a){var seg=i===k&&state==="go",pr=i<k||(i===k&&state!=="go"&&state!=="dep"),f=seg?Math.max(0,Math.min(1,(t-st[i-1].d)/Math.max(1,st[i].a-st[i-1].d))):0;h+='<div class="ln'+(pr?" p":"")+'">'+(seg?'<span class="bu" style="left:'+(f*100).toFixed(1)+'%">🚌</span>':'')+'</div>'}
+  h+='<div class="s'+(i<k?" p":"")+(on?" on":"")+'"><i></i>'+esc(z.n)+'<small>'+hm(i===0?z.d:z.a)+'</small></div>'}
+ if(b<n-1)h+='<div class="more">…</div>';return h+'</div>'}
+
+/* ---------- bediening ---------- */
+function seg(id,key,cb){[].forEach.call($(id).children,function(b){b.classList.toggle("on",b.dataset.v===S[key]);b.onclick=function(){S[key]=b.dataset.v;save();seg(id,key,cb);if(cb)cb();render()}})}
+function srcUi(){$("phs").classList.toggle("hid",S.src!=="hs");$("pman").classList.toggle("hid",S.src!=="man");SIM=null;STEP=0}
+function clkUi(){$("simc").classList.toggle("hid",S.clk!=="sim");$("stepc").classList.toggle("hid",S.clk!=="step");SIM=null;STEP=0}
+seg("src","src",srcUi);seg("clk","clk",clkUi);seg("sl","sl",function(){list()});srcUi();clkUi();
+["mst","mvv","mwy"].forEach(function(i){$(i).addEventListener("input",function(){save();render()})});
+$("spd").onchange=function(){var T=curTrip();if(T&&SIM){SIM={t:nowFor(T),w:Date.now()}}S.spd=this.value;save()};
+$("rst").onclick=function(){SIM=null;render()};
+$("prv").onclick=function(){STEP=Math.max(0,STEP-1);render()};$("nxt").onclick=function(){STEP++;render()};
+addEventListener("keydown",function(e){if(/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||""))return;if(e.key==="ArrowRight"){if(S.clk!=="step"){S.clk="step";seg("clk","clk",clkUi);clkUi()}STEP++;render()}else if(e.key==="ArrowLeft"){if(S.clk!=="step"){S.clk="step";seg("clk","clk",clkUi);clkUi()}STEP=Math.max(0,STEP-1);render()}});
+$("scr").onclick=function(){var w=$("wrap");try{if(document.fullscreenElement)document.exitFullscreen();else if(w.requestFullscreen)w.requestFullscreen()}catch(e){}};
+TMR=setInterval(function(){if(!document.hidden)render()},1000);
+setInterval(function(){if(READY&&S.src==="hs"&&!document.hidden){N.loadDis().then(function(){list()}).catch(function(){})}},6e4);
+applyLang();
+N.load().then(function(){READY=true;list();render()}).catch(function(){READY=false;$("hsn").textContent=fr()?"Réseau CFH non chargé (pas de connexion).":"HS-net niet geladen (geen verbinding).";render()});
+})();
+</script>
+</body>
+</html>

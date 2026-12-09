@@ -236,6 +236,15 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - De nummers staan op het **perronbord groot** (onder het materieel: "Treinstel 4501"), op **Live** (tik op een trein: treinstel en "rijdt hierna als …") en in de **OBIS** (tekst rechtsonder, bij HS-net als bron).
 - Zonder treinstellen verandert er niets: dan tonen de borden alleen het materieeltype zoals eerst.
 
+## HS OBIS vervangbus (`hs_obis_bus.html`, tegel in HS Diensten)
+
+- Reizigersscherm voor de vervangende bussen van HS Touring (HS-logo, "HS Touring" in de voetbalk). 16:9, schaalt mee met het scherm; tik voor volledig scherm.
+- **Bron HS Net**: de vervangende bussen die HS Net uitrekent bij werkzaamheden en storingen (`HS.net.busTrips`, vandaag en morgen). Kies een bus of "Automatisch" (de rijdende of eerstvolgende). Bovenaan staat welke trein hij vervangt, onderaan de reden (`whyText`).
+- **Bron Handmatig**: haltes als "naam ; UU:MM" per regel, plus "vervangt" en reden. Bekende HS-stations krijgen ook aansluitingen.
+- Standen: vertrek (welkom, vertrektijd, haltes), onderweg (volgende halte, aankomsttijd, minuten, "Wij naderen" vanaf 2 min), aan de halte ("U bent in", vertrektijd) en eindhalte. Halteplek: het busstation.
+- Aansluitende treinen bij de halte uit de HS Net-dienstregeling (niet live), vanaf 4 min na aankomst en binnen 75 min.
+- Tijd: klok volgen, afspelen (1 min = 2 s / 1 s / 0,4 s) of per halte (ook met ← →). Schermtaal NL, FR of NL + FR. Geen omroep.
+
 ## Treinstatistieken (`hs_treinstats.html`, tegel in HS Diensten)
 
 - Sleep de export ‘Mijn ritten’ van treinposities.nl (CSV) erin. Het bestand blijft in de browser; alleen je keuzes worden onthouden (`hs_tstats`), de ritten niet.
