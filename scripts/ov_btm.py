@@ -144,12 +144,31 @@ def main(src, out):
             if tid not in done:
                 flush(tid, b)
 
-    stops, code_of = {}, {}
+    # Welke kolom bevat de OVapi-haltecode (TimingPointCode, 7-8 cijfers)? Meestal stop_code,
+    # maar niet in elke feed: kies de kolom met de meeste treffers.
+    import re
+    tpc = re.compile(r"^\d{7,8}$")
+    hits, header, sample, allrows = Counter(), [], [], []
     for r in rows(z, "stops.txt"):
-        sid = r["stop_id"]
-        if sid not in used_ids:
+        if not header:
+            header = list(r.keys())
+        if r["stop_id"] not in used_ids:
             continue
-        code = (r.get("stop_code") or "").strip() or sid
+        allrows.append(r)
+        for k, v in r.items():
+            if k != "stop_id" and v and tpc.match(v.strip()):
+                hits[k] += 1
+        if "Marsdijk" in (r.get("stop_name") or "") and len(sample) < 3:
+            sample.append(r)
+    col = hits.most_common(1)[0][0] if hits and hits.most_common(1)[0][1] >= 0.2 * max(1, len(allrows)) else None
+    print("stops.txt kolommen:", header, "| codekolom:", col, dict(hits), file=sys.stderr)
+    for r in sample:
+        print("voorbeeld:", dict(r), file=sys.stderr)
+    stops, code_of = {}, {}
+    for r in allrows:
+        sid = r["stop_id"]
+        v = (r.get(col) or "").strip() if col else ""
+        code = v if tpc.match(v) else sid
         code_of[sid] = code
         try:
             stops[code] = [(r.get("stop_name") or "").strip(), round(float(r["stop_lat"]), 5), round(float(r["stop_lon"]), 5)]
@@ -185,7 +204,9 @@ def main(src, out):
         with open(os.path.join(out, k + ".json"), "w", encoding="utf-8") as f:
             json.dump({"v": feed, "routes": sh["routes"], "stops": sh["stops"]}, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     with open(os.path.join(out, "meta.json"), "w", encoding="utf-8") as f:
-        json.dump({"v": feed, "t": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "n": len(pat), "k": len(shards)}, f)
+        json.dump({"v": feed, "t": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "n": len(pat), "k": len(shards),
+                   "codekolom": col, "kolommen": header, "codes": sum(1 for c in stops if tpc.match(c)), "haltes": len(stops),
+                   "voorbeeld": [dict(r) for r in sample[:2]]}, f, ensure_ascii=False)
     print("klaar:", len(pat), "routes in", len(shards), "stukken, feed", feed, file=sys.stderr)
     if len(pat) < int(os.environ.get("OVBTM_MIN", "50")):
         sys.exit("te weinig routes, feed klopt waarschijnlijk niet")
