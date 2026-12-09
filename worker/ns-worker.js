@@ -275,30 +275,6 @@ async function handle(req, env) {
     // Bus via Transitous (open data, o.a. OVapi/NDOV): halte zoeken (?bushalte=tekst) en vertrektijden (?bus=<stopId>)
     const TRX = "https://api.transitous.org/api";
     const TH = { headers: { "User-Agent": "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" } };
-    // TIJDELIJK: testrun OVapi (?ovtest=1). Wordt weer verwijderd na de test.
-    if (q.has("ovtest")) {
-      const res = {};
-      for (const c of ["15002851", "15001310"]) {
-        const o = (res[c] = {});
-        try {
-          const t0 = Date.now();
-          const r = await fetch("http://v0.ovapi.nl/tpc/" + c, TH);
-          o.status = r.status; o.ms = Date.now() - t0;
-          if (!r.ok) { o.body = (await r.text()).slice(0, 200); continue; }
-          const j = await r.json(), v = j[c] || j[Object.keys(j)[0]] || {}, P = v.Passes || {}, ks = Object.keys(P);
-          o.stop = v.Stop ? { n: v.Stop.TimingPointName, town: v.Stop.TimingPointTown, la: v.Stop.Latitude, lo: v.Stop.Longitude } : null;
-          o.passes = ks.length;
-          o.sample = ks.slice(0, 3).map((k) => ({ k, l: P[k].LinePublicNumber, d: P[k].DestinationName50, e: P[k].ExpectedArrivalTime, s: P[k].TripStopStatus }));
-          if (ks[0]) {
-            const r2 = await fetch("http://v0.ovapi.nl/journey/" + ks[0], TH);
-            o.journey = { status: r2.status };
-            if (r2.ok) { const j2 = await r2.json(), S = Object.values((j2[ks[0]] || j2[Object.keys(j2)[0]] || {}).Stops || {});
-              o.journey.stops = S.length; o.journey.first = S[0] ? { n: S[0].TimingPointName, la: S[0].Latitude, lo: S[0].Longitude, e: S[0].ExpectedArrivalTime } : null; }
-          }
-        } catch (e) { o.err = String(e).slice(0, 160); }
-      }
-      return out({ ok: true, at: new Date().toISOString(), res }, 200, 0);
-    }
     if (q.has("bushalte")) {
       const t = (q.get("bushalte") || "").trim();
       if (t.length < 2) return out({ stops: [] });
