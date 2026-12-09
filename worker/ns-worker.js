@@ -93,6 +93,8 @@ async function handle(req, env) {
           cfg.scale = Math.max(0.01, Math.min(20, +n.cfg.scale || 3));
           if (n.cfg.ppk != null && isFinite(+n.cfg.ppk)) cfg.ppk = Math.max(0, Math.min(5, +n.cfg.ppk)); // tarief per km (HS Ticketing)
           if (n.cfg.k1 != null && isFinite(+n.cfg.k1)) cfg.k1 = Math.max(1, Math.min(4, +n.cfg.k1)); // factor 1e klas
+          if (n.cfg.fla != null) cfg.fla = n.cfg.fla ? 1 : 0; // materieel: altijd genoeg treinstellen (automatisch aanvullen)
+          if (n.cfg.flr != null && isFinite(+n.cfg.flr)) cfg.flr = Math.max(0, Math.min(30, Math.round(+n.cfg.flr))); // reserve in %
         }
         const poi = Array.isArray(n.poi) ? n.poi.filter((q) => q && typeof q.id === "string" && isFinite(+q.x) && isFinite(+q.y)).slice(0, 400) : []; // locaties: luchthaven, haven…
         // geplande werkzaamheden (HS Net → Planning): alleen bekende velden, oude (> 7 dagen voorbij) vallen weg

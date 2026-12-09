@@ -1283,15 +1283,25 @@ function flNeed(){var TY=HS.net.TYPES,ks={},tmp=[];NET.ln.forEach(function(l){HS
   for(var dd=0;dd<7;dd++){var day=new Date(d0.getTime()+dd*864e5),cnt={},dp={};tmp.forEach(function(f){var O=HS.net.omloop(f.nr,day);if(!O.length)return;cnt[f.mt]=(cnt[f.mt]||0)+1;var S=O[0].stops.filter(function(x){return !x.cx});(dp[f.mt]=dp[f.mt]||[]).push(S[0].s)});
    for(var k in cnt)if(!res[k]||cnt[k]>res[k].n)res[k]={n:cnt[k],dp:dp[k]}}}finally{HS.net.use(NET)}
  return res}
-function flAuto(){var R=flNeed(),TY=HS.net.TYPES,have={},byT={},add=0,sum=[],pct=FLD.res||0;NET.fl=NET.fl||[];NET.fl.forEach(function(f){have[f.nr]=1;(byT[f.mt]=byT[f.mt]||[]).push(f)});
+function flMiss(){var M={},d0=new Date();d0.setHours(12,0,0,0);HS.net.use(NET);for(var dd=0;dd<7;dd++){var day=new Date(d0.getTime()+dd*864e5),c={};
+  HS.net.lines(day).forEach(function(l){var nd=HS.net.needOf(l);if(!nd.length)return;var T0;try{T0=HS.net.trips(l,day)}catch(e){return}T0.forEach(function(tr){if(tr.bus||tr.cx||!tr.stops||tr.stops.length<2)return;var st=HS.net.stock(tr)||[],hv={};st.forEach(function(f){hv[f.mt]=(hv[f.mt]||0)+1});var cn={};nd.forEach(function(m){cn[m]=(cn[m]||0)+1});for(var m in cn)if((hv[m]||0)<cn[m])c[m]=(c[m]||0)+1})});
+  for(var k in c)M[k]=Math.max(M[k]||0,c[k])}return M}
+function flAuto(silent){var add0=flAuto0(silent),guard=0,M=flMiss(),extra=0;
+ /* controle: zijn er (bijv. door de depots) nog ritten zonder stel, dan stellen bijzetten tot alles bezet is */
+ while(Object.keys(M).length&&guard++<12&&NET.fl.length<600){var have={},byT={};NET.fl.forEach(function(f){have[f.nr]=1;(byT[f.mt]=byT[f.mt]||[]).push(f)});
+  Object.keys(M).forEach(function(k,ki){var n=Math.max(1,Math.ceil(M[k]/6)),own=(byT[k]||[]).map(function(f){return +f.nr}).filter(isFinite),nx=own.length?Math.max.apply(0,own)+1:(FLB[k]||9001+100*ki);for(var i=0;i<n&&NET.fl.length<600;i++){while(have[String(nx)])nx++;NET.fl.push({nr:String(nx),mt:k});have[String(nx)]=1;nx++;extra++}});
+  M=flMiss()}
+ var tot=add0+extra;if(tot){mark();if(!silent){renderAll();tab("fl")}}
+ if(!silent)hint(tot?TX(tot+" treinstel(len) aangemaakt; alle ritten hebben nu een stel. Vergeet niet op te slaan.",tot+" rame(s) créée(s) ; tous les trajets ont une rame. N’oubliez pas d’enregistrer."):TX("Er zijn al genoeg treinstellen voor alle ritten.","Il y a déjà assez de rames pour tous les trajets."));
+ return tot}
+function flAuto0(silent){var R=flNeed(),TY=HS.net.TYPES,have={},byT={},add=0,sum=[],pct=FLD.res||0;NET.fl=NET.fl||[];NET.fl.forEach(function(f){have[f.nr]=1;(byT[f.mt]=byT[f.mt]||[]).push(f)});
  Object.keys(R).forEach(function(k,ki){var want=R[k].n+Math.ceil(R[k].n*pct/100),cur=(byT[k]||[]).length,miss=want-cur;if(miss<=0)return;
   var own=(byT[k]||[]).map(function(f){return +f.nr}).filter(isFinite),nx=own.length?Math.max.apply(0,own)+1:(FLB[k]||9001+100*ki),dps=(R[k].dp||[]).slice(cur);
   for(var i=0;i<miss;i++){while(have[String(nx)])nx++;var o={nr:String(nx),mt:k},dp=dps[i];if(dp)o.dp=dp;NET.fl.push(o);have[o.nr]=1;nx++;add++}
   sum.push(miss+"× "+TY[k].n)});
  if(NET.fl.length>600){NET.fl=NET.fl.slice(0,600)}
- if(!add){hint(TX("Er zijn al genoeg treinstellen voor alle ritten.","Il y a déjà assez de rames pour tous les trajets."));return}
- mark();renderAll();tab("fl");hint(TX("Aangemaakt: "+sum.join(", ")+". Vergeet niet op te slaan.","Créées : "+sum.join(", ")+". N’oubliez pas d’enregistrer."))}
-function renderFl(){var E=$("s-fl");if(!E)return;HS.net.use(NET);NET.fl=NET.fl||[];var F=L.fr&&!L.nl,TY=HS.net.TYPES,day=FLD.d?new Date(FLD.d+"T12:00"):new Date();
+ return add}
+function renderFl(){var E=$("s-fl");if(!E)return;if(NET.cfg&&NET.cfg.flr!=null)FLD.res=+NET.cfg.flr;HS.net.use(NET);NET.fl=NET.fl||[];var F=L.fr&&!L.nl,TY=HS.net.TYPES,day=FLD.d?new Date(FLD.d+"T12:00"):new Date();
  var used={};NET.ln.forEach(function(l){HS.net.needOf(l).forEach(function(m){used[m]=1})});(NET.sx||[]).forEach(function(x){if(x.mt)used[x.mt]=1});
  var keys=Object.keys(TY).sort(function(a,b){return(used[b]?1:0)-(used[a]?1:0)||TY[a].n.localeCompare(TY[b].n)});if(!FLD.mt)FLD.mt=keys[0];
  var S=NET.st.slice().sort(function(a,b){return nm(a).localeCompare(nm(b))});
@@ -1300,6 +1310,7 @@ function renderFl(){var E=$("s-fl");if(!E)return;HS.net.use(NET);NET.fl=NET.fl||
  var h='<div class="form" style="margin-top:0"><h3>'+T("Materieel","Matériel")+'</h3><p class="note" style="margin-top:2px">'+T("Zet hier je treinstellen met hun nummer. HS Net deelt ze elke dag vanzelf in op de ritten van hun soort (omloop): een stel dat ergens aankomt rijdt na de keertijd van de lijn de volgende rit vanaf dat station. De nummers staan op het perronbord groot, op Live en in de OBIS. Zonder stellen blijft alles zoals het was.","Ajoutez vos rames avec leur numéro. CFH Net les répartit chaque jour sur les trajets de leur type (roulement) : une rame qui arrive repart après le temps de retournement de la ligne. Les numéros apparaissent sur le grand écran de quai, sur Live et dans l’OBIS. Sans rames, rien ne change.")+'</p>'+
   '<div class="flau"><h3 style="font-size:15px;margin:10px 0 2px">⚡ '+T("Automatisch","Automatique")+'</h3><p class="note" style="margin-top:2px">'+T("HS Net kijkt de komende 7 dagen (ook weekend en bijzondere dagen) hoeveel treinstellen elke soort nodig heeft, en maakt de ontbrekende stellen aan met een eigen nummerreeks, een reserve en als depot het station waar het stel ’s ochtends begint. Bestaande stellen blijven staan.","CFH Net calcule pour les 7 prochains jours (week-end et jours particuliers compris) combien de rames il faut par type, et crée les rames manquantes avec leur propre série de numéros, une réserve et comme dépôt la gare où la rame commence le matin. Les rames existantes sont conservées.")+'</p>'+
   '<div class="row2"><label>'+T("Reserve","Réserve")+'<select id="flres">'+[0,5,10,15,20].map(function(v){return '<option value="'+v+'"'+(v===FLD.res?" selected":"")+'>'+v+'%</option>'}).join("")+'</select></label><div></div></div>'+
+  '<label class="chk"><input type="checkbox" id="flalw"'+(NET.cfg&&NET.cfg.fla===0?"":" checked")+'> '+T("Altijd genoeg stellen: bij opslaan worden ontbrekende treinstellen vanzelf aangevuld","Toujours assez de rames : les rames manquantes sont ajoutées automatiquement à l’enregistrement")+'</label>'+
   '<div class="bt"><button class="btn pri" id="flauto">⚡ '+T("Stellen automatisch aanmaken","Créer les rames automatiquement")+'</button></div></div>'+
   '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">＋ '+T("Zelf stellen toevoegen","Ajouter des rames soi-même")+'</summary>'+
   '<div class="row2"><label>'+T("Soort","Type")+'<select id="flmt">'+keys.map(function(k){return '<option value="'+k+'"'+(k===FLD.mt?" selected":"")+'>'+esc(TY[k].n)+(used[k]?"":" · "+TX("niet in gebruik","non utilisé"))+'</option>'}).join("")+'</select></label>'+
@@ -1322,7 +1333,7 @@ function renderFl(){var E=$("s-fl");if(!E)return;HS.net.use(NET);NET.fl=NET.fl||
   if(L2.length)h+='<div class="bt" style="margin-top:8px"><button class="btn" data-fdk="'+k+'">'+T("Alle "+esc(TY[k].n)+" verwijderen","Supprimer toutes les "+esc(TY[k].n))+'</button></div>';
   h+='</div>'});
  E.innerHTML=h;
- $("flmt").onchange=function(){FLD.mt=this.value};$("flres").onchange=function(){FLD.res=+this.value};$("flauto").onclick=function(){var b=this;b.disabled=true;b.textContent="…";setTimeout(function(){try{flAuto()}finally{if(document.body.contains(b)){b.disabled=false}}},30)};$("fldp").onchange=function(){FLD.dp=this.value};$("fld").onchange=function(){FLD.d=this.value;renderFl()};
+ $("flmt").onchange=function(){FLD.mt=this.value};$("flres").onchange=function(){FLD.res=+this.value;NET.cfg=NET.cfg||{};NET.cfg.flr=FLD.res;mark()};$("flalw").onchange=function(){NET.cfg=NET.cfg||{};NET.cfg.fla=this.checked?1:0;mark()};$("flauto").onclick=function(){var b=this;b.disabled=true;b.textContent="…";setTimeout(function(){try{flAuto()}finally{if(document.body.contains(b)){b.disabled=false}}},30)};$("fldp").onchange=function(){FLD.dp=this.value};$("fld").onchange=function(){FLD.d=this.value;renderFl()};
  $("fladd").onclick=function(){var a=$("fla").value.trim(),b=$("flb").value.trim(),mt=$("flmt").value,dp=$("fldp").value,add=[];
   if(!/^[A-Za-z0-9 ._-]{1,12}$/.test(a)){hint(TX("Vul een treinstelnummer in (cijfers of letters, max. 12 tekens).","Saisissez un numéro de rame (chiffres ou lettres, 12 caractères max.)."));return}
   if(b){if(!/^\d+$/.test(a)||!/^\d+$/.test(b)||+b<+a){hint(TX("Een reeks gaat van een laag naar een hoger getal, bijv. 4001 t/m 4020.","Une série va d’un petit à un grand numéro, p. ex. 4001 à 4020."));return}if(+b-+a>199){hint(TX("Maximaal 200 stellen per keer.","200 rames maximum à la fois."));return}for(var i=+a;i<=+b;i++)add.push(String(i).padStart(a.length,"0"))}else add.push(a);
@@ -1358,9 +1369,13 @@ function netCheck(){HS.net.use(NET);var R=[],F=L.fr&&!L.nl,sn=function(id){var x
  try{var C=conflicts(occupancy(0)),CW=conflicts(occupancy(1)),cs={};C.concat(CW).forEach(function(c){cs[c.s]=1});var n=Object.keys(cs).length;if(n)add("warn","dr",(F?"Conflits de voie : ":"Spoorconflicten: ")+(C.length+CW.length)+(F?" dans "+n+" gare(s) (semaine et week-end).":" op "+n+" station(s) (werkdag en weekend)."),"",{t:"dr"});
   var BT=badTracks();if(BT.length)add("warn","dr",(F?"Voies inexistantes : ":"Sporen die niet bestaan: ")+BT.length+"×.","",{t:"dr"})}catch(e){}
  if(HS.net.fleetOn&&HS.net.fleetOn()){var mi=0,day=new Date();HS.net.lines().forEach(function(l){var nd=HS.net.needOf(l);if(!nd.length)return;HS.net.trips(l,day).forEach(function(tr){if(tr.bus||tr.cx||!tr.stops||tr.stops.length<2)return;if((HS.net.stock(tr)||[]).length<nd.length)mi++})});
-  if(mi)add("warn","fl",mi+(F?" trajet(s) sans rame aujourd’hui (trop peu de rames).":" rit(ten) zonder treinstel vandaag (te weinig stellen)."),"",{t:"fl"})}
- var used={};NET.ln.forEach(function(l){(l.stops||[]).forEach(function(x){used[x.s]=1})});(NET.nx&&NET.nx.ln||[]).forEach(function(l){(l.stops||[]).forEach(function(x){used[x.s]=1})});(NET.sx||[]).forEach(function(x){(x.stops||[]).forEach(function(y){used[y.s]=1})});
- var idle=NET.st.filter(function(x){return !x.wp&&!used[x.id]&&!x.ext});if(idle.length)add("info","st",idle.length+(F?" gare(s) sans ligne : ":" station(s) zonder lijn: ")+idle.slice(0,6).map(nm).join(", ")+(idle.length>6?"…":"")+".","",{t:"st",id:idle[0].id});
+  if(mi)add("warn","fl",mi+(F?" trajet(s) sans rame aujourd’hui (trop peu de rames). Touchez pour compléter.":" rit(ten) zonder treinstel vandaag (te weinig stellen). Tik om aan te vullen."),"",{t:"fla"})}
+ /* halte = in de haltes van een lijn, een tak (vl/vlx) of een extra rit; doorrijden = de route van een lijn loopt erdoorheen zonder te stoppen */
+ var used={},pass={};NET.ln.concat(NET.nx&&NET.nx.ln||[]).forEach(function(l){var S=l.stops||[];S.forEach(function(x){used[x.s]=1});[l.vl].concat(l.vlx||[]).forEach(function(v){if(v&&v.stops){if(v.at)used[v.at]=1;v.stops.forEach(function(y){if(y&&y.s)used[y.s]=1})}});
+  for(var i=1;i<S.length;i++){try{var R=HS.net.routeFor?HS.net.routeFor(l,S[i-1].s,S[i].s):null;(R&&R.path||[]).forEach(function(id){pass[id]=1})}catch(e){}}});(NET.sx||[]).forEach(function(x){(x.stops||[]).forEach(function(y){used[y.s]=1})});
+ var idle=NET.st.filter(function(x){return !x.wp&&!used[x.id]&&!pass[x.id]&&!x.ext}),thru=NET.st.filter(function(x){return !x.wp&&!used[x.id]&&pass[x.id]&&!x.ext});
+ if(idle.length)add("info","st",idle.length+(F?" gare(s) sans train : ":" station(s) zonder treinen: ")+idle.slice(0,6).map(nm).join(", ")+(idle.length>6?"…":"")+".","",{t:"st",id:idle[0].id});
+ if(thru.length)add("info","st",thru.length+(F?" gare(s) où les trains passent sans s’arrêter : ":" station(s) waar treinen alleen doorrijden (geen halte): ")+thru.slice(0,6).map(nm).join(", ")+(thru.length>6?"…":"")+".","",{t:"st",id:thru[0].id});
  return R}
 var CHK=null,CHKOK=0;
 function chkBadge(){var R=CHK||[],e=R.filter(function(x){return x.lv==="err"}).length,w=R.filter(function(x){return x.lv==="warn"}).length,b=$("chkb");if(!b)return;b.className="chkb"+(e?" err":w?" warn":CHK?" ok":"");b.textContent=e||w||(CHK?"✓":"")}
@@ -1372,7 +1387,7 @@ function chkOpen(msg){CHK=netCheck();chkBadge();var P=$("chkp"),F=L.fr&&!L.nl,G=
   h+='<div class="chkg"><h4>'+G[g]+'</h4>'+L2.map(function(x,i){return '<button type="button" class="chki '+x.lv+'" data-ci="'+CHK.indexOf(x)+'"><b>'+LV[x.lv]+'</b><span>'+esc(x.t)+'</span></button>'}).join("")+'</div>'});
  h+='<div class="bt" style="margin-top:8px"><button class="btn" id="chkr">'+T("Opnieuw controleren","Revérifier")+'</button></div></div>';
  P.innerHTML=h;P.classList.remove("hid");$("chkx").onclick=function(){P.classList.add("hid")};$("chkr").onclick=function(){chkOpen()};
- P.querySelectorAll("[data-ci]").forEach(function(b){b.onclick=function(){var x=CHK[+b.dataset.ci],g=x&&x.go;if(!g)return;if(g.t==="ln"&&g.id){SEL.ln=g.id;tab("ln");renderLn();draw()}else if(g.t==="st"&&g.id)selSt(g.id);else if(g.t==="sp"&&g.id)selSp(g.id);else tab(g.t)}});
+ P.querySelectorAll("[data-ci]").forEach(function(b){b.onclick=function(){var x=CHK[+b.dataset.ci],g=x&&x.go;if(!g)return;if(g.t==="ln"&&g.id){SEL.ln=g.id;tab("ln");renderLn();draw()}else if(g.t==="st"&&g.id)selSt(g.id);else if(g.t==="sp"&&g.id)selSp(g.id);else if(g.t==="fla"){flAuto();chkOpen()}else tab(g.t)}});
  return CHK}
 $("chk").onclick=function(){var P=$("chkp");if(!P.classList.contains("hid")){P.classList.add("hid");return}chkOpen()};
 
@@ -1491,6 +1506,7 @@ var TOK="";try{TOK=sessionStorage.getItem("hs_tok")||""}catch(e){}
 function status(m,c){var s=$("st");s.className="st"+(c?" "+c:DIRTY?" dirty":"");s.innerHTML=m||(DIRTY?T("Niet opgeslagen","Non enregistré"):REV?T("Opgeslagen","Enregistré"):"");
  $("save").innerHTML=TOK?T("Opslaan","Enregistrer"):T("Ontgrendelen","Déverrouiller");$("save").disabled=!!TOK&&!DIRTY}
 function save(){if(!TOK){unlock();return}
+ if(!CHKOK&&(NET.fl||[]).length&&!(NET.cfg&&NET.cfg.fla===0)){if(NET.cfg&&NET.cfg.flr!=null)FLD.res=+NET.cfg.flr;try{var fa=flAuto(true);if(fa)hint(TX(fa+" treinstel(len) automatisch aangevuld.",fa+" rame(s) ajoutée(s) automatiquement."))}catch(e){}} /* altijd genoeg stellen */
  if(!CHKOK){var R=netCheck(),ne=R.filter(function(x){return x.lv==="err"}).length;CHK=R;chkBadge();if(ne){CHKOK=1;setTimeout(function(){CHKOK=0},15000);chkOpen(TX(ne+" fout(en) gevonden. Los ze op, of tik binnen 15 seconden nog eens op Opslaan om toch op te slaan.",ne+" erreur(s) trouvée(s). Corrigez-les, ou touchez à nouveau Enregistrer dans les 15 secondes pour enregistrer quand même."));return}}
  CHKOK=0;status(T("Opslaan…","Enregistrement…"));$("save").disabled=true;
  fetch(API+"?hsnet=1",{method:"POST",body:JSON.stringify({token:TOK,base:REV,net:netOut()})}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){
