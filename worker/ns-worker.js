@@ -275,6 +275,41 @@ async function handle(req, env) {
     // Bus via Transitous (open data, o.a. OVapi/NDOV): halte zoeken (?bushalte=tekst) en vertrektijden (?bus=<stopId>)
     const TRX = "https://api.transitous.org/api";
     const TH = { headers: { "User-Agent": "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" } };
+    // TIJDELIJK: testrun OVapi /line/ (?ovtest=1). Wordt weer verwijderd na de test.
+    if (q.has("ovtest")) {
+      const H2 = { headers: { "User-Agent": "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" } };
+      const res = {};
+      for (const c of ["15002851", "15001310"]) {
+        const o = (res[c] = {});
+        try {
+          const r = await fetch("http://v0.ovapi.nl/tpc/" + c, H2);
+          o.tpc = r.status; if (!r.ok) continue;
+          const j = await r.json(), v = j[c] || {}, P = Object.values(v.Passes || {}).filter((p) => p.TripStopStatus !== "PASSED" && p.TripStopStatus !== "ARRIVED");
+          const p = P[0]; if (!p) { o.note = "geen passes"; continue; }
+          o.pass = { own: p.DataOwnerCode, lpn: p.LinePlanningNumber, dir: p.LineDirection, l: p.LinePublicNumber, d: p.DestinationName50, jn: p.JourneyNumber, uso: p.UserStopOrderNumber, st: p.TripStopStatus, e: p.ExpectedDepartureTime };
+          const lk = p.DataOwnerCode + "_" + p.LinePlanningNumber + "_" + p.LineDirection;
+          const r2 = await fetch("http://v0.ovapi.nl/line/" + lk, H2);
+          o.line = { key: lk, status: r2.status };
+          if (!r2.ok) { o.line.body = (await r2.text()).slice(0, 160); continue; }
+          const j2 = await r2.json(), L = j2[lk] || j2[Object.keys(j2)[0]] || {}, N = L.Network || {}, A = L.Actuals || {};
+          o.line.rootKeys = Object.keys(j2).slice(0, 3); o.line.parts = Object.keys(L);
+          // Network: per journeypattern een object met haltes (op volgnummer)
+          const pats = Object.keys(N); o.line.patterns = pats.length;
+          let best = [];
+          for (const pk of pats) { const S = Object.values(N[pk] || {}).filter((x) => x && x.TimingPointCode); if (S.some((x) => x.TimingPointCode === c) && S.length > best.length) best = S; }
+          best.sort((a, b) => +a.UserStopOrderNumber - +b.UserStopOrderNumber);
+          o.line.stopsInPattern = best.length;
+          const after = best.filter((x) => +x.UserStopOrderNumber > +p.UserStopOrderNumber);
+          o.line.stopsAfter = after.length;
+          o.line.after = after.slice(0, 4).map((x) => ({ n: x.TimingPointName, t: x.TimingPointTown, nr: x.UserStopOrderNumber, la: x.Latitude }));
+          o.line.last = after.length ? after[after.length - 1].TimingPointName : null;
+          const act = Object.values(A); o.line.actuals = act.length;
+          const me = act.find((x) => String(x.JourneyNumber) === String(p.JourneyNumber));
+          o.line.actualMatch = me ? { uso: me.UserStopOrderNumber, st: me.TripStopStatus, e: me.ExpectedArrivalTime, tpc: me.TimingPointCode } : null;
+        } catch (e) { o.err = String(e).slice(0, 160); }
+      }
+      return out({ ok: true, at: new Date().toISOString(), res }, 200, 0);
+    }
     if (q.has("bushalte")) {
       const t = (q.get("bushalte") || "").trim();
       if (t.length < 2) return out({ stops: [] });
