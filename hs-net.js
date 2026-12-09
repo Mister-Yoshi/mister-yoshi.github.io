@@ -721,7 +721,7 @@
   function ukey(tr) { return (tr.line ? tr.line.id : "") + "|" + (tr.nr || "") + "|" + tr.day + "|" + (tr.stops && tr.stops.length ? tr.stops[0].dep : 0); }
   function units(date) {
     if (!fleetOn()) return null; disOn(); var d0 = dayStart(date).getTime(); if (UC[d0]) return UC[d0];
-    var F = NET.fl.filter(function (f) { return f && f.nr && TYPES[f.mt]; }).map(function (f) { return { f: f, at: "", free: 0, used: 0, om: [] }; }), T = [], A = {};
+    var REP = {}, F = NET.fl.filter(function (f) { return f && f.nr && TYPES[f.mt]; }).map(function (f) { return { f: f, at: "", free: 0, used: 0, om: [] }; }), T = [], A = {};
     allTrips(new Date(d0)).forEach(function (tr) {
       if (tr.bus || tr.cx || tr.day !== d0 || !tr.stops || tr.stops.length < 2 || !tr.line) return; var S = tr.stops, a = -1, z = -1;
       for (var i = 0; i < S.length; i++) if (!S[i].cx) { if (a < 0) a = i; z = i; } if (a < 0 || z <= a) return;
@@ -729,12 +729,18 @@
       T.push({ tr: tr, need: need, a: S[a].s, z: S[z].s, t0: ms(tr, S[a].dep), t1: ms(tr, S[z].arr), kt: Math.max(2, +ln.kt || 10) * 6e4 });
     });
     T.sort(function (x, y) { return x.t0 - y.t0 || x.t1 - y.t1; });
+    var FT = {}; F.forEach(function (u) { (FT[u.f.mt] = FT[u.f.mt] || []).push(u); });
     T.forEach(function (o) {
       var got = [];
       o.need.forEach(function (m) {
         var best = null, bs = 1e18;
-        F.forEach(function (u) { if (u.f.mt !== m || got.indexOf(u) >= 0 || !u.used || u.at !== o.a || u.free + o.kt > o.t0) return; if (u.free < bs) { bs = u.free; best = u; } });
-        if (!best) F.forEach(function (u) { if (u.f.mt !== m || got.indexOf(u) >= 0 || u.used) return; var sc = u.f.dp === o.a ? 0 : !u.f.dp ? 1 : 2; if (sc < bs) { bs = sc; best = u; } });
+        (FT[m] || []).forEach(function (u) { if (got.indexOf(u) >= 0 || !u.used || u.at !== o.a || u.free + o.kt > o.t0) return; if (u.free < bs) { bs = u.free; best = u; } });
+        /* geen stel op het beginstation: een stel dat elders klaarstaat rijdt leeg naar het beginstation (rijtijd ruw geschat, plus 15 min marge) */
+        if (!best) (FT[m] || []).forEach(function (u) { if (got.indexOf(u) >= 0 || !u.used || u.at === o.a) return; var rk = u.at + ">" + o.a, rm = REP[rk];
+          if (rm == null) { var A0 = st(u.at), B0 = st(o.a); rm = REP[rk] = A0 && B0 ? (km(A0, B0) * 1.3 / 90 * 60 + 15) * 6e4 : 1e15; }
+          var ready = u.free + o.kt + rm; if (ready <= o.t0 && rm < bs) { bs = rm; best = u; } });
+        if (!best) bs = 1e18;
+        if (!best) (FT[m] || []).forEach(function (u) { if (got.indexOf(u) >= 0 || u.used) return; var sc = u.f.dp === o.a ? 0 : !u.f.dp ? 1 : 2; if (sc < bs) { bs = sc; best = u; } });
         if (best) got.push(best);
       });
       got.forEach(function (u) { u.used = 1; u.at = o.z; u.free = o.t1; u.om.push(o.tr); });

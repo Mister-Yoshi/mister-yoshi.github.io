@@ -126,7 +126,7 @@ async function handle(req, env) {
         const wp = (Array.isArray(n.wp) ? n.wp : []).filter((w) => w && sid(w.id) && isFinite(+w.x) && isFinite(+w.y)).slice(0, 4000).map((w) => ({ id: w.id, x: Math.round(+w.x * 10) / 10, y: Math.round(+w.y * 10) / 10, ...(Number.isInteger(w.b) ? { b: w.b } : {}), ...(w.pn ? { pn: String(w.pn).slice(0, 60) } : {}) }));
         // materieel (licht): vlootlijst met treinstelnummer, soort en (optioneel) depotstation; nummers uniek
         const seenNr = {};
-        const fl = (Array.isArray(n.fl) ? n.fl : []).filter((f) => f && /^[A-Za-z0-9 ._-]{1,12}$/.test(String(f.nr || "")) && /^[a-z0-9_]{1,20}$/.test(String(f.mt || "")) && !seenNr[f.nr] && (seenNr[f.nr] = 1)).slice(0, 600).map((f) => ({ nr: String(f.nr), mt: f.mt, ...(sid(f.dp) ? { dp: f.dp } : {}) }));
+        const fl = (Array.isArray(n.fl) ? n.fl : []).filter((f) => f && /^[A-Za-z0-9 ._-]{1,12}$/.test(String(f.nr || "")) && /^[a-z0-9_]{1,20}$/.test(String(f.mt || "")) && !seenNr[f.nr] && (seenNr[f.nr] = 1)).slice(0, 2500).map((f) => ({ nr: String(f.nr), mt: f.mt, ...(sid(f.dp) ? { dp: f.dp } : {}) }));
         // concept-dienstregeling: andere lijnen vanaf een ingangsdatum; is die datum al begonnen, dan wordt het concept de echte dienstregeling
         let ln = n.ln, nx = null;
         if (n.nx && /^\d{4}-\d{2}-\d{2}$/.test(n.nx.d || "") && Array.isArray(n.nx.ln) && n.nx.ln.length <= 400) {
