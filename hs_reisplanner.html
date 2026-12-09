@@ -221,6 +221,8 @@ Promise.all([H.load(true),fetch("data/hsr-geo.json").then(function(r){return r.j
 })();
 
 if(/[?&]embed=1/.test(location.search))document.body.classList.add("emb");
+
+(function(){if(window.self===window.top)return;document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target==="_blank")return;var h=a.getAttribute("href")||"";if(!h||h.charAt(0)==="#"||/^javascript:/i.test(h))return;a.target="_top"},true)})(); /* ingebed (startpagina): links openen in het hele venster, nooit een pagina in de pagina */
 </script>
 </body>
 </html>

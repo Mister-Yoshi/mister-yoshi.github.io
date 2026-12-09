@@ -835,6 +835,8 @@ body.only-nl .dma .fr,body.only-fr .dma .nl,body:not(.only-nl):not(.only-fr) .dm
 </dialog>
 <dialog id="jd" aria-labelledby="jdt"><div class="jdh"><div><b id="jdt"></b><span id="jds"></span></div><button id="jdx" aria-label="Sluiten">✕</button></div><div id="jdb"></div></dialog>
 <dialog id="tp"><h3 id="tt"></h3><p id="tb"></p><div class="ac"><button class="pr" id="tg2"></button><button id="tc"></button></div></dialog>
+<script>/* de startpagina hoort nooit in een frame van zichzelf (bijv. via een link in de ingebedde reisplanner): dan het hele venster openen */
+(function(){try{if(window.self!==window.top&&window.top.location.host===location.host){window.top.location.replace(location.href)}}catch(e){}})();</script>
 <script>
 var $=function(i){return document.getElementById(i)},L={nl:true,fr:false},rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 function both(a,b){return L.nl&&L.fr?a+" / "+b:L.nl?a:b}

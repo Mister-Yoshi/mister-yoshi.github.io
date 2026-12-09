@@ -447,6 +447,8 @@ Promise.all([H.load(true),fetch("data/hsr-geo.json").then(function(r){return r.j
  .catch(function(){$("side").innerHTML='<div class="empty">'+w("net")+'</div>'});
 })();
 document.getElementById("map")&&document.getElementById("map").addEventListener("dragstart",function(e){e.preventDefault()});
+
+(function(){if(window.self===window.top)return;document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target==="_blank")return;var h=a.getAttribute("href")||"";if(!h||h.charAt(0)==="#"||/^javascript:/i.test(h))return;a.target="_top"},true)})(); /* ingebed (startpagina): links openen in het hele venster, nooit een pagina in de pagina */
 </script>
 </body>
 </html>
