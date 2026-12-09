@@ -239,6 +239,7 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 ## HS OBIS vervangbus (`hs_obis_bus.html`, tegel in HS Diensten)
 
 - Reizigersscherm voor de vervangende bussen van HS Touring (HS-logo, "HS Touring" in de voetbalk). 16:9, schaalt mee met het scherm; tik voor volledig scherm.
+- Helemaal donker (ook de kopbalk), lettertype Atkinson Hyperlegible Next (gemaakt voor leesbaarheid op afstand). Bij NL + FR staat het Frans kleiner onder of naast het Nederlands. Grote cijfers zonder vakken: over hoeveel minuten (rood), aankomsttijd, eindtijd. Aansluitingen: tijd, soort, bestemming, spoor.
 - **Bron HS Net**: de vervangende bussen die HS Net uitrekent bij werkzaamheden en storingen (`HS.net.busTrips`, vandaag en morgen). Kies een bus of "Automatisch" (de rijdende of eerstvolgende). Bovenaan staat welke trein hij vervangt, onderaan de reden (`whyText`).
 - **Bron Handmatig**: haltes als "naam ; UU:MM" per regel, plus "vervangt" en reden. Bekende HS-stations krijgen ook aansluitingen.
 - Standen: vertrek (welkom, vertrektijd, haltes), onderweg (volgende halte, aankomsttijd, minuten, "Wij naderen" vanaf 2 min), aan de halte ("U bent in", vertrektijd) en eindhalte. Halteplek: het busstation.
