@@ -19,7 +19,8 @@ const OVIX = fs.readFileSync(path.join(FIX, "ovbtm-haltes.json"), "utf8");
 // ---------- nepdata ----------
 const now = Date.now();
 const iso = (m) => new Date(now + m * 6e4).toISOString();
-const loc = (m) => { const d = new Date(now + m * 6e4), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`; };
+// OVapi geeft Nederlandse tijd zonder tijdzone; de testcomputer van GitHub draait op UTC
+const loc = (m) => new Date(now + m * 6e4).toLocaleString("sv-SE", { timeZone: "Europe/Amsterdam" }).replace(" ", "T").slice(0, 16) + ":00";
 const DEP = { payload: { departures: [
   { direction: "Groningen", plannedDateTime: iso(6), actualDateTime: iso(6), plannedTrack: "2", product: { categoryCode: "IC", number: "750" }, messages: [] },
   { direction: "Den Haag Centraal", plannedDateTime: iso(13), actualDateTime: iso(16), plannedTrack: "1", product: { categoryCode: "IC", number: "752" }, messages: [] },
