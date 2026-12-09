@@ -307,6 +307,7 @@ async function handle(req, env) {
     // Plaats (halte) ingekort
     const pl = (p) => p && {
       n: p.name || "", id: p.stopId || "",
+      la: p.lat ? Math.round(p.lat * 1e5) / 1e5 : 0, lo: p.lon ? Math.round(p.lon * 1e5) / 1e5 : 0, // voor het weer bij de uitstaphalte
       pt: p.scheduledDeparture || p.scheduledArrival || null, at: p.departure || p.arrival || null,
       pa: p.scheduledArrival || null, aa: p.arrival || null, pd: p.scheduledDeparture || null, ad: p.departure || null,
       tr: p.track || p.scheduledTrack || "", ptr: p.scheduledTrack || "", x: !!p.cancelled,
