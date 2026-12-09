@@ -1626,11 +1626,11 @@ var BR=null,BRS={step:0};try{BR=JSON.parse(localStorage.getItem("hs_bride")||"nu
 function brSave(){try{BR?localStorage.setItem("hs_bride",JSON.stringify(BR)):localStorage.removeItem("hs_bride")}catch(e){}}
 function brTime(x){return x&&(x.aa||x.pa||x.at||x.pt)}
 function brDraw(){var E=$("brd");if(!E)return;$("brx").hidden=!BR&&!BRS.step;
- if(BR&&BR.stops){var S=BR.stops,a=S[BR.sel];if(!a){BR=null;brSave();return brDraw()}var ms=new Date(brTime(a)).getTime(),now=Date.now(),left=S.slice(BR.from+1,BR.sel+1).filter(function(x){return !x.ps&&(!brTime(x)||new Date(brTime(x)).getTime()>now-3e4)}).length;
+ if(BR&&BR.stops){var S=BR.stops,a=S[BR.sel];if(!a){BR=null;brSave();return brDraw()}var ms=brTime(a)?new Date(brTime(a)).getTime():0,now=Date.now(),left=S.slice(BR.from+1,BR.sel+1).filter(function(x){return !x.ps&&(!brTime(x)||new Date(brTime(x)).getTime()>now-3e4)}).length;
   var lt=a.aa&&a.pa?Math.round((new Date(a.aa)-new Date(a.pa))/6e4):0,mn=Math.max(0,Math.round((ms-now)/6e4));
   E.innerHTML='<div class="brl"><span class="brn">'+esc(BR.line||"bus")+'</span><span>'+TX("richting ","direction ")+esc(BR.dir||"")+'</span></div>'+
    '<div class="brs"><span>'+TX("Uitstappen bij","Descendre à")+' <b>'+esc(a.n)+'</b></span><button type="button" class="sbl" id="brc">'+TX("wijzig","modifier")+' ›</button></div>'+
-   '<div class="mtn"><span class="mtt">'+hm(brTime(a))+'</span>'+(lt>0?'<s>+'+lt+'</s>':'')+'<small>'+(a.aa?TX("verwacht","prévu"):TX("gepland","horaire"))+' · '+(mn<1?TX("nu","maintenant"):TX("over "+mn+" min","dans "+mn+" min"))+' · '+(left===1?TX("volgende halte","prochain arrêt"):TX("nog "+left+" haltes","encore "+left+" arrêts"))+'</small></div>'+
+   '<div class="mtn"><span class="mtt">'+(ms?hm(brTime(a)):"--:--")+'</span>'+(lt>0?'<s>+'+lt+'</s>':'')+'<small>'+(!ms?TX("aankomsttijd nog onbekend","heure d’arrivée encore inconnue"):(a.aa?TX("verwacht","prévu"):TX("gepland","horaire"))+' · '+(mn<1?TX("nu","maintenant"):TX("over "+mn+" min","dans "+mn+" min")))+' · '+(left===1?TX("volgende halte","prochain arrêt"):TX("nog "+left+" haltes","encore "+left+" arrêts"))+'</small></div>'+
    (SET.wx&&a.la?'<div class="mtw" id="brw">'+(BR.wx||"")+'</div>':'')+'<p class="brsrc">'+(BR.ov?TX("Live via OVapi","En direct via OVapi"):TX("Via Transitous","Via Transitous"))+'</p>';
   $("brc").onclick=function(){BRS={step:3,stops:S,from:BR.from,line:BR.line,dir:BR.dir,trip:BR.trip,ov:BR.ov};BR=null;brSave();brDraw()};return}
  if(!BRS.step){E.innerHTML='<p class="sbm">'+TX("Zit je in de bus? Kies je bus en waar je uitstapt, dan zie je hoe laat je er bent en welk weer je daar krijgt.","Tu es dans le bus ? Choisis ton bus et ton arrêt : tu verras l’heure d’arrivée et la météo sur place.")+'</p><button type="button" class="pbt brgo" id="brgo">🚌 '+TX("Ik zit in de bus","Je suis dans le bus")+'</button>';$("brgo").onclick=function(){BRS={step:1};brDraw()};return}
@@ -1647,14 +1647,22 @@ function brDraw(){var E=$("brd");if(!E)return;$("brx").hidden=!BR&&!BRS.step;
    fetch(TRAIN_API+"?bustrip="+encodeURIComponent(x.t)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var S=j.stops||[],n=BRS.hn.toLowerCase(),f=0;S.forEach(function(s,i){if(s.n&&s.n.toLowerCase()===n)f=i});BRS.stops=S;BRS.from=f;brDraw()}).catch(function(){BRS.err=1;brDraw()})})}});return}
  if(BRS.step===3){if(BRS.err){E.innerHTML='<p class="sbm">'+TX("Haltes van deze rit niet gevonden.","Arrêts de ce trajet introuvables.")+'</p>';return}if(!BRS.stops){E.innerHTML='<p class="sbm">'+TX("Haltes ophalen…","Chargement des arrêts…")+'</p>';return}
   var S2=BRS.stops.map(function(x,i){return[x,i]}).slice(BRS.from+1);
-  E.innerHTML='<p class="sbm">'+TX("Waar stap je uit?","Où descends-tu ?")+' <span class="brn">'+esc(BRS.line)+'</span></p><div class="brq col">'+S2.map(function(p){return '<button type="button" class="bro" data-bs="'+p[1]+'">'+esc(p[0].n)+' <small>'+hm(brTime(p[0]))+'</small></button>'}).join("")+'</div>';
-  [].forEach.call(E.querySelectorAll("[data-bs]"),function(b){b.onclick=function(){BR={trip:BRS.trip,line:BRS.line,dir:BRS.dir,stops:BRS.stops,from:BRS.from,sel:+b.dataset.bs,t:Date.now(),ov:BRS.ov||null};BRS={step:0};brSave();brDraw();brWx()}})}}
+  E.innerHTML='<p class="sbm">'+TX("Waar stap je uit?","Où descends-tu ?")+' <span class="brn">'+esc(BRS.line)+'</span></p><div class="brq col">'+S2.map(function(p){return '<button type="button" class="bro" data-bs="'+p[1]+'">'+esc(p[0].n)+' <small>'+(brTime(p[0])?hm(brTime(p[0])):"–")+'</small></button>'}).join("")+'</div>';
+  [].forEach.call(E.querySelectorAll("[data-bs]"),function(b){b.onclick=function(){var sel=+b.dataset.bs,st=BRS.stops[sel],keep=BRS;
+   var set=function(o){BR=o;BRS={step:0};brSave();brDraw();brWx()};
+   if(!keep.ov||brTime(st)||!keep.trip)return set({trip:keep.trip,line:keep.line,dir:keep.dir,stops:keep.stops,from:keep.from,sel:sel,t:Date.now(),ov:keep.ov||null});
+   /* OVapi heeft (nog) geen tijd voor deze halte: tijden van Transitous voor dezelfde rit */
+   E.innerHTML='<p class="sbm">'+TX("Aankomsttijd ophalen…","Recherche de l’heure d’arrivée…")+'</p>';
+   fetch(TRAIN_API+"?bustrip="+encodeURIComponent(keep.trip)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var S=j.stops||[],bi=-1,bd=.3,fi=0,fd=.3;
+    S.forEach(function(x,i){if(!x.la)return;var d=ovKm(st.la,st.lo,x.la,x.lo);if(d<bd){bd=d;bi=i}var d2=ovKm(keep.stops[0].la,keep.stops[0].lo,x.la,x.lo);if(d2<fd){fd=d2;fi=i}});
+    if(bi<=fi)throw 0;set({trip:keep.trip,line:keep.line,dir:keep.dir,stops:S,from:fi,sel:bi,t:Date.now(),ov:null})})
+   .catch(function(){set({trip:keep.trip,line:keep.line,dir:keep.dir,stops:keep.stops,from:keep.from,sel:sel,t:Date.now(),ov:keep.ov})})}})}}
 function brDeps(id,n){BRS={step:2,hn:n};brDraw();fetch(TRAIN_API+"?bus="+encodeURIComponent(id)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var now=Date.now();
  BRS.deps=(j.deps||[]).filter(function(x){var t=new Date(x.at||x.pt).getTime();return x.t&&!x.x&&t>now-30*6e4&&t<now+10*6e4});brDraw()}).catch(function(){BRS.deps=[];brDraw()})}
-function brWx(){if(!BR||!BR.stops)return;var a=BR.stops[BR.sel];if(!a||!a.la)return;var ms=new Date(brTime(a)).getTime();wxAt(a.la,a.lo,ms).then(function(w){BR.wx=wxHtml(w,a.n,ms);brSave();var E=$("brw");if(E)E.innerHTML=BR.wx;
+function brWx(){if(!BR||!BR.stops)return;var a=BR.stops[BR.sel];if(!a||!a.la||!brTime(a))return;var ms=new Date(brTime(a)).getTime();wxAt(a.la,a.lo,ms).then(function(w){BR.wx=wxHtml(w,a.n,ms);brSave();var E=$("brw");if(E)E.innerHTML=BR.wx;
   if(SET.rn&&w.wet)ntSend("rn-bus-"+BR.trip,TX("Regen bij aankomst","Pluie à l’arrivée"),TX(Math.round(w.t)+"° en "+wxTxt(w.c)+" bij "+a.n+" rond "+hm(brTime(a))+".",Math.round(w.t)+"° et "+wxTxt(w.c)+" à "+a.n+" vers "+hm(brTime(a))+"."))}).catch(function(){})}
-function brUp(){if(!BR||(!BR.trip&&!BR.ov))return;var a=BR.stops[BR.sel],ms=a?new Date(brTime(a)).getTime():0;
- if(!a||Date.now()>ms+4*6e4||Date.now()-BR.t>4*36e5){BR=null;brSave();brDraw();return} /* aangekomen: kaart weg */
+function brUp(){if(!BR||(!BR.trip&&!BR.ov))return;var a=BR.stops[BR.sel],ms=a&&brTime(a)?new Date(brTime(a)).getTime():0;
+ if(!a||(ms&&Date.now()>ms+4*6e4)||Date.now()-BR.t>4*36e5){BR=null;brSave();brDraw();return} /* aangekomen: kaart weg */
  if(SET.ub&&ms-Date.now()<=2.2*6e4&&ms>Date.now()-3e4)ntSend("ub-"+BR.trip+"-"+BR.sel,TX("Bijna uitstappen","Bientôt descendre"),TX("Volgende halte: "+a.n+" ("+hm(brTime(a))+"). Druk op de stopknop.","Prochain arrêt : "+a.n+" ("+hm(brTime(a))+"). Appuie sur le bouton d’arrêt."));
  if(BR.ov){ovLive(BR.stops,BR.ov,BR.from,BR.sel).then(function(){brSave();brDraw();brWx()}).catch(function(){});return}
  fetch(TRAIN_API+"?bustrip="+encodeURIComponent(BR.trip)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var S=j.stops||[];if(!BR||!S.length)return;var nm=BR.stops[BR.sel].n,k=-1;S.forEach(function(s,i){if(s.n===nm&&i>BR.from)k=i});if(k<0)return;BR.stops=S;BR.sel=k;brSave();brDraw();brWx()}).catch(function(){})}
