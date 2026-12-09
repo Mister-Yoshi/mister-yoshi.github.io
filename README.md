@@ -259,6 +259,14 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - Lijnen die over hetzelfde spoor rijden liggen als bundel gecentreerd over het spoor. Elke lijn houdt door stations heen dezelfde plek in de bundel (de volgorde wordt vanaf het drukste stuk doorgegeven, en de zijkant volgt een vaste richting per spoorstuk). Daardoor geen kruisende lijnen en geen uitstulpingen meer bij stations, zoals vroeger bij Rutledge Centraal het water in. Dit zit in `HS.net.bundle`, dus ook de kaarten in HS Net tekenen zo.
 - Op de Lijnkaart (en Live) zijn de lijnen iets dunner en liggen ze dichter op elkaar. Een station waar meer lijnen naast elkaar langs komen is een witte pil dwars over de bundel, zoals op een metrokaart (hoofdstad geel, internationaal lichtblauw).
 
+## HS Net: station verplaatsen
+
+- In het venster van een station: **↔ Verplaatsen**, met
+  - **Iets landinwaarts**: schuift het station een stukje van de kust af (zoals bij spoorpunten);
+  - **Tik op de kaart**: tik op de nieuwe plek; tik je dicht bij een plaats (stip), dan komt het station precies daar.
+- **Rijtijden gelijk houden** (standaard aan): vóór het verplaatsen worden de huidige rijtijden van alle stukken van en naar het station vastgezet (`rt` bij de haltes, ook bij takken en in een concept-dienstregeling). De dienstregeling, aansluitingen en omlopen blijven dan op de minuut gelijk.
+- Het station houdt zijn id, dus lijnen, spoor, planning, treinstellen en borden blijven werken. Daarna draait Net controleren vanzelf. Ongedaan maken kan gewoon.
+
 ## HS Net: net controleren
 
 - Knop **🩺** in de balk bovenaan: loopt het hele net na en toont fouten (⛔), waarschuwingen (⚠️) en info (ℹ️), gegroepeerd per onderdeel. Tik op een regel om naar de lijn, het station, het spoorstuk of de tab te gaan. Het getal op de knop is het aantal fouten (of waarschuwingen).
