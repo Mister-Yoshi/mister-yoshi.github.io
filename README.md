@@ -549,3 +549,8 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
 4. Cloudflare → Workers & Pages → `hs-trein` → Settings → **Variables and Secrets** → *Add* → type **Secret**, naam `GH_TOKEN`, waarde = het token → *Deploy*.
 
 Zonder token werkt alles behalve de knop: de nachtelijke run draait gewoon.
+
+
+## Rooktest startpagina
+
+`tests/start-smoke.js` opent `index.html` in een echte browser (Playwright/Chromium) met nepdata uit `tests/fixtures/` en controleert 16 dingen: Start (vertrek, HS-net vandaag, volgende HS-trein, Mijn trajecten met weer, treintje), taalwissel naar FR, alle tabbladen, Vertrek (treinbord, busborden via OVapi, ritdetails), de Busrit via OVapi, Instellingen en of Start op een smal scherm (390 px) past. Er gaat geen verzoek naar buiten. Draait automatisch bij elke push (`.github/workflows/start.yml`); een rood kruisje betekent dat er iets stuk is, met in het log welke controle faalde.

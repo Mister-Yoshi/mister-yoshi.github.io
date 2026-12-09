@@ -1,0 +1,44 @@
+name: Rooktest startpagina
+
+# Opent index.html bij elke push in een echte browser (Chromium) met nepdata en controleert
+# Start, alle tabbladen, Vertrek (trein + bus via OVapi), Busrit, Instellingen, taalwissel en mobiel.
+# Rood kruisje = er is iets stuk. Klik op de run voor de lijst met ✓ en ✗.
+
+on:
+  push:
+    branches: [HS-Look]
+    paths:
+      - "index.html"
+      - "hs-net.js"
+      - "hs.js"
+      - "hs.css"
+      - "tests/start-smoke.js"
+      - "tests/fixtures/**"
+      - ".github/workflows/start.yml"
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Playwright installeren
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: JavaScript-syntax van index.html
+        run: |
+          python3 - <<'PY'
+          import re,subprocess,sys
+          s=open('index.html',encoding='utf-8').read()
+          b=max(re.findall(r'<script>(.*?)</script>',s,re.S),key=len)
+          open('/tmp/i.js','w',encoding='utf-8').write(b)
+          sys.exit(subprocess.run(['node','--check','/tmp/i.js']).returncode)
+          PY
+      - name: Rooktest
+        run: node tests/start-smoke.js
