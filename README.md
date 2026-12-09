@@ -234,6 +234,14 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - De nummers staan op het **perronbord groot** (onder het materieel: "Treinstel 4501"), op **Live** (tik op een trein: treinstel en "rijdt hierna als …") en in de **OBIS** (tekst rechtsonder, bij HS-net als bron).
 - Zonder treinstellen verandert er niets: dan tonen de borden alleen het materieeltype zoals eerst.
 
+## Startpagina: mijn trajecten, treinnummer opzoeken, snelkoppelingen
+
+- **Mijn trajecten · NS** op Start: tot 4 vaste NS-reizen (per apparaat, `hs_mtr`). Per traject de eerstvolgende reis (vertrektijd, vertraging, soort trein, spoor, overstappen, reistijd), de twee daarna en een melding als er iets aan de hand is (gekleurde rand en label: normaal, verstoring, rit vervalt). Gegevens van de NS-reisplanner via de Worker (`?from=&to=`), elke 2 minuten ververst zolang Start open is. Tik op een traject: de reisplanner (echt OV, NS) met van en naar ingevuld. Met ✕ verwijder je een traject.
+- **Treinnummer in de zoekbalk**: typ een nummer ("9005", "HS 9005", "750", "NS 750").
+  - HS: de rit uit HS Net (vandaag, of de dichtstbijzijnde van gisteren of morgen) met haltes, sporen, vertraging door storingen, materieel, treinstelnummers en de volgende rit van het stel. Geen live data.
+  - NS: de rit via de Worker (`?journey=`) met haltes, sporen, vertraging en de treinstelnummers.
+- **Snelkoppelingen** (lang drukken op het app-icoon, als de startpagina als app is geïnstalleerd): Vertrek, Reisplanner, Storingen en Lijnkaart (`manifest.json`).
+
 ## Kaartstijl (HS Net en Lijnkaart)
 
 - Gedeelde ondergrond (`baseMap()` in beide pagina's): zee met zachte ringen langs de kust, een dunne lichte kustlijn, buurlanden en ander land donker en gearceerd met de naam schuingedrukt, Hoggynesië lichter met een gestippelde landsgrens (geen rode rand meer), provinciegrenzen als fijne stippels en helderdere rivieren binnen de kust.

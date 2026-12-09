@@ -56,10 +56,10 @@
       ]
     },
     {
-      "name": "Grensstations / Gares frontières",
-      "short_name": "Grens",
-      "description": "Internationale treinen bij de grens",
-      "url": "./#grens",
+      "name": "Reisplanner / Itinéraire",
+      "short_name": "Reisplanner",
+      "description": "Reis plannen met NS, BTM of het HS-net",
+      "url": "./#plan",
       "icons": [
         {
           "src": "images/icon-192.png",
@@ -69,10 +69,10 @@
       ]
     },
     {
-      "name": "Kaartjes / Billets",
-      "short_name": "Kaartjes",
-      "description": "Kaartjes en HS Ticketing",
-      "url": "./#kaartjes",
+      "name": "Storingen / Perturbations",
+      "short_name": "Storingen",
+      "description": "Storingen en werkzaamheden bij NS en HS",
+      "url": "./#storingen",
       "icons": [
         {
           "src": "images/icon-192.png",
@@ -82,10 +82,10 @@
       ]
     },
     {
-      "name": "In dienst / En service",
-      "short_name": "In dienst",
-      "description": "Dienst starten en overstappen",
-      "url": "./hs_in_dienst.html",
+      "name": "Lijnkaart / Carte",
+      "short_name": "Lijnkaart",
+      "description": "Alle HS-lijnen op de kaart",
+      "url": "./#lijnkaart",
       "icons": [
         {
           "src": "images/icon-192.png",
