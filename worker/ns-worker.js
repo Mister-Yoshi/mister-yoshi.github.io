@@ -45,6 +45,69 @@ async function handle(req, env) {
       return out({ ok: false }, 401);
     }
 
+    // OVapi: live passages per halte (?ov=<TimingPointCode>[,<code>...], max. 40). Hoofdbron voor bus/tram/metro.
+    if (q.has("ov")) {
+      const codes = (q.get("ov") || "").split(",").map((c) => c.trim()).filter((c) => /^[A-Za-z0-9:_-]{3,20}$/.test(c)).slice(0, 40);
+      if (!codes.length) return out({ ok: false, error: "codes" }, 400);
+      let r;
+      try { r = await fetch("http://v0.ovapi.nl/tpc/" + codes.join(","), { headers: { "User-Agent": "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" }, cf: { cacheTtl: 15 } }); }
+      catch (e) { return out({ ok: false, error: "fetch" }, 502); }
+      if (!r.ok) return out({ ok: false, error: r.status }, 502);
+      let j; try { j = await r.json(); } catch (e) { return out({ ok: false, error: "json" }, 502); }
+      const st = {};
+      for (const c of codes) {
+        const v = j[c]; if (!v) continue;
+        const S = v.Stop || {};
+        st[c] = { n: S.TimingPointName || "", la: +S.Latitude || 0, lo: +S.Longitude || 0,
+          p: Object.values(v.Passes || {}).map((x) => ({ jn: x.JourneyNumber, l: x.LinePublicNumber || "", lpn: x.LinePlanningNumber || "", dir: +x.LineDirection || 0, d: x.DestinationName50 || "",
+            ta: x.TargetArrivalTime || null, ea: x.ExpectedArrivalTime || null, td: x.TargetDepartureTime || null, ed: x.ExpectedDepartureTime || null, s: x.TripStopStatus || "", n: +x.UserStopOrderNumber || 0 })) };
+      }
+      return out({ ok: true, st }, 200, 15);
+    }
+
+    // Haltegegevens vernieuwen (GitHub Action ov-btm.yml): ?ovupd=status (GET) en ?ovupd=start (POST, met Diensten-token)
+    if (q.has("ovupd")) {
+      const GH = "https://api.github.com/repos/Mister-Yoshi/mister-yoshi.github.io/actions/workflows/ov-btm.yml";
+      const gh = { "User-Agent": "hs-trein-worker", Accept: "application/vnd.github+json" };
+      if (env.GH_TOKEN) gh.Authorization = "Bearer " + env.GH_TOKEN;
+      const WAIT = 30 * 6e4, MAXDAY = 4;
+      const kv = env.HS_KV;
+      const day = new Date().toISOString().slice(0, 10);
+      const state = kv ? JSON.parse((await kv.get("ovupd")) || "{}") : {};
+      if (state.d !== day) { state.d = day; state.n = 0; }
+      const runInfo = async () => {
+        try {
+          const r = await fetch(GH + "/runs?per_page=1", { headers: gh });
+          if (!r.ok) return { err: r.status };
+          const x = ((await r.json()).workflow_runs || [])[0];
+          return x ? { s: x.status, c: x.conclusion, t: x.run_started_at || x.created_at, u: x.updated_at, ev: x.event } : null;
+        } catch (e) { return { err: "fetch" }; }
+      };
+      const info = async () => {
+        let meta = null;
+        try { const m = await fetch("https://mister-yoshi.github.io/data/ovbtm/meta.json", { cf: { cacheTtl: 60 } }); if (m.ok) meta = await m.json(); } catch (e) {}
+        return { run: await runInfo(), meta, last: state.t || 0, next: state.t ? state.t + WAIT : 0, left: Math.max(0, MAXDAY - (state.n || 0)), token: !!env.GH_TOKEN };
+      };
+      if (q.get("ovupd") !== "start") return out({ ok: true, ...(await info()) });
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      const code = env.DIENSTEN_CODE;
+      if (!code) return out({ ok: false, error: "nocode" }, 500);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+      if (!env.GH_TOKEN) return out({ ok: false, error: "notoken", ...(await info()) }, 500);
+      if (!kv) return out({ ok: false, error: "nokv" }, 500);
+      const now = Date.now();
+      if (state.t && now < state.t + WAIT) return out({ ok: false, error: "wait", ...(await info()) }, 429);
+      if ((state.n || 0) >= MAXDAY) return out({ ok: false, error: "day", ...(await info()) }, 429);
+      const ri = await runInfo();
+      if (ri && (ri.s === "queued" || ri.s === "in_progress")) return out({ ok: false, error: "busy", ...(await info()) }, 409);
+      const r = await fetch(GH + "/dispatches", { method: "POST", headers: { ...gh, "Content-Type": "application/json" }, body: JSON.stringify({ ref: "HS-Look" }) });
+      if (r.status !== 204) return out({ ok: false, error: "gh", status: r.status, detail: (await r.text()).slice(0, 200) }, 502);
+      state.t = now; state.n = (state.n || 0) + 1;
+      await kv.put("ovupd", JSON.stringify(state));
+      return out({ ok: true, started: now, ...(await info()) });
+    }
+
     // Diensten-slot met passkey (?pk=opts|reg|auth|list|del). Publieke sleutels staan in KV (HS_KV).
     if (q.has("pk")) {
       const code = env.DIENSTEN_CODE;
@@ -297,6 +360,7 @@ async function handle(req, env) {
         const p = s.place || {};
         return {
           pt: p.scheduledDeparture || p.departure || null, at: p.departure || null, rt: !!s.realTime,
+          la: p.lat ? Math.round(p.lat * 1e5) / 1e5 : 0, lo: p.lon ? Math.round(p.lon * 1e5) / 1e5 : 0, sn: p.name || "",
           line: s.routeShortName || s.displayName || "", dir: s.headsign || "",
           x: !!s.cancelled, tr: p.track || p.scheduledTrack || "", op: s.agencyName || "",
           col: s.routeColor || "", t: s.tripId || "", rit: s.tripShortName || "",

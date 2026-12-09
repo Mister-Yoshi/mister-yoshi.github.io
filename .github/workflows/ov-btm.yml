@@ -1,0 +1,47 @@
+name: OV-haltegegevens (BTM)
+
+# Maakt elke nacht de haltelijsten per lijn voor bus, tram, metro en veer in heel
+# Nederland uit de GTFS-feed van OVapi (scripts/ov_btm.py -> data/ovbtm/).
+# Ook te starten met de knop "Haltegegevens vernieuwen" in Diensten (via de Worker)
+# of hier met "Run workflow".
+
+on:
+  schedule:
+    - cron: "7 3 * * *"   # ± 04:07 Nederlandse tijd
+  workflow_dispatch:
+
+concurrency:
+  group: ov-btm
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: HS-Look
+      - name: GTFS ophalen
+        run: |
+          curl -fL --retry 3 --retry-delay 10 -o /tmp/gtfs-nl.zip https://gtfs.ovapi.nl/nl/gtfs-nl.zip \
+            || curl -fL --retry 3 --retry-delay 10 -o /tmp/gtfs-nl.zip http://gtfs.ovapi.nl/nl/gtfs-nl.zip
+          ls -lh /tmp/gtfs-nl.zip
+      - name: Haltelijsten maken
+        run: python3 scripts/ov_btm.py /tmp/gtfs-nl.zip data/ovbtm
+      - name: Opslaan als er iets veranderd is
+        run: |
+          git config user.name "hs-ov-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A data/ovbtm
+          # alleen meta.json (aanmaaktijd) veranderd: niets committen
+          if git diff --cached --quiet -- data/ovbtm ':(exclude)data/ovbtm/meta.json' && git ls-files --error-unmatch data/ovbtm/meta.json >/dev/null 2>&1; then
+            echo "Geen wijzigingen in de haltelijsten."
+            exit 0
+          fi
+          git commit -m "OV-haltegegevens bijgewerkt ($(python3 -c "import json;print(json.load(open('data/ovbtm/meta.json'))['v'])"))"
+          for i in 1 2 3; do git pull --rebase -q origin HS-Look && git push -q origin HEAD:HS-Look && exit 0; sleep 5; done
+          exit 1

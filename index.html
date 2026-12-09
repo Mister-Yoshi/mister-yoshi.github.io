@@ -846,6 +846,10 @@ body.only-nl #p-home .sbh .fr,body.only-nl #p-home .sbl .fr,body.only-fr #p-home
 .brc .mti{position:relative}.brc .mti input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(6,11,24,.7);color:var(--ink);font:inherit;font-size:15px}
 .brc .mti input:focus{outline:none;border-color:#4d7cff}
 .brc .psg div small{color:var(--dim)}
+
+.brsrc{margin:8px 0 0;font-size:11.5px;color:var(--dim)}
+.ovc{margin-top:14px}.ovus{display:grid;gap:4px;font-size:13.5px;margin-top:8px}.ovus b{font-weight:700}.ovum{color:#ffc917}
+#ovub:disabled{opacity:.5;cursor:default}
 </style></head><body>
 <div class="bg"><i></i><i></i><i></i></div>
 <div class="app">
@@ -918,7 +922,7 @@ body.only-nl #p-home .sbh .fr,body.only-nl #p-home .sbl .fr,body.only-fr #p-home
  <section class="panel" id="p-diensten"><div class="ph"><h2><span class="nl">HS <em>diensten</em></span><span class="fr">Services <em>CFH</em></span></h2><p><span class="nl">Ondersteuning, tools en beheer.</span><span class="fr">Soutien, outils et gestion.</span></p></div><form class="card lock" id="lk" autocomplete="off"><div class="lki" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/></svg></div>
    <div><b><span class="nl">Diensten zijn beveiligd</span><span class="fr">Services protégés</span></b><p><span class="nl">Voer de code in om verder te gaan.</span><span class="fr">Saisissez le code pour continuer.</span></p></div>
    <div class="lkr"><input id="lkc" type="password" inputmode="numeric" autocomplete="off" aria-label="Code" placeholder="••••"><button class="lkb"><span class="nl">Ontgrendel</span><span class="fr">Déverrouiller</span></button></div><div class="lkp" id="lkpw" hidden><span class="lkor"><span class="nl">of</span><span class="fr">ou</span></span><button type="button" class="lkpb" id="lkp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18.5c1-1.8 1.5-3.9 1.5-6.5a3 3 0 016 0c0 1.2-.1 2.4-.4 3.5M12 12c0 3.4-.8 6.2-2.4 8.4M17.6 17.8c.3-1.8.4-3.8.4-5.8a6 6 0 00-10.4-4.1M4.6 15.5c.3-1.1.4-2.3.4-3.5 0-1.1.2-2.1.6-3"/></svg><span><span class="nl">Passkey gebruiken</span><span class="fr">Utiliser une clé d’accès</span></span></button></div><p class="lke" id="lke" role="alert"></p></form>
-  <div class="grid" id="g-diensten" hidden></div><div class="lko" id="lko" hidden><button class="pbt" id="lkx"><span class="nl">Vergrendel</span><span class="fr">Verrouiller</span></button><div class="pkc card" id="pkc" hidden><div class="pkh"><b><span class="nl">Passkeys</span><span class="fr">Clés d’accès</span></b><button type="button" class="pbt" id="pka">+ <span class="nl">Passkey toevoegen</span><span class="fr">Ajouter une clé d’accès</span></button></div><p class="pki"><span class="nl">Ontgrendel Diensten met je vingerafdruk, gezicht of schermvergrendeling. De code blijft werken als reserve.</span><span class="fr">Déverrouillez les services avec votre empreinte, votre visage ou le verrouillage de l’écran. Le code reste valable en secours.</span></p><div id="pkl"></div><p class="lke" id="pke" role="alert"></p></div></div></section>
+  <div class="grid" id="g-diensten" hidden></div><div class="lko" id="lko" hidden><button class="pbt" id="lkx"><span class="nl">Vergrendel</span><span class="fr">Verrouiller</span></button><div class="pkc card" id="pkc" hidden><div class="pkh"><b><span class="nl">Passkeys</span><span class="fr">Clés d’accès</span></b><button type="button" class="pbt" id="pka">+ <span class="nl">Passkey toevoegen</span><span class="fr">Ajouter une clé d’accès</span></button></div><p class="pki"><span class="nl">Ontgrendel Diensten met je vingerafdruk, gezicht of schermvergrendeling. De code blijft werken als reserve.</span><span class="fr">Déverrouillez les services avec votre empreinte, votre visage ou le verrouillage de l’écran. Le code reste valable en secours.</span></p><div id="pkl"></div><p class="lke" id="pke" role="alert"></p></div><div class="card ovc" id="ovc"><div class="pkh"><b>🚌 <span class="nl">OV-haltegegevens</span><span class="fr">Données des arrêts</span></b><button type="button" class="pbt" id="ovub"><span class="nl">Haltegegevens vernieuwen</span><span class="fr">Actualiser les arrêts</span></button></div><p class="pki"><span class="nl">Haltelijsten van alle bus, tram en metro in Nederland (uit de OVapi-dienstregeling). Wordt elke nacht vanzelf vernieuwd; met de knop meteen, bijvoorbeeld vlak voor een nieuwe dienstregeling. Daarna 30 minuten wachten, maximaal 4 keer per dag.</span><span class="fr">Listes d’arrêts de tous les bus, trams et métros des Pays-Bas (horaires OVapi). Actualisées chaque nuit ; avec le bouton tout de suite. Ensuite 30 minutes d’attente, 4 fois par jour au maximum.</span></p><div id="ovus" class="ovus"></div></div></div></section>
  <footer class="mono">© 2026 Hoggynesische Spoorwegen · Chemin de fer Hoggynésiens · Protocol HS-X · <span class="nl" style="display:inline">Gemaakt met Gemini &amp; Claude</span></footer>
 </div></div>
 <dialog id="dm" class="dmx" aria-labelledby="dmt">
@@ -1081,7 +1085,7 @@ var booted=0;
 /* De code staat centraal in de Worker (secret DIENSTEN_CODE). Aanpassen in Cloudflare = geldt op elk apparaat. */
 var unl=false,TOK="";try{TOK=sessionStorage.getItem("hs_tok")||""}catch(e){}
 if(TOK)fetch(TRAIN_API+"?check="+encodeURIComponent(TOK),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){unl=!!j.ok;if(!unl){try{sessionStorage.removeItem("hs_tok")}catch(e){}}if($("p-diensten").classList.contains("on"))lockUI()}).catch(function(){});
-function lockUI(){$("lk").hidden=unl;$("g-diensten").hidden=!unl;$("lko").hidden=!unl;if(window.PKOK!==undefined){$("pkc").hidden=!(unl&&PKOK);if(unl&&PKOK&&!pkLoaded)pkList()}if(unl&&!$("g-diensten").innerHTML)$("g-diensten").innerHTML=DIENST.map(tile).join("")}
+function lockUI(){$("lk").hidden=unl;$("g-diensten").hidden=!unl;$("lko").hidden=!unl;if(unl)setTimeout(function(){try{ovuInfo()}catch(e){}},0);if(window.PKOK!==undefined){$("pkc").hidden=!(unl&&PKOK);if(unl&&PKOK&&!pkLoaded)pkList()}if(unl&&!$("g-diensten").innerHTML)$("g-diensten").innerHTML=DIENST.map(tile).join("")}
 function go(id){if(id==="kaart")id="grens";if(!document.getElementById("p-"+id))id="home";if(id==="diensten"){lockUI();if(!unl)setTimeout(function(){try{$("lkc").focus()}catch(e){}},50)}
  document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("on",p.id==="p-"+id)});
  document.querySelectorAll("#nv button").forEach(function(b){if(b.dataset.t===id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
@@ -1584,18 +1588,51 @@ function mtrWx(){if(!SET.wx&&!SET.rn)return;MTR.forEach(function(t,i){var k=t.a+
 /* trein vertrekt bijna (eerste traject) */
 setInterval(function(){if(!SET.tv)return;var t=MTR[0],d=t&&MTD[t.a+">"+t.b],f=d&&d.trips&&d.trips[0];if(!f||f.x)return;var mn=(new Date(f.at||f.pt)-Date.now())/6e4;
  if(mn<=10.5&&mn>0)ntSend("tv-"+t.a+t.b+"-"+f.pt,TX((f.c||"Trein")+" naar "+t.bn+" over "+Math.round(mn)+" min",(f.c||"Train")+" vers "+t.bn+" dans "+Math.round(mn)+" min"),TX("Vertrek "+hm(f.at||f.pt)+" uit "+t.an+(f.tr?", spoor "+f.tr:"")+".","Départ "+hm(f.at||f.pt)+" de "+t.an+(f.tr?", voie "+f.tr:"")+"."))},3e4);
+
+/* ---------- OVapi (hoofdbron bus/tram/metro): haltelijst uit data/ovbtm (elke nacht uit de GTFS), live tijden via de Worker (?ov=) ---------- */
+var OVSH={};
+function ovShard(l){var h=0;for(var i=0;i<l.length;i++)h=(h*31+l.charCodeAt(i))%65536;return("0"+(h%64).toString(16)).slice(-2)}
+function ovData(l){var k=ovShard(l);if(OVSH[k])return OVSH[k];return OVSH[k]=fetch("data/ovbtm/"+k+".json",{cache:"no-cache"}).then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(e){delete OVSH[k];throw e})}
+function ovKm(a,b,c,d){var x=(d-b)*Math.cos((a+c)*Math.PI/360),y=c-a;return Math.sqrt(x*x+y*y)*111.2}
+function ovNorm(t){return String(t||"").toLowerCase().replace(/[^a-z0-9à-ÿ ]/g," ").replace(/\s+/g," ").trim()}
+function ovRide(x){var line=String(x.line||"").trim();if(!line||!x.la)return Promise.reject(0);
+ return ovData(line).then(function(D){var best=null,dn=ovNorm(x.dir),dw=dn.split(" ")[0];
+  for(var k in D.routes){var R=D.routes[k];if(R.l!==line)continue;R.p.forEach(function(p){p.h.forEach(function(c,i){if(i>=p.h.length-1)return;var s=D.stops[c];if(!s)return;var km=ovKm(x.la,x.lo,s[1],s[2]);if(km>.3)return;
+    var bn=ovNorm(p.b),sc=km+(dn&&(bn.indexOf(dn)>-1||dn.indexOf(bn)>-1)?0:dw&&bn.indexOf(dw)>-1?.15:.6);if(!best||sc<best.sc)best={sc:sc,p:p,i:i}})})}
+  if(!best)throw 0;var codes=best.p.h.slice(best.i,best.i+40);
+  var stops=codes.map(function(c){var s=D.stops[c]||["?",0,0];return{n:s[0],la:s[1],lo:s[2],code:c}});
+  var ov={l:line,codes:codes,v:D.v,jn:null};
+  return fetch(TRAIN_API+"?ov="+codes.join(",")).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var b=(j.st||{})[codes[0]],pt=new Date(x.pt).getTime(),m=null,md=1e18;
+   (b&&b.p||[]).forEach(function(q){if(q.l!==line)return;var t=new Date(q.td||q.ta).getTime(),df=Math.abs(t-pt);if(df<md){md=df;m=q}});
+   if(!m||md>5*6e4)throw 0; /* rit niet gevonden bij OVapi: Transitous neemt het over */
+   ov.jn=m.jn;ov.lpn=m.lpn;ovApply(stops,ov,j.st);return{stops:stops,ov:ov}})})}
+function ovApply(stops,ov,st){stops.forEach(function(s){var q=((st[s.code]||{}).p||[]).filter(function(p){return p.jn==ov.jn&&p.l===ov.l})[0];if(!q)return;s.pa=q.ta||q.td;s.aa=q.ea||q.ed;s.ps=q.s==="PASSED"||q.s==="ARRIVED"&&s!==stops[0]?1:0;if(q.s==="CANCELLED")s.x=1})}
+function ovLive(stops,ov,from,sel){var cs=stops.slice(from,sel+1).map(function(s){return s.code});return fetch(TRAIN_API+"?ov="+cs.join(",")).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){ovApply(stops,ov,j.st||{})})}
+/* ---------- Diensten: haltegegevens vernieuwen (start de GitHub Action via de Worker; wachttijd en max. per dag bewaakt de Worker) ---------- */
+var OVU={poll:0,t0:0};
+function ovuDraw(j){var E=$("ovus");if(!E)return;var b=$("ovub"),now=Date.now(),run=j&&j.run,m=j&&j.meta,busy=run&&(run.s==="queued"||run.s==="in_progress"),h="";
+ h+='<div>'+TX("Haltegegevens: ","Données des arrêts : ")+(m?'<b>'+esc(m.v)+'</b> · '+m.n+' '+TX("lijnen","lignes")+' · '+TX("gemaakt ","générées ")+new Date(m.t).toLocaleString(L.fr&&!L.nl?"fr-BE":"nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):TX("nog niet gemaakt","pas encore générées"))+'</div>';
+ if(run&&!run.err)h+='<div>'+TX("Laatste run: ","Dernière exécution : ")+(busy?'⏳ '+TX("bezig","en cours"):run.c==="success"?'✓ '+TX("gelukt","réussie"):'✕ '+esc(run.c||run.s))+' · '+new Date(run.t).toLocaleString(L.fr&&!L.nl?"fr-BE":"nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+(run.ev==="schedule"?' ('+TX("nacht","nuit")+')':'')+'</div>';
+ var why="";if(j&&!j.token)why=TX("De Worker mist nog GH_TOKEN (zie README).","Le Worker n’a pas encore de GH_TOKEN (voir README).");else if(busy)why=TX("Er loopt al een update.","Une mise à jour est déjà en cours.");else if(j&&j.next>now)why=TX("Weer mogelijk om ","De nouveau possible à ")+hm(j.next);else if(j&&j.left<=0)why=TX("Maximaal 4 keer per dag. Morgen weer.","Maximum 4 fois par jour. Demain à nouveau.");
+ if(OVU.msg)h+='<div class="ovum">'+OVU.msg+'</div>';if(why)h+='<div class="ovum">'+why+'</div>';E.innerHTML=h;b.disabled=!!why;
+ clearTimeout(OVU.poll);if(busy||(OVU.t0&&now-OVU.t0<9e4)){if(OVU.t0&&now-OVU.t0>25*6e4){OVU.msg=TX("Duurt te lang, probeer het later opnieuw.","Trop long, réessaie plus tard.");OVU.t0=0;return}OVU.poll=setTimeout(ovuInfo,2e4)}else if(OVU.t0){OVU.t0=0;OVU.msg=run&&run.c==="success"?TX("✓ Klaar. Nieuwe haltegegevens staan binnen een paar minuten online.","✓ Terminé. Les nouvelles données seront en ligne d’ici quelques minutes."):OVU.msg;OVSH={}}}
+function ovuInfo(){fetch(TRAIN_API+"?ovupd=status").then(function(r){return r.json()}).then(ovuDraw).catch(function(){var E=$("ovus");if(E)E.innerHTML=TX("Status niet bereikbaar.","Statut indisponible.")})}
+document.addEventListener("click",function(e){if(!e.target.closest||!e.target.closest("#ovub"))return;var b=$("ovub");b.disabled=true;OVU.msg=TX("Starten…","Démarrage…");
+ fetch(TRAIN_API+"?ovupd=start",{method:"POST",body:JSON.stringify({token:TOK})}).then(function(r){return r.json()}).then(function(j){
+  OVU.msg=j.ok?TX("Gestart om ","Démarré à ")+hm(j.started)+TX(". Dit duurt een paar minuten.",". Cela prend quelques minutes."):({wait:"",day:"",busy:"",notoken:"",token:TX("Toegang verlopen. Ontgrendel Diensten opnieuw.","Accès expiré. Déverrouille à nouveau les services."),gh:TX("GitHub weigerde de start (token of rechten?).","GitHub a refusé (jeton ou droits ?).")}[j.error]||TX("Starten mislukt.","Échec du démarrage."));
+  if(j.ok)OVU.t0=Date.now();ovuDraw(j)}).catch(function(){OVU.msg=TX("Starten mislukt.","Échec du démarrage.");ovuInfo()})});
 /* ---------- Busrit: halte waar je instapte, je bus, en waar je uitstapt ---------- */
 var BR=null,BRS={step:0};try{BR=JSON.parse(localStorage.getItem("hs_bride")||"null")}catch(e){BR=null}
 function brSave(){try{BR?localStorage.setItem("hs_bride",JSON.stringify(BR)):localStorage.removeItem("hs_bride")}catch(e){}}
 function brTime(x){return x&&(x.aa||x.pa||x.at||x.pt)}
 function brDraw(){var E=$("brd");if(!E)return;$("brx").hidden=!BR&&!BRS.step;
- if(BR&&BR.stops){var S=BR.stops,a=S[BR.sel];if(!a){BR=null;brSave();return brDraw()}var ms=new Date(brTime(a)).getTime(),now=Date.now(),left=S.slice(BR.from+1,BR.sel+1).filter(function(x){return new Date(brTime(x)).getTime()>now-3e4}).length;
+ if(BR&&BR.stops){var S=BR.stops,a=S[BR.sel];if(!a){BR=null;brSave();return brDraw()}var ms=new Date(brTime(a)).getTime(),now=Date.now(),left=S.slice(BR.from+1,BR.sel+1).filter(function(x){return !x.ps&&(!brTime(x)||new Date(brTime(x)).getTime()>now-3e4)}).length;
   var lt=a.aa&&a.pa?Math.round((new Date(a.aa)-new Date(a.pa))/6e4):0,mn=Math.max(0,Math.round((ms-now)/6e4));
   E.innerHTML='<div class="brl"><span class="brn">'+esc(BR.line||"bus")+'</span><span>'+TX("richting ","direction ")+esc(BR.dir||"")+'</span></div>'+
    '<div class="brs"><span>'+TX("Uitstappen bij","Descendre à")+' <b>'+esc(a.n)+'</b></span><button type="button" class="sbl" id="brc">'+TX("wijzig","modifier")+' ›</button></div>'+
    '<div class="mtn"><span class="mtt">'+hm(brTime(a))+'</span>'+(lt>0?'<s>+'+lt+'</s>':'')+'<small>'+(a.aa?TX("verwacht","prévu"):TX("gepland","horaire"))+' · '+(mn<1?TX("nu","maintenant"):TX("over "+mn+" min","dans "+mn+" min"))+' · '+(left===1?TX("volgende halte","prochain arrêt"):TX("nog "+left+" haltes","encore "+left+" arrêts"))+'</small></div>'+
-   (SET.wx&&a.la?'<div class="mtw" id="brw">'+(BR.wx||"")+'</div>':'');
-  $("brc").onclick=function(){BRS={step:3,stops:S,from:BR.from,line:BR.line,dir:BR.dir,trip:BR.trip};BR=null;brSave();brDraw()};return}
+   (SET.wx&&a.la?'<div class="mtw" id="brw">'+(BR.wx||"")+'</div>':'')+'<p class="brsrc">'+(BR.ov?TX("Live via OVapi","En direct via OVapi"):TX("Via Transitous","Via Transitous"))+'</p>';
+  $("brc").onclick=function(){BRS={step:3,stops:S,from:BR.from,line:BR.line,dir:BR.dir,trip:BR.trip,ov:BR.ov};BR=null;brSave();brDraw()};return}
  if(!BRS.step){E.innerHTML='<p class="sbm">'+TX("Zit je in de bus? Kies je bus en waar je uitstapt, dan zie je hoe laat je er bent en welk weer je daar krijgt.","Tu es dans le bus ? Choisis ton bus et ton arrêt : tu verras l’heure d’arrivée et la météo sur place.")+'</p><button type="button" class="pbt brgo" id="brgo">🚌 '+TX("Ik zit in de bus","Je suis dans le bus")+'</button>';$("brgo").onclick=function(){BRS={step:1};brDraw()};return}
  if(BRS.step===1){var q=(typeof BUS!=="undefined"?BUS:[]).filter(function(b){return b&&b.id});
   E.innerHTML='<p class="sbm">'+TX("Waar stapte je in?","Où es-tu monté ?")+'</p><div class="brq">'+q.map(function(b,i){return '<button type="button" class="bro" data-bq="'+i+'">'+esc(b.n)+'</button>'}).join("")+'</div><div class="mti"><input id="brh" placeholder="'+esc(TX("Andere halte zoeken","Chercher un autre arrêt"))+'" autocomplete="off"><div class="psg" id="brhs"></div></div>';
@@ -1606,18 +1643,20 @@ function brDraw(){var E=$("brd");if(!E)return;$("brx").hidden=!BR&&!BRS.step;
  if(BRS.step===2){var D=BRS.deps;if(!D){E.innerHTML='<p class="sbm">'+TX("Bussen ophalen…","Chargement des bus…")+'</p>';return}
   E.innerHTML='<p class="sbm">'+TX("Welke bus? (vanaf ","Quel bus ? (depuis ")+esc(BRS.hn)+')</p>'+(D.length?'<div class="brq col">'+D.map(function(x,i){return '<button type="button" class="bro" data-bd="'+i+'"><span class="brn">'+esc(x.line)+'</span> '+esc(x.dir)+' <small>'+hm(x.at||x.pt)+'</small></button>'}).join("")+'</div>':'<p class="sbm">'+TX("Geen bussen rond nu gevonden.","Aucun bus trouvé autour de maintenant.")+'</p>');
   [].forEach.call(E.querySelectorAll("[data-bd]"),function(b){b.onclick=function(){var x=D[+b.dataset.bd];BRS={step:3,line:x.line,dir:x.dir,trip:x.t,hn:BRS.hn};brDraw();
-   fetch(TRAIN_API+"?bustrip="+encodeURIComponent(x.t)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var S=j.stops||[],n=BRS.hn.toLowerCase(),f=0;S.forEach(function(s,i){if(s.n&&s.n.toLowerCase()===n)f=i});BRS.stops=S;BRS.from=f;brDraw()}).catch(function(){BRS.err=1;brDraw()})}});return}
+   ovRide(x).then(function(o){BRS.stops=o.stops;BRS.from=0;BRS.ov=o.ov;brDraw()}).catch(function(){
+   fetch(TRAIN_API+"?bustrip="+encodeURIComponent(x.t)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var S=j.stops||[],n=BRS.hn.toLowerCase(),f=0;S.forEach(function(s,i){if(s.n&&s.n.toLowerCase()===n)f=i});BRS.stops=S;BRS.from=f;brDraw()}).catch(function(){BRS.err=1;brDraw()})})}});return}
  if(BRS.step===3){if(BRS.err){E.innerHTML='<p class="sbm">'+TX("Haltes van deze rit niet gevonden.","Arrêts de ce trajet introuvables.")+'</p>';return}if(!BRS.stops){E.innerHTML='<p class="sbm">'+TX("Haltes ophalen…","Chargement des arrêts…")+'</p>';return}
   var S2=BRS.stops.map(function(x,i){return[x,i]}).slice(BRS.from+1);
   E.innerHTML='<p class="sbm">'+TX("Waar stap je uit?","Où descends-tu ?")+' <span class="brn">'+esc(BRS.line)+'</span></p><div class="brq col">'+S2.map(function(p){return '<button type="button" class="bro" data-bs="'+p[1]+'">'+esc(p[0].n)+' <small>'+hm(brTime(p[0]))+'</small></button>'}).join("")+'</div>';
-  [].forEach.call(E.querySelectorAll("[data-bs]"),function(b){b.onclick=function(){BR={trip:BRS.trip,line:BRS.line,dir:BRS.dir,stops:BRS.stops,from:BRS.from,sel:+b.dataset.bs,t:Date.now()};BRS={step:0};brSave();brDraw();brWx()}})}}
+  [].forEach.call(E.querySelectorAll("[data-bs]"),function(b){b.onclick=function(){BR={trip:BRS.trip,line:BRS.line,dir:BRS.dir,stops:BRS.stops,from:BRS.from,sel:+b.dataset.bs,t:Date.now(),ov:BRS.ov||null};BRS={step:0};brSave();brDraw();brWx()}})}}
 function brDeps(id,n){BRS={step:2,hn:n};brDraw();fetch(TRAIN_API+"?bus="+encodeURIComponent(id)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var now=Date.now();
  BRS.deps=(j.deps||[]).filter(function(x){var t=new Date(x.at||x.pt).getTime();return x.t&&!x.x&&t>now-30*6e4&&t<now+10*6e4});brDraw()}).catch(function(){BRS.deps=[];brDraw()})}
 function brWx(){if(!BR||!BR.stops)return;var a=BR.stops[BR.sel];if(!a||!a.la)return;var ms=new Date(brTime(a)).getTime();wxAt(a.la,a.lo,ms).then(function(w){BR.wx=wxHtml(w,a.n,ms);brSave();var E=$("brw");if(E)E.innerHTML=BR.wx;
   if(SET.rn&&w.wet)ntSend("rn-bus-"+BR.trip,TX("Regen bij aankomst","Pluie à l’arrivée"),TX(Math.round(w.t)+"° en "+wxTxt(w.c)+" bij "+a.n+" rond "+hm(brTime(a))+".",Math.round(w.t)+"° et "+wxTxt(w.c)+" à "+a.n+" vers "+hm(brTime(a))+"."))}).catch(function(){})}
-function brUp(){if(!BR||!BR.trip)return;var a=BR.stops[BR.sel],ms=a?new Date(brTime(a)).getTime():0;
+function brUp(){if(!BR||(!BR.trip&&!BR.ov))return;var a=BR.stops[BR.sel],ms=a?new Date(brTime(a)).getTime():0;
  if(!a||Date.now()>ms+4*6e4||Date.now()-BR.t>4*36e5){BR=null;brSave();brDraw();return} /* aangekomen: kaart weg */
  if(SET.ub&&ms-Date.now()<=2.2*6e4&&ms>Date.now()-3e4)ntSend("ub-"+BR.trip+"-"+BR.sel,TX("Bijna uitstappen","Bientôt descendre"),TX("Volgende halte: "+a.n+" ("+hm(brTime(a))+"). Druk op de stopknop.","Prochain arrêt : "+a.n+" ("+hm(brTime(a))+"). Appuie sur le bouton d’arrêt."));
+ if(BR.ov){ovLive(BR.stops,BR.ov,BR.from,BR.sel).then(function(){brSave();brDraw();brWx()}).catch(function(){});return}
  fetch(TRAIN_API+"?bustrip="+encodeURIComponent(BR.trip)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var S=j.stops||[];if(!BR||!S.length)return;var nm=BR.stops[BR.sel].n,k=-1;S.forEach(function(s,i){if(s.n===nm&&i>BR.from)k=i});if(k<0)return;BR.stops=S;BR.sel=k;brSave();brDraw();brWx()}).catch(function(){})}
 $("brx").onclick=function(){BR=null;BRS={step:0};brSave();brDraw()};
 brDraw();brWx();setInterval(brUp,3e4);

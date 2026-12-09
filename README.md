@@ -533,3 +533,18 @@ Bij Scherm is "OBIS" nu de moderne 16:9-versie. De oude layout staat er nog als 
   - **Informatiebord:** als "Informatie", vanaf een week van tevoren, na de storingen en werkzaamheden.
   - **Vertrekbord:** in de blauwe infobalk, als er geen storing is.
 - De engine slaat Informatie over bij het berekenen van storingen. De Worker bewaart het soort `info`.
+
+
+## OV-haltegegevens (bus, tram, metro) via OVapi
+
+- **Bron:** de Busrit op Start gebruikt OVapi als hoofdbron. De haltelijst per lijn komt uit `data/ovbtm/` (64 stukken op lijnnummer, `scripts/ov_btm.py`), de live tijden per halte via de Worker (`?ov=<TimingPointCodes>`). Vindt de pagina de rit niet bij OVapi, dan neemt Transitous het over ("Via Transitous" onder de kaart).
+- **Vernieuwen:** de GitHub Action `ov-btm.yml` haalt elke nacht rond 04:07 `gtfs-nl.zip` op bij OVapi, maakt de bestanden opnieuw en commit alleen als er iets veranderd is. Alleen ritpatronen die de komende 14 dagen rijden; rond een nieuwe dienstregeling staan oud en nieuw er dus even allebei in. Maximale duur 20 minuten, nooit twee tegelijk.
+- **Knop in Diensten** ("Haltegegevens vernieuwen", achter de Diensten-code): start dezelfde Action via de Worker. Daarna 30 minuten wachten en maximaal 4 keer per dag (bijgehouden in KV, `ovupd`).
+
+### Eenmalig: GH_TOKEN voor de knop
+1. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → *Generate new token*.
+2. Naam bijv. `hs-trein ov-btm`, verloopdatum naar keuze. *Repository access*: **Only select repositories** → `mister-yoshi.github.io`.
+3. *Permissions* → *Repository permissions* → **Actions: Read and write** (de rest op No access laten). *Generate token* en kopieer hem.
+4. Cloudflare → Workers & Pages → `hs-trein` → Settings → **Variables and Secrets** → *Add* → type **Secret**, naam `GH_TOKEN`, waarde = het token → *Deploy*.
+
+Zonder token werkt alles behalve de knop: de nachtelijke run draait gewoon.
