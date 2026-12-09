@@ -242,6 +242,11 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - Op de Lijnkaart ligt onder elke lijnbundel een donkere bedding, zodat de lijnen los van de kaart komen.
 - De donkere afbeelding om te delen uit HS Net gebruikt dezelfde ondergrond.
 
+## Eén lijn per spoor (standaard)
+
+- In HS Net en de Lijnkaart staat er standaard één smalle lijn per spoorstuk. Rijden er meer lijnen over hetzelfde spoor, dan is die lijn om en om gestreept in hun kleuren. Een gekozen lijn staat er doorgetrokken en iets dikker bovenop.
+- Met de knop **≣** bij de zoomknoppen zet je de lijnen weer naast elkaar (bundel). De keuze wordt per apparaat onthouden (`hslk_bundel`, `hsnet_bundel`).
+
 ## HS Lijnkaart: nettere lijnbundels
 
 - Lijnen die over hetzelfde spoor rijden liggen als bundel gecentreerd over het spoor. Elke lijn houdt door stations heen dezelfde plek in de bundel (de volgorde wordt vanaf het drukste stuk doorgegeven, en de zijkant volgt een vaste richting per spoorstuk). Daardoor geen kruisende lijnen en geen uitstulpingen meer bij stations, zoals vroeger bij Rutledge Centraal het water in. Dit zit in `HS.net.bundle`, dus ook de kaarten in HS Net tekenen zo.
