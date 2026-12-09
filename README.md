@@ -240,7 +240,8 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 
 - Sleep de export ‘Mijn ritten’ van treinposities.nl (CSV) erin. Het bestand blijft in de browser; alleen je keuzes worden onthouden (`hs_tstats`), de ritten niet.
 - Leest UTF-8 en Windows-1252, met puntkomma of komma en aanhalingstekens. Kolommen op naam: datum, treinnummer, vervoerder, treinsoort, van, naar, vertrek, vertrekvertraging, aankomst, aankomstvertraging, materieelsoort, materieel, afstand, reisklasse, drukte, conducteur.
-- Geplande ritten (00:00/00:00 zonder vervoerder, of in de toekomst) tellen niet mee. Bussen ("Bus" in treinnummer of soort) kun je aan- of uitzetten.
+- Alleen ritten met een datum na vandaag tellen als gepland en vallen weg. Ritten zonder tijden (00:00) tellen mee voor ritten en km, niet voor uren en op tijd. Bussen ("Bus" in treinnummer of soort) kun je aan- of uitzetten.
+- Ontbrekende km (0 of leeg): eerst overgenomen van een andere rit op hetzelfde traject (ook omgekeerd), anders geschat uit de ligging van de stations (NS-stationslijst via de Worker, hemelsbreed × 1,25). Geschatte km krijgen "≈" op het plaatje; de pagina zegt hoeveel ritten zijn aangevuld of geschat.
 - Periode: alles, per jaar, per maand of een eigen datumbereik.
 - Blokken naar keuze: ritten/km/uren, top trajecten, top materieel (soort), top treinstellen (alleen met nummer), vervoerders, op tijd (aankomst minder dan 3 min te laat, en gemiddelde vertraging), top stations, langste rit, drukste maand, klasse en controle.
 - Lijsten worden top 5, 4 of 3, afhankelijk van wat past. Past iets niet, dan staat er een melding.
