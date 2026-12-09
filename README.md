@@ -236,6 +236,16 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - De nummers staan op het **perronbord groot** (onder het materieel: "Treinstel 4501"), op **Live** (tik op een trein: treinstel en "rijdt hierna als …") en in de **OBIS** (tekst rechtsonder, bij HS-net als bron).
 - Zonder treinstellen verandert er niets: dan tonen de borden alleen het materieeltype zoals eerst.
 
+## Treinstatistieken (`hs_treinstats.html`, tegel in HS Diensten)
+
+- Sleep de export ‘Mijn ritten’ van treinposities.nl (CSV) erin. Het bestand blijft in de browser; alleen je keuzes worden onthouden (`hs_tstats`), de ritten niet.
+- Leest UTF-8 en Windows-1252, met puntkomma of komma en aanhalingstekens. Kolommen op naam: datum, treinnummer, vervoerder, treinsoort, van, naar, vertrek, vertrekvertraging, aankomst, aankomstvertraging, materieelsoort, materieel, afstand, reisklasse, drukte, conducteur.
+- Geplande ritten (00:00/00:00 zonder vervoerder, of in de toekomst) tellen niet mee. Bussen ("Bus" in treinnummer of soort) kun je aan- of uitzetten.
+- Periode: alles, per jaar, per maand of een eigen datumbereik.
+- Blokken naar keuze: ritten/km/uren, top trajecten, top materieel (soort), top treinstellen (alleen met nummer), vervoerders, op tijd (aankomst minder dan 3 min te laat, en gemiddelde vertraging), top stations, langste rit, drukste maand, klasse en controle.
+- Lijsten worden top 5, 4 of 3, afhankelijk van wat past. Past iets niet, dan staat er een melding.
+- Formaat post 4:5, story 9:16 of vierkant, tekst NL of FR. Opslaan als PNG of delen (op de telefoon via het deelmenu).
+
 ## Startpagina: mijn trajecten, treinnummer opzoeken, snelkoppelingen
 
 - **Mijn trajecten · NS** op Start: tot 4 vaste NS-reizen (per apparaat, `hs_mtr`). Per traject de eerstvolgende reis (vertrektijd, vertraging, soort trein, spoor, overstappen, reistijd), de twee daarna en een melding als er iets aan de hand is (gekleurde rand en label: normaal, verstoring, rit vervalt). Gegevens van de NS-reisplanner via de Worker (`?from=&to=`), elke 2 minuten ververst zolang Start open is. Tik op een traject: de reisplanner (echt OV, NS) met van en naar ingevuld. Met ✕ verwijder je een traject.
