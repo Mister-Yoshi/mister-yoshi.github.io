@@ -234,6 +234,14 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - De nummers staan op het **perronbord groot** (onder het materieel: "Treinstel 4501"), op **Live** (tik op een trein: treinstel en "rijdt hierna als …") en in de **OBIS** (tekst rechtsonder, bij HS-net als bron).
 - Zonder treinstellen verandert er niets: dan tonen de borden alleen het materieeltype zoals eerst.
 
+## Kaartstijl (HS Net en Lijnkaart)
+
+- Gedeelde ondergrond (`baseMap()` in beide pagina's): zee met zachte ringen langs de kust, een dunne lichte kustlijn, buurlanden en ander land donker en gearceerd met de naam schuingedrukt, Hoggynesië lichter met een gestippelde landsgrens (geen rode rand meer), provinciegrenzen als fijne stippels en helderdere rivieren binnen de kust.
+- Plaatsnamen hebben een rand in de landkleur, zodat ze overal leesbaar zijn.
+- Schaalbalk (km, volgt het zoomniveau en de schaal uit de instellingen) en een noordpijl linksonder.
+- Op de Lijnkaart ligt onder elke lijnbundel een donkere bedding, zodat de lijnen los van de kaart komen.
+- De donkere afbeelding om te delen uit HS Net gebruikt dezelfde ondergrond.
+
 ## HS Lijnkaart: nettere lijnbundels
 
 - Lijnen die over hetzelfde spoor rijden liggen als bundel gecentreerd over het spoor. Elke lijn houdt door stations heen dezelfde plek in de bundel (de volgorde wordt vanaf het drukste stuk doorgegeven, en de zijkant volgt een vaste richting per spoorstuk). Daardoor geen kruisende lijnen en geen uitstulpingen meer bij stations, zoals vroeger bij Rutledge Centraal het water in. Dit zit in `HS.net.bundle`, dus ook de kaarten in HS Net tekenen zo.
