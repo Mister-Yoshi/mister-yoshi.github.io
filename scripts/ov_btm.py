@@ -167,8 +167,11 @@ def main(src, out):
     stops, code_of = {}, {}
     for r in allrows:
         sid = r["stop_id"]
+        # 1) stop_ifopt "NL:Q:15002851" (zo levert OVapi het), 2) codekolom, 3) stop_id
+        ifo = (r.get("stop_ifopt") or "").strip()
+        m = re.match(r"^NL:Q:([A-Za-z0-9]{6,12})$", ifo)
         v = (r.get(col) or "").strip() if col else ""
-        code = v if tpc.match(v) else sid
+        code = m.group(1) if m else (v if tpc.match(v) else sid)
         code_of[sid] = code
         try:
             stops[code] = [(r.get("stop_name") or "").strip(), round(float(r["stop_lat"]), 5), round(float(r["stop_lon"]), 5)]
@@ -205,7 +208,7 @@ def main(src, out):
             json.dump({"v": feed, "routes": sh["routes"], "stops": sh["stops"]}, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     with open(os.path.join(out, "meta.json"), "w", encoding="utf-8") as f:
         json.dump({"v": feed, "t": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "n": len(pat), "k": len(shards),
-                   "codekolom": col, "kolommen": header, "codes": sum(1 for c in stops if tpc.match(c)), "haltes": len(stops),
+                   "codekolom": col, "kolommen": header, "codes": sum(1 for sid, c in code_of.items() if c != sid), "haltes": len(stops),
                    "voorbeeld": [dict(r) for r in sample[:2]]}, f, ensure_ascii=False)
     print("klaar:", len(pat), "routes in", len(shards), "stukken, feed", feed, file=sys.stderr)
     if len(pat) < int(os.environ.get("OVBTM_MIN", "50")):
