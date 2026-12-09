@@ -56,7 +56,7 @@ function worker(u) {
 const results = [];
 async function check(name, fn) {
   try { await fn(); results.push([true, name]); console.log("✓", name); }
-  catch (e) { results.push([false, name, String(e && e.message || e).split("\n")[0]]); console.log("✗", name, "—", String(e && e.message || e).split("\n")[0]); }
+  catch (e) { const m = String(e && e.message || e).split("\n")[0]; results.push([false, name, m]); console.log("✗", name, "—", m); if (process.env.GITHUB_ACTIONS) console.log("::error title=" + name.replace(/[:,]/g, " ") + "::" + m.replace(/[\r\n%]/g, " ")); }
 }
 const ok = (c, msg) => { if (!c) throw new Error(msg); };
 
