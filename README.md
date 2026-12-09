@@ -247,7 +247,6 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - Gedeelde ondergrond (`baseMap()` in beide pagina's): zee met zachte ringen langs de kust, een dunne lichte kustlijn, buurlanden en ander land donker en gearceerd met de naam schuingedrukt, Hoggynesië lichter met een gestippelde landsgrens (geen rode rand meer), provinciegrenzen als fijne stippels en helderdere rivieren binnen de kust.
 - Plaatsnamen hebben een rand in de landkleur, zodat ze overal leesbaar zijn.
 - Schaalbalk (km, volgt het zoomniveau en de schaal uit de instellingen) en een noordpijl linksonder.
-- Op de Lijnkaart ligt onder elke lijnbundel een donkere bedding, zodat de lijnen los van de kaart komen.
 - De donkere afbeelding om te delen uit HS Net gebruikt dezelfde ondergrond.
 
 ## Eén lijn per spoor (standaard)
