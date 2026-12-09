@@ -427,13 +427,19 @@ function draw(){zlnUpd();if(!G)return;var k=px(),h="";
  svg.innerHTML='<style>.bl,.sl{font-family:Outfit,sans-serif;paint-order:stroke;stroke:#07122b;stroke-width:'+(3*k)+'px;stroke-linejoin:round}.sl{stroke-width:'+(4*k)+'px}</style>'+h}
 
 /* ---------- aanwijzen en slepen (muis, vinger, knijpen) ---------- */
-var PT={},drag=null,pinch=null,moved=false;
+var PT={},drag=null,pinch=null,moved=false,SDR=null;
+/* station slepen: als ‘Verplaatsen’ open staat (of tijdens ‘Tik op de kaart’) kun je het station zelf over de kaart trekken */
+function sdrId(){if(MODE==="mv"&&MVS)return MVS.id;var P=$("fmvp");return SEL.st&&P&&!P.classList.contains("hid")?SEL.st:null}
 svg.addEventListener("pointerdown",function(e){svg.setPointerCapture(e.pointerId);PT[e.pointerId]={x:e.clientX,y:e.clientY};moved=false;
- var ids=Object.keys(PT);if(ids.length===1)drag={x:e.clientX,y:e.clientY,vx:VB.x,vy:VB.y};else if(ids.length===2){var a=PT[ids[0]],b=PT[ids[1]];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),w:VB.w};drag=null}});
+ var ids=Object.keys(PT);if(ids.length===1){var mid=sdrId(),ms=mid&&stById(mid);if(ms){var p0=toMap(e.clientX,e.clientY);if(Math.hypot(p0.x-ms.x,p0.y-ms.y)<20*px()){SDR={id:mid,keep:MVS?MVS.keep:!!($("fmvk")&&$("fmvk").checked),x:ms.x,y:ms.y,cx:e.clientX,cy:e.clientY};drag=null;svg.classList.add("pan");return}}}if(ids.length===1)drag={x:e.clientX,y:e.clientY,vx:VB.x,vy:VB.y};else if(ids.length===2){var a=PT[ids[0]],b=PT[ids[1]];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),w:VB.w};drag=null}});
 svg.addEventListener("pointermove",function(e){if(!PT[e.pointerId])return;try{var sl=getSelection();if(sl&&sl.rangeCount)sl.removeAllRanges()}catch(x){}PT[e.pointerId]={x:e.clientX,y:e.clientY};var ids=Object.keys(PT);
+ if(SDR){if(Math.abs(e.clientX-SDR.cx)+Math.abs(e.clientY-SDR.cy)>4)moved=true;if(moved){var s0=stById(SDR.id),p1=toMap(e.clientX,e.clientY);if(s0){s0.x=p1.x;s0.y=p1.y;drawSoon()}}return}
  if(pinch&&ids.length===2){var a=PT[ids[0]],b=PT[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y);if(d>10){zoomAt((pinch.w*pinch.d/d)/VB.w,(a.x+b.x)/2,(a.y+b.y)/2)}moved=true;return}
  if(drag){var dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5){moved=true;svg.classList.add("pan")}if(moved){var k=px();VB.x=drag.vx-dx*k;VB.y=drag.vy-dy*k;vbSet()}}});
 function up(e){var was=PT[e.pointerId];delete PT[e.pointerId];if(Object.keys(PT).length<2)pinch=null;svg.classList.remove("pan");
+ if(SDR){var D=SDR,s1=stById(D.id);SDR=null;if(!s1)return;if(!moved){if(MODE==="mv")tap(e.clientX,e.clientY,e.target);return}
+  var p2={x:s1.x,y:s1.y};s1.x=D.x;s1.y=D.y; /* eerst terug naar de oude plek: de rijtijden worden met de oude ligging vastgezet */
+  var pb=nearest(p2,G.burgs.concat(G.nbcap||[]),12),q=landIn(pb?pb.x:p2.x,pb?pb.y:p2.y);if(MODE==="mv"){setMode("view");MVS=null}stMove(s1,q.x,q.y,D.keep,pb);return}
  if(drag&&!moved&&was)tap(e.clientX,e.clientY,e.target);if(moved)drawSoon();drag=null}
 svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",function(e){delete PT[e.pointerId];drag=null;pinch=null});
 svg.addEventListener("wheel",function(e){e.preventDefault();zoomAt(e.deltaY>0?1.18:1/1.18,e.clientX,e.clientY)},{passive:false});
@@ -496,8 +502,10 @@ function tap(cx,cy,target){var p=toMap(cx,cy),st=nearest(p,NET.st,18);
 /* ---------- station verplaatsen: id blijft hetzelfde (lijnen, planning, materieel blijven werken); rijtijden desgewenst vastgezet ---------- */
 var MVS=null;
 function rtFreeze(id){var n=0;HS.net.use(NET);
- NET.ln.concat(NET.nx&&NET.nx.ln||[]).forEach(function(l){var S=l.stops||[];for(var i=1;i<S.length;i++){if((S[i].s===id||S[i-1].s===id)&&(S[i].rt==null||S[i].rt==="")){S[i].rt=HS.net.legMin(l,i);n++}}
-  [l.vl].concat(l.vlx||[]).forEach(function(v){if(!v||!v.at||!v.stops)return;var prev=v.at;v.stops.forEach(function(y){if(!y||!y.s)return;if((y.s===id||prev===id)&&(y.rt==null||y.rt==="")){y.rt=HS.net.legMin({mt:v.mt||l.mt2||l.mt,stops:[{s:prev},{s:y.s}]},1);n++}prev=y.s})})});
+ /* ook stukken waarvan de route door dit station loopt (treinen die er zonder te stoppen langs rijden) */
+ var via=function(l,a,b){if(a===id||b===id)return true;try{var R=HS.net.routeFor?HS.net.routeFor(l,a,b):HS.net.route(a,b);return !!(R&&R.path&&R.path.indexOf(id)>=0)}catch(e){return false}};
+ NET.ln.concat(NET.nx&&NET.nx.ln||[]).forEach(function(l){var S=l.stops||[];for(var i=1;i<S.length;i++){if((S[i].rt==null||S[i].rt==="")&&via(l,S[i-1].s,S[i].s)){S[i].rt=HS.net.legMin(l,i);n++}}
+  [l.vl].concat(l.vlx||[]).forEach(function(v){if(!v||!v.at||!v.stops)return;var prev=v.at;v.stops.forEach(function(y){if(!y||!y.s)return;if((y.rt==null||y.rt==="")&&via(l,prev,y.s)){y.rt=HS.net.legMin({mt:v.mt||l.mt2||l.mt,stops:[{s:prev},{s:y.s}]},1);n++}prev=y.s})})});
  return n}
 function stMove(s,x,y,keep,pb){var n=keep?rtFreeze(s.id):0;s.x=Math.round(x*10)/10;s.y=Math.round(y*10)/10;if(pb&&pb.i!=null)s.b=pb.i;
  mark();renderAll();selSt(s.id);var R=netCheck(),ne=R.filter(function(z){return z.lv==="err"}).length;CHK=R;chkBadge();
@@ -537,7 +545,7 @@ function renderSt(){var E=$("s-st"),q=(E.querySelector("#sq")||{}).value||"";
   (s.ext?'<p class="note">'+T("Ligt buiten je kaart: vul de rijtijd ernaartoe zelf in bij de lijn.","Hors de la carte : indiquez vous-même le temps de parcours dans la ligne.")+'</p>':"")+
   '<p class="note">'+((NET.poi||[]).filter(function(q){return q.s===s.id}).map(function(q){return (PTY[q.t]||PTY.x).i+" "+esc(pnm(q))}).join(" · ")||"")+'</p>'+
   '<p class="note">'+(LN.length?T("Lijnen: ","Lignes : ")+LN.map(function(l){return l.cat+" "+esc(l.nr)}).join(", "):T("Nog geen lijnen.","Pas encore de lignes."))+'</p>'+
-  (s.ext?'':'<div class="mvb hid" id="fmvp"><label class="chk"><input type="checkbox" id="fmvk" checked> '+T("Rijtijden gelijk houden","Garder les temps de parcours")+'</label><p class="note" style="margin:2px 0 6px">'+T("De huidige rijtijden van en naar dit station worden vastgezet, zodat de dienstregeling op de minuut gelijk blijft.","Les temps de parcours actuels vers et depuis cette gare sont figés : l’horaire reste identique à la minute.")+'</p><div class="bt" style="flex-wrap:wrap"><button class="btn" type="button" id="fmvin">'+T("Iets landinwaarts","Un peu vers l’intérieur")+'</button><button class="btn" type="button" id="fmvt">'+T("Tik op de kaart","Toucher la carte")+'</button></div></div>')+
+  (s.ext?'':'<div class="mvb hid" id="fmvp"><label class="chk"><input type="checkbox" id="fmvk" checked> '+T("Rijtijden gelijk houden","Garder les temps de parcours")+'</label><p class="note" style="margin:2px 0 6px">'+T("De huidige rijtijden van en naar dit station worden vastgezet, zodat de dienstregeling op de minuut gelijk blijft. Je kunt het station nu ook op de kaart slepen.","Les temps de parcours actuels vers et depuis cette gare sont figés : l’horaire reste identique à la minute. Vous pouvez aussi faire glisser la gare sur la carte.")+'</p><div class="bt" style="flex-wrap:wrap"><button class="btn" type="button" id="fmvin">'+T("Iets landinwaarts","Un peu vers l’intérieur")+'</button><button class="btn" type="button" id="fmvt">'+T("Tik op de kaart","Toucher la carte")+'</button></div></div>')+
   '<div class="bt"><button class="btn" type="button" id="fok">'+T("Klaar","OK")+'</button>'+(s.ext?'':'<button class="btn" type="button" id="fmv">↔ '+T("Verplaatsen","Déplacer")+'</button>')+'<button class="btn red" type="button" id="fdel">'+T("Verwijderen","Supprimer")+'</button></div><div class="msg" id="fmsg"></div></div>'}
  var list=NET.st.filter(function(x){return !q||(x.n+" "+x.nf+" "+x.c).toLowerCase().indexOf(q.toLowerCase())>=0}).sort(function(a,b){return(b.cap-a.cap)||nm(a).localeCompare(nm(b))});
  h+=list.length?'<ul class="list">'+list.map(function(x){var n=linesAt(x.id).length;return '<li data-id="'+x.id+'"'+(x.id===SEL.st?' class="sel"':"")+'><div class="g"><b>'+esc(nm(x)||"—")+'</b><small>'+esc(x.c||"")+(x.land?" · "+esc(x.land):"")+" · "+n+" "+(L.fr&&!L.nl?(n===1?"ligne":"lignes"):(n===1?"lijn":"lijnen"))+'</small></div>'+(x.cap?'<span class="tag cap">'+T("hoofdstad","capitale")+'</span>':"")+(x.intl?'<span class="tag int">INT</span>':"")+'</li>'}).join("")+'</ul>'
@@ -552,7 +560,7 @@ function renderSt(){var E=$("s-st"),q=(E.querySelector("#sq")||{}).value||"";
   $("fok").onclick=function(){upd();SEL.st=null;renderSt();draw()};
   if($("fmv")){$("fmv").onclick=function(){$("fmvp").classList.toggle("hid")};
    $("fmvin").onclick=function(){var q=landIn(s.x,s.y,6);if(Math.hypot(q.x-s.x,q.y-s.y)<.05){$("fmsg").className="msg";$("fmsg").innerHTML=T("Dit station staat al ver genoeg van de kust. Kies ‘Tik op de kaart’ om het zelf te verplaatsen.","Cette gare est déjà assez loin de la côte. Choisissez « Toucher la carte » pour la déplacer vous-même.");return}stMove(s,q.x,q.y,$("fmvk").checked)};
-   $("fmvt").onclick=function(){MVS={id:s.id,keep:$("fmvk").checked};setMode("mv");hint(T("Tik op de nieuwe plek van "+esc(nm(s))+". Een plaats (stip) wordt vanzelf gekozen als je er dichtbij tikt.","Touchez le nouvel emplacement de "+esc(nm(s))+". Un lieu (point) proche est choisi automatiquement."))}}
+   $("fmvt").onclick=function(){MVS={id:s.id,keep:$("fmvk").checked};setMode("mv");hint(T("Tik op de nieuwe plek van "+esc(nm(s))+", of sleep het station. Een plaats (stip) wordt vanzelf gekozen als je er dichtbij uitkomt.","Touchez le nouvel emplacement de "+esc(nm(s))+". Un lieu (point) proche est choisi automatiquement."))}}
   $("fdel").onclick=function(){if(linesAt(s.id).length){$("fmsg").className="msg err";$("fmsg").innerHTML=T("Haal dit station eerst uit de lijnen.","Retirez d’abord cette gare des lignes.");return}
    arm(this,"st"+s.id,function(){NET.st=NET.st.filter(function(x){return x.id!==s.id});NET.sp=NET.sp.filter(function(t){return t.a!==s.id&&t.b!==s.id});SEL.st=null;mark();renderAll()})}}}
 function centerOn(s){VB.x=s.x-VB.w/2;VB.y=s.y-VB.h/2;vbSet();draw()}

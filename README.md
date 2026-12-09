@@ -264,7 +264,8 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - In het venster van een station: **↔ Verplaatsen**, met
   - **Iets landinwaarts**: schuift het station een stukje van de kust af (zoals bij spoorpunten);
   - **Tik op de kaart**: tik op de nieuwe plek; tik je dicht bij een plaats (stip), dan komt het station precies daar.
-- **Rijtijden gelijk houden** (standaard aan): vóór het verplaatsen worden de huidige rijtijden van alle stukken van en naar het station vastgezet (`rt` bij de haltes, ook bij takken en in een concept-dienstregeling). De dienstregeling, aansluitingen en omlopen blijven dan op de minuut gelijk.
+  - **Slepen**: zolang Verplaatsen open staat (of tijdens Tik op de kaart) kun je het station zelf over de kaart trekken; bij loslaten dicht bij een plaats komt het daar.
+- **Rijtijden gelijk houden** (standaard aan): vóór het verplaatsen worden de huidige rijtijden van alle stukken van en naar het station, én van stukken waarvan de route erdoorheen loopt, vastgezet (`rt` bij de haltes, ook bij takken en in een concept-dienstregeling). De dienstregeling, aansluitingen en omlopen blijven dan op de minuut gelijk.
 - Het station houdt zijn id, dus lijnen, spoor, planning, treinstellen en borden blijven werken. Daarna draait Net controleren vanzelf. Ongedaan maken kan gewoon.
 
 ## HS Net: net controleren
