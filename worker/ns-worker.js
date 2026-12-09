@@ -60,7 +60,7 @@ async function handle(req, env) {
         const S = v.Stop || {};
         st[c] = { n: S.TimingPointName || "", la: +S.Latitude || 0, lo: +S.Longitude || 0,
           p: Object.values(v.Passes || {}).map((x) => ({ jn: x.JourneyNumber, l: x.LinePublicNumber || "", lpn: x.LinePlanningNumber || "", dir: +x.LineDirection || 0, d: x.DestinationName50 || "",
-            ta: x.TargetArrivalTime || null, ea: x.ExpectedArrivalTime || null, td: x.TargetDepartureTime || null, ed: x.ExpectedDepartureTime || null, s: x.TripStopStatus || "", n: +x.UserStopOrderNumber || 0 })) };
+            ta: x.TargetArrivalTime || null, ea: x.ExpectedArrivalTime || null, td: x.TargetDepartureTime || null, ed: x.ExpectedDepartureTime || null, s: x.TripStopStatus || "", n: +x.UserStopOrderNumber || 0, op: x.OperatorCode || x.DataOwnerCode || "" })) };
       }
       return out({ ok: true, st }, 200, 15);
     }

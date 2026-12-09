@@ -1484,7 +1484,8 @@ function busInit(){try{BUS=JSON.parse(localStorage.getItem("hs_bus")||"[]")}catc
  BUS.forEach(function(b,i){busDraw(i);if(b.ov)busUp(i);else ovMigrate(i)});
  setInterval(function(){BUS.forEach(function(b,i){if((b.ov||b.id)&&!b.edit)busUp(i)})},6e4)}
 /* bestaande haltes (Transitous) omzetten naar OVapi-codes; lukt dat niet, dan blijft Transitous */
-function ovMigrate(i){var b=BUS[i];ovFindStops((b.a||"")+" "+(b.n||b.q||"")).then(function(L){var w=ovNorm((b.a?b.a+", ":"")+b.n),x=L.filter(function(y){return ovNorm(y.full)===w})[0]||(b.id?null:L[0]);
+function ovMigrate(i){var b=BUS[i],nm=b.n||b.q||"",q=(b.a&&ovNorm(nm).indexOf(ovNorm(b.a))<0?b.a+" ":"")+nm;ovFindStops(q).then(function(L){var w=ovNorm(q),n1=ovNorm(nm),a1=ovNorm(b.a||"");
+  var x=L.filter(function(y){var f=ovNorm(y.full);return f===w||f===n1||(ovNorm(y.n)===n1&&(!a1||ovNorm(y.a)===a1))})[0]||(b.id?null:L[0]);
   if(!x)throw 0;BUS[i]={ov:x.ov,n:x.n,a:x.a,la:x.la,lo:x.lo,id:b.id||""};busSave();busUp(i)}).catch(function(){if(b.id)busUp(i);else busFind(i,b.q||b.n)})}
 function busFind(i,q){ovFindStops(q).then(function(L){if(!L[0])throw 0;var x=L[0];BUS[i]={ov:x.ov,n:x.n,a:x.a,la:x.la,lo:x.lo};busSave();busUp(i)}).catch(function(){busFindT(i,q)})}
 function busFindT(i,q){fetch(TRAIN_API+"?bushalte="+encodeURIComponent(q)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var x=(j.stops||[])[0];if(!x)throw 0;BUS[i]={id:x.id,n:x.n,a:x.a};busSave();busUp(i)}).catch(function(){bdata[i]={err:1};busDraw(i)})}
@@ -1615,7 +1616,8 @@ function ovApply(stops,ov,st){stops.forEach(function(s){var q=((st[s.code]||{}).
 function ovLive(stops,ov,from,sel){var cs=stops.slice(from,sel+1).map(function(s){return s.code});return fetch(TRAIN_API+"?ov="+cs.join(",")).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){ovApply(stops,ov,j.st||{})})}
 
 /* OVapi-haltes zoeken (data/ovbtm/haltes.json, elke nacht uit de GTFS) en vertrekken per halte */
-var OVIX=null;
+var OVIX=null,OVOP={QBUZZ:"Qbuzz",ARR:"Arriva",ARRIVA:"Arriva",CXX:"Connexxion",EBS:"EBS",GVB:"GVB",HTM:"HTM",RET:"RET",KEOLIS:"Keolis",SYNTUS:"Keolis",TESO:"TESO",UOV:"U-OV","U-OV":"U-OV",RRREIS:"RRReis",HERMES:"Hermes",TRANSDEV:"Transdev",BRAVO:"Bravo",DELIJN:"De Lijn",OVERAL:"Overal",WSF:"Westerschelde Ferry",DOEKSEN:"Doeksen",WPD:"Wagenborg"};
+function ovOp(c){c=String(c||"").toUpperCase();return OVOP[c]||(c&&c!=="NL"?c.charAt(0)+c.slice(1).toLowerCase():"")}
 function ovIdx(){if(OVIX)return OVIX;return OVIX=fetch("data/ovbtm/haltes.json",{cache:"no-cache"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){return(j.h||[]).map(function(h){return{full:h[0],nn:ovNorm(h[0]),la:h[1],lo:h[2],ov:h[3]}})}).catch(function(e){OVIX=null;throw e})}
 function ovFindStops(q){var t=ovNorm(q).split(" ").filter(Boolean);if(!t.length)return Promise.resolve([]);return ovIdx().then(function(L){var R=[];
  L.forEach(function(h){if(!h.ov)return;for(var i=0;i<t.length;i++)if(h.nn.indexOf(t[i])<0)return;var sc=h.nn.length/40+(h.nn.indexOf(t[0])===0?0:1)+(h.nn.split(", ")[1]&&h.nn.split(", ")[1].indexOf(t[t.length-1])===0?-.5:0);R.push([sc,h])});
@@ -1623,8 +1625,8 @@ function ovFindStops(q){var t=ovNorm(q).split(" ").filter(Boolean);if(!t.length)
 function ovDeps(b){return fetch(TRAIN_API+"?ov="+encodeURIComponent(b.ov)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(!j.ok)throw 0;var D=[],seen={};
  for(var c in j.st||{}){var S=j.st[c];(S.p||[]).forEach(function(q){if(q.s==="PASSED")return;var k=q.jn+"|"+q.l;if(seen[k])return;seen[k]=1;
   if(ovNorm(q.d)&&ovNorm(S.n).indexOf(ovNorm(q.d))===0&&!q.td)return; /* eindpunt: alleen aankomst */
-  D.push({pt:q.td||q.ta,at:q.ed||q.ea,rt:q.s==="DRIVING"||q.s==="ARRIVED",line:q.l,dir:q.d,x:q.s==="CANCELLED",jn:q.jn,code:c,la:S.la||b.la,lo:S.lo||b.lo,op:""})})}
- D.sort(function(a,b){return new Date(a.at||a.pt)-new Date(b.at||b.pt)});return D.slice(0,20)})}
+  D.push({pt:q.td||q.ta,at:q.ed||q.ea,rt:q.s==="DRIVING"||q.s==="ARRIVED",line:q.l,dir:q.d,x:q.s==="CANCELLED",jn:q.jn,code:c,la:S.la||b.la,lo:S.lo||b.lo,op:ovOp(q.op)})})}
+ D.sort(function(a,b){return new Date(a.pt||a.at)-new Date(b.pt||b.at)});return D.slice(0,20)})}
 /* ritdetails van een OVapi-rit (Vertrek-tabblad) */
 function jOpenOv(x,stopName){$("jdt").innerHTML=esc("Bus "+x.line+" → "+x.dir);$("jds").innerHTML=esc(TX("Vertrek "+stopName+" "+hm(x.pt||x.at),"Départ "+stopName+" "+hm(x.pt||x.at)));$("jdb").innerHTML='<p class="jm">'+TX("Haltes ophalen…","Chargement des arrêts…")+'</p>';$("jd").showModal();
  ovRide(x).then(function(o){var S=o.stops;$("jdb").innerHTML='<ol class="jl">'+S.map(function(s,i){var p=s.pa,a=s.aa,l=p&&a?Math.round((new Date(a)-new Date(p))/6e4):0;
