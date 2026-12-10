@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1c38">
+<link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+<title>HS Spoorboekje · Indicateur CFH</title>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
+<script src="hs-net.js?v=20261210e"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== HS Spoorboekje: A4 staand, per lijn en richting een tabel met de ritten in kolommen; afdrukken = PDF ===== */
+@page{size:A4 portrait;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#2a3046;font-family:Outfit,system-ui,sans-serif;color:#15192b;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ctl{position:sticky;top:0;z-index:5;background:#0b1c38;color:#fff;padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.ctl a{color:#c9d6ff;text-decoration:none;font-size:20px;padding:0 6px}
+.ctl b{font-size:18px}
+.ctl label{font-size:14px;display:flex;gap:6px;align-items:center}
+.ctl select,.ctl button{font:inherit;font-size:14px;border-radius:9px;border:1px solid #33467a;background:#12244a;color:#fff;padding:7px 10px}
+.ctl button.go{background:#c8102e;border-color:#c8102e;font-weight:700;padding:8px 16px;cursor:pointer}
+.ctl .sp{flex:1}
+.ctl .msg{font-size:13px;color:#c9d3ea;width:100%}
+.lns{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.lns label{background:#12244a;border:1px solid #33467a;border-radius:8px;padding:3px 8px;font-size:13px}
+.pages{padding:20px 0 60px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.page{width:210mm;height:297mm;background:#fff;position:relative;overflow:hidden;padding:12mm 12mm 16mm;box-shadow:0 10px 30px rgba(0,0,0,.4);break-after:page;page-break-after:always}
+@media(max-width:900px){.pages{zoom:.44}}
+@media print{html,body{background:#fff}.ctl{display:none}.pages{padding:0;gap:0;zoom:1}.page{box-shadow:none;margin:0}}
+.foot{position:absolute;left:12mm;right:12mm;bottom:7mm;display:flex;justify-content:space-between;font-size:8pt;color:#8a90a2;border-top:.3mm solid #d9dce5;padding-top:1.5mm}
+/* voorblad */
+.cover{background:#0b1c38;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:22mm 18mm}
+.cover .bars{display:flex;gap:3mm}.cover .bars i{width:14mm;height:24mm;transform:skewX(-18deg);display:block}
+.cover h1{font-size:48pt;line-height:.95;margin:0;font-weight:800;letter-spacing:-.02em}
+.cover h2{font-size:20pt;margin:3mm 0 0;font-weight:500;color:#c9d3ea}
+.cover .val{font-size:13pt;color:#c9d3ea;margin-top:10mm;line-height:1.5}
+.cover .org{font-size:11pt;color:#9fb0d6}
+.cover .big{position:absolute;right:-30mm;bottom:40mm;display:flex;gap:8mm;opacity:.12}.cover .big i{width:40mm;height:160mm;transform:skewX(-18deg);display:block}
+/* koppen */
+.ph{display:flex;align-items:center;gap:3mm;border-bottom:.7mm solid #15192b;padding-bottom:2mm;margin-bottom:3mm}
+.lab{color:#fff;font-weight:800;font-size:11pt;padding:.6mm 2.6mm;border-radius:1mm;white-space:nowrap}
+.ph .tl{font-size:12pt;font-weight:700;line-height:1.15}.ph .tl small{display:block;font-size:8.5pt;font-weight:500;color:#5b6276}
+.ph .dy{margin-left:auto;font-size:9pt;color:#15192b;font-weight:600;text-align:right;white-space:nowrap}.ph .dy small{display:block;color:#5b6276;font-weight:500}
+h3.sec{font-size:16pt;margin:0 0 4mm;font-weight:800}h3.sec small{font-size:11pt;color:#5b6276;font-weight:500;margin-left:2mm}
+/* dienstregelingstabel */
+table.tt{width:100%;border-collapse:collapse;font-size:8.5pt;font-variant-numeric:tabular-nums;table-layout:fixed}
+.tt td,.tt th{padding:.55mm 1mm;text-align:right;white-space:nowrap;border-bottom:.2mm solid #e3e6ee;overflow:hidden}
+.tt th{font-weight:600;color:#5b6276;font-size:7.5pt}
+.tt .s{text-align:left;width:46mm;text-overflow:ellipsis}
+.tt .k{text-align:center;width:4mm;color:#8a90a2}
+.tt tr.big td.s{font-weight:700}
+.tt td.p{color:#b0b5c3;text-align:center}
+.tt td.n{color:#c9cdd8;text-align:center}
+.tt tr.hd th{border-bottom:.4mm solid #15192b}
+.leg{position:absolute;left:12mm;right:12mm;bottom:13mm;font-size:7.5pt;color:#5b6276;line-height:1.5}
+.blk{margin-bottom:6mm}
+.tt td.ev{text-align:center;vertical-align:middle;background:#f1f3f8;padding:1mm .5mm}
+.tt td.ev span{font-size:7pt;line-height:1.25;color:#5b6276;font-weight:600;white-space:normal;display:block}
+/* inhoud en register */
+.toc{width:100%;border-collapse:collapse;font-size:9.5pt}
+.toc td{padding:1.2mm 1mm;border-bottom:.2mm solid #e3e6ee;vertical-align:middle}
+.toc td.pg{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;width:14mm}
+.toc td.l{width:22mm}
+.toc small{color:#5b6276}
+.reg{columns:2;column-gap:8mm;font-size:8.5pt}
+.reg div{display:grid;grid-template-columns:minmax(0,1fr) 12mm 18mm;gap:2mm;padding:.8mm 0;border-bottom:.2mm solid #e3e6ee;break-inside:avoid}
+.reg b{font-weight:600}.reg code{font:600 8pt "IBM Plex Mono",ui-monospace,monospace;color:#1f4e8c}.reg span{text-align:right;color:#5b6276;font-variant-numeric:tabular-nums}
+.reg small{display:block;color:#8a90a2;font-size:7.5pt}
+.empty{color:#fff;text-align:center;padding:60px 20px;font-size:18px}
+</style></head>
+<body>
+<div class="ctl" id="ctl">
+  <a href="hs_net.html" aria-label="Terug naar HS Net">‹</a><b>HS Spoorboekje</b>
+  <label>Dienstregeling <select id="ver"></select></label>
+  <label>Dagen <select id="dag"><option value="both">Werkdagen en weekend</option><option value="wk">Alleen werkdagen</option><option value="we">Alleen weekend</option></select></label>
+  <label>Taal <select id="tal"><option value="b">NL + FR</option><option value="nl">NL</option><option value="fr">FR</option></select></label>
+  <span class="sp"></span>
+  <button type="button" class="go" id="pdf">PDF maken</button>
+  <div class="lns" id="lns"></div>
+  <div class="msg" id="msg">HS Net laden…</div>
+</div>
+<div class="pages" id="pages"></div>
+<script>
+(function(){"use strict";
+var $=function(i){return document.getElementById(i)},esc=HS.esc,H=HS.net,RAW=null,ROWS=46,COLS=10,TOCN=40,REGN=110;
+function pad(n){return String(n).padStart(2,"0")}
+function hm(m){if(m==null)return"";m=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(m/60))+"."+pad(m%60)}
+function L(){return $("tal").value}
+function W(nl,fr){var l=L();return l==="nl"?nl:l==="fr"?fr:nl+" · "+fr}
+function W2(nl,fr){var l=L();return l==="nl"?esc(nl):l==="fr"?esc(fr):esc(nl)+'<small>'+esc(fr)+'</small>'}
+function F(){return L()==="fr"}
+function dTx(d,fr){return new Date(d+"T12:00").toLocaleDateString(fr?"fr-BE":"nl-NL",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+/* een werkdag en een weekenddag zonder bijzondere dag (feestdag e.d.), vanaf vandaag of vanaf de ingangsdatum */
+function pickDay(from,we){var d=new Date(from+"T12:00");for(var i=0;i<40;i++){var w=d.getDay(),isWe=w===0||w===6,k=H.ymd(d);if(isWe===we&&!(RAW.cal||[]).some(function(c){return c&&(c.d===k||(c.d2&&k>c.d&&k<=c.d2))}))return new Date(d);d.setDate(d.getDate()+1)}return new Date(from+"T12:00")}
+/* het net van de gekozen versie, zonder storingen en geplande werkzaamheden: alleen de dienstregeling */
+function useVer(v){var N={};for(var k in RAW)N[k]=RAW[k];N.plan=[];N.td=[];N.sx=[];
+ if(v==="nx"&&RAW.nx){N.st=H.nxApply(RAW.st,RAW.nx.dst);N.sp=H.nxApply(RAW.sp,RAW.nx.dsp);N.ln=RAW.nx.ln}N.nx=null;
+ H.setDis(null);H.use(N);return N}
+function lineName(l,fr){var a=H.st(l.stops[0].s),b=H.st(l.stops[l.stops.length-1].s);return (a?H.name(a,fr):"?")+" – "+(b?H.name(b,fr):"?")}
+function build(){var v=$("ver").value,N=useVer(v),fr=F(),today=H.ymd(new Date()),from=v==="nx"&&RAW.nx?RAW.nx.d:today;
+ var days=[];if($("dag").value!=="we")days.push({k:"wk",d:pickDay(from,false),n:["Maandag t/m vrijdag","Du lundi au vendredi"]});if($("dag").value!=="wk")days.push({k:"we",d:pickDay(from,true),n:["Zaterdag en zondag","Samedi et dimanche"]});
+ var pick={};[].forEach.call($("lns").querySelectorAll("input"),function(c){pick[c.value]=c.checked});
+ var LN=H.lines().filter(function(l){return !l.sx&&!l.bus&&l.stops&&l.stops.length>1&&pick[l.wing?l.of.id:l.id]!==false})
+  .sort(function(a,b){return((a.cat||"")+(a.nr||"")).localeCompare((b.cat||"")+(b.nr||""),undefined,{numeric:true})||(a.wing?1:0)-(b.wing?1:0)});
+ /* tabellen: per lijn, per dag, per richting; in stukken van COLS ritten en ROWS haltes */
+ var T=[];LN.forEach(function(l){days.forEach(function(D){var tr=[];try{tr=H.trips(l,D.d)}catch(e){tr=[]}
+  [1,-1].forEach(function(dir){var R=tr.filter(function(t){return (t.dir||1)===dir&&t.stops&&t.stops.length}).sort(function(a,b){return a.stops[0].dep-b.stops[0].dep});if(!R.length)return;
+   var idx=l.stops.map(function(x,i){return i});if(dir===-1)idx.reverse();
+   var used={};R.forEach(function(t){t.stops.forEach(function(x){used[x.i]=1})});idx=idx.filter(function(i){return used[i]});
+   var a=H.st(l.stops[idx[0]].s),b=H.st(l.stops[idx[idx.length-1]].s);
+   var C=squeeze(R);
+   for(var c=0;c<C.length;c+=COLS)for(var r=0;r<idx.length;r+=ROWS)T.push({l:l,D:D,dir:dir,R:C.slice(c,c+COLS),idx:idx.slice(r,r+ROWS),end:idx[idx.length-1],from:a,to:b,more:r>0,cont:c>0})})})});
+ /* paginanummers vooraf, zodat inhoud en register kloppen */
+ var toc=[],seen={};T.forEach(function(t){var k=t.l.id+"|"+t.D.k+"|"+t.dir;if(!seen[k]){seen[k]=1;toc.push({t:t,k:k})}});
+ var nToc=Math.max(1,Math.ceil(toc.length/TOCN)),p0=2+nToc,PG=[],cur=null,room=0;
+ T.forEach(function(t){var hh=24+(t.idx.length+2)*4.9;if(!cur||hh>room){cur=[];PG.push(cur);room=248}cur.push(t);room-=hh;t.p=p0+PG.length-1});seen={};toc.forEach(function(e){e.p=e.t.p});
+ var reg={};T.forEach(function(t){t.idx.forEach(function(i){var s=t.l.stops[i].s;(reg[s]=reg[s]||{})[t.p]=1})});
+ var RS=Object.keys(reg).map(function(id){return H.st(id)}).filter(function(s){return s&&!s.wp}).sort(function(a,b){return H.name(a,fr).localeCompare(H.name(b,fr))});
+ var nReg=Math.max(1,Math.ceil(RS.length/REGN)),total=p0+PG.length+nReg-1;
+ var title=v==="nx"&&RAW.nx?(fr?(RAW.nx.nf||RAW.nx.n):(RAW.nx.n||RAW.nx.nf))||"":"",h="";
+ var foot=function(p){return '<div class="foot"><span>'+esc(W("HS Spoorboekje","Indicateur CFH"))+(title?" · "+esc(title):"")+'</span><span>'+p+' / '+total+'</span></div>'};
+ /* 1 voorblad */
+ h+='<section class="page cover"><div class="big" aria-hidden="true"><i style="background:#c8102e"></i><i style="background:#1f4e8c"></i><i style="background:#8b8d8f"></i></div><div class="bars" aria-hidden="true"><i style="background:#c8102e"></i><i style="background:#1f4e8c"></i><i style="background:#8b8d8f"></i></div>'+
+  '<div><h1>'+(L()==="fr"?"Indicateur":"Spoorboekje")+(L()==="b"?'<span style="display:block;font-size:22pt;font-weight:600;color:#c9d3ea;margin-top:2mm">Indicateur</span>':'')+'</h1><h2>'+esc(title||W("Huidige dienstregeling","Horaire actuel"))+'</h2>'+
+  '<div class="val">'+(v==="nx"&&RAW.nx?W("Geldig vanaf "+dTx(RAW.nx.d,false),"Valable dès le "+dTx(RAW.nx.d,true)):RAW.nx?W("Geldig tot "+dTx(addDay(RAW.nx.d,-1),false),"Valable jusqu’au "+dTx(addDay(RAW.nx.d,-1),true)):W("Gemaakt op "+dTx(today,false),"Édité le "+dTx(today,true)))+'</div></div>'+
+  '<div class="org">Hoggynesische Spoorwegen · Chemin de Fer Hoggynesiéns</div></section>';
+ /* 2 inhoud */
+ for(var q=0;q<nToc;q++){h+='<section class="page"><h3 class="sec">'+esc(W("Inhoud","Sommaire"))+'</h3><table class="toc">'+toc.slice(q*TOCN,(q+1)*TOCN).map(function(e){var t=e.t;return '<tr><td class="l"><span class="lab" style="background:'+esc(t.l.col||"#4d7cff")+'">'+esc(H.lab(t.l,fr))+'</span></td><td>'+esc(H.name(t.from,fr)+" → "+H.name(t.to,fr))+(t.l.wing?' <small>('+esc(W("tak","branche"))+')</small>':'')+'<br><small>'+esc(W(t.D.n[0],t.D.n[1]))+'</small></td><td class="pg">'+e.p+'</td></tr>'}).join("")+'</table>'+foot(2+q)+'</section>'}
+ /* 3 dienstregeling */
+ PG.forEach(function(P,pi){h+='<section class="page">';P.forEach(function(t,bi){var l=t.l,TY=H.TYPES[l.mt],mat=TY?TY.n:(l.mat||"");
+  h+='<div class="blk"><div class="ph"><span class="lab" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(H.lab(l,fr))+'</span><div class="tl">'+esc(H.name(t.from,fr)+" → "+H.name(t.to,fr))+(t.cont||t.more?' <small>'+esc(W("vervolg","suite"))+'</small>':'<small>'+esc((l.n?l.n+" · ":"")+mat)+'</small>')+'</div><div class="dy">'+W2(t.D.n[0],t.D.n[1])+'</div></div>';
+  h+='<table class="tt"><colgroup><col style="width:46mm"><col style="width:5mm">'+t.R.map(function(){return '<col>'}).join("")+(t.R.length<COLS?'<col style="width:'+(13*(COLS-t.R.length))+'mm">':'')+'</colgroup>';
+  h+='<tr class="hd"><th class="s">'+esc(W("Trein","Train"))+'</th><th></th>'+t.R.map(function(r){return r.ev?'<th></th>':'<th>'+esc(r.nr||"")+'</th>'}).join("")+(t.R.length<COLS?'<th></th>':'')+'</tr>';
+  t.idx.forEach(function(i,j){var s=H.st(l.stops[i].s),last=i===t.end,first=j===0,big=s&&(s.cap||s.intl||(s.sp||0)>=4);
+   h+='<tr class="'+(big||first||last?"big":"")+'"><td class="s">'+esc(s?H.name(s,fr):"?")+'</td><td class="k">'+(last?"a":"v")+'</td>'+
+    t.R.map(function(r){if(r.ev)return j?'':'<td class="ev" rowspan="'+t.idx.length+'"><span>'+esc(W("en verder elke "+r.ev+" min","puis toutes les "+r.ev+" min"))+'</span></td>';var x=r.stops.filter(function(y){return y.i===i})[0];if(!x)return '<td class="n">–</td>';if(x.ps)return '<td class="p">|</td>';return '<td>'+hm(last?x.arr:x.dep)+'</td>'}).join("")+(t.R.length<COLS?'<td></td>':'')+'</tr>'});
+  h+='<tr><th class="s">'+esc(W("Spoor vertrek","Voie de départ"))+'</th><th></th>'+t.R.map(function(r){return '<th>'+esc((!r.ev&&r.stops[0]&&r.stops[0].tr)||"")+'</th>'}).join("")+(t.R.length<COLS?'<th></th>':'')+'</tr></table>';
+  h+='</div>'});
+  h+='<div class="leg">'+esc(W("v = vertrek · a = aankomst · | = rijdt door · – = stopt hier niet. Tijden volgens de dienstregeling, zonder werkzaamheden of storingen.","v = départ · a = arrivée · | = sans arrêt · – = ne dessert pas. Horaires théoriques, hors travaux et perturbations."))+'</div>'+foot(p0+pi)+'</section>'});
+ /* 4 stationsregister */
+ for(var z=0;z<nReg;z++){h+='<section class="page"><h3 class="sec">'+esc(W("Stationsregister","Index des gares"))+'</h3><div class="reg">'+RS.slice(z*REGN,(z+1)*REGN).map(function(s){var pp=Object.keys(reg[s.id]).map(Number).sort(function(a,b){return a-b}),o=fr?s.n:s.nf;
+  return '<div><b>'+esc(H.name(s,fr))+(L()==="b"&&o&&o!==H.name(s,fr)?'<small>'+esc(o)+'</small>':'')+'</b><code>'+esc(s.c||"")+'</code><span>'+pRange(pp)+'</span></div>'}).join("")+'</div>'+foot(p0+PG.length+z)+'</section>'}
+ $("pages").innerHTML=h;$("msg").textContent=W(LN.length+" lijnen · "+total+" pagina’s. Tik op PDF maken en kies daarna “Opslaan als PDF”.",LN.length+" lignes · "+total+" pages. Touchez PDF, puis « Enregistrer en PDF ».");
+ document.title=W("HS Spoorboekje","Indicateur CFH")+(title?" "+title:"")}
+/* reeks ritten met hetzelfde patroon en een vaste tussentijd: eerste twee, "en verder elke … min", laatste */
+function squeeze(R){var sig=function(t){var t0=t.stops[0].dep;return t.stops.map(function(x){return x.i+(x.ps?"p":"")+":"+(x.arr-t0)+"/"+(x.dep-t0)}).join(",")},out=[],i=0;
+ while(i<R.length){var j=i+1,dt=j<R.length?R[j].stops[0].dep-R[i].stops[0].dep:0;
+  if(dt>0)while(j<R.length&&sig(R[j])===sig(R[i])&&R[j].stops[0].dep-R[j-1].stops[0].dep===dt)j++;
+  if(j-i>=5){out.push(R[i],R[i+1],{ev:dt},R[j-1]);i=j}else{out.push(R[i]);i++}}
+ return out}
+function addDay(d,n){var x=new Date(d+"T12:00");x.setDate(x.getDate()+n);return H.ymd(x)}
+function pRange(pp){var o=[],s=null,p=null;pp.forEach(function(n){if(s===null){s=p=n;return}if(n===p+1){p=n;return}o.push(s===p?s:s+"–"+p);s=p=n});if(s!==null)o.push(s===p?s:s+"–"+p);return o.join(", ")}
+function lineList(){var N=useVer($("ver").value),fr=F();$("lns").innerHTML=N.ln.filter(function(l){return l.stops&&l.stops.length>1}).sort(function(a,b){return((a.cat||"")+(a.nr||"")).localeCompare((b.cat||"")+(b.nr||""),undefined,{numeric:true})}).map(function(l){return '<label><input type="checkbox" value="'+esc(l.id)+'" checked> '+esc(H.lab(l,fr))+(l.n?" "+esc(l.n):"")+'</label>'}).join("")}
+["ver"].forEach(function(id){$(id).addEventListener("change",function(){lineList();build()})});
+["dag","tal"].forEach(function(id){$(id).addEventListener("change",build)});
+$("lns").addEventListener("change",build);
+$("pdf").onclick=function(){window.print()};
+var q=new URLSearchParams(location.search);
+H.load().then(function(n){RAW=JSON.parse(JSON.stringify(n||H.get()));
+ $("ver").innerHTML='<option value="cur">Huidige</option>'+(RAW.nx?'<option value="nx">'+esc(RAW.nx.n||"Concept")+' (vanaf '+esc(new Date(RAW.nx.d+"T12:00").toLocaleDateString("nl-NL",{day:"numeric",month:"short"}))+')</option>':'');
+ if(q.get("v")==="nx"&&RAW.nx)$("ver").value="nx";
+ var hl=HS.lang();if(hl.fr&&!hl.nl)$("tal").value="fr";
+ lineList();build()}).catch(function(e){$("msg").textContent="HS Net kon niet laden · Réseau CFH indisponible";console.error(e)});
+})();
+</script>
+</body></html>
