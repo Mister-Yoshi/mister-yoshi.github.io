@@ -265,11 +265,12 @@ async function handle(req, env) {
           const rs = prev.rec ? prev : hsRecover(prev, Date.now());
           await env.HS_KV.put("hs-status", JSON.stringify(rs));
           const sent = prev.rec ? null : await pushAll(env.HS_KV, rs);
+          if (!prev.rec) await dcHsStatus(env, rs).catch(() => {});
           return out({ ok: true, status: rs, sent });
         }
         await env.HS_KV.put("hs-status", JSON.stringify(st));
         let sent = null;
-        if (prev.type !== st.type || prev.nl !== st.nl || prev.fr !== st.fr || JSON.stringify(prev.dis || []) !== JSON.stringify(st.dis || [])) sent = await pushAll(env.HS_KV, st);
+        if (prev.type !== st.type || prev.nl !== st.nl || prev.fr !== st.fr || JSON.stringify(prev.dis || []) !== JSON.stringify(st.dis || [])) { sent = await pushAll(env.HS_KV, st); await dcHsStatus(env, st, prev).catch(() => {}); }
         return out({ ok: true, status: st, sent });
       }
       let st = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "", t: 0 };
@@ -1090,10 +1091,11 @@ function hsRecover(st, end) {
 // ======================= Discord-bot "HS Systeem" =======================
 const DC_API = "https://discord.com/api/v10";
 const HS_BLUE = 0x1f4e8c;
-const DC_CMDV = "3"; // ophogen als de commando's veranderen: dan worden ze opnieuw aangemeld
+const DC_CMDV = "4"; // ophogen als de commando's veranderen: dan worden ze opnieuw aangemeld
 const DC_CMDS = [
   { name: "vertrek", description: "Vertrektijden van NS-treinen", options: [{ type: 3, name: "station", description: "Station", required: true, autocomplete: true }] },
   { name: "bus", description: "Vertrektijden van bus, tram en metro (OVapi)", options: [{ type: 3, name: "halte", description: "Halte, bijv. Assen Marsdijk", required: true, autocomplete: true }] },
+  { name: "trein", description: "Waar rijdt een NS-trein nu: haltes, tijden en materieel", options: [{ type: 4, name: "nummer", description: "Treinnummer, bijv. 750", required: true, min_value: 1, max_value: 999999 }] },
   { name: "status", description: "Systeemstatus van de HS-startpagina" },
   { name: "haltes", description: "Haltegegevens nu vernieuwen (alleen de eigenaar)" },
 ];
@@ -1236,6 +1238,33 @@ async function discord(req, env, ctx) {
     return { embeds: [{ title: "Vertrek · " + nm, color: HS_BLUE, description: lines.join("\n") || "Geen vertrekken in de komende tijd.", footer: { text: "OVapi · bijgewerkt " + dcHM(Date.now()) } }] };
   });
 
+  if (name === "trein") return later(async () => {
+    const nr = String((opt("nummer") || {}).value || "").replace(/\D/g, "");
+    const res = await handle(new Request("https://intern.invalid/?journey=" + nr), env);
+    if (!res.ok) return { content: res.status === 404 ? "Trein " + nr + " rijdt vandaag niet (of is niet bekend bij de NS)." : "De NS-gegevens zijn nu niet bereikbaar (" + res.status + ")." };
+    const j = await res.json(), S = j.stops || [];
+    if (!S.length) return { content: "Geen haltes gevonden voor trein " + nr + "." };
+    const now = Date.now(), t = (x) => new Date(x).getTime();
+    // waar is de trein nu: laatste halte waarvan het (werkelijke) vertrek voorbij is
+    let at = -1; S.forEach((x, i) => { const d = x.ad || x.pd || x.aa || x.pa; if (d && t(d) <= now) at = i; });
+    const dl = (p, a) => (p && a ? Math.round((t(a) - t(p)) / 6e4) : 0);
+    const lines = S.map((x, i) => {
+      const tm = i === 0 ? x.pd : x.pa || x.pd, d = i === 0 ? dl(x.pd, x.ad) : dl(x.pa, x.aa) || dl(x.pd, x.ad);
+      const tr = x.atr || x.ptr, ch = x.atr && x.ptr && x.atr !== x.ptr;
+      const mark = i < at ? "▫️" : i === at ? "🚆" : "▪️";
+      return mark + " `" + dcHM(tm) + "`" + (d > 0 ? " **+" + d + "**" : "") + "  " + (x.x ? "~~" + x.n + "~~ rijdt niet" : x.n) + (tr ? "  · spoor " + (ch ? "**" + tr + "**" : tr) : "");
+    });
+    // lange ritten inkorten rond de huidige positie (Discord: max. 4096 tekens)
+    let shown = lines;
+    if (lines.length > 22) { const a = Math.max(0, Math.min(at - 4, lines.length - 22)); shown = (a ? ["… " + a + " haltes eerder"] : []).concat(lines.slice(a, a + 22), a + 22 < lines.length ? ["… nog " + (lines.length - a - 22) + " haltes"] : []); }
+    const parts = [...new Set(S.flatMap((x) => x.parts || []))];
+    const pos = at < 0 ? "Nog niet vertrokken" : at >= S.length - 1 ? "Aangekomen in " + S[S.length - 1].n : "Tussen " + S[at].n + " en " + S[at + 1].n;
+    const f = [{ name: "Nu", value: pos, inline: true }];
+    if (parts.length) f.push({ name: "Materieel", value: parts.slice(0, 6).join(" + "), inline: true });
+    if (j.op) f.push({ name: "Vervoerder", value: j.op, inline: true });
+    return { embeds: [{ title: (j.cat || "Trein") + " " + (j.nr || nr) + " → " + (j.dest || S[S.length - 1].n), color: HS_BLUE, description: shown.join("\n").slice(0, 4000), fields: f, footer: { text: "NS · bijgewerkt " + dcHM(now) } }] };
+  });
+
   if (name === "status") return later(async () => {
     const t = async (f) => { const a = Date.now(); try { const ok = await f(); return [ok, Date.now() - a]; } catch (e) { return [false, Date.now() - a]; } };
     const gh = { "User-Agent": "hs-trein-worker", Accept: "application/vnd.github+json" };
@@ -1282,4 +1311,39 @@ async function dcCheck(env) {
     o.commandos = c.ok ? (await c.json()).map((x) => x.name + (x.contexts ? "[" + x.contexts + "]" : "") + (x.integration_types ? "{" + x.integration_types + "}" : "")) : "fout " + c.status;
   } catch (e) { o.err = String(e).slice(0, 100); }
   return o;
+}
+
+// HS-storing / werkzaamheden / staking / opgelost als bericht in Discord (kanaal DISCORD_INFO_CHANNEL_ID, anders het systeemkanaal)
+const DC_HS = {
+  storing: ["🔴 Storing", 0xf23f43], werkzaamheden: ["🟠 Werkzaamheden", 0xf0b232], staking: ["🟣 Staking", 0x9b59b6],
+  nacht: ["🌙 Nachtonderbreking", 0x5865f2], operationeel: ["🟢 Weer normaal", 0x23a55a],
+};
+async function dcHsStatus(env, st, prev) {
+  const ch = String(env.DISCORD_INFO_CHANNEL_ID || env.DISCORD_CHANNEL_ID || "").trim();
+  if (!env.DISCORD_BOT_TOKEN || !ch || !env.HS_KV) return;
+  const net = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null") || { st: [], ln: [] };
+  const sn = (id) => ((net.st || []).find((x) => x.id === id) || {}).n || id;
+  const lnm = (id) => { const l = (net.ln || []).find((x) => x.id === id); return l ? ((l.cat || "") + " " + (l.nr || l.n || "")).trim() : id; };
+  const when = (ms) => { const d = new Date(ms), same = d.toDateString() === new Date().toDateString(); return (same ? "" : d.toLocaleDateString("nl-NL", { timeZone: "Europe/Amsterdam", weekday: "short", day: "numeric", month: "short" }) + " ") + dcHM(ms); };
+  let [title, color] = DC_HS[st.type] || DC_HS.storing;
+  if (st.rec) { title = "🟡 Opgelost · vertraging neemt af"; color = 0xf0b232; }
+  if (st.type === "operationeel" && prev && prev.type === "operationeel") return; // niets veranderd
+  const f = [];
+  if (st.at) f.push({ name: "Station", value: sn(st.at), inline: true });
+  if ((st.dis || []).length) f.push({ name: "Traject", value: st.dis.map((d) => sn(d.a) + " ↔ " + sn(d.b)).join("\n").slice(0, 1000), inline: true });
+  if ((st.ln || []).length) f.push({ name: "Lijnen", value: st.ln.map(lnm).join(", ").slice(0, 1000), inline: true });
+  if ((st.hsl || []).length) f.push({ name: "HSL dicht", value: st.hsl.join(", "), inline: true });
+  if (st.mode === "vt") f.push({ name: "Vertraging", value: "± " + st.dl + " min", inline: true });
+  if (st.mode === "ds") f.push({ name: "Station", value: "Treinen rijden door zonder te stoppen", inline: true });
+  if (st.from) f.push({ name: "Vanaf", value: when(st.from), inline: true });
+  if (st.until) f.push({ name: "Verwacht tot", value: when(st.until), inline: true });
+  if (st.rec && st.norm) f.push({ name: "Weer normaal", value: "rond " + dcHM(st.norm), inline: true });
+  const desc = (st.nl || (DC_HS[st.type] ? "" : "")) + (st.fr && st.fr !== st.nl ? "\n*" + st.fr + "*" : "");
+  const msg = { allowed_mentions: { parse: [] }, embeds: [{ title, color, description: desc.slice(0, 3000) || (st.type === "operationeel" ? "Geen actuele storingen op het HS-net." : ""), fields: f, footer: { text: "HS-net · " + dcHM(Date.now()) }, timestamp: new Date().toISOString() }] };
+  // opgelost / weer normaal: als antwoord op het bericht van de storing, zodat je de draad ziet
+  const last = await env.HS_KV.get("dc:hsmsg");
+  if (last && (st.rec || st.type === "operationeel")) msg.message_reference = { message_id: last, fail_if_not_exists: false };
+  const r = await fetch(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify(msg) });
+  if (r.ok && !st.rec && st.type !== "operationeel") await env.HS_KV.put("dc:hsmsg", (await r.json()).id, { expirationTtl: 30 * 864e2 });
+  if (st.type === "operationeel") await env.HS_KV.delete("dc:hsmsg");
 }

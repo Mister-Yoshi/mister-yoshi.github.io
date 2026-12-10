@@ -561,6 +561,8 @@ Zonder token werkt alles behalve de knop: de nachtelijke run draait gewoon.
 Draait in de Worker op `/discord` (interactions via HTTP, geen gateway: de bot staat in de ledenlijst altijd als offline, maar werkt gewoon).
 
 - **Commando's:** `/vertrek station` (NS), `/bus halte` (OVapi, aanvullen via `data/ovbtm/haltes-<letter>.json`), `/status` (NS, OVapi, Worker, nachtelijke run, rooktest; alleen voor jou zichtbaar) en `/haltes` (haltegegevens vernieuwen, alleen de eigenaar, met dezelfde wachttijd als de knop).
+- **`/trein nummer`**: waar een NS-trein nu rijdt (🚆 bij de huidige halte), alle haltes met tijd, vertraging en spoor, en het materieel.
+- **HS-reisinfo:** als je in de Startpagina een HS-storing, werkzaamheid, staking of nachtonderbreking opslaat, plaatst de bot een bericht (traject, lijnen, vertraging, verwacht tot). "Opgelost" komt als antwoord op dat bericht. Kanaal: `DISCORD_INFO_CHANNEL_ID` (optioneel), anders het systeemkanaal.
 - **Systeemberichten:** na elke run van `ov-btm.yml` meldt de Action het aan de Worker (`?ovnotify=<run_id>`). De Worker controleert bij GitHub dat het een echte recente run is en plaatst één bericht in het kanaal. 's Nachts zonder wijzigingen blijft het stil.
 - **Commando's aanmelden** gebeurt vanzelf bij het eerste verzoek (versie `DC_CMDV` in de Worker; ophogen als er een commando bijkomt).
 - **Instellingen in Cloudflare:** geheimen `DISCORD_APP_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`; variabelen `DISCORD_CHANNEL_ID` (systeemkanaal) en `DISCORD_OWNER_ID` (jouw Discord-gebruikers-ID). In de Developer Portal: *Interactions Endpoint URL* = `https://hs-trein.mitchell-middelbosch.workers.dev/discord`.
