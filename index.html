@@ -13,7 +13,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="start/start.css?v=20261210u"></head><body>
+<link rel="stylesheet" href="start/start.css?v=20261210v"></head><body>
 <div class="bg"><i></i><i></i><i></i></div>
 <div class="app">
 <aside class="side"><div class="plate"><img src="images/hs-logo.png" alt="HS"></div><nav id="nv" aria-label="Menu"></nav></aside>
@@ -66,8 +66,7 @@
   <div class="lkw"><iframe id="lkf" title="HS Lijnkaart" loading="lazy"></iframe><a class="lkfs" href="hs_lijnkaart.html" target="_blank" rel="noopener">↗ <span class="nl">Volledig scherm</span><span class="fr">Plein écran</span></a></div></section>
  <section class="panel" id="p-live"><div class="ph"><h2><span class="nl">Live <em>treinen</em></span><span class="fr">Trains en <em>direct</em></span></h2><p><span class="nl">Waar de HS-treinen nu rijden, ook extra ritten en testritten. Posities volgens de HS-dienstregeling, met storingen en vertragingen. Tik op een trein voor de details.</span><span class="fr">Où circulent les trains CFH en ce moment, y compris trains supplémentaires et marches d’essai. Positions selon l’horaire CFH, avec perturbations et retards. Touchez un train pour les détails.</span></p></div>
   <div class="lkw"><iframe id="lvf" title="HS Live treinen" loading="lazy"></iframe><a class="lkfs" href="hs_lijnkaart.html?live=1" target="_blank" rel="noopener">↗ <span class="nl">Volledig scherm</span><span class="fr">Plein écran</span></a></div></section>
- <section class="panel" id="p-kaartjes"><div class="ph"><h2><span class="nl">Kaart<em>jes</em></span><span class="fr">Bil<em>lets</em></span></h2><p><span class="nl">Kies een operator.</span><span class="fr">Choisissez un transporteur.</span></p></div><div class="grid" id="g-kaartjes"></div></section>
- <section class="panel" id="p-intl"><div class="ph"><h2><span class="nl">Internationale <em>kaartjes</em></span><span class="fr">Billets <em>internationaux</em></span></h2><p><span class="nl">Per operator: hogesnelheid, nachttrein of budget.</span><span class="fr">Par transporteur : grande vitesse, train de nuit ou petit prix.</span></p></div><div class="grid" id="g-intl"></div></section>
+ <section class="panel" id="p-kaartjes"><div class="ph"><h2><span class="nl">Kaart<em>jes</em></span><span class="fr">Bil<em>lets</em></span></h2><p><span class="nl">Kies binnenland of buitenland, daarna een vervoerder.</span><span class="fr">Choisissez national ou international, puis un transporteur.</span></p></div><div class="vtab" role="tablist" id="ktab"><button type="button" role="tab" data-k="nat"><span class="nl">Nationaal</span><span class="fr">National</span></button><button type="button" role="tab" data-k="intl"><span class="nl">Internationaal</span><span class="fr">International</span></button></div><div class="grid" id="g-kaartjes" role="tabpanel"></div><div class="grid" id="g-intl" role="tabpanel" hidden></div></section>
 <section class="panel" id="p-instellingen"><div class="ph"><h2><span class="nl">Instellingen <em>en meldingen</em></span><span class="fr">Réglages <em>et notifications</em></span></h2><p><span class="nl">Meldingen en wat je op Start ziet. Alles wordt op dit apparaat bewaard.</span><span class="fr">Notifications et affichage de l’accueil. Tout est enregistré sur cet appareil.</span></p></div>
  <div class="card setc"><h3><span class="nl">Meldingen</span><span class="fr">Notifications</span></h3>
   <div class="setr"><div><b><span class="nl">HS-storingen</span><span class="fr">Perturbations CFH</span></b><small><span class="nl">Ook als de startpagina dicht is (pushmelding).</span><span class="fr">Même quand la page est fermée (notification push).</span></small></div><button id="nfb" class="nfb" hidden></button></div>
@@ -103,12 +102,12 @@
 <dialog id="tp"><h3 id="tt"></h3><p id="tb"></p><div class="ac"><button class="pr" id="tg2"></button><button id="tc"></button></div></dialog>
 <script>/* de startpagina hoort nooit in een frame van zichzelf (bijv. via een link in de ingebedde reisplanner): dan het hele venster openen */
 (function(){try{if(window.self!==window.top&&window.top.location.host===location.host){window.top.location.replace(location.href)}}catch(e){}})();</script>
-<script src="start/1-kern.js?v=20261210u"></script>
-<script src="start/2-status-zoeken.js?v=20261210u"></script>
-<script src="start/3-reisplanner.js?v=20261210u"></script>
-<script src="start/4-storingen.js?v=20261210u"></script>
-<script src="start/5-bus.js?v=20261210u"></script>
-<script src="start/6-vertrek.js?v=20261210u"></script>
-<script src="start/7-instellingen-weer.js?v=20261210u"></script>
-<script src="start/8-ovapi-busrit.js?v=20261210u"></script>
-<script src="start/9-start.js?v=20261210u"></script></body></html>
+<script src="start/1-kern.js?v=20261210v"></script>
+<script src="start/2-status-zoeken.js?v=20261210v"></script>
+<script src="start/3-reisplanner.js?v=20261210v"></script>
+<script src="start/4-storingen.js?v=20261210v"></script>
+<script src="start/5-bus.js?v=20261210v"></script>
+<script src="start/6-vertrek.js?v=20261210v"></script>
+<script src="start/7-instellingen-weer.js?v=20261210v"></script>
+<script src="start/8-ovapi-busrit.js?v=20261210v"></script>
+<script src="start/9-start.js?v=20261210v"></script></body></html>

@@ -6,7 +6,7 @@
 |---|---|
 | `start.css` | alle stijl van de startpagina (latere regels winnen van eerdere) |
 | `1-kern.js` | basis: `$`, `both`, `TX`, taal, status-soorten, tegels en links, NS-vertrekbord, grensstations, tabbladen |
-| `2-status-zoeken.js` | controle Diensten-sleutel (inloggen zelf staat in `hs_diensten.html`), HS-storingsdialoog (storing, werkzaamheden, staking, informatie, nachtonderbreking), tijd/taal/weer, zoekbalk |
+| `2-status-zoeken.js` | tabbladen (`go`), Kaartjes Nationaal/Internationaal (`kSub`), controle Diensten-sleutel (inloggen zelf staat in `hs_diensten.html`), HS-storingsdialoog (storing, werkzaamheden, staking, informatie, nachtonderbreking), tijd/taal/weer, zoekbalk |
 | `3-reisplanner.js` | NS-reisplanner |
 | `4-storingen.js` | NS-storingen, tab Storingen (NS en HS), tussenhaltes van een trein |
 | `5-bus.js` | bus via Transitous (vangnet), OV-reisplanner, tussenhaltes van een busrit |

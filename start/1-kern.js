@@ -13,7 +13,7 @@ informatie:{c:"#4d7cff",l:"Informatie",lf:"Information",nl:"Informatie — reisi
 nacht:{c:"#5b7cff",l:"Nachtonderbreking",lf:"Interruption de nuit",nl:"Nachtonderbreking — vannacht rijden er geen treinen",fr:"Interruption de nuit — pas de trains cette nuit"}};
 var cfg=ls("hs_status3")||{type:"operationeel",nl:"",fr:""};if(!ST[cfg.type])cfg={type:"operationeel",nl:"",fr:""};
 /* ── data ── */
-var TABS=[["home","🏠","Start","Accueil"],["vertrek","🚉","Vertrek","Départs"],["storingen","⚠️","Storingen","Perturbations"],["grens","🌐","Grens","Frontière"],["plan","🧭","Reisplanner","Itinéraire"],["lijnkaart","🗺️","Lijnkaart","Carte"],["live","🚆","Live","Direct"],["kaartjes","🎫","Kaartjes","Billets"],["intl","🌍","Internationaal","International"],["diensten","🧰","Diensten","Services"],["instellingen","⚙️","Instellingen","Réglages"]];
+var TABS=[["home","🏠","Start","Accueil"],["vertrek","🚉","Vertrek","Départs"],["storingen","⚠️","Storingen","Perturbations"],["grens","🌐","Grens","Frontière"],["plan","🧭","Reisplanner","Itinéraire"],["lijnkaart","🗺️","Lijnkaart","Carte"],["live","🚆","Live","Direct"],["kaartjes","🎫","Kaartjes","Billets"],["diensten","🧰","Diensten","Services"],["instellingen","⚙️","Instellingen","Réglages"]];
 var HOME=[
 {n:"Treinposities",nf:"Position des trains",ic:"📡",u:"https://treinposities.nl",c:"#ff4136",nl:"Alle treinen live op de kaart",fr:"Tous les trains en direct sur la carte",live:1},
 {n:"NS",ic:"🇳🇱",u:"https://www.ns.nl",c:"#4d7cff",nl:"Reisplanner, storingen en tickets",fr:"Itinéraires, perturbations et billets"},
@@ -23,7 +23,9 @@ var HOME=[
 {n:"Dienstregeling",nf:"Horaires",ic:"🗓️",u:"https://www.ns.nl/reisplanner",c:"#a5a8ab",nl:"Plan je reis bij NS",fr:"Planifier un trajet sur NS.nl"}];
 var KAART=[
 {n:"NS",ic:"🇳🇱",u:"https://www.ns.nl/kaartjes/bestellen/kaartjes-kopen",c:"#4d7cff",nl:"Kaartjes kopen via NS.nl",fr:"Acheter des billets sur NS.nl"},
-{n:"NMBS",nf:"SNCB",ic:"🇧🇪",u:"https://www.belgiantrain.be/nl/buy/tickets/search",c:"#a5a8ab",nl:"Kaartjes kopen via NMBS",fr:"Acheter des billets à la SNCB",k:1}];
+{n:"NMBS",nf:"SNCB",ic:"🇧🇪",u:"https://www.belgiantrain.be/nl/buy/tickets/search",c:"#a5a8ab",nl:"Kaartjes kopen via NMBS",fr:"Acheter des billets à la SNCB",k:1},
+{n:"DB",ic:"🇩🇪",u:"https://www.bahn.de",c:"#ff4136",nl:"Kaartjes binnen Duitsland",fr:"Billets en Allemagne"},
+{n:"SNCF Connect",ic:"🇫🇷",u:"https://www.sncf-connect.com",c:"#4d7cff",nl:"Kaartjes binnen Frankrijk",fr:"Billets en France"}];
 var INTL=[
 {n:"NMBS / B-Europe",nf:"SNCB / B-Europe",ic:"🇧🇪",tip:"nmbs",c:"#a5a8ab",nl:"België & internationale verbindingen",fr:"Belgique et liaisons internationales"},
 {n:"NS International",ic:"🇳🇱",u:"https://www.nsinternational.com/nl",c:"#4d7cff",nl:"Van Nederland naar het buitenland",fr:"Des Pays-Bas vers l’étranger"},

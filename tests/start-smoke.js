@@ -136,6 +136,15 @@ const server = http.createServer((req, res) => {
       for (const t of tabs) { await pg.evaluate((id) => go(id), t); await pg.waitForTimeout(350); const on = await pg.evaluate((id) => { const e = document.getElementById("p-" + id); return !!e && e.classList.contains("on"); }, t); if (!on) bad.push(t); }
       ok(!bad.length, "niet geopend: " + bad.join(", ")); ok(!errs.length, errs.join(" | "));
     });
+    await check("Kaartjes: wisselen tussen Nationaal en Internationaal (ook via #intl)", async () => {
+      await pg.evaluate(() => go("kaartjes")); await pg.click('#ktab button[data-k="nat"]');
+      ok(await pg.isVisible("#g-kaartjes"), "Nationaal niet zichtbaar"); ok(!(await pg.isVisible("#g-intl")), "Internationaal staat ook open");
+      ok(/DB/.test(await pg.textContent("#g-kaartjes")) && /SNCF/.test(await pg.textContent("#g-kaartjes")), "DB of SNCF ontbreekt bij Nationaal");
+      await pg.click('#ktab button[data-k="intl"]'); ok(await pg.isVisible("#g-intl"), "Internationaal niet zichtbaar"); ok(/Eurostar/.test(await pg.textContent("#g-intl")), "Eurostar ontbreekt");
+      await pg.evaluate(() => { go("home"); go("intl"); });
+      ok(await pg.evaluate(() => document.getElementById("p-kaartjes").classList.contains("on") && !document.getElementById("g-intl").hidden), "#intl opent niet Kaartjes → Internationaal");
+      ok(!(await pg.$('#nv button[data-t="intl"]')), "knop Internationaal staat nog in de zijbalk");
+    });
     await ctx.close();
   }
 

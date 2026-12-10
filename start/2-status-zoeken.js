@@ -6,11 +6,15 @@ var unl=false,TOK="";try{TOK=sessionStorage.getItem("hs_tok")||"";if(!TOK){var k
 /* Diensten zelf (inlogscherm, tegels, passkeys) staan in hs_diensten.html; hier blijft alleen de controle voor het beheer van HS-storingen */
 if(TOK)fetch(TRAIN_API+"?check="+encodeURIComponent(TOK),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){unl=!!j.ok;if(!unl){try{sessionStorage.removeItem("hs_tok");localStorage.removeItem("hs_tok_keep")}catch(e){}}
  if(location.hash==="#beheer"){try{history.replaceState(null,"","#home")}catch(e){}if(unl)setTimeout(openStatus,200)}}).catch(function(){});
-function go(id){if(id==="kaart")id="grens";if(id==="diensten"){location.href="hs_diensten.html";return}if(id==="beheer")id="home";if(!document.getElementById("p-"+id))id="home";
+function go(id){if(id==="kaart")id="grens";if(id==="intl"){kSub("intl");id="kaartjes"}if(id==="diensten"){location.href="hs_diensten.html";return}if(id==="beheer")id="home";if(!document.getElementById("p-"+id))id="home";
  document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("on",p.id==="p-"+id)});
  document.querySelectorAll("#nv button").forEach(function(b){if(b.dataset.t===id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
  if(id==="vertrek"&&!booted){booted=1;if(vtCur==="sto")vtCur="trn";$("bd").innerHTML='<div class="vtab" role="tablist"><button id="vt-trn" data-v="trn" role="tab">🚆 '+T("Trein","Train")+'</button><button id="vt-bus" data-v="bus" role="tab">🚌 '+T("Bus","Bus")+'</button><button id="vt-hs" data-v="hs" role="tab">'+HS.logo(14)+' HS</button></div><div class="bgrp trn"><div class="bh">🚆 '+T("Trein","Train")+'</div><div class="vs" id="vstaat"><div class="em">…</div></div></div>'+'<div class="bgrp bus" data-v="bus"><div class="bh">🚌 '+T("Bus","Bus")+'</div><div class="busg" id="busg"></div></div>'+'<div class="bgrp hsg" data-v="hs"><div class="bh">HS</div><div id="hsv"></div></div>';busInit();vtSet(vtCur)}
  if(id==="lijnkaart"&&!$("lkf").src)$("lkf").src="hs_lijnkaart.html?embed=1";if(id==="live"&&!$("lvf").src)$("lvf").src="hs_lijnkaart.html?embed=1&live=1";if(id==="vertrek")trainDraw();if(id==="storingen"){stSub(stCur);stoUp();stoDraw();hsStoUp()}if(id==="plan"){planInit();psSet(psCur)}if(id==="grens"){bdDraw();bdUp()}try{history.replaceState(null,"","#"+id)}catch(e){}scrollTo({top:0,behavior:rm?"auto":"smooth"})}
+/* Kaartjes: Nationaal of Internationaal (keuze per apparaat onthouden) */
+function kSub(k){if(k!=="intl")k="nat";try{localStorage.setItem("hs_kaart",k)}catch(e){}$("g-kaartjes").hidden=k!=="nat";$("g-intl").hidden=k!=="intl";document.querySelectorAll("#ktab button").forEach(function(b){var on=b.dataset.k===k;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)})}
+$("ktab").addEventListener("click",function(e){var b=e.target.closest("button[data-k]");if(b)kSub(b.dataset.k)});
+(function(){var k="nat";try{k=localStorage.getItem("hs_kaart")||"nat"}catch(e){}kSub(k)})();
 addEventListener("hashchange",function(){go(location.hash.slice(1))});
 /* status */
 function applyStatus(){setTimeout(function(){if(window.nvBadge)nvBadge()},0);var c=ST[cfg.type],n=cfg.nl||c.nl,f=cfg.fr||cfg.nl||c.fr;document.documentElement.style.setProperty("--sc",c.c);var nb=document.querySelector('#nv button[data-t="lijnkaart"]');if(nb){nb.classList.toggle("hsd",cfg.type!=="operationeel");nb.style.setProperty("--dc",c.c)}
@@ -193,7 +197,7 @@ $("q").addEventListener("keydown",function(e){var a=sgItems();if(sg.style.displa
  else if(e.key==="Enter"&&si>-1){e.preventDefault();a[si].click()}else if(e.key==="Escape")sg.style.display="none"});
 document.addEventListener("click",function(e){if(!e.target.closest(".sw,#sg"))sg.style.display="none"});
 addEventListener("keydown",function(e){if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==="INPUT"||document.querySelector("dialog[open]"))return;
- if(e.key==="/"){e.preventDefault();go("home");$("q").focus();return}var t=TABS[parseInt(e.key,10)-1];if(t)go(t[0])});
+ if(e.key==="/"){e.preventDefault();go("home");$("q").focus();return}var t=TABS[e.key==="0"?9:parseInt(e.key,10)-1];if(t)go(t[0])});
 if(!rm)addEventListener("mousemove",function(e){var r=document.documentElement.style;r.setProperty("--mx",(e.clientX/innerWidth-.5)*-40);r.setProperty("--my",(e.clientY/innerHeight-.5)*-24)});
 (function(){var K="hs_bg_list",R="Mister-Yoshi/mister-yoshi.github.io",F="achtergronden";
  function use(u){if(!u||!u.length)return;var c=u[Math.random()*u.length|0],im=new Image();im.onload=function(){document.body.style.backgroundImage="linear-gradient(160deg,rgba(0,6,22,.9),rgba(0,14,40,.86) 55%,rgba(0,8,25,.92)),url('"+c+"')";document.body.style.backgroundSize="auto,cover";document.body.style.backgroundAttachment=innerWidth>600?"fixed":"scroll"};im.src=c}
