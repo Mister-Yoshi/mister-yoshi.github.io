@@ -566,3 +566,10 @@ Draait in de Worker op `/discord` (interactions via HTTP, geen gateway: de bot s
 - **Systeemberichten:** na elke run van `ov-btm.yml` meldt de Action het aan de Worker (`?ovnotify=<run_id>`). De Worker controleert bij GitHub dat het een echte recente run is en plaatst één bericht in het kanaal. 's Nachts zonder wijzigingen blijft het stil.
 - **Commando's aanmelden** gebeurt vanzelf bij het eerste verzoek (versie `DC_CMDV` in de Worker; ophogen als er een commando bijkomt).
 - **Instellingen in Cloudflare:** geheimen `DISCORD_APP_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`; variabelen `DISCORD_CHANNEL_ID` (systeemkanaal) en `DISCORD_OWNER_ID` (jouw Discord-gebruikers-ID). In de Developer Portal: *Interactions Endpoint URL* = `https://hs-trein.mitchell-middelbosch.workers.dev/discord`.
+
+
+## HS-net: tijden, eerste/laatste rit en concept-sporen
+
+- **Tijdvelden** in HS Net geven een wijziging pas door als je het veld verlaat. Eerder bouwde het formulier zich opnieuw op zodra het uur ingevuld was, waardoor de rest van wat je typte wegviel.
+- **Eerste en laatste rit van alle lijnen** (tab Lijnen, zonder lijn geselecteerd): per lijn werkdag en weekend in één overzicht. Weekend leeg = zoals op werkdagen. In de conceptmodus pas je zo de lijnen van het concept aan.
+- **Sporen en stations in het concept:** in de conceptmodus krijgt het concept een eigen kopie van sporen en stations. Bewaard wordt alleen het verschil (`nx.dsp`, `nx.dst` = `{add, del}`), zodat wijzigingen in het huidige net blijven. Vanaf de ingangsdatum liggen de nieuwe sporen er (`nxPrep` in `hs-net.js`, en de Worker zet ze bij het eerstvolgende opslaan definitief in het net). Beperking: plannen vóór de ingangsdatum voor een datum erna rekent nog met het huidige spoor.

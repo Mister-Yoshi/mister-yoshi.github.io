@@ -470,6 +470,24 @@ test("concept-dienstregeling: vanaf de ingangsdatum rijden de lijnen uit het con
   eq(N.line("IC").tt.wk.f, 30, "vandaag is nog de huidige dienstregeling");
 });
 
+test("concept-sporen: een nieuw spoor in het concept ligt er pas vanaf de ingangsdatum", () => {
+  const net = setup({ now: at(2026, 12, 11, 10, 0) });
+  const sp0 = net.sp.length, extra = { id: "sNIEUW", a: net.st[0].id, b: net.st[net.st.length - 1].id, t: "n" };
+  const weg = net.sp[0].id;
+  net.nx = { d: "2026-12-14", n: "DR 2027", ln: JSON.parse(JSON.stringify(net.ln)), dsp: { add: [extra], del: [weg] }, dst: { add: [{ id: "STN", n: "Nieuw Station", x: 1, y: 1 }], del: [] } };
+  N.use(net);
+  ok(net.sp.length === sp0 && !net.sp.some((g) => g.id === "sNIEUW"), "voor de ingangsdatum ligt het nieuwe spoor er nog niet");
+  ok(!N.st("STN"), "nieuw station bestaat nog niet");
+  const d = N.nxDiff(net.sp, N.nxApply(net.sp, net.nx.dsp));
+  ok(d && d.add.length === 1 && d.del.length === 1, "verschil heen en terug klopt");
+  ok(JSON.stringify(N.nxApply(N.nxApply(net.sp, net.nx.dsp), net.nx.dsp)) === JSON.stringify(N.nxApply(net.sp, net.nx.dsp)), "twee keer toepassen geeft hetzelfde");
+  const net2 = setup({ now: at(2026, 12, 14, 8, 0) });
+  net2.nx = { d: "2026-12-14", n: "DR 2027", ln: JSON.parse(JSON.stringify(net2.ln)), dsp: { add: [extra], del: [weg] }, dst: { add: [{ id: "STN", n: "Nieuw Station", x: 1, y: 1 }], del: [] } };
+  N.use(net2);
+  ok(net2.sp.some((g) => g.id === "sNIEUW") && !net2.sp.some((g) => g.id === weg), "op de ingangsdatum ligt het nieuwe spoor er en is het oude weg");
+  ok(N.st("STN") && N.st("STN").n === "Nieuw Station", "nieuw station bestaat vanaf de ingangsdatum");
+});
+
 test("combinatietest: alle soorten × plekken × gevolgen × filters × eindtijden volgen de regels", () => {
   const r = require("./matrix.js")(N, { at, hm, makeNet, setNow: (t) => { NOW = t; } });
   if (r.fails.length) throw new Error(r.fails.length + " fout(en) in " + r.n + " combinaties:\n      " + r.fails.slice(0, 25).join("\n      "));

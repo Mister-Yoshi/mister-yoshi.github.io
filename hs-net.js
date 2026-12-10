@@ -357,7 +357,14 @@
   /* ---------- Concept-dienstregeling: NET.nx = {d: "JJJJ-MM-DD", n: naam, nf: naam FR, ln: [lijnen]} ----------
      Vanaf datum d rijden de lijnen uit nx.ln in plaats van NET.ln (zelfde id's, zodat plannen, sporen en treindienst blijven werken).
      Vóór die datum verandert er niets. Extra ritten (sx) gelden in beide. */
+  /* Sporen en stations in het concept: als verschil t.o.v. het huidige net (nx.dsp / nx.dst = {add: [objecten], del: [ids]}),
+     zodat wijzigingen in het huidige net (bijv. een stationsnaam) niet verloren gaan. Vanaf de ingangsdatum "liggen" ze er. */
+  function nxApply(base, df) { if (!df || (!df.add && !df.del)) return base; var del = {}, add = df.add || []; (df.del || []).forEach(function (id) { del[id] = 1; }); add.forEach(function (o) { if (o && o.id) del[o.id] = 1; });
+    return (base || []).filter(function (o) { return !del[o.id]; }).concat(add.filter(function (o) { return o && o.id; })); }
+  function nxDiff(base, conc) { var B = {}, C = {}, add = [], del = []; (base || []).forEach(function (o) { B[o.id] = JSON.stringify(o); }); (conc || []).forEach(function (o) { C[o.id] = 1; if (B[o.id] !== JSON.stringify(o)) add.push(o); });
+    (base || []).forEach(function (o) { if (!C[o.id]) del.push(o.id); }); return add.length || del.length ? { add: add, del: del } : null; }
   function nxPrep() { var X = NET.nx; if (!X || !Array.isArray(X.ln) || !/^\d{4}-\d{2}-\d{2}$/.test(X.d || "")) { NET.nx = null; return; }
+    if (ymd(new Date(Date.now())) >= X.d) { if (X.dsp) NET.sp = nxApply(NET.sp, X.dsp); if (X.dst) NET.st = nxApply(NET.st, X.dst); } // vanaf de ingangsdatum liggen de nieuwe sporen er
     X.ln.forEach(function (l) { try { Object.defineProperty(l, "_nx", { value: 1, enumerable: false, configurable: true }); } catch (e) {} }); }
   function nxOn(d) { var X = NET && NET.nx; return !!(X && X.ln && ymd(d ? new Date(d) : new Date()) >= X.d); }
   function lineSet(d) { return nxOn(d) ? NET.nx.ln.concat(WLX) : NET.ln.concat(WL); }
@@ -911,7 +918,7 @@
 
   w.HS = w.HS || {};
   w.HS.net = { API: API, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, bundle: bundle, busNeed: busNeed, tdFind: tdFind, tdLid: tdLid, segMin: segMin,
-    ms: ms, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
+    ms: ms, nxApply: nxApply, nxDiff: nxDiff, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },

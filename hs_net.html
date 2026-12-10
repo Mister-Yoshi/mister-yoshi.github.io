@@ -7,7 +7,7 @@
 <title>HS Net · Réseau CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261209a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261210a"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c;--sea:#081226}
 *{box-sizing:border-box}
@@ -211,6 +211,11 @@ select.sxts{width:78px!important;flex:0 0 78px;padding:8px 4px!important}
 .plrl .lb{font-size:11px;padding:2px 8px}.plrl .e{grid-column:1/-1;color:#ffc966}
 
 .hsn{display:inline-block;font-size:11px;font-weight:800;background:#ff4136;color:#fff;border-radius:6px;padding:1px 6px;margin-right:4px}.pli.hsc{font-weight:800;padding:6px 12px;color:#fff}.pli.hsc.on{background:#ff4136;border-color:#ff4136}
+
+.elr{margin:12px 0;border:1px solid var(--line,#2a3554);border-radius:12px;padding:8px 12px}.elr summary{cursor:pointer;font-weight:600}
+.elr-w{margin-top:8px;font-size:13px}.elr-h{display:grid;grid-template-columns:64px 1fr 1fr;gap:6px;color:var(--dim,#9aa6c4);font-weight:600;padding:0 0 4px}
+.elr-r{padding:8px 0;border-top:1px solid rgba(255,255,255,.07)}.elr-l{margin-bottom:6px}.elr-g{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+.elr-g span{color:var(--dim,#9aa6c4);font-size:12px}.elr-g input[type=time]{width:100%;min-width:0;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -711,7 +716,8 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="
  h+=NET.ln.length?'<ul class="list">'+NET.ln.map(function(x){var a=stById((x.stops[0]||{}).s),b=stById((x.stops[x.stops.length-1]||{}).s),f=x.tt&&x.tt.wk&&+x.tt.wk.f;
   var hd=!!HID[x.id];return '<li data-id="'+x.id+'" class="'+(x.id===SEL.ln?"sel":"")+(hd?" lhid":"")+'">'+lab(x)+'<div class="g"><b>'+(a&&b?esc(nm(a))+' – '+esc(nm(b)):T("nog geen haltes","pas encore d’arrêts"))+'</b><small>'+x.stops.length+' '+(L.fr&&!L.nl?"arrêts":"haltes")+(f?" · "+(f<60?(60/f)+"× "+(L.fr&&!L.nl?"par heure":"per uur"):f===60?(L.fr&&!L.nl?"1× par heure":"1× per uur"):(L.fr&&!L.nl?"toutes les 2 h":"elke 2 uur")):"")+(hd?" · "+(L.fr&&!L.nl?"masquée":"verborgen"):"")+'</small></div><button type="button" class="eye" data-eye="'+x.id+'" aria-pressed="'+(!hd)+'" title="'+(hd?(L.fr&&!L.nl?"Afficher sur la carte":"Tonen op de kaart"):(L.fr&&!L.nl?"Masquer sur la carte":"Verbergen op de kaart"))+'">'+(hd?EYE0:EYE1)+'</button></li>'}).join("")+'</ul>'
   :(l?"":'<p class="empty">'+T("Nog geen lijnen. Maak eerst stations, leg spoor, en maak dan een lijn.","Pas encore de lignes. Créez des gares, posez la voie, puis créez une ligne.")+'</p>');
- h+=snetHtml();E.innerHTML=h;snetBind(E);$("lnew").onclick=newLine;$("lbk").onclick=function(){tab("set");var f=$("bkdl");if(f)f.scrollIntoView({block:"center"})};
+ if(!l&&NET.ln.length)h+=flHtml();
+ h+=snetHtml();E.innerHTML=h;snetBind(E);flBind(E);$("lnew").onclick=newLine;$("lbk").onclick=function(){tab("set");var f=$("bkdl");if(f)f.scrollIntoView({block:"center"})};
  E.querySelectorAll("li[data-id]").forEach(function(li){li.onclick=function(){SEL.ln=SEL.ln===li.dataset.id?null:li.dataset.id;renderLn();draw()}});
  E.querySelectorAll("[data-eye]").forEach(function(b){b.onclick=function(ev){ev.stopPropagation();var id=b.dataset.eye;if(HID[id])delete HID[id];else HID[id]=1;hidSave();renderLn();draw()}});
  if($("lvall"))$("lvall").onclick=function(){HID={};hidSave();renderLn();draw()};
@@ -737,7 +743,9 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="
  E.querySelectorAll("input.rt").forEach(function(inp){inp.onchange=function(){var v=this.value.trim();l.stops[+this.dataset.i].rt=v===""?null:Math.max(1,Math.round(+v));mark();preview(l)}});
  E.querySelectorAll("[data-up]").forEach(function(b){b.onclick=function(){var i=+b.dataset.up;if(i<1)return;var t=l.stops[i];l.stops[i]=l.stops[i-1];l.stops[i-1]=t;autoTracks(l);mark();renderLn();draw()}});
  E.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){l.stops.splice(+b.dataset.rm,1);autoTracks(l);mark();renderLn();draw()}});
- E.querySelectorAll("[data-k]").forEach(function(inp){inp.onchange=function(){var p=this.dataset.k.split("."),o=l.tt[p[0]];if(!o)return;o[p[1]]=this.type==="checkbox"?this.checked:this.value;if(o[p[1]]==="")delete o[p[1]];mark();preview(l);if(/^(f|a|z|at|af|zh|zt|ra|both)$/.test(p[1])){var sy=window.scrollY,ad=document.querySelector(".avd[open]");renderLn();window.scrollTo(0,sy)}}});
+ E.querySelectorAll("[data-k]").forEach(function(inp){inp.onchange=function(){var p=this.dataset.k.split("."),o=l.tt[p[0]];if(!o)return;o[p[1]]=this.type==="checkbox"?this.checked:this.value;if(o[p[1]]==="")delete o[p[1]];mark();var inp2=this,re=function(){preview(l);if(/^(f|a|z|at|af|zh|zt|ra|both)$/.test(p[1])){var sy=window.scrollY;renderLn();window.scrollTo(0,sy)}};
+  /* tijdveld: pas opnieuw opbouwen als je klaar bent met typen (anders valt het eerste cijfer weg) */
+  re()}});
  $("lwe").onchange=function(){l.tt.we=this.checked?JSON.parse(JSON.stringify(l.tt.wk)):null;if(l.tt.we)l.tt.we.f=60;mark();renderLn()};
  $("lmap").onclick=function(){setMode(MODE==="ln"?"view":"ln");renderLn()};
  $("lbj").onclick=function(){boekje(l)};
@@ -816,7 +824,8 @@ function updTimes(l){var E=$("s-ln");if(!E||!l.tt||!l.tt.wk)return;var p=l.tt.wk
    else h+='<span>← '+(F?"arr.":"aan")+' <b>'+hhmm(ta)+'</b>'+(i>0?' · '+(F?"dép.":"vertr.")+' <b>'+hhmm(td)+'</b>':"")+'</span>'}
   c.innerHTML=h;bindQ(c,l)})}
 function bindQ(c,l){var p=l.tt.wk,set=function(k,v){p[k]=v;if(k==="a"){var f=E2('[data-k="wk.a"]');if(f)f.value=v}mark();preview(l)};
- c.querySelectorAll("[data-tq]").forEach(function(inp){inp.onchange=function(){if(/^\d{2}:\d{2}$/.test(this.value))set(this.dataset.tq,this.value)}});
+ c.querySelectorAll("[data-tq]").forEach(function(inp){inp.onchange=function(){var me=this;if(!/^\d{2}:\d{2}$/.test(me.value))return;
+  set(me.dataset.tq,me.value)}});
  c.querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){var k=b.dataset.q,cur=p[k]||p.a||"06:00",hh=cur.split(":")[0];set(k,hh+":"+String(b.dataset.m).padStart(2,"0"))}})}
 function E2(q){var E=$("s-ln");return E?E.querySelector(q):null}
 /* ================= Dienst: dienstregeling per station en conflicten ================= */
@@ -1148,7 +1157,7 @@ function bkUse(n,msg){var E=bkCheck(n);if(!E){$("bkm").innerHTML=T("Dit bestand 
  $("bkm").innerHTML=msg+" "+E.st.length+" "+T("stations","gares")+", "+E.sp.length+" "+T("spoorstukken","tronçons")+", "+E.ln.length+" "+T("lijnen","lignes")+". "+T("Druk op Opslaan om het voor iedereen te laten gelden.","Appuyez sur Enregistrer pour l’appliquer à tous.");return true}
 function bkBind(){if(!$("bkdl"))return;
  $("bkdl").onclick=function(){var d=new Date(),f="hs-net-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+".json";
-  var NO=netOut(),b=new Blob([JSON.stringify({app:"hs-net",saved:d.toISOString(),rev:REV,net:{v:NET.v||1,st:NET.st,sp:NET.sp,wp:NET.wp||[],ln:NO.ln,nx:NO.nx||null,poi:NET.poi||[],plan:NET.plan||[],cal:NET.cal||[],sx:NET.sx||[],td:NET.td||[],snet:NET.snet||[],fl:NET.fl||[],cfg:NET.cfg||{}}},null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+  var NO=netOut(),b=new Blob([JSON.stringify({app:"hs-net",saved:d.toISOString(),rev:REV,net:{v:NET.v||1,st:NO.st,sp:NO.sp,wp:NET.wp||[],ln:NO.ln,nx:NO.nx||null,poi:NET.poi||[],plan:NET.plan||[],cal:NET.cal||[],sx:NET.sx||[],td:NET.td||[],snet:NET.snet||[],fl:NET.fl||[],cfg:NET.cfg||{}}},null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
   $("bkm").innerHTML=T("Gedownload: ","Téléchargé : ")+esc(f)};
  $("bkld").onclick=function(){$("bkf").click()};
  $("bkf").onchange=function(){var f=this.files&&this.files[0];if(!f)return;if(f.size>5e6){$("bkm").innerHTML=T("Bestand is te groot.","Fichier trop volumineux.");return}
@@ -1257,7 +1266,7 @@ function snetExport(q,fmt,fr){var m=$("snm"),r=snetSVG(q,fr);if(!r){if(m)m.inner
  if(fmt==="svg"){download(new Blob([r.svg],{type:"image/svg+xml"}),file+".svg");if(m)m.innerHTML=T("SVG gedownload.","SVG téléchargé.");return}
  var img=new Image();img.onload=function(){var c=document.createElement("canvas");c.width=r.w*2;c.height=r.h*2;var g=c.getContext("2d");g.scale(2,2);g.drawImage(img,0,0);c.toBlob(function(b){download(b,file+(fr?"-fr":"")+".png");if(m)m.innerHTML=T("PNG gedownload.","PNG téléchargé.")},"image/png")};
  img.onerror=function(){if(m)m.innerHTML=T("PNG maken mislukt; probeer SVG.","Échec du PNG ; essayez SVG.")};img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(r.svg)}
-window.__hsSnet=snetSVG;window.__hsNet=function(){return NET};window.__hsG=function(){return G};window.__hsSvg=function(){return svg};
+window.__hsSnet=snetSVG;window.__hsNet=function(){return NET};window.__hsTest={nxSwap:function(){nxSwap()},netOut:function(){return netOut()},mark:function(){mark()},renderLn:function(){renderLn()},tab:function(t){tab(t)},selLn:function(id){SEL.ln=id},flo:function(v){FLO=v}};window.__hsG=function(){return G};window.__hsSvg=function(){return svg};
 
 /* ================= Treindienst: tijdelijke spoorwijzigingen bovenop HS Net (leeg = geen effect) ================= */
 var TD={st:"",sel:null,ok2:"",ex:{}};
@@ -1394,9 +1403,37 @@ function chkOpen(msg){CHK=netCheck();chkBadge();var P=$("chkp"),F=L.fr&&!L.nl,G=
 $("chk").onclick=function(){var P=$("chkp");if(!P.classList.contains("hid")){P.classList.add("hid");return}chkOpen()};
 
 /* ---------- Concept-dienstregeling: NET.nx = {d, n, nf, ln}. In de bewerkmodus staan de conceptlijnen in NET.ln (en de huidige in nx.ln). ---------- */
-var EDNX=false;
-function nxSwap(){if(!NET.nx)return;var a=NET.ln;NET.ln=NET.nx.ln;NET.nx.ln=a;EDNX=!EDNX;SEL.ln=null;HS.net.use(NET);snapInit();nxBar();renderAll()}
-function netOut(){if(!EDNX||!NET.nx)return NET;var o={};for(var k in NET)o[k]=NET[k];o.ln=NET.nx.ln;o.nx={};for(var q in NET.nx)o.nx[q]=NET.nx[q];o.nx.ln=NET.ln;return o}
+/* Alle tijdvelden: Chrome meldt al een wijziging zodra het uur ingevuld is; als het formulier dan opnieuw wordt opgebouwd,
+   raak je de rest van wat je typt kwijt. Daarom wordt "change" van een tijdveld pas doorgegeven als je het veld verlaat. */
+document.addEventListener("focusin",function(e){if(e.target&&e.target.type==="time")e.target._foc=1},true);
+document.addEventListener("focusout",function(e){if(e.target&&e.target.type==="time")e.target._foc=0},true);
+document.addEventListener("change",function(e){var t=e.target;if(!t||t.type!=="time"||t._fire||!t._foc)return;e.stopImmediatePropagation();
+ if(!t._wb){t._wb=1;t.addEventListener("blur",function(){t._wb=0;t._fire=1;try{t.dispatchEvent(new Event("change",{bubbles:true}))}finally{t._fire=0}},{once:true})}},true);
+
+/* Eerste en laatste rit van alle lijnen in één overzicht (werkt ook in het concept, want dan staan de conceptlijnen in NET.ln) */
+var FLO=false;
+function flHtml(){var F=L.fr&&!L.nl,cell=function(l,k,f){var o=l.tt&&l.tt[k],v=o&&o[f]||"",ph=k==="we"&&!o&&l.tt&&l.tt.wk?l.tt.wk[f]||"":"";
+  return '<input type="time" data-fl="'+esc(l.id)+'|'+k+'|'+f+'" value="'+esc(v)+'"'+(ph?' placeholder="'+esc(ph)+'" title="'+esc(TX("Leeg = zoals op werkdagen ("+ph+")","Vide = comme en semaine ("+ph+")"))+'"':'')+'>'};
+ return '<details class="elr"'+(FLO?" open":"")+'><summary>🕐 '+T("Eerste en laatste rit van alle lijnen","Premier et dernier train de toutes les lignes")+(EDNX?' <small>('+TX("concept","brouillon")+')</small>':'')+'</summary>'+
+  '<div class="elr-w"><div class="elr-h"><span></span><span>'+T("Eerste","Premier")+'</span><span>'+T("Laatste","Dernier")+'</span></div>'+
+  NET.ln.map(function(l){return '<div class="elr-r"><div class="elr-l">'+lab(l)+'</div><div class="elr-g"><span>'+T("Werkdag","Semaine")+'</span>'+cell(l,"wk","a")+cell(l,"wk","z")+'<span>'+T("Weekend","Week-end")+'</span>'+cell(l,"we","a")+cell(l,"we","z")+'</div></div>'}).join("")+'</div>'+
+'<p class="note">'+T("Tijden gelden voor het vertrek aan het begin van de lijn. Weekend leeg = zoals op werkdagen. Voor een eigen laatste trein per richting: open de lijn, ‘Avond en einde dienst’.","Heures de départ au début de la ligne. Week-end vide = comme en semaine. Pour un dernier train par sens : ouvrez la ligne, « Soirée et fin de service ».")+'</p></details>'}
+function flBind(E){var d=E.querySelector("details.elr");if(!d)return;d.ontoggle=function(){FLO=d.open};
+ E.querySelectorAll("[data-fl]").forEach(function(inp){inp.onchange=function(){var q=this.dataset.fl.split("|"),l=lnById(q[0]);if(!l)return;l.tt=l.tt||{};var v=this.value;
+  if(!l.tt[q[1]]){if(!v)return;l.tt[q[1]]=JSON.parse(JSON.stringify(l.tt.wk||{f:30,both:true}))} /* weekend apart: begint als kopie van werkdagen */
+  if(v)l.tt[q[1]][q[2]]=v;else if(q[1]==="wk")return;else delete l.tt[q[1]][q[2]];
+  mark();hint(TX("Aangepast. Vergeet niet op te slaan.","Modifié. Pensez à enregistrer."))}})}
+var EDNX=false,CURSP=null,CURST=null;
+/* Concept bewerken: lijnen worden gewisseld; sporen en stations krijgt het concept als eigen kopie (huidig net + verschil nx.dsp/nx.dst).
+   Bij terugkeren of opslaan wordt alleen het verschil bewaard, zodat het huidige net er los van blijft. */
+function nxClone(a){return JSON.parse(JSON.stringify(a||[]))}
+function nxKeep(){if(!EDNX||!NET.nx||!CURSP)return;var X=NET.nx,a=HS.net.nxDiff(CURSP,NET.sp),b=HS.net.nxDiff(CURST,NET.st);if(a)X.dsp=a;else delete X.dsp;if(b)X.dst=b;else delete X.dst}
+function nxSwap(){if(!NET.nx)return;var X=NET.nx,a=NET.ln;
+ if(!EDNX){CURSP=NET.sp;CURST=NET.st;NET.sp=nxClone(HS.net.nxApply(CURSP,X.dsp));NET.st=nxClone(HS.net.nxApply(CURST,X.dst))}
+ else{nxKeep();NET.sp=CURSP;NET.st=CURST;CURSP=CURST=null}
+ NET.ln=X.ln;X.ln=a;EDNX=!EDNX;SEL.ln=null;SEL.sp=null;SEL.st=null;HS.net.use(NET);snapInit();nxBar();renderAll()}
+function netOut(){if(!EDNX||!NET.nx)return NET;nxKeep();var o={};for(var k in NET)o[k]=NET[k];o.ln=NET.nx.ln;o.sp=CURSP;o.st=CURST;o.nx={};for(var q in NET.nx)o.nx[q]=NET.nx[q];o.nx.ln=NET.ln;return o}
+function nxCnt(df){return df?{a:(df.add||[]).length,d:(df.del||[]).length}:{a:0,d:0}}
 function nxDate(d,F){return new Date(d+"T12:00").toLocaleDateString(F?"fr-BE":"nl-NL",{weekday:"short",day:"numeric",month:"long",year:"numeric"})}
 function nxBar(){var b=$("nxbar");if(!b)return;if(!EDNX||!NET.nx){b.classList.add("hid");return}var F=L.fr&&!L.nl,X=NET.nx;
  b.innerHTML='<span>✏️ '+T("Je bewerkt het concept","Vous modifiez le brouillon")+' <b>'+esc((F?(X.nf||X.n):(X.n||X.nf))||TX("Nieuwe dienstregeling","Nouvel horaire"))+'</b> · '+T("gaat in op ","entre en vigueur le ")+esc(nxDate(X.d,F))+'</span><button class="btn" id="nxback" type="button">'+T("Terug naar huidige","Retour à l’actuel")+'</button>';
@@ -1410,11 +1447,12 @@ function nxHtml(){var F=L.fr&&!L.nl,X=NET.nx,h='<div class="form"><h3>🗓️ '+
    '<div class="bt"><button class="btn pri" id="nxmk">＋ '+T("Concept maken","Créer le brouillon")+'</button></div></div>';return h}
  var df=nxDiff(),dd=Math.round((new Date(X.d+"T00:00")-new Date(new Date().toDateString()))/864e5);
  h+='<div class="nxc"><b>'+esc((F?(X.nf||X.n):(X.n||X.nf))||TX("Nieuwe dienstregeling","Nouvel horaire"))+'</b><div class="nxs">'+T("Gaat in op ","Entre en vigueur le ")+esc(nxDate(X.d,F))+(dd>0?T(" (over "+dd+" dagen)"," (dans "+dd+" jours)"):"")+'</div><div class="nxs">'+
-  T(df.chg+" lijn(en) gewijzigd, "+df.add+" nieuw, "+df.del+" vervallen",df.chg+" ligne(s) modifiée(s), "+df.add+" nouvelle(s), "+df.del+" supprimée(s)")+'</div></div>'+
+  T(df.chg+" lijn(en) gewijzigd, "+df.add+" nieuw, "+df.del+" vervallen",df.chg+" ligne(s) modifiée(s), "+df.add+" nouvelle(s), "+df.del+" supprimée(s)")+'</div>'+
+  (function(){nxKeep();var a=nxCnt(X.dsp),b=nxCnt(X.dst);return a.a||a.d||b.a||b.d?'<div class="nxs">🛤️ '+T("Sporen: "+a.a+" nieuw of gewijzigd, "+a.d+" weg · stations: "+b.a+" nieuw of gewijzigd, "+b.d+" weg","Voies : "+a.a+" nouvelles ou modifiées, "+a.d+" supprimées · gares : "+b.a+" nouvelles ou modifiées, "+b.d+" supprimées")+'</div>':""})()+'</div>'+
   '<div class="row2" style="margin-top:8px"><label>'+T("Naam","Nom")+'<input id="nxn" maxlength="60" value="'+esc(X.n||"")+'"></label><label>'+T("Ingangsdatum","Date d’entrée en vigueur")+'<input id="nxd" type="date" value="'+esc(X.d)+'"></label></div>'+
   '<div class="bt" style="flex-wrap:wrap">'+(EDNX?'<button class="btn pri" id="nxed">'+T("Terug naar huidige dienstregeling","Retour à l’horaire actuel")+'</button>':'<button class="btn pri" id="nxed">✏️ '+T("Concept bewerken","Modifier le brouillon")+'</button>')+
   '<button class="btn" id="nxgo">'+T("Nu laten ingaan","Appliquer maintenant")+'</button><button class="btn" id="nxdel">'+T("Concept weggooien","Supprimer le brouillon")+'</button></div>'+
-  '<p class="note">'+T("In de bewerkmodus werken de tabs Lijnen, Dienst en Treindienst op het concept. Extra ritten, planning, materieel en stations gelden voor beide. Vergeet niet op te slaan.","En mode modification, les onglets Lignes, Horaire et Circulation portent sur le brouillon. Trains supplémentaires, planning, matériel et gares valent pour les deux. N’oubliez pas d’enregistrer.")+'</p></div>';
+  '<p class="note">'+T("In de bewerkmodus werken Lijnen, Sporen, Stations, Dienst en Treindienst op het concept: nieuw spoor dat je hier aanlegt, ligt er pas vanaf de ingangsdatum. Extra ritten, planning en materieel gelden voor beide. Vergeet niet op te slaan.","En mode modification, Lignes, Voies, Gares, Horaire et Circulation portent sur le brouillon : une voie posée ici n’existe qu’à partir de la date d’entrée en vigueur. Trains supplémentaires, planning et matériel valent pour les deux. N’oubliez pas d’enregistrer.")+'</p></div>';
  return h}
 function nxBind(){var F=L.fr&&!L.nl;
  if($("nxmk"))$("nxmk").onclick=function(){var d=$("nxd").value,today=HS.net.ymd(new Date());if(!d||d<=today){hint(TX("Kies een ingangsdatum in de toekomst.","Choisissez une date future."));return}
@@ -1423,8 +1461,8 @@ function nxBind(){var F=L.fr&&!L.nl;
  $("nxn").onchange=function(){NET.nx.n=this.value.trim().slice(0,60);mark();nxBar()};
  $("nxd").onchange=function(){var d=this.value;if(!d||d<=HS.net.ymd(new Date())){hint(TX("Kies een ingangsdatum in de toekomst, of gebruik ‘Nu laten ingaan’.","Choisissez une date future, ou « Appliquer maintenant »."));this.value=NET.nx.d;return}NET.nx.d=d;mark();renderPl();nxBar()};
  $("nxed").onclick=function(){nxSwap();tab(EDNX?"ln":"pl")};
- $("nxgo").onclick=function(){arm(this,"nxgo",function(){if(!EDNX){NET.ln=NET.nx.ln}NET.nx=null;EDNX=false;SEL.ln=null;HS.net.use(NET);mark();nxBar();renderAll();hint(TX("De nieuwe dienstregeling geldt nu. Sla op om hem voor iedereen in te laten gaan.","Le nouvel horaire s’applique. Enregistrez pour tous."))})};
- $("nxdel").onclick=function(){arm(this,"nxdel",function(){if(EDNX){NET.ln=NET.nx.ln}NET.nx=null;EDNX=false;SEL.ln=null;HS.net.use(NET);mark();nxBar();renderAll()})}}
+ $("nxgo").onclick=function(){arm(this,"nxgo",function(){if(!EDNX){NET.ln=NET.nx.ln;NET.sp=HS.net.nxApply(NET.sp,NET.nx.dsp);NET.st=HS.net.nxApply(NET.st,NET.nx.dst)}NET.nx=null;EDNX=false;CURSP=CURST=null;SEL.ln=null;HS.net.use(NET);mark();nxBar();renderAll();hint(TX("De nieuwe dienstregeling geldt nu. Sla op om hem voor iedereen in te laten gaan.","Le nouvel horaire s’applique. Enregistrez pour tous."))})};
+ $("nxdel").onclick=function(){arm(this,"nxdel",function(){if(EDNX){NET.ln=NET.nx.ln;NET.sp=CURSP;NET.st=CURST}NET.nx=null;EDNX=false;CURSP=CURST=null;SEL.ln=null;HS.net.use(NET);mark();nxBar();renderAll()})}}
 function renderTd(){var E=$("s-td");if(!E)return;HS.net.use(NET);NET.td=NET.td||[];var S=NET.st.slice().sort(function(a,b){return nm(a).localeCompare(nm(b))});
  if(!S.length){E.innerHTML='<p class="empty">'+T("Nog geen stations.","Pas encore de gares.")+'</p>';return}
  if(!stById(TD.st)){var c=S.filter(function(x){return x.cap})[0]||S[0];TD.st=c.id}

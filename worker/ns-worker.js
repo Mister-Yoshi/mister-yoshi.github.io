@@ -220,12 +220,16 @@ async function handle(req, env) {
         const seenNr = {};
         const fl = (Array.isArray(n.fl) ? n.fl : []).filter((f) => f && /^[A-Za-z0-9 ._-]{1,12}$/.test(String(f.nr || "")) && /^[a-z0-9_]{1,20}$/.test(String(f.mt || "")) && !seenNr[f.nr] && (seenNr[f.nr] = 1)).slice(0, 2500).map((f) => ({ nr: String(f.nr), mt: f.mt, ...(sid(f.dp) ? { dp: f.dp } : {}) }));
         // concept-dienstregeling: andere lijnen vanaf een ingangsdatum; is die datum al begonnen, dan wordt het concept de echte dienstregeling
-        let ln = n.ln, nx = null;
+        // ook nieuwe sporen en stations in het concept (nx.dsp / nx.dst = {add, del}): die "liggen" er vanaf de ingangsdatum
+        let ln = n.ln, st = n.st, sp = n.sp, nx = null;
         if (n.nx && /^\d{4}-\d{2}-\d{2}$/.test(n.nx.d || "") && Array.isArray(n.nx.ln) && n.nx.ln.length <= 400) {
           const today = new Date(Date.now() + 36e5).toISOString().slice(0, 10); // Europe/Amsterdam (wintertijd); een uur verschil is hier niet erg
-          if (n.nx.d <= today) ln = n.nx.ln; else nx = { d: n.nx.d, n: txt2(n.nx.n, 60), nf: txt2(n.nx.nf, 60), ln: n.nx.ln };
+          const df = (x) => (x && (Array.isArray(x.add) || Array.isArray(x.del)) ? { add: (x.add || []).filter((o) => o && typeof o.id === "string").slice(0, 2000), del: (x.del || []).filter((i) => typeof i === "string").slice(0, 2000) } : null);
+          const dsp = df(n.nx.dsp), dst = df(n.nx.dst);
+          if (n.nx.d <= today) { ln = n.nx.ln; if (dsp) sp = nxApplyW(sp, dsp); if (dst) st = nxApplyW(st, dst); }
+          else nx = { d: n.nx.d, n: txt2(n.nx.n, 60), nf: txt2(n.nx.nf, 60), ln: n.nx.ln, ...(dsp ? { dsp } : {}), ...(dst ? { dst } : {}) };
         }
-        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st: n.st, sp: n.sp, ln, poi, wp, cfg, plan, cal, sx, td, snet, fl, ...(nx ? { nx } : {}) };
+        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st, sp, ln, poi, wp, cfg, plan, cal, sx, td, snet, fl, ...(nx ? { nx } : {}) };
         await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
         if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
         return out({ ok: true, rev: net.rev, t: net.t });
@@ -1347,4 +1351,11 @@ async function dcHsStatus(env, st, prev) {
   const r = await fetch(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify(msg) });
   if (r.ok && !st.rec && st.type !== "operationeel") await env.HS_KV.put("dc:hsmsg", (await r.json()).id, { expirationTtl: 30 * 864e2 });
   if (st.type === "operationeel") await env.HS_KV.delete("dc:hsmsg");
+}
+
+// Concept-sporen/stations toepassen (zelfde regel als nxApply in hs-net.js)
+function nxApplyW(base, df) {
+  if (!df) return base;
+  const del = new Set([...(df.del || []), ...(df.add || []).map((o) => o.id)]);
+  return (base || []).filter((o) => !del.has(o.id)).concat(df.add || []);
 }
