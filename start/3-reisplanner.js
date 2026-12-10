@@ -59,14 +59,26 @@ function pDraw(tr){if(!tr.length){$("pr").innerHTML='<div class="card pms">'+T("
 function aclk(){var n=new Date(),s=n.getSeconds(),m=n.getMinutes()+s/60,h=n.getHours()%12+m/60;
  document.getElementById("hs").setAttribute("transform","rotate("+s*6+")");document.getElementById("hm").setAttribute("transform","rotate("+m*6+")");document.getElementById("hh").setAttribute("transform","rotate("+h*30+")")}
 aclk();setInterval(aclk,1000);
-$("lk").onsubmit=function(e){e.preventDefault();var c=$("lkc").value.trim();if(!c)return;var b=$("lk").querySelector(".lkb");b.disabled=true;$("lke").innerHTML=T("Code controleren…","Vérification du code…");
+$("lk").onsubmit=function(e){e.preventDefault();var c=$("lkc").value.trim();if(!c){lkErr(T("Voer eerst je dienstcode in.","Saisissez d’abord votre code."));return}var b=$("lk").querySelector(".lkb");b.disabled=true;$("lke").innerHTML=T("Code controleren…","Vérification du code…");
  fetch(TRAIN_API+"?unlock=1",{method:"POST",body:c,cache:"no-store"}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){b.disabled=false;
   if(x.j.ok&&x.j.token){unlockWith(x.j.token)}
+  else if(x.s===429){lkErr(T("Te veel pogingen. Probeer het over "+(x.j.wait||60)+" seconden opnieuw.","Trop d’essais. Réessayez dans "+(x.j.wait||60)+" secondes."));$("lkc").value="";lkDots()}
   else if(x.j.error==="nocode"){$("lke").innerHTML=T("Er is nog geen code ingesteld in de Worker (DIENSTEN_CODE).","Aucun code n’est encore défini dans le Worker (DIENSTEN_CODE).")}
-  else{$("lke").innerHTML=T("Onjuiste code. Probeer het opnieuw.","Code incorrect. Réessayez.");$("lkc").value="";$("lkc").focus()}})
+  else{lkErr(T("Onjuiste code. Probeer het opnieuw.","Code incorrect. Réessayez.")+(x.j.left===0?" "+T("Wacht nu even voor je het opnieuw probeert.","Patientez un peu avant de réessayer."):x.j.left!=null&&x.j.left<=3?" "+T("Nog "+x.j.left+" "+(x.j.left===1?"poging":"pogingen")+".","Encore "+x.j.left+" essai"+(x.j.left===1?"":"s")+"."):""));$("lkc").value="";lkDots();if(!LKCOARSE)$("lkc").focus()}})
  .catch(function(){b.disabled=false;$("lke").innerHTML=T("Kan de code nu niet controleren. Is de Worker bijgewerkt?","Impossible de vérifier le code. Le Worker est-il à jour ?")})};
-$("lkx").onclick=function(){unl=false;TOK="";try{sessionStorage.removeItem("hs_tok")}catch(e){}$("g-diensten").innerHTML="";$("pkl").innerHTML="";pkLoaded=0;lockUI()};
-function unlockWith(t){unl=true;TOK=t;try{sessionStorage.setItem("hs_tok",TOK)}catch(e){}$("lkc").value="";$("lke").textContent="";lockUI()}
+$("lkx").onclick=function(){unl=false;TOK="";try{sessionStorage.removeItem("hs_tok");localStorage.removeItem("hs_tok_keep")}catch(e){}$("lkg").classList.remove("open");$("g-diensten").innerHTML="";$("pkl").innerHTML="";pkLoaded=0;lockUI()};
+function unlockWith(t){TOK=t;try{sessionStorage.setItem("hs_tok",TOK);if($("lkr").checked)localStorage.setItem("hs_tok_keep",JSON.stringify({t:TOK,u:Date.now()+30*864e5}))}catch(e){}$("lkc").value="";lkDots();$("lke").textContent="";
+ /* poortje gaat open (groen), dan pas de diensten tonen */
+ $("lkg").classList.add("open");$("lk").classList.remove("bad");setTimeout(function(){unl=true;lockUI()},rm?0:450)}
+/* ---------- inlogscherm: pas (computer) en cijfertoetsenbord met poortje (telefoon) ---------- */
+var LKCOARSE=matchMedia("(pointer:coarse)").matches;
+function lkDots(){var v=$("lkc").value,n=Math.max(4,v.length+(v.length<24?1:0)),h="";for(var i=0;i<n;i++)h+='<i class="'+(i<v.length?"on":i===v.length?"cur":"")+'">'+(i<v.length?"•":"")+'</i>';$("lkd").innerHTML=h}
+function lkErr(m){$("lke").innerHTML=m;var f=$("lk");f.classList.remove("bad");void f.offsetWidth;f.classList.add("bad")}
+$("lkc").addEventListener("input",function(){this.value=this.value.replace(/\s/g,"");lkDots();$("lk").classList.remove("bad")});
+$("lkd").onclick=function(){if(!LKCOARSE)$("lkc").focus()};
+if(LKCOARSE){$("lkpad").hidden=false;$("lkc").readOnly=true;$("lk").classList.add("coarse")} /* telefoon: eigen toetsenbord, geen schermtoetsenbord dat alles wegschuift */
+$("lkpad").onclick=function(e){var b=e.target.closest("button");if(!b)return;var n=b.dataset.n,c=$("lkc");if(n==="bs")c.value=c.value.slice(0,-1);else if(n==="pk"){if(PKOK)$("lkp").click();return}else if(c.value.length<24)c.value+=n;lkDots();$("lk").classList.remove("bad");try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}};
+lkDots();
 /* ---------- Passkeys (WebAuthn): controle gebeurt in de Worker, sleutels in KV ---------- */
 var PKOK=!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext),pkLoaded=0,pkIds=[];
 function pkB(b){var a=new Uint8Array(b),t="";for(var i=0;i<a.length;i++)t+=String.fromCharCode(a[i]);return btoa(t).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
@@ -81,7 +93,7 @@ function pkMsg(e){var n=e&&(e.w||e.name);
  if(n==="old")return T("Deze browser kan geen passkey toevoegen. Werk de browser bij.","Ce navigateur ne peut pas ajouter de clé d’accès. Mettez-le à jour.");
  if(n==="TypeError"||!n)return T("Kan de Worker niet bereiken. Is hij bijgewerkt?","Impossible de joindre le Worker. Est-il à jour ?");
  return T("Passkey lukte niet ("+esc(String(n))+").","La clé d’accès a échoué ("+esc(String(n))+").")}
-$("lkpw").hidden=!PKOK;
+$("lkpw").hidden=!PKOK;if(!PKOK){var pkx=document.querySelector('#lkpad [data-n="pk"]');if(pkx)pkx.style.visibility="hidden";$("lkor").innerHTML=T("Met je dienstcode","Avec votre code de service")}
 $("lkp").onclick=function(){var b=this;b.disabled=true;$("lke").innerHTML=T("Passkey controleren…","Vérification de la clé d’accès…");
  pkOpts().then(function(j){return navigator.credentials.get({publicKey:{challenge:new TextEncoder().encode(j.challenge),rpId:j.rpId,userVerification:"required",timeout:60000}})})
  .then(function(c){var r=c.response;return pkPost("auth",{id:c.id,clientDataJSON:pkB(r.clientDataJSON),authenticatorData:pkB(r.authenticatorData),signature:pkB(r.signature)})})

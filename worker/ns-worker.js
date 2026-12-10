@@ -43,10 +43,17 @@ async function handle(req, env) {
       const tok = await dienstTok(code);
       if (q.has("check")) return out({ ok: q.get("check") === tok });
       if (req.method !== "POST") return out({ ok: false }, 405);
+      // te veel foute pogingen vanaf hetzelfde adres: even wachten (5 fout = 1 min, daarna telkens langer, max. 15 min)
+      const ip = req.headers.get("CF-Connecting-IP") || "?", fk = "lkfail:" + ip, KV = env.HS_KV;
+      const f = KV ? JSON.parse((await KV.get(fk)) || "null") || { n: 0, t: 0 } : { n: 0, t: 0 };
+      const MAXN = 5, waitMs = (n) => Math.min(15, 2 ** Math.max(0, n - MAXN)) * 6e4;
+      if (f.n >= MAXN && Date.now() < f.t + waitMs(f.n)) return out({ ok: false, error: "wait", wait: Math.ceil((f.t + waitMs(f.n) - Date.now()) / 1000) }, 429);
       const given = (await req.text()).trim();
-      if (given === String(code)) return out({ ok: true, token: tok });
+      if (given === String(code)) { if (KV && f.n) await KV.delete(fk); return out({ ok: true, token: tok }); }
       await new Promise((r) => setTimeout(r, 1200)); // remt het raden van codes af
-      return out({ ok: false }, 401);
+      f.n++; f.t = Date.now();
+      if (KV) await KV.put(fk, JSON.stringify(f), { expirationTtl: 3600 });
+      return out({ ok: false, left: Math.max(0, MAXN - f.n) }, 401);
     }
 
     // OVapi: live passages per halte (?ov=<TimingPointCode>[,<code>...], max. 40). Hoofdbron voor bus/tram/metro.
