@@ -101,8 +101,9 @@
     /* cabineraam en neus */
     if (o.f === "hst") cars += '<path d="M' + (x0 + 30) + ' ' + (top + 4) + ' C' + (x0 + 130) + ' ' + (top + 4) + ' ' + (front - 60) + ' ' + (top + 30) + ' ' + (front - 40) + ' ' + (top + 52) + ' L' + (x0 + 40) + ' ' + (top + 44) + ' Z" fill="#141b2c"/>';
     else cars += '<path d="M' + (x0 + 10) + ' ' + (top + 26) + ' L' + (front - 8) + ' ' + (top + 26 + (o.f === "spr" || o.f === "box" ? 0 : 18)) + ' L' + (front - 4) + ' ' + (top + 76) + ' L' + (x0 + 10) + ' ' + (top + 76) + ' Z" fill="#141b2c"/>';
-    var lx = o.f === "hst" ? x0 - 10 : x0 - 130;
-    cars += '<path d="M' + lx + ' ' + (bot - 50) + ' l14 -26 h22 l-14 26 z" fill="' + red + '"/><path d="M' + (lx + 30) + ' ' + (bot - 50) + ' l14 -26 h22 l-14 26 z" fill="' + blue + '"/><path d="M' + (lx + 60) + ' ' + (bot - 50) + ' l14 -26 h22 l-14 26 z" fill="' + grey + '"/>';
+    /* logo: bij hogesnelheid op de neus, anders in de witte strook onder de ramen (nooit over een raam) */
+    var hl = o.f === "hst", lx = hl ? x0 + 34 : x0 - 150, ly = hl ? bot - 50 : bot - 31, lh = hl ? 26 : 17, lw = hl ? 22 : 15, ls = hl ? 14 : 9, lg = hl ? 30 : 21;
+    [red, blue, grey].forEach(function (c, i) { cars += '<path d="M' + (lx + i * lg) + ' ' + ly + ' l' + ls + ' -' + lh + ' h' + lw + ' l-' + ls + ' ' + lh + ' z" fill="' + c + '"/>'; });
     cars += '</g>';
     /* koplamp, draaistellen */
     cars += '<ellipse cx="' + (front - (o.f === "hst" ? 40 : 14)) + '" cy="' + (bot - 34) + '" rx="' + (o.f === "hst" ? 26 : 10) + '" ry="5" fill="#cfe3ff"/>';
