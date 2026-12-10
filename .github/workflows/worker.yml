@@ -38,3 +38,14 @@ jobs:
             -F "metadata=@/tmp/meta.json;type=application/json" \
             -F "worker.js=@worker/ns-worker.js;filename=worker.js;type=application/javascript+module" -o /tmp/r.json
           python3 -c "import json;j=json.load(open('/tmp/r.json'));print('success:',j.get('success'));[print('::error::',e.get('code'),e.get('message')) for e in j.get('errors',[])];exit(0 if j.get('success') else 1)"
+      - name: Nachtelijke controle instellen (sein nieuwe dienstregeling)
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ]; then exit 0; fi
+          # 22:01 en 23:01 UTC = net na middernacht in zomer- en wintertijd; de Worker meldt elke ingangsdatum maar één keer
+          curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/hs-trein/schedules" \
+            -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" \
+            -d '[{"cron":"1 22 * * *"},{"cron":"1 23 * * *"}]' -o /tmp/s.json
+          python3 -c "import json;j=json.load(open('/tmp/s.json'));print('schedules:',j.get('success'));[print('::warning::Nachtelijke controle niet ingesteld:',e.get('code'),e.get('message')) for e in j.get('errors',[])]"
