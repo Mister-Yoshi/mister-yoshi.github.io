@@ -838,7 +838,7 @@ function draw(){setTimeout(prDep,0);statusBar();if(CFG.m==="in")drawIn();else if
 function nxDay(F){return NXS?new Date(NXS.d+"T12:00").toLocaleDateString(F?"fr-BE":"nl-NL",{weekday:"long",day:"numeric",month:"long"}):""}
 function nxTx(F){return NXS.kind==="new"?{h:F?"Aucun train ne part encore de cette gare.":"Er rijden vanaf dit station nog geen treinen.",p:F?"Seulement à partir du "+nxDay(true)+". Consultez le planificateur CFH.":"Pas vanaf "+nxDay(false)+". Kijk in de HS Reisplanner."}
  :{h:F?"Cette gare ferme bientôt":"Dit station gaat uit dienst",p:F?"À partir du "+nxDay(true)+", plus aucun train ne s’arrête ici. Consultez le planificateur CFH.":"Vanaf "+nxDay(false)+" stoppen hier geen treinen meer. Kijk in de HS Reisplanner."}}
-function nxNote(){if(!HSM||!HSOK||!NXS||NXS.kind!=="new")return;var bo=CFG.l==="w",F=lang==="fr",A=nxTx(F),B=nxTx(!F),
+function nxNote(){if(!HSM||!HSOK||!NXS||NXS.kind!=="new")return;var bo=false /* één taal tegelijk (taalregels Hoggynesië); bij wisselen volgt hij de taal van het bord */,F=lang==="fr",A=nxTx(F),B=nxTx(!F),
   blk=function(bc,sc){return '<b class="'+bc+'">'+esc(A.h)+'</b><small class="'+sc+'">'+esc(A.p)+'</small>'+(bo&&A.h!==B.h?'<small class="'+sc+' nx2">'+esc(B.h)+' '+esc(B.p)+'</small>':'')};
  if(CFG.m==="in")return; /* het informatiescherm toont het als bericht */
  if(CFG.m==="pq"){$("pq").innerHTML='<div class="pq-none nxw"><div>'+logoC()+blk("","")+'</div></div>';return}
