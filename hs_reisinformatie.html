@@ -334,6 +334,7 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 .wg{color:var(--dim);font-weight:600}
 .pr-wg{font-size:46px;font-weight:600;margin-top:6px;display:flex;align-items:center;gap:16px;white-space:nowrap;overflow:hidden}.pr-wg .lab{font-size:34px;padding:4px 16px}.pr-wg small{font-size:30px;color:var(--dim)}
 .nxw b{max-width:1500px}.nxw small{max-width:1500px}.nxw small.nx2{font-size:26px;margin-top:-6px}.pq-none.nxw>div{display:flex;flex-direction:column;align-items:center;gap:20px;padding:0 60px}.pq-none.nxw svg{width:160px;height:100px}.pq-none.nxw small{font-size:36px;font-weight:500;color:var(--dim)}
+.seg button:disabled{opacity:.38;cursor:not-allowed;border-style:dashed}
 </style>
 </head>
 <body>
@@ -384,7 +385,7 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
     <span class="lbl">Soort bord · Type d’écran</span>
     <div class="seg four" id="fm">
       <button type="button" data-v="ov" aria-pressed="true">Vertrekbord<br><small>Départs</small></button>
-      <button type="button" data-v="pr" aria-pressed="false">Perronbord<br><small>Écran de quai</small></button>
+      <button type="button" data-v="pr" aria-pressed="false" disabled aria-disabled="true" title="Uitgeschakeld · Désactivé">Perronbord<br><small>Uitgeschakeld · Désactivé</small></button>
       <button type="button" data-v="pq" aria-pressed="false">Perronbord groot<br><small>Grand écran de quai</small></button>
       <button type="button" data-v="in" aria-pressed="false">Informatiebord<br><small>Écran d’information</small></button>
     </div>
@@ -442,6 +443,8 @@ var W={nl:{exp:"Verwacht vertrek",night:"Geen treinen",nightsub:"Er rijden nu ge
 
 var P=new URLSearchParams(location.search);
 var CFG={s:(P.get("s")||"").toUpperCase(),hs:P.get("hs")||"",own:P.get("own")||"",n:P.get("n")||"",m:/^(pr|pq|in)$/.test(P.get("m")||"")?P.get("m"):"ov",tx:P.get("tx")||"",txf:P.get("txf")||"",ia:P.get("ia")!=="0",t:P.get("t")||"",l:/^(nl|fr)$/.test(P.get("l")||"")?P.get("l"):"w"};
+/* het kleine perronbord (m=pr) is uitgeschakeld (de code blijft staan): oude links en bewaarde keuzes gaan naar Perronbord groot. Weer aanzetten: PR_UIT=false en "disabled" bij de knop weghalen */
+var PR_UIT=true;if(PR_UIT&&CFG.m==="pr")CFG.m="pq";
 function isPrV(m){return m==="pr"||m==="pq"}function isPr(){return isPrV(CFG.m)}
 var lang=CFG.l==="fr"?"fr":"nl",DATA=null,ERR=0,OWN=null,HSM=!!CFG.hs,HSOK=false,HSST=null,NXS=null;
 function w(k,o){var s=W[lang][k];if(o)for(var x in o)s=s.replace("{"+x+"}",o[x]);return s}
@@ -950,11 +953,11 @@ function setup(){$("setup").classList.remove("hid");$("stage").classList.add("hi
  var last=null;try{last=JSON.parse(localStorage.getItem("hsri")||"null")}catch(e){}
  ownList(CFG.own||(last&&last.o));$("fkown").classList.toggle("hid",!ownAll().length);
  var PK=!!P.get("pick");kind(PK?(CFG.hs?"hs":"ns"):CFG.own||(last&&last.k==="own"&&ownAll().length)?"own":(CFG.hs||(last&&last.k==="hs"))?"hs":"ns");if(segVal("fk")==="hs")hsList(CFG.hs||(last&&last.h));
- seg("fm",PK?CFG.m:(last&&last.m)||CFG.m);$("fiw").classList.toggle("hid",segVal("fm")!=="in");$("ftx").value=CFG.tx||(last&&last.tx)||"";$("ftxf").value=CFG.txf||(last&&last.txf)||"";$("fia").checked=P.get("ia")?CFG.ia:!(last&&last.ia===0);seg("fl",(last&&last.l)||CFG.l);$("ft").value=PK?"":(last&&last.t)||CFG.t;$("ftw").classList.toggle("hid",!isPrV(segVal("fm")));if(PK&&CFG.n)$("fs").value=CFG.n;else if(last&&last.n)$("fs").value=last.n;
+ seg("fm",(function(m){return PR_UIT&&m==="pr"?"pq":m})(PK?CFG.m:(last&&last.m)||CFG.m));$("fiw").classList.toggle("hid",segVal("fm")!=="in");$("ftx").value=CFG.tx||(last&&last.tx)||"";$("ftxf").value=CFG.txf||(last&&last.txf)||"";$("fia").checked=P.get("ia")?CFG.ia:!(last&&last.ia===0);seg("fl",(last&&last.l)||CFG.l);$("ft").value=PK?"":(last&&last.t)||CFG.t;$("ftw").classList.toggle("hid",!isPrV(segVal("fm")));if(PK&&CFG.n)$("fs").value=CFG.n;else if(last&&last.n)$("fs").value=last.n;
  fetch(API+"?stations=1").then(function(r){return r.json()}).then(function(j){STN=(j.stations||[]).filter(function(s){return s.l==="NL"||!s.l});
   $("fsl").innerHTML=STN.map(function(s){return '<option value="'+esc(s.n)+'">'}).join("");dvmUI()}).catch(function(){if(segVal("fk")==="ns")$("fe").textContent="Stationslijst niet beschikbaar · Liste des gares indisponible"})}
 $("fk").addEventListener("click",function(e){var b=e.target.closest("button");if(b)kind(b.dataset.v)});
-$("fm").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;seg("fm",b.dataset.v);$("ftw").classList.toggle("hid",!isPrV(b.dataset.v));$("fiw").classList.toggle("hid",b.dataset.v!=="in");hsTracks()});
+$("fm").addEventListener("click",function(e){var b=e.target.closest("button");if(!b||b.disabled)return;seg("fm",b.dataset.v);$("ftw").classList.toggle("hid",!isPrV(b.dataset.v));$("fiw").classList.toggle("hid",b.dataset.v!=="in");hsTracks()});
 $("fh").addEventListener("change",function(){$("ft").value="";hsTracks()});
 /* DVM-keuze alleen bij Schiphol Airport */
 function isShl(){var v=$("fs").value.trim().toLowerCase();if(segVal("fk")!=="ns")return false;var s=STN.find(function(x){return x.n.toLowerCase()===v});return s?s.c==="SHL":v==="schiphol airport"}
