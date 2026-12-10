@@ -1170,7 +1170,8 @@ async function discord(req, env, ctx) {
     const kv = env.HS_KV;
     const pk = String(env.DISCORD_PUBLIC_KEY || "").trim();
     return dcJson({ app: !!env.DISCORD_APP_ID, appIdVorm: /^\d{15,22}$/.test(String(env.DISCORD_APP_ID || "").trim()), publicKey: !!pk, publicKeyVorm: /^[0-9a-f]{64}$/i.test(pk), botToken: !!env.DISCORD_BOT_TOKEN,
-      kanaal: !!env.DISCORD_CHANNEL_ID, eigenaar: !!env.DISCORD_OWNER_ID, kv: !!kv, cmdv: kv ? await kv.get("dc:cmdv") : null, fout: kv ? await kv.get("dc:err") : null,
+      kanaal: !!env.DISCORD_CHANNEL_ID, infokanaal: !!env.DISCORD_INFO_CHANNEL_ID, eigenaar: !!env.DISCORD_OWNER_ID,
+      namen: Object.keys(env).filter((k) => /discord|channel|kanaal|info/i.test(k)), // alleen namen, nooit waarden kv: !!kv, cmdv: kv ? await kv.get("dc:cmdv") : null, fout: kv ? await kv.get("dc:err") : null,
       laatsteVerzoek: kv ? await kv.get("dc:last") : null, laatsteAfgewezen: kv ? await kv.get("dc:bad") : null, aanmelden: reg, ...(await dcCheck(env)) });
   }
   const body = await req.text();
