@@ -39,23 +39,23 @@ html,body{margin:0;background:#2a3046;font-family:Outfit,system-ui,sans-serif;co
 /* koppen */
 .ph{display:flex;align-items:center;gap:3mm;border-bottom:.7mm solid #15192b;padding-bottom:2mm;margin-bottom:3mm}
 .lab{color:#fff;font-weight:800;font-size:11pt;padding:.6mm 2.6mm;border-radius:1mm;white-space:nowrap}
-.ph .tl{font-size:12pt;font-weight:700;line-height:1.15}.ph .tl small{display:block;font-size:8.5pt;font-weight:500;color:#5b6276}
+.ph .tl{font-size:12pt;font-weight:700;line-height:1.15;flex:1;min-width:0}.ph .tl small{display:block;font-size:8.5pt;font-weight:500;color:#5b6276}
 .ph .dy{margin-left:auto;font-size:9pt;color:#15192b;font-weight:600;text-align:right;white-space:nowrap}.ph .dy small{display:block;color:#5b6276;font-weight:500}
 h3.sec{font-size:16pt;margin:0 0 4mm;font-weight:800}h3.sec small{font-size:11pt;color:#5b6276;font-weight:500;margin-left:2mm}
 /* dienstregelingstabel */
 table.tt{width:100%;border-collapse:collapse;font-size:8.5pt;font-variant-numeric:tabular-nums;table-layout:fixed}
-.tt td,.tt th{padding:.55mm 1mm;text-align:right;white-space:nowrap;border-bottom:.2mm solid #e3e6ee;overflow:hidden}
+.tt td,.tt th{padding:.55mm 1mm;text-align:right;white-space:nowrap;border-bottom:.2mm solid #e3e6ee}
 .tt th{font-weight:600;color:#5b6276;font-size:7.5pt}
-.tt .s{text-align:left;width:46mm;text-overflow:ellipsis}
+.tt .s{text-align:left;width:52mm;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
 .tt .k{text-align:center;width:4mm;color:#8a90a2}
 .tt tr.big td.s{font-weight:700}
 .tt td.p{color:#b0b5c3;text-align:center}
 .tt td.n{color:#c9cdd8;text-align:center}
 .tt tr.hd th{border-bottom:.4mm solid #15192b}
-.leg{position:absolute;left:12mm;right:12mm;bottom:13mm;font-size:7.5pt;color:#5b6276;line-height:1.5}
+.leg{position:absolute;left:12mm;right:12mm;bottom:12.5mm;font-size:7.5pt;color:#5b6276;line-height:1.5}
 .blk{margin-bottom:6mm}
 .tt td.ev{text-align:center;vertical-align:middle;background:#f1f3f8;padding:1mm .5mm}
-.tt td.ev span{font-size:7pt;line-height:1.25;color:#5b6276;font-weight:600;white-space:normal;display:block}
+.tt td.ev span{font-size:7pt;line-height:1.2;color:#5b6276;font-weight:600;white-space:normal;display:block;overflow-wrap:normal}
 /* inhoud en register */
 .toc{width:100%;border-collapse:collapse;font-size:9.5pt}
 .toc td{padding:1.2mm 1mm;border-bottom:.2mm solid #e3e6ee;vertical-align:middle}
@@ -82,7 +82,7 @@ table.tt{width:100%;border-collapse:collapse;font-size:8.5pt;font-variant-numeri
 <div class="pages" id="pages"></div>
 <script>
 (function(){"use strict";
-var $=function(i){return document.getElementById(i)},esc=HS.esc,H=HS.net,RAW=null,ROWS=46,COLS=10,TOCN=40,REGN=110;
+var $=function(i){return document.getElementById(i)},esc=HS.esc,H=HS.net,RAW=null,ROWS=46,COLS=10,TOCN=40,REGN=84;
 function pad(n){return String(n).padStart(2,"0")}
 function hm(m){if(m==null)return"";m=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(m/60))+"."+pad(m%60)}
 function L(){return $("tal").value}
@@ -113,7 +113,7 @@ function build(){var v=$("ver").value,N=useVer(v),fr=F(),today=H.ymd(new Date())
  /* paginanummers vooraf, zodat inhoud en register kloppen */
  var toc=[],seen={};T.forEach(function(t){var k=t.l.id+"|"+t.D.k+"|"+t.dir;if(!seen[k]){seen[k]=1;toc.push({t:t,k:k})}});
  var nToc=Math.max(1,Math.ceil(toc.length/TOCN)),p0=2+nToc,PG=[],cur=null,room=0;
- T.forEach(function(t){var hh=24+(t.idx.length+2)*4.9;if(!cur||hh>room){cur=[];PG.push(cur);room=248}cur.push(t);room-=hh;t.p=p0+PG.length-1});seen={};toc.forEach(function(e){e.p=e.t.p});
+ T.forEach(function(t){var hh=26+2*4.9+t.idx.reduce(function(a,i){var s=H.st(t.l.stops[i].s),n=s?H.name(s,fr).length:8;return a+4.9*Math.max(1,Math.ceil(n*1.75/50))},0)+(t.R.some(function(r){return r.ev})&&t.idx.length<4?8:0);if(!cur||hh>room){cur=[];PG.push(cur);room=248}cur.push(t);room-=hh;t.p=p0+PG.length-1});seen={};toc.forEach(function(e){e.p=e.t.p});
  var reg={};T.forEach(function(t){t.idx.forEach(function(i){var s=t.l.stops[i].s;(reg[s]=reg[s]||{})[t.p]=1})});
  var RS=Object.keys(reg).map(function(id){return H.st(id)}).filter(function(s){return s&&!s.wp}).sort(function(a,b){return H.name(a,fr).localeCompare(H.name(b,fr))});
  var nReg=Math.max(1,Math.ceil(RS.length/REGN)),total=p0+PG.length+nReg-1;
@@ -129,11 +129,11 @@ function build(){var v=$("ver").value,N=useVer(v),fr=F(),today=H.ymd(new Date())
  /* 3 dienstregeling */
  PG.forEach(function(P,pi){h+='<section class="page">';P.forEach(function(t,bi){var l=t.l,TY=H.TYPES[l.mt],mat=TY?TY.n:(l.mat||"");
   h+='<div class="blk"><div class="ph"><span class="lab" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(H.lab(l,fr))+'</span><div class="tl">'+esc(H.name(t.from,fr)+" → "+H.name(t.to,fr))+(t.cont||t.more?' <small>'+esc(W("vervolg","suite"))+'</small>':'<small>'+esc((l.n?l.n+" · ":"")+mat)+'</small>')+'</div><div class="dy">'+W2(t.D.n[0],t.D.n[1])+'</div></div>';
-  h+='<table class="tt"><colgroup><col style="width:46mm"><col style="width:5mm">'+t.R.map(function(){return '<col>'}).join("")+(t.R.length<COLS?'<col style="width:'+(13*(COLS-t.R.length))+'mm">':'')+'</colgroup>';
+  h+='<table class="tt"><colgroup><col style="width:52mm"><col style="width:5mm">'+t.R.map(function(r){return r.ev?'<col style="width:21mm">':'<col>'}).join("")+(t.R.length<COLS?'<col style="width:'+(13*(COLS-t.R.length))+'mm">':'')+'</colgroup>';
   h+='<tr class="hd"><th class="s">'+esc(W("Trein","Train"))+'</th><th></th>'+t.R.map(function(r){return r.ev?'<th></th>':'<th>'+esc(r.nr||"")+'</th>'}).join("")+(t.R.length<COLS?'<th></th>':'')+'</tr>';
   t.idx.forEach(function(i,j){var s=H.st(l.stops[i].s),last=i===t.end,first=j===0,big=s&&(s.cap||s.intl||(s.sp||0)>=4);
    h+='<tr class="'+(big||first||last?"big":"")+'"><td class="s">'+esc(s?H.name(s,fr):"?")+'</td><td class="k">'+(last?"a":"v")+'</td>'+
-    t.R.map(function(r){if(r.ev)return j?'':'<td class="ev" rowspan="'+t.idx.length+'"><span>'+esc(W("en verder elke "+r.ev+" min","puis toutes les "+r.ev+" min"))+'</span></td>';var x=r.stops.filter(function(y){return y.i===i})[0];if(!x)return '<td class="n">–</td>';if(x.ps)return '<td class="p">|</td>';return '<td>'+hm(last?x.arr:x.dep)+'</td>'}).join("")+(t.R.length<COLS?'<td></td>':'')+'</tr>'});
+    t.R.map(function(r){if(r.ev)return j?'':'<td class="ev" rowspan="'+t.idx.length+'"><span>'+(L()!=="fr"?esc("elke "+r.ev+" min"):"")+(L()==="b"?"<br>":"")+(L()!=="nl"?esc("toutes les "+r.ev+" min"):"")+'</span></td>';var x=r.stops.filter(function(y){return y.i===i})[0];if(!x)return '<td class="n">–</td>';if(x.ps)return '<td class="p">|</td>';return '<td>'+hm(last?x.arr:x.dep)+'</td>'}).join("")+(t.R.length<COLS?'<td></td>':'')+'</tr>'});
   h+='<tr><th class="s">'+esc(W("Spoor vertrek","Voie de départ"))+'</th><th></th>'+t.R.map(function(r){return '<th>'+esc((!r.ev&&r.stops[0]&&r.stops[0].tr)||"")+'</th>'}).join("")+(t.R.length<COLS?'<th></th>':'')+'</tr></table>';
   h+='</div>'});
   h+='<div class="leg">'+esc(W("v = vertrek · a = aankomst · | = rijdt door · – = stopt hier niet. Tijden volgens de dienstregeling, zonder werkzaamheden of storingen.","v = départ · a = arrivée · | = sans arrêt · – = ne dessert pas. Horaires théoriques, hors travaux et perturbations."))+'</div>'+foot(p0+pi)+'</section>'});
