@@ -1579,7 +1579,9 @@ async function hsArchive(env, old, until) {
   const id = ((cfg.drf || "") + "-" + prevDay).replace(/^-/, "tot-");
   let list = []; try { list = JSON.parse((await env.HS_KV.get("hsarch")) || "[]"); } catch (e) {}
   if (list.some((x) => x.id === id)) return;
-  const a = { id, n: cfg.drn || "Dienstregeling tot " + hsDayTx(prevDay), nf: cfg.drnf || cfg.drn || "", from: cfg.drf || "", until: prevDay, t: Date.now(),
+  /* zonder eigen naam: "Dienstregeling 2026", naar het jaar waarin hij (grotendeels) gold */
+  const yr = cfg.drf ? new Date(Date.parse(cfg.drf + "T12:00:00Z") + 30 * 864e5).getUTCFullYear() : prevDay.slice(0, 4);
+  const a = { id, n: cfg.drn || "Dienstregeling " + yr, nf: cfg.drnf || (cfg.drn ? cfg.drn : "Horaire " + yr), from: cfg.drf || "", until: prevDay, t: Date.now(),
     st: old.st || [], sp: old.sp || [], ln: old.ln || [], wp: old.wp || [], poi: old.poi || [], cfg: { scale: cfg.scale } };
   await env.HS_KV.put("hsarch:" + id, JSON.stringify(a));
   list.unshift({ id, n: a.n, nf: a.nf, from: a.from, until: a.until, lijnen: a.ln.length, stations: a.st.length });
@@ -1592,7 +1594,7 @@ async function hsNxWissel(env) {
   if (await env.HS_KV.get("hsnx-lock:" + X.d)) return; await env.HS_KV.put("hsnx-lock:" + X.d, "1", { expirationTtl: 120 }); // twee tegelijk (nacht en bezoek): één wint
   await hsArchive(env, old, X.d);
   const net = Object.assign({}, old, { rev: Date.now().toString(36), t: Date.now(), ln: X.ln || [], sp: nxApplyW(old.sp || [], X.dsp), st: nxApplyW(old.st || [], X.dst),
-    cfg: Object.assign({}, old.cfg || {}, { drn: X.n || "", drnf: X.nf || "", drf: X.d }) });
+    cfg: Object.assign({}, old.cfg || {}, { drn: X.n || "Dienstregeling " + new Date(Date.parse(X.d + "T12:00:00Z") + 30 * 864e5).getUTCFullYear(), drnf: X.nf || (X.n ? "" : "Horaire " + new Date(Date.parse(X.d + "T12:00:00Z") + 30 * 864e5).getUTCFullYear()), drf: X.d }) });
   delete net.nx;
   await env.HS_KV.put("hsnet-prev", JSON.stringify(old));
   await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
