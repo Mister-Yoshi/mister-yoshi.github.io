@@ -428,6 +428,10 @@ var EYE1='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="cu
 var PCL={},PSIG="";function legPath(l,a,b){var sig=NET.sp.length+"|"+NET.st.length+"|"+(PSIG_N||0);if(sig!==PSIG){PSIG=sig;PCL={};HS.net.use(NET)}var k=(l.mt||"")+"+"+(l.mt2||"")+"|"+a+"|"+b;if(PCL[k])return PCL[k];var r=HS.net.routeFor(l,a,b),P=r&&r.path&&r.path.length>1?r.path.slice():[a,b];if(!(r&&r.path))P.miss=1;return (PCL[k]=P)}
 var PSIG_N=0;
 /* één keten per lijn over het spoor; tag "miss" = tussen twee haltes ligt geen spoor */
+/* takken (afkoppelen onderweg): vanaf het splitsstation over de eigen haltes van de tak, in de kleur van de lijn */
+function wingChains(vis){var out=[];NET.ln.forEach(function(l){if(vis&&!lnVis(l))return;[l.vl].concat(l.vlx||[]).forEach(function(v,vk){if(!v||!v.at||!v.stops||!v.stops.length)return;var S=[v.at].concat(v.stops.filter(function(y){return y&&y.s}).map(function(y){return y.s})),ids=[],tags=[];
+ for(var i=1;i<S.length;i++){var P=legPath({mt:vk?(v.mt||l.mt2||l.mt):(l.mt2||l.mt)},S[i-1],S[i]);if(!ids.length)ids.push(P[0]);for(var j=1;j<P.length;j++){ids.push(P[j]);tags.push(P.miss?"miss":"")}}
+ if(ids.length>1)out.push({id:l.id+"~v"+(vk+1),ids:ids,tags:tags,l:l})})});return out}
 function lineChains(vis){return NET.ln.filter(function(l){return !vis||lnVis(l)}).map(function(l){var ids=[],tags=[];for(var i=1;i<l.stops.length;i++){var P=legPath(l,l.stops[i-1].s,l.stops[i].s);if(!ids.length)ids.push(P[0]);for(var j=1;j<P.length;j++){ids.push(P[j]);tags.push(P.miss?"miss":"")}}return{id:l.id,ids:ids,tags:tags,l:l}})}
 function lineMiss(l){var out=[];for(var i=1;i<l.stops.length;i++){var a=l.stops[i-1].s,b=l.stops[i].s;if(legPath(l,a,b).miss)out.push([a,b])}return out}
 function polyPts(xy){return xy.map(function(p){return p[0].toFixed(2)+","+p[1].toFixed(2)}).join(" ")}
@@ -1270,7 +1274,7 @@ function lineMapSVG(title,withBurgs){var W=2400,H=1500,LW=600,M=40,HD=150,mx=M,m
  o+=baseMap(k,"ex",{prov:false});
  if(withBurgs)G.burgs.slice(0,160).forEach(function(b){o+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+(2*k)+'" fill="#6d80ad"/>'});
  /* alleen de lijnen: kaal spoor (HSL en gewoon spoor) wordt niet getekend */
- var CH=lineChains(),LB={};CH.forEach(function(c){LB[c.id]=c.l});
+ var CH=lineChains().concat(wingChains()),LB={};CH.forEach(function(c){LB[c.id]=c.l});
  HS.net.bundle(CH,7*k).forEach(function(r){var l=LB[r.id];if(!l||r.tag==="miss")return;o+='<polyline points="'+polyPts(r.xy)+'" fill="none" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+(5.5*k)+'" stroke-linejoin="round" stroke-linecap="round"/>'});
  NET.st.forEach(function(st){var n=linesAt(st.id).length,r=(n>1?8:6.5)*k;
   if(st.ext)o+='<path d="M'+(st.x-9*k)+' '+(st.y-8*k)+'L'+(st.x+9*k)+' '+st.y+'L'+(st.x-9*k)+' '+(st.y+8*k)+'Z" fill="#a9c0ff" stroke="#060b18" stroke-width="'+(2.5*k)+'"/>';
@@ -1282,7 +1286,8 @@ function lineMapSVG(title,withBurgs){var W=2400,H=1500,LW=600,M=40,HD=150,mx=M,m
  var LN=NET.ln.slice().sort(function(a,b){return(a.cat+a.nr).localeCompare(b.cat+b.nr,undefined,{numeric:true})});
  LN.slice(0,18).forEach(function(l){var a=stById((l.stops[0]||{}).s),b=stById((l.stops[l.stops.length-1]||{}).s),lb=l.cat+" "+l.nr,bw2=Math.max(96,lb.length*17+34);ly+=20;
   o+='<path d="M'+(lx+36+10)+' '+ly+'h'+(bw2-10)+'l-10 36h-'+(bw2-10)+'z" fill="'+esc(l.col||"#4d7cff")+'"/><text x="'+(lx+36+bw2/2)+'" y="'+(ly+27)+'" font-size="24" font-weight="800" fill="#fff" text-anchor="middle">'+esc(lb)+'</text>';
-  o+='<text x="'+(lx+52+bw2)+'" y="'+(ly+16)+'" font-size="21" font-weight="600" fill="#fff">'+esc(a&&b?nm(a)+" – "+nm(b):"")+'</text><text x="'+(lx+52+bw2)+'" y="'+(ly+40)+'" font-size="17" fill="#9fb0d6">'+esc(freqTxt(l.tt&&l.tt.wk)+(l.tt&&l.tt.we?" · "+(fr?"week-end ":"weekend ")+freqTxt(l.tt.we):""))+'</text>';ly+=40});
+  var WE=[l.vl].concat(l.vlx||[]).filter(function(v){return v&&v.at&&v.stops&&v.stops.length}).map(function(v){var e=stById(v.stops[v.stops.length-1].s);return e?nm(e):""}).filter(Boolean);
+  o+='<text x="'+(lx+52+bw2)+'" y="'+(ly+16)+'" font-size="21" font-weight="600" fill="#fff">'+esc(a&&b?nm(a)+" – "+nm(b)+(WE.length?" / "+WE.join(" / "):""):"")+'</text><text x="'+(lx+52+bw2)+'" y="'+(ly+40)+'" font-size="17" fill="#9fb0d6">'+esc(freqTxt(l.tt&&l.tt.wk)+(l.tt&&l.tt.we?" · "+(fr?"week-end ":"weekend ")+freqTxt(l.tt.we):""))+'</text>';ly+=40});
  if(LN.length>18){ly+=30;o+='<text x="'+(lx+36)+'" y="'+ly+'" font-size="18" fill="#9fb0d6">+'+(LN.length-18)+(fr?" autres lignes":" andere lijnen")+'</text>'}
  ly=Math.max(ly+60,H-330);o+='<text x="'+(lx+36)+'" y="'+ly+'" font-size="26" font-weight="700" fill="#fff">'+(fr?"Légende":"Legenda")+'</text>';
  var sym=[['<circle cx="30" cy="0" r="8" fill="#fff" stroke="#060b18" stroke-width="3"/>',fr?"Gare":"Station"],
