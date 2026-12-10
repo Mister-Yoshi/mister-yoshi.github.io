@@ -13,6 +13,7 @@ on:
     branches: [HS-Look]
     paths:
       - "worker/**"
+      - "hs-net.js"
       - ".github/workflows/worker.yml"
   workflow_dispatch:
 
@@ -21,8 +22,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Syntax controleren
-        run: node --check worker/ns-worker.js
+      - name: Bundelen (HS-rekenmotor + Worker) en syntax controleren
+        run: |
+          cat worker/hs-shim.js hs-net.js worker/ns-worker.js > /tmp/worker.mjs
+          node --check /tmp/worker.mjs
       - name: Uploaden naar Cloudflare
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
@@ -36,7 +39,7 @@ jobs:
           curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/hs-trein" \
             -H "Authorization: Bearer $CF_API_TOKEN" \
             -F "metadata=@/tmp/meta.json;type=application/json" \
-            -F "worker.js=@worker/ns-worker.js;filename=worker.js;type=application/javascript+module" -o /tmp/r.json
+            -F "worker.js=@/tmp/worker.mjs;filename=worker.js;type=application/javascript+module" -o /tmp/r.json
           python3 -c "import json;j=json.load(open('/tmp/r.json'));print('success:',j.get('success'));[print('::error::',e.get('code'),e.get('message')) for e in j.get('errors',[])];exit(0 if j.get('success') else 1)"
       - name: Nachtelijke controle instellen (sein nieuwe dienstregeling)
         env:

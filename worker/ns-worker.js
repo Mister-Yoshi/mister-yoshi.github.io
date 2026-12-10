@@ -1124,7 +1124,7 @@ function hsRecover(st, end) {
 // ======================= Discord-bot "HS Systeem" =======================
 const DC_API = "https://discord.com/api/v10";
 const HS_BLUE = 0x1f4e8c;
-const DC_CMDV = "7"; // ophogen als de commando's veranderen: dan worden ze opnieuw aangemeld
+const DC_CMDV = "8"; // ophogen als de commando's veranderen: dan worden ze opnieuw aangemeld
 const DC_CMDS = [
   { name: "vertrek", description: "Vertrektijden van NS-treinen", options: [{ type: 3, name: "station", description: "Station", required: true, autocomplete: true }] },
   { name: "reis", description: "NS-reisplanner: reizen van A naar B", options: [
@@ -1135,6 +1135,8 @@ const DC_CMDS = [
   { name: "bus", description: "Vertrektijden van bus, tram en metro (OVapi)", options: [{ type: 3, name: "halte", description: "Halte, bijv. Assen Marsdijk", required: true, autocomplete: true }] },
   { name: "trein", description: "Waar rijdt een NS-trein nu: haltes, tijden en materieel", options: [{ type: 4, name: "nummer", description: "Treinnummer, bijv. 750", required: true, min_value: 1, max_value: 999999 }] },
   { name: "status", description: "Systeemstatus van de HS-startpagina" },
+  { name: "hs", description: "Vertrektijden van een HS-station (HS-dienstregeling)", options: [{ type: 3, name: "station", description: "HS-station", required: true, autocomplete: true }] },
+  { name: "ochtend", description: "Ochtendbericht: HS-status, werkzaamheden en dienstregeling van vandaag" },
   { name: "wissel", description: "Dienstregelingswissel: wat geldt nu, wat komt eraan en is de wissel gelukt?" },
   { name: "controleer", description: "HS Net controleren: huidige en/of toekomstige dienstregeling", options: [{ type: 3, name: "versie", description: "Welke dienstregeling", required: false, choices: [{ name: "Beide", value: "beide" }, { name: "Huidig", value: "huidig" }, { name: "Concept (toekomstig)", value: "concept" }] }] },
   { name: "haltes", description: "Haltegegevens nu vernieuwen (alleen de eigenaar)" },
@@ -1233,6 +1235,11 @@ async function discord(req, env, ctx) {
       if (it.data.name === "vertrek" || it.data.name === "reis") {
         const l = await dcStations(env);
         ch = (v ? l.filter((x) => x.n.toLowerCase().includes(v)).sort((a, b) => (a.n.toLowerCase().startsWith(v) ? 0 : 1) - (b.n.toLowerCase().startsWith(v) ? 0 : 1) || a.n.length - b.n.length) : l.filter((x) => ["ASN", "GN", "ZL", "ASD", "UT"].includes(x.c))).slice(0, 25).map((x) => ({ name: x.n, value: x.c }));
+      } else if (it.data.name === "hs") {
+        const net = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null") || { st: [] }, X = net.nx, today = hsToday();
+        const S = (net.st || []).concat(X && X.d > today && X.dst ? (X.dst.add || []).filter((a) => !(net.st || []).some((s) => s.id === a.id)) : []).filter((s) => s && !s.wp && !s.ext && s.n);
+        ch = S.filter((s) => !v || (s.n + " " + (s.nf || "") + " " + (s.c || "")).toLowerCase().includes(v)).sort((a, b) => (a.n.toLowerCase().startsWith(v) ? 0 : 1) - (b.n.toLowerCase().startsWith(v) ? 0 : 1) || a.n.localeCompare(b.n))
+          .slice(0, 25).map((s) => ({ name: (s.n + (s.c ? " (" + s.c + ")" : "")).slice(0, 100), value: s.id.slice(0, 100) }));
       } else if (it.data.name === "bus" && v.length >= 2) {
         ch = (await dcHaltes(v)).map((h) => ({ name: h[0].slice(0, 100), value: (h[0] + "|" + h[3]).slice(0, 100) }));
       }
@@ -1356,6 +1363,8 @@ async function discord(req, env, ctx) {
     return { embeds: [{ title: (j.cat || "Trein") + " " + (j.nr || nr) + " → " + (j.dest || S[S.length - 1].n), color: HS_BLUE, description: shown.join("\n").slice(0, 4000), fields: f, footer: { text: "NS · bijgewerkt " + dcHM(now) } }] };
   });
 
+  if (name === "hs") return later(async () => ({ embeds: [await hsVertrekEmbed(env, (opt("station") || {}).value || "")] }));
+  if (name === "ochtend") return later(async () => ({ embeds: [await hsOchtendEmbed(env)] }));
   if (name === "wissel") return later(async () => ({ embeds: [await hsWisselEmbed(env)] }));
 
   if (name === "controleer") return later(async () => {
@@ -1622,4 +1631,51 @@ async function hsWisselEmbed(env) {
   } else desc = "Er staat geen nieuwe dienstregeling klaar.";
   if (list.length) f.push({ name: "Archief", value: list.slice(0, 5).map((a) => "• " + a.n + (a.from ? " (" + a.from + " – " + a.until + ")" : " (tot " + a.until + ")")).join("\n").slice(0, 1000), inline: false });
   return { title: "🔁 Dienstregelingswissel", color, description: desc, fields: f, footer: { text: "HS Net · CFH" }, timestamp: new Date().toISOString() };
+}
+
+/* ================= HS-rekenmotor in de Worker (hs-net.js, meegebundeld): /hs en /ochtend =================
+   De motor rekent met "lokale" tijd; de Worker draait in UTC. Daarom rekent hij hier in Amsterdamse kloktijd alsof het UTC is
+   (Date.now even verschoven) en tonen we de uitkomst met getUTCHours. */
+function amsOff(t) { const s = new Date(t).toLocaleString("sv-SE", { timeZone: "Europe/Amsterdam" }); return Date.parse(s.replace(" ", "T") + "Z") - Math.floor(t / 1000) * 1000; }
+async function hsMotor(env) {
+  const H = globalThis.HS && globalThis.HS.net; if (!H || !env.HS_KV) return null;
+  const net = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null"); if (!net) return null;
+  let stat = null; try { stat = JSON.parse((await env.HS_KV.get("hs-status")) || "null"); } catch (e) {}
+  return { H, net, stat };
+}
+function hsAms(M, fn) { const real = Date.now, off = amsOff(real()); Date.now = () => real() + off; try { M.H.setDis(M.stat && M.stat.type && M.stat.type !== "operationeel" ? M.stat : null); M.H.use(M.net); return fn(off); } finally { Date.now = real; } }
+const hhmm = (t) => { const d = new Date(t); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
+async function hsVertrekEmbed(env, sid) {
+  const M = await hsMotor(env); if (!M) return { title: "HS Net niet beschikbaar", color: 0x8b8d8f, description: "De HS-rekenmotor of het net kon niet geladen worden." };
+  return hsAms(M, () => {
+    const H = M.H; let s = H.st(sid);
+    if (!s) { const v = String(sid).toLowerCase(); s = (M.net.st || []).find((x) => x && ((x.n || "").toLowerCase() === v || (x.c || "").toLowerCase() === v)) || null; }
+    if (!s) return { title: "Station niet gevonden", color: 0x8b8d8f, description: "Kies een HS-station uit de lijst." };
+    const q = H.nxSt ? H.nxSt(s.id) : null;
+    if (q && q.kind === "new") return { title: "🚉 " + H.name(s, false), color: 0x8b8d8f, description: "Er rijden vanaf dit station nog geen treinen. Pas vanaf " + hsDayTx(q.d) + "." };
+    let D = []; try { D = H.departures(s.id, new Date(Date.now()), 24, {}); } catch (e) { D = []; }
+    /* twee delen van één trein (takken) die samen vertrekken: één regel met beide bestemmingen */
+    const G = [], seen = {}; D.forEach((e) => { const k = e.t + "|" + (e.line.of || e.line).id; if (seen[k]) { const ds2 = H.st(e.dest); if (ds2 && !seen[k].names.includes(H.name(ds2, false))) seen[k].names.push(H.name(ds2, false)); return; } const ds = H.st(e.dest); e.names = [ds ? H.name(ds, false) : "?"]; seen[k] = e; G.push(e); });
+    D = G.slice(0, 12);
+    const rows = D.map((e) => { const l = e.line.of || e.line, ds = { n: e.names.join(" / ") }, via = (e.via || []).filter((id) => { const x = H.st(id); return x && (x.cap || x.intl || (x.sp || 0) >= 4); }).slice(0, 2).map((id) => H.name(H.st(id), false));
+      return "`" + hhmm(e.pt || e.t) + "`" + (e.dl > 0 ? " **+" + e.dl + "**" : "") + "  **" + H.lab(l, false) + "** → " + (e.x ? "~~" + ds.n + "~~ rijdt niet" : ds.n) + (via.length ? " · via " + via.join(", ") : "") + (e.bus ? " 🚌" : "") + (e.tr ? "  · spoor " + e.tr : ""); });
+    const st = M.stat && M.stat.type && M.stat.type !== "operationeel" ? (DC_HS[M.stat.type] || ["⚠️ Storing"])[0] + (M.stat.nl ? ": " + String(M.stat.nl).slice(0, 200) : "") : "";
+    return { title: "🚉 " + H.name(s, false) + (s.c ? " (" + s.c + ")" : "") + " · vertrek", color: st ? 0xf0b232 : 0x1f4e8c, description: (st ? st + "\n\n" : "") + (rows.length ? rows.join("\n") : "Geen vertrekken meer vandaag."), footer: { text: "HS-dienstregeling (geen live data)" + (M.net.cfg && M.net.cfg.drn ? " · " + M.net.cfg.drn : "") }, timestamp: new Date().toISOString() };
+  });
+}
+async function hsOchtendEmbed(env) {
+  const M = await hsMotor(env); if (!M) return { title: "HS Net niet beschikbaar", color: 0x8b8d8f };
+  const now = Date.now(), today = hsToday(), net = M.net, cfg = net.cfg || {}, X = net.nx, f = [];
+  const S = M.stat, sOk = !S || !S.type || S.type === "operationeel";
+  f.push({ name: "HS-status", value: sOk ? "🟢 Alle treinen rijden volgens de dienstregeling" : (DC_HS[S.type] || ["⚠️ Storing"])[0] + (S.nl ? "\n" + String(S.nl).slice(0, 300) : "") + (S.until ? "\nTot " + new Date(S.until).toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam", weekday: "short", hour: "2-digit", minute: "2-digit" }) : ""), inline: false });
+  const end = Date.parse(today + "T23:59:59+01:00"), P = (net.plan || []).filter((p) => p && p.from < end && p.until > now).slice(0, 6);
+  if (P.length) f.push({ name: "Vandaag gepland", value: P.map((p) => ({ storing: "🔴", werkzaamheden: "🟠", staking: "🟣", info: "🔵" }[p.type] || "•") + " " + (p.nl || p.type).slice(0, 120) + " (" + new Date(p.from).toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit" }) + "–" + new Date(p.until).toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit" }) + ")").join("\n").slice(0, 1000), inline: false });
+  const C = (net.cal || []).find((c) => c && (c.d === today || (c.d2 && today > c.d && today <= c.d2)));
+  if (C) f.push({ name: "Bijzondere dag", value: (C.n ? C.n + ": " : "") + (C.t === "x" ? "geen treinen" : C.t === "we" ? "weekenddienst" : "werkdagdienst") + (C.x2 ? ", met extra treinen" : ""), inline: true });
+  let ritten = 0, lijnen = 0; try { hsAms(M, () => { const d = new Date(Date.now()); M.H.lines().forEach((l) => { if (l.sx || l.bus) return; const n = M.H.trips(l, d).length; if (n) { ritten += n; lijnen++; } }); }); } catch (e) {}
+  f.push({ name: "Dienstregeling", value: (cfg.drn || "Huidige dienstregeling") + "\n" + ritten + " ritten op " + lijnen + " lijnen vandaag", inline: true });
+  if (X && X.d) { const days = Math.round((Date.parse(X.d + "T12:00:00Z") - Date.parse(today + "T12:00:00Z")) / 864e5); if (days > 0) f.push({ name: "Volgende dienstregeling", value: (X.n || "Nieuwe dienstregeling") + "\nover " + days + " dag" + (days === 1 ? "" : "en") + " (" + hsDayTx(X.d) + ")", inline: true }); }
+  const dag = new Date(now).toLocaleDateString("nl-NL", { timeZone: "Europe/Amsterdam", weekday: "long", day: "numeric", month: "long" });
+  const h = new Date(now + amsOff(now)).getUTCHours(), groet = h < 12 ? "☀️ Goedemorgen" : h < 18 ? "🌤️ Goedemiddag" : "🌙 Goedenavond";
+  return { title: groet + " · " + dag, color: sOk ? 0x23a55a : 0xf0b232, fields: f, footer: { text: "HS · CFH" }, timestamp: new Date().toISOString() };
 }
