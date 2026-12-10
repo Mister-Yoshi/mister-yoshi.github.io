@@ -56,5 +56,59 @@
     wink: { g: "dsl", c: "#8b8d8f", s: ["Bimodaal: diesel, batterij en pantograaf", "Bimode : diesel, batterie et pantographe"],
       d: ["Rijdt onder de draad elektrisch, laadt dan zijn batterij en rijdt daarbuiten op batterij en HVO-diesel.", "Électrique sous caténaire, il recharge alors sa batterie et roule ailleurs sur batterie et diesel HVO."] }
   };
-  w.HSMAT = { G: G, M: M, order: ["nimbus", "tgvr", "tgvd", "icng", "icng8", "icmm", "mr08", "mr80", "slt", "sng", "flirt", "gtw26", "gtw28", "wink"] };
+
+  /* getekende zijaanzichten in HS-kleuren (geen foto's): vorm per soort. f = vorm, n = aantal bakken in beeld, dd = dubbeldeks,
+     pan = pantograaf, mid = korte aandrijfmodule (GTW), st = streepkleur vooraan */
+  var SH = { tgvr: { f: "hst", pan: 1 }, tgvd: { f: "hst", dd: 1, pan: 1 }, icng: { f: "ic", pan: 1 }, icng8: { f: "ic", pan: 1 }, icmm: { f: "kop", pan: 1 },
+    mr08: { f: "spr", pan: 1 }, mr80: { f: "box", pan: 1 }, slt: { f: "spr", pan: 1 }, sng: { f: "spr", pan: 1 }, flirt: { f: "spr", pan: 1 },
+    gtw26: { f: "spr", mid: 1 }, gtw28: { f: "spr", mid: 1 }, wink: { f: "spr", mid: 1, pan: 1 }, nimbus: { f: "hst", pan: 1 } };
+  function svg(k, thumb) {
+    var o = SH[k] || { f: "ic" }, m = M[k] || {}, id = "t" + k, dd = !!o.dd, top = dd ? 118 : 160, bot = 292, H = bot - top;
+    var noseL = { hst: 250, ic: 120, kop: 95, spr: 46, box: 22 }[o.f] || 80, front = 1080, x0 = front - noseL; /* x0 = begin van de neus */
+    var red = m.g === "hst" ? "#c8102e" : "#c8102e", blue = "#1f4e8c", grey = "#8b8d8f";
+    var nose;
+    if (o.f === "hst") nose = "M" + x0 + " " + top + " C" + (x0 + 120) + " " + top + " " + (front - 20) + " " + (top + H * 0.45) + " " + front + " " + (bot - 26) + " L" + (front - 6) + " " + bot + " L" + x0 + " " + bot + " Z";
+    else if (o.f === "ic") nose = "M" + x0 + " " + top + " C" + (x0 + 70) + " " + top + " " + (front - 4) + " " + (top + 26) + " " + front + " " + (top + H * 0.55) + " L" + front + " " + bot + " L" + x0 + " " + bot + " Z";
+    else if (o.f === "kop") nose = "M" + x0 + " " + (top + 4) + " C" + (x0 + 40) + " " + (top - 8) + " " + (front - 10) + " " + (top + 40) + " " + front + " " + (top + H * 0.62) + " L" + (front - 2) + " " + bot + " L" + x0 + " " + bot + " Z";
+    else nose = "M" + x0 + " " + top + " Q" + (front - 6) + " " + top + " " + front + " " + (top + 30) + " L" + front + " " + bot + " L" + x0 + " " + bot + " Z";
+    var h = '<svg viewBox="' + (thumb ? "560 " + (top - 70) + " 600 " + (H + 120) : "0 20 1200 340") + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + (k) + '" preserveAspectRatio="xMidYMid slice"><defs>' +
+      '<linearGradient id="' + id + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a55"/><stop offset=".65" stop-color="#2d3f74"/><stop offset="1" stop-color="#151f3d"/></linearGradient>' +
+      '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f3f7"/><stop offset=".55" stop-color="#cfd4dd"/><stop offset="1" stop-color="#8f97a5"/></linearGradient>' +
+      '<clipPath id="' + id + 'c"><rect x="-10" y="' + top + '" width="' + (x0 + 10) + '" height="' + H + '"/><path d="' + nose + '"/></clipPath></defs>' +
+      '<rect width="1200" height="380" fill="url(#' + id + 's)"/>';
+    /* bovenleiding en masten */
+    if (o.pan) for (var p = 60; p < 1200; p += 260) h += '<rect x="' + p + '" y="40" width="7" height="262" fill="#3a4a78"/><rect x="' + (p - 30) + '" y="58" width="70" height="5" fill="#3a4a78"/>';
+    if (o.pan) h += '<path d="M0 72 H1200" stroke="#5a6aa0" stroke-width="2"/><path d="M0 86 H1200" stroke="#46568a" stroke-width="1.5"/>';
+    /* perron en spoor */
+    h += '<rect y="300" width="1200" height="80" fill="#0e1630"/><rect y="304" width="1200" height="6" fill="#4b5576"/><rect y="318" width="1200" height="4" fill="#6b7596"/>';
+    /* bak(ken): de trein loopt links het beeld uit; gelede bakken om de 300 px */
+    var cars = '';
+    if (o.pan) { var px = x0 - (o.f === "hst" ? 40 : 150); cars += '<path d="M' + px + ' ' + top + ' l18 -34 l40 0 M' + (px + 18) + ' ' + (top - 34) + ' l30 -20" stroke="#9aa3b8" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M' + (px + 35) + ' ' + (top - 54) + ' h40" stroke="#c7cedc" stroke-width="5"/>'; }
+    cars += '<g clip-path="url(#' + id + 'c)"><rect x="-10" y="' + top + '" width="' + (front + 20) + '" height="' + H + '" fill="url(#' + id + 'b)"/>';
+    /* onderkant donker, streep rood/blauw/grijs schuin vooraan */
+    cars += '<rect x="-10" y="' + (bot - 26) + '" width="' + (front + 20) + '" height="26" fill="#1e2436"/>';
+    var sx = x0 - (o.f === "hst" ? 360 : 300);
+    cars += '<path d="M' + (sx - 260) + ' ' + bot + ' L' + (sx - 200) + ' ' + top + ' L' + (sx + 10) + ' ' + top + ' L' + (sx - 50) + ' ' + bot + ' Z" fill="' + blue + '"/>' +
+      '<path d="M' + (sx - 50) + ' ' + bot + ' L' + (sx + 10) + ' ' + top + ' L' + (sx + 90) + ' ' + top + ' L' + (sx + 30) + ' ' + bot + ' Z" fill="' + red + '"/>' +
+      '<path d="M' + (sx - 520) + ' ' + bot + ' L' + (sx - 460) + ' ' + top + ' L' + (sx - 200) + ' ' + top + ' L' + (sx - 260) + ' ' + bot + ' Z" fill="' + blue + '" opacity=".85"/>';
+    /* ramen (één of twee rijen) */
+    var rows = dd ? [top + 26, top + 92] : [top + 30], wh = dd ? 40 : 46;
+    rows.forEach(function (ry) { for (var wx = -20; wx < x0 - 40; wx += 74) cars += '<rect x="' + wx + '" y="' + ry + '" width="62" height="' + wh + '" rx="6" fill="#141b2c" opacity=".92"/><rect x="' + (wx + 4) + '" y="' + (ry + 4) + '" width="54" height="' + (wh * 0.35) + '" rx="4" fill="#3a4766" opacity=".5"/>'; });
+    /* deuren en bakovergangen */
+    for (var dx = x0 - 300; dx > -300; dx -= 300) { cars += '<rect x="' + (dx - 3) + '" y="' + top + '" width="6" height="' + H + '" fill="#0d1222" opacity=".8"/>';
+      cars += '<rect x="' + (dx - 120) + '" y="' + (top + 14) + '" width="44" height="' + (H - 44) + '" rx="4" fill="#b8bfcc" stroke="#7c8597" stroke-width="2"/>'; }
+    if (o.mid) { var mx = x0 - 640; cars += '<rect x="' + mx + '" y="' + (top + 6) + '" width="80" height="' + (H - 32) + '" fill="#9aa1ae"/><path d="M' + (mx + 12) + ' ' + (top + 22) + ' h56 M' + (mx + 12) + ' ' + (top + 36) + ' h56 M' + (mx + 12) + ' ' + (top + 50) + ' h56" stroke="#5e6677" stroke-width="4"/>'; }
+    /* cabineraam en neus */
+    if (o.f === "hst") cars += '<path d="M' + (x0 + 30) + ' ' + (top + 4) + ' C' + (x0 + 130) + ' ' + (top + 4) + ' ' + (front - 60) + ' ' + (top + 30) + ' ' + (front - 40) + ' ' + (top + 52) + ' L' + (x0 + 40) + ' ' + (top + 44) + ' Z" fill="#141b2c"/>';
+    else cars += '<path d="M' + (x0 + 10) + ' ' + (top + 26) + ' L' + (front - 8) + ' ' + (top + 26 + (o.f === "spr" || o.f === "box" ? 0 : 18)) + ' L' + (front - 4) + ' ' + (top + 76) + ' L' + (x0 + 10) + ' ' + (top + 76) + ' Z" fill="#141b2c"/>';
+    var lx = o.f === "hst" ? x0 - 10 : x0 - 130;
+    cars += '<path d="M' + lx + ' ' + (bot - 50) + ' l14 -26 h22 l-14 26 z" fill="' + red + '"/><path d="M' + (lx + 30) + ' ' + (bot - 50) + ' l14 -26 h22 l-14 26 z" fill="' + blue + '"/><path d="M' + (lx + 60) + ' ' + (bot - 50) + ' l14 -26 h22 l-14 26 z" fill="' + grey + '"/>';
+    cars += '</g>';
+    /* koplamp, draaistellen */
+    cars += '<ellipse cx="' + (front - (o.f === "hst" ? 40 : 14)) + '" cy="' + (bot - 34) + '" rx="' + (o.f === "hst" ? 26 : 10) + '" ry="5" fill="#cfe3ff"/>';
+    for (var bx = front - noseL * 0.5 - 60; bx > -200; bx -= 300) cars += '<rect x="' + (bx - 70) + '" y="' + (bot - 4) + '" width="140" height="14" rx="4" fill="#0b0f1a"/><circle cx="' + (bx - 42) + '" cy="' + (bot + 8) + '" r="11" fill="#2a3042"/><circle cx="' + (bx + 42) + '" cy="' + (bot + 8) + '" r="11" fill="#2a3042"/>';
+    h += cars + '</svg>';
+    return h;
+  }
+  w.HSMAT = { G: G, M: M, svg: svg, order: ["nimbus", "tgvr", "tgvd", "icng", "icng8", "icmm", "mr08", "mr80", "slt", "sng", "flirt", "gtw26", "gtw28", "wink"] };
 })(window);

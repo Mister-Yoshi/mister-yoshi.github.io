@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <title>HS Materieel · Matériel CFH</title>
 <link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
-<script src="hs-net.js?v=20261210c"></script><script src="hs-materieel.js?v=20261210a"></script>
+<script src="hs-net.js?v=20261210c"></script><script src="hs-materieel.js?v=20261210b"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -65,7 +65,7 @@ h3.sec{margin:30px 0 12px;font-size:14px;letter-spacing:.08em;text-transform:upp
 .gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;border:1px solid var(--line)}
 .prv{display:flex;justify-content:space-between;gap:10px;margin-top:34px}
 .prv a{flex:1;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-weight:600}.prv a small{display:block;color:var(--dim);font-weight:500;font-size:12px}.prv a:last-child{text-align:right}.prv a:hover{border-color:var(--blue)}
-.hero.nop{display:block;min-height:0;background:linear-gradient(180deg,#141f3d,#0b1430)}.hero.nop::after{display:none}.hero.nop .livery{position:relative;inset:auto;height:150px;background:none}.hero.nop .livery .body{top:26%;height:48%}.hero.nop .livery .rail{top:80%}.hero.nop .cap{padding-top:6px}.hero.nop .cap h2{font-size:clamp(30px,4.2vw,50px)}
+.hero.nop{display:block;min-height:0;background:linear-gradient(180deg,#141f3d,#0b1430)}.hero.nop::after{display:none}.hero.nop .livery{position:relative;inset:auto;height:auto;background:none;line-height:0}.hero.nop .livery svg{width:100%;height:auto;display:block;max-height:340px}.hero.nop .cap{padding-top:14px}.hero.nop .cap h2{font-size:clamp(30px,4.2vw,50px)}
 @media(max-width:860px){
  .wrap{grid-template-columns:1fr}
  nav.list{position:sticky;top:53px;z-index:4;max-height:none;display:flex;gap:6px;overflow-x:auto;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);background:var(--bg);scrollbar-width:none}
@@ -103,7 +103,7 @@ function prot(p){return p.map(function(x){return x==="hcts"?"HCTS (ETCS)":"HTC"}
 function sp(lbl,val){return '<div class="sp1"><small>'+lbl+'</small><div>'+val+'</div></div>'}
 function draw(){var k=cur(),m=D.M[k],t=TY[k],fr=F(),i=D.order.indexOf(k);nav();document.title=t.n+" · "+(fr?"Matériel CFH":"HS Materieel");
  var hsl=!t.nohsl&&t.p.indexOf("hcts")>-1,h="";
- h+='<section class="hero'+(m.img?'':' nop')+'">'+(m.img?'<img src="'+m.img+'" alt="'+esc(t.n)+'">':'<div class="livery" aria-hidden="true">'+'<div class="rail"></div><div class="body"><b style="left:46%;background:'+(m.g==="hst"?"#c8102e":"#1f4e8c")+'"></b><b style="left:57%;background:#1f4e8c"></b><b style="left:68%;background:#8b8d8f"></b><div class="win"></div></div></div>')+
+ h+='<section class="hero'+(m.img?'':' nop')+'">'+(m.img?'<img src="'+m.img+'" alt="'+esc(t.n)+'">':'<div class="livery" aria-hidden="true">'+D.svg(k)+'</div>')+
   '<div class="cap"><h2>'+esc(t.n)+'</h2><p>'+T(esc(m.s[0]),esc(m.s[1]))+'</p><div class="tags"><span class="tag">'+T(D.G[m.g][0],D.G[m.g][1])+'</span>'+(m.own?'<span class="tag own">'+T("Eigen HS-ontwerp","Conception CFH")+'</span>':'')+(t.hs?'<span class="tag">'+T("Omgebouwd voor het HS-net","Adapté au réseau CFH")+'</span>':'')+'</div></div></section>';
  h+='<div class="vmax"><b>'+t.v+'</b><span>'+T("km/u · topsnelheid","km/h · vitesse maximale")+'</span></div><p class="lead">'+T(esc(m.d[0]),esc(m.d[1]))+'</p>';
  if(k==="nimbus")h+='<p class="note">'+T("450 km/u haalt hij alleen op HSL die daarvoor is ingericht; elders rijdt hij zo snel als het spoor toelaat.","Il n’atteint 450 km/h que sur les LGV équipées pour cela ; ailleurs, il roule aussi vite que la voie le permet.")+'</p>';
