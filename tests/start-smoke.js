@@ -179,6 +179,10 @@ const server = http.createServer((req, res) => {
       await pg.click("label.setr:has([data-set='ub'])"); await pg.waitForTimeout(400);
       ok(JSON.parse(await pg.evaluate(() => localStorage.getItem("hs_set"))).ub === 1, "ub niet aan");
     });
+    await check("Storingsdialoog: typeknoppen intact (geen stijlbotsing)", async () => {
+      const r = await pg.evaluate(() => { const g = document.querySelector("#dm .tg"); if (!g) return "geen .tg"; const c = getComputedStyle(g), cs = getComputedStyle(g, "::after"); return [c.display, c.width, cs.content]; });
+      ok(Array.isArray(r) && r[0] === "grid" && r[1] !== "46px" && (r[2] === "none" || r[2] === "normal"), "typeknoppen verkeerd opgemaakt: " + JSON.stringify(r));
+    });
     await check("Instellingen: treintje uitzetten verbergt het", async () => {
       await pg.click("label.setr:has([data-set='rail'])"); await pg.waitForTimeout(300);
       ok(await pg.evaluate(() => getComputedStyle(document.querySelector(".rail")).display === "none"), "treintje nog zichtbaar");
