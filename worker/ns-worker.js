@@ -26,7 +26,7 @@ export default {
     return handle(req, env, ctx);
   },
   // elke nacht net na middernacht: gaat vandaag een nieuwe HS-dienstregeling in, dan een sein in Discord
-  async scheduled(ev, env, ctx) { ctx.waitUntil(hsNxSein(env).catch(() => {})); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(hsNxWissel(env).catch(() => {})); },
 };
 
 async function handle(req, env, ctx) {
@@ -196,6 +196,9 @@ async function handle(req, env, ctx) {
           if (n.cfg.k1 != null && isFinite(+n.cfg.k1)) cfg.k1 = Math.max(1, Math.min(4, +n.cfg.k1)); // factor 1e klas
           if (n.cfg.fla != null) cfg.fla = n.cfg.fla ? 1 : 0; // materieel: altijd genoeg treinstellen (automatisch aanvullen)
           if (n.cfg.flr != null && isFinite(+n.cfg.flr)) cfg.flr = Math.max(0, Math.min(30, Math.round(+n.cfg.flr))); // reserve in %
+          if (typeof n.cfg.drn === "string") cfg.drn = n.cfg.drn.slice(0, 60); // naam van de geldende dienstregeling (bijv. DR 2027)
+          if (typeof n.cfg.drnf === "string") cfg.drnf = n.cfg.drnf.slice(0, 60);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(n.cfg.drf || "")) cfg.drf = n.cfg.drf; // geldig vanaf
         }
         const poi = Array.isArray(n.poi) ? n.poi.filter((q) => q && typeof q.id === "string" && isFinite(+q.x) && isFinite(+q.y)).slice(0, 400) : []; // locaties: luchthaven, haven…
         // geplande werkzaamheden (HS Net → Planning): alleen bekende velden, oude (> 7 dagen voorbij) vallen weg
@@ -235,9 +238,11 @@ async function handle(req, env, ctx) {
           const today = new Date(Date.now() + 36e5).toISOString().slice(0, 10); // Europe/Amsterdam (wintertijd); een uur verschil is hier niet erg
           const df = (x) => (x && (Array.isArray(x.add) || Array.isArray(x.del)) ? { add: (x.add || []).filter((o) => o && typeof o.id === "string").slice(0, 2000), del: (x.del || []).filter((i) => typeof i === "string").slice(0, 2000) } : null);
           const dsp = df(n.nx.dsp), dst = df(n.nx.dst);
-          if (n.nx.d <= today) { ln = n.nx.ln; if (dsp) sp = nxApplyW(sp, dsp); if (dst) st = nxApplyW(st, dst); }
+          if (n.nx.d <= today) { ln = n.nx.ln; if (dsp) sp = nxApplyW(sp, dsp); if (dst) st = nxApplyW(st, dst); cfg.drn = txt2(n.nx.n, 60); cfg.drnf = txt2(n.nx.nf, 60); cfg.drf = n.nx.d; }
           else nx = { d: n.nx.d, n: txt2(n.nx.n, 60), nf: txt2(n.nx.nf, 60), ln: n.nx.ln, ...(dsp ? { dsp } : {}), ...(dst ? { dst } : {}) };
         }
+        // concept ingegaan (door dit opslaan, of de app had het al toegepast): de oude dienstregeling naar het archief
+        if (prev && prev.nx && prev.nx.d <= hsToday() && !nx) { if (!cfg.drf) { cfg.drf = prev.nx.d; cfg.drn = txt2(prev.nx.n, 60); cfg.drnf = txt2(prev.nx.nf, 60); } await hsArchive(env, prev, prev.nx.d); }
         const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st, sp, ln, poi, wp, cfg, plan, cal, sx, td, snet, fl, ...(nx ? { nx } : {}) };
         await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
         if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
@@ -247,8 +252,17 @@ async function handle(req, env, ctx) {
         return out({ ok: true, rev: net.rev, t: net.t });
       }
       const net = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null") || { v: 1, rev: "", t: 0, st: [], sp: [], ln: [], cfg: {} };
-      if (ctx && net.nx && net.nx.d <= hsToday()) ctx.waitUntil(hsNxSein(env).catch(() => {})); // vangnet als de nachtelijke controle niet liep
+      if (ctx && net.nx && net.nx.d <= hsToday()) ctx.waitUntil(hsNxWissel(env).catch(() => {})); // vangnet als de nachtelijke wissel niet liep
       return out({ ok: true, net }, 200, 10);
+    }
+    // archief van oude dienstregelingen (?hsarch = lijst, ?hsarch=<id> = die dienstregeling). Lezen mag iedereen.
+    if (q.has("hsarch")) {
+      if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
+      const id = q.get("hsarch");
+      if (!id || id === "1" || id === "list") return out({ ok: true, list: JSON.parse((await env.HS_KV.get("hsarch")) || "[]") }, 200, 60);
+      if (!/^[0-9a-z-]{1,40}$/.test(id)) return out({ ok: false, error: "id" }, 400);
+      const a = JSON.parse((await env.HS_KV.get("hsarch:" + id)) || "null");
+      return a ? out({ ok: true, arch: a }, 200, 300) : out({ ok: false, error: "notfound" }, 404);
     }
 
     if (q.has("hsstatus")) {
@@ -1110,7 +1124,7 @@ function hsRecover(st, end) {
 // ======================= Discord-bot "HS Systeem" =======================
 const DC_API = "https://discord.com/api/v10";
 const HS_BLUE = 0x1f4e8c;
-const DC_CMDV = "6"; // ophogen als de commando's veranderen: dan worden ze opnieuw aangemeld
+const DC_CMDV = "7"; // ophogen als de commando's veranderen: dan worden ze opnieuw aangemeld
 const DC_CMDS = [
   { name: "vertrek", description: "Vertrektijden van NS-treinen", options: [{ type: 3, name: "station", description: "Station", required: true, autocomplete: true }] },
   { name: "reis", description: "NS-reisplanner: reizen van A naar B", options: [
@@ -1121,6 +1135,7 @@ const DC_CMDS = [
   { name: "bus", description: "Vertrektijden van bus, tram en metro (OVapi)", options: [{ type: 3, name: "halte", description: "Halte, bijv. Assen Marsdijk", required: true, autocomplete: true }] },
   { name: "trein", description: "Waar rijdt een NS-trein nu: haltes, tijden en materieel", options: [{ type: 4, name: "nummer", description: "Treinnummer, bijv. 750", required: true, min_value: 1, max_value: 999999 }] },
   { name: "status", description: "Systeemstatus van de HS-startpagina" },
+  { name: "wissel", description: "Dienstregelingswissel: wat geldt nu, wat komt eraan en is de wissel gelukt?" },
   { name: "controleer", description: "HS Net controleren: huidige en/of toekomstige dienstregeling", options: [{ type: 3, name: "versie", description: "Welke dienstregeling", required: false, choices: [{ name: "Beide", value: "beide" }, { name: "Huidig", value: "huidig" }, { name: "Concept (toekomstig)", value: "concept" }] }] },
   { name: "haltes", description: "Haltegegevens nu vernieuwen (alleen de eigenaar)" },
 ];
@@ -1341,6 +1356,8 @@ async function discord(req, env, ctx) {
     return { embeds: [{ title: (j.cat || "Trein") + " " + (j.nr || nr) + " → " + (j.dest || S[S.length - 1].n), color: HS_BLUE, description: shown.join("\n").slice(0, 4000), fields: f, footer: { text: "NS · bijgewerkt " + dcHM(now) } }] };
   });
 
+  if (name === "wissel") return later(async () => ({ embeds: [await hsWisselEmbed(env)] }));
+
   if (name === "controleer") return later(async () => {
     const net = env.HS_KV ? JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null") : null;
     if (!net) return { content: "HS Net is niet beschikbaar." };
@@ -1553,4 +1570,54 @@ function hsCheckEmbeds(net, opt) {
   const badDp = (net.fl || []).filter((f) => f && f.dp && !ids[f.dp]); if (badDp.length && out.length) { const o = out[0]; o.fields = (o.fields || []).concat([{ name: "Materieel", value: "⚠️ " + badDp.length + " treinstel(len) met een depot dat niet meer bestaat: " + badDp.slice(0, 6).map((f) => f.nr).join(", ") }]); }
   out[out.length - 1].footer = { text: "HS Net · gecontroleerd " + new Date().toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) };
   return out;
+}
+
+/* ================= dienstregelingswissel: om middernacht het concept echt invoeren, de oude dienstregeling archiveren, sein geven ================= */
+async function hsArchive(env, old, until) {
+  if (!env.HS_KV || !old) return;
+  const prevDay = new Date(Date.parse(until + "T12:00:00Z") - 864e5).toISOString().slice(0, 10), cfg = old.cfg || {};
+  const id = ((cfg.drf || "") + "-" + prevDay).replace(/^-/, "tot-");
+  let list = []; try { list = JSON.parse((await env.HS_KV.get("hsarch")) || "[]"); } catch (e) {}
+  if (list.some((x) => x.id === id)) return;
+  const a = { id, n: cfg.drn || "Dienstregeling tot " + hsDayTx(prevDay), nf: cfg.drnf || cfg.drn || "", from: cfg.drf || "", until: prevDay, t: Date.now(),
+    st: old.st || [], sp: old.sp || [], ln: old.ln || [], wp: old.wp || [], poi: old.poi || [], cfg: { scale: cfg.scale } };
+  await env.HS_KV.put("hsarch:" + id, JSON.stringify(a));
+  list.unshift({ id, n: a.n, nf: a.nf, from: a.from, until: a.until, lijnen: a.ln.length, stations: a.st.length });
+  await env.HS_KV.put("hsarch", JSON.stringify(list.slice(0, 50)));
+}
+async function hsNxWissel(env) {
+  if (!env.HS_KV) return;
+  const old = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null"), X = old && old.nx;
+  if (!X || !X.d || X.d > hsToday()) return;
+  if (await env.HS_KV.get("hsnx-lock:" + X.d)) return; await env.HS_KV.put("hsnx-lock:" + X.d, "1", { expirationTtl: 120 }); // twee tegelijk (nacht en bezoek): één wint
+  await hsArchive(env, old, X.d);
+  const net = Object.assign({}, old, { rev: Date.now().toString(36), t: Date.now(), ln: X.ln || [], sp: nxApplyW(old.sp || [], X.dsp), st: nxApplyW(old.st || [], X.dst),
+    cfg: Object.assign({}, old.cfg || {}, { drn: X.n || "", drnf: X.nf || "", drf: X.d }) });
+  delete net.nx;
+  await env.HS_KV.put("hsnet-prev", JSON.stringify(old));
+  await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
+  await env.HS_KV.put("hswissel", JSON.stringify({ d: X.d, n: X.n || "", t: Date.now(), rev: net.rev }));
+  await hsNxSein(env, old, net);
+}
+async function hsWisselEmbed(env) {
+  const net = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null") || { st: [], ln: [], cfg: {} }, cfg = net.cfg || {}, X = net.nx, today = hsToday();
+  let W = null, list = []; try { W = JSON.parse((await env.HS_KV.get("hswissel")) || "null"); list = JSON.parse((await env.HS_KV.get("hsarch")) || "[]"); } catch (e) {}
+  const f = [{ name: "Geldt nu", value: (cfg.drn ? "**" + cfg.drn + "**" : "De huidige dienstregeling") + (cfg.drf ? "\nsinds " + hsDayTx(cfg.drf) : "") + "\n" + (net.ln || []).length + " lijnen · " + (net.st || []).length + " stations", inline: true }];
+  let color = 0x23a55a, desc;
+  if (X) {
+    const days = Math.round((Date.parse(X.d + "T12:00:00Z") - Date.parse(today + "T12:00:00Z")) / 864e5);
+    const D = hsDiff(hsView(net), hsView(net, 1));
+    f.push({ name: "Komt eraan", value: "**" + (X.n || "Nieuwe dienstregeling") + "**\n" + hsDayTx(X.d) + "\n" + (days > 0 ? "over " + days + " dag" + (days === 1 ? "" : "en") : "vandaag"), inline: true });
+    const ch = [D.ln.add.length && "➕ " + D.ln.add.length + " nieuwe lijn(en)", D.ln.chg.length && "✏️ " + D.ln.chg.length + " lijn(en) anders", D.ln.del.length && "➖ " + D.ln.del.length + " lijn(en) vervallen", D.st.add.length && "➕ " + D.st.add.length + " nieuw(e) station(s)", D.st.del.length && "➖ " + D.st.del.length + " station(s) gesloten", D.sp.add.length && "🛤️ " + D.sp.add.length + " nieuw spoor"].filter(Boolean);
+    f.push({ name: "Wat verandert", value: ch.length ? ch.join("\n") : "Geen verschillen", inline: false });
+    if (days <= 0) { color = 0xf23f43; desc = "⚠️ De ingangsdatum is bereikt, maar de wissel is nog niet doorgevoerd. Hij gebeurt bij de volgende nachtelijke controle of het eerste bezoek."; }
+    else desc = "De wissel gebeurt vanzelf in de nacht van " + hsDayTx(X.d) + " om 00:01: het concept wordt de echte dienstregeling, de huidige gaat naar het archief en er komt een sein in Discord.";
+  } else if (W && W.d) {
+    const sein = !!(await env.HS_KV.get("dc:nxsein:" + W.d)), arch = list.some((a) => a.until && a.until < W.d);
+    desc = "Laatste wissel: **" + (W.n || "nieuwe dienstregeling") + "** op " + hsDayTx(W.d) + ".";
+    f.push({ name: "Gelukt?", value: [(cfg.drf === W.d ? "✅" : "⚠️") + " nieuwe dienstregeling geldt", (arch ? "✅" : "⚠️") + " oude dienstregeling gearchiveerd", (sein ? "✅" : "⚠️") + " sein in Discord"].join("\n"), inline: true });
+    if (!(cfg.drf === W.d && arch && sein)) color = 0xf0b232;
+  } else desc = "Er staat geen nieuwe dienstregeling klaar.";
+  if (list.length) f.push({ name: "Archief", value: list.slice(0, 5).map((a) => "• " + a.n + (a.from ? " (" + a.from + " – " + a.until + ")" : " (tot " + a.until + ")")).join("\n").slice(0, 1000), inline: false });
+  return { title: "🔁 Dienstregelingswissel", color, description: desc, fields: f, footer: { text: "HS Net · CFH" }, timestamp: new Date().toISOString() };
 }

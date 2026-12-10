@@ -94,7 +94,12 @@ function dTx(d,fr){return new Date(d+"T12:00").toLocaleDateString(fr?"fr-BE":"nl
 /* een werkdag en een weekenddag zonder bijzondere dag (feestdag e.d.), vanaf vandaag of vanaf de ingangsdatum */
 function pickDay(from,we){var d=new Date(from+"T12:00");for(var i=0;i<40;i++){var w=d.getDay(),isWe=w===0||w===6,k=H.ymd(d);if(isWe===we&&!(RAW.cal||[]).some(function(c){return c&&(c.d===k||(c.d2&&k>c.d&&k<=c.d2))}))return new Date(d);d.setDate(d.getDate()+1)}return new Date(from+"T12:00")}
 /* het net van de gekozen versie, zonder storingen en geplande werkzaamheden: alleen de dienstregeling */
-function useVer(v){var N={};for(var k in RAW)N[k]=RAW[k];N.plan=[];N.td=[];N.sx=[];
+var ARCH={},ALIST=[];
+/* oude dienstregeling uit het archief: alleen stations, spoor en lijnen van toen */
+function useArch(v){var A=ARCH[v.slice(2)];if(!A)return null;var N={};for(var k in RAW)N[k]=RAW[k];N.st=A.st||[];N.sp=A.sp||[];N.ln=A.ln||[];N.wp=A.wp||RAW.wp||[];N.poi=A.poi||[];N.cal=[];N.plan=[];N.td=[];N.sx=[];N.fl=[];N.nx=null;H.setDis(null);H.use(N);return N}
+function archVal(fr){var A=ARCH[$("ver").value.slice(2)];if(!A)return"";var d=function(x){return new Date(x+"T12:00").toLocaleDateString(fr?"fr-BE":"nl-NL",{day:"numeric",month:"long",year:"numeric"})};return A.from?(fr?"du "+d(A.from)+" au "+d(A.until):"van "+d(A.from)+" t/m "+d(A.until)):(fr?"jusqu’au "+d(A.until):"tot en met "+d(A.until))}
+function verChange(after){var v=$("ver").value;if(v.indexOf("a:")===0&&!ARCH[v.slice(2)]){$("msg").textContent="Archief laden…";fetch(H.API+"?hsarch="+encodeURIComponent(v.slice(2))).then(function(r){return r.json()}).then(function(j){if(j.ok)ARCH[v.slice(2)]=j.arch;after()}).catch(function(){$("msg").textContent="Archief niet bereikbaar"});return}after()}
+function useVer(v){if(v&&v.indexOf("a:")===0){var NA=useArch(v);if(NA)return NA;v="cur"}var N={};for(var k in RAW)N[k]=RAW[k];N.plan=[];N.td=[];N.sx=[];
  if(v==="nx"&&RAW.nx){N.st=H.nxApply(RAW.st,RAW.nx.dst);N.sp=H.nxApply(RAW.sp,RAW.nx.dsp);N.ln=RAW.nx.ln}N.nx=null;
  H.setDis(null);H.use(N);return N}
 function lineName(l,fr){var a=H.st(l.stops[0].s),b=H.st(l.stops[l.stops.length-1].s);return (a?H.name(a,fr):"?")+" – "+(b?H.name(b,fr):"?")}
@@ -118,12 +123,12 @@ function build(){var v=$("ver").value,N=useVer(v),fr=F(),today=H.ymd(new Date())
  var reg={};T.forEach(function(t){t.idx.forEach(function(i){var s=t.l.stops[i].s;(reg[s]=reg[s]||{})[t.p]=1})});
  var RS=Object.keys(reg).map(function(id){return H.st(id)}).filter(function(s){return s&&!s.wp}).sort(function(a,b){return H.name(a,fr).localeCompare(H.name(b,fr))});
  var nReg=Math.max(1,Math.ceil(RS.length/REGN)),total=p0+PG.length+nReg-1;
- var title=v==="nx"&&RAW.nx?(fr?(RAW.nx.nf||RAW.nx.n):(RAW.nx.n||RAW.nx.nf))||"":"",h="";
+ var AR=v.indexOf("a:")===0?ARCH[v.slice(2)]:null,title=AR?(fr?(AR.nf||AR.n):AR.n):v==="nx"&&RAW.nx?(fr?(RAW.nx.nf||RAW.nx.n):(RAW.nx.n||RAW.nx.nf))||"":(RAW.cfg&&RAW.cfg.drn)||"",h="";
  var foot=function(p){return '<div class="foot"><span>'+esc(W("HS Spoorboekje","Indicateur CFH"))+(title?" · "+esc(title):"")+'</span><span>'+p+' / '+total+'</span></div>'};
  /* 1 voorblad */
  h+='<section class="page cover"><div class="big" aria-hidden="true"><i style="background:#c8102e"></i><i style="background:#1f4e8c"></i><i style="background:#8b8d8f"></i></div><div class="bars" aria-hidden="true"><i style="background:#c8102e"></i><i style="background:#1f4e8c"></i><i style="background:#8b8d8f"></i></div>'+
   '<div><h1>'+(L()==="fr"?"Indicateur":"Spoorboekje")+(L()==="b"?'<span style="display:block;font-size:22pt;font-weight:600;color:#c9d3ea;margin-top:2mm">Indicateur</span>':'')+'</h1><h2>'+esc(title||W("Huidige dienstregeling","Horaire actuel"))+'</h2>'+
-  '<div class="val">'+(v==="nx"&&RAW.nx?W("Geldig vanaf "+dTx(RAW.nx.d,false),"Valable dès le "+dTx(RAW.nx.d,true)):RAW.nx?W("Geldig tot "+dTx(addDay(RAW.nx.d,-1),false),"Valable jusqu’au "+dTx(addDay(RAW.nx.d,-1),true)):W("Gemaakt op "+dTx(today,false),"Édité le "+dTx(today,true)))+'</div></div>'+
+  '<div class="val">'+(AR?W("Geldig "+archVal(false),"Valable "+archVal(true))+'<br>'+W("Uit het archief","Archive"):v==="nx"&&RAW.nx?W("Geldig vanaf "+dTx(RAW.nx.d,false),"Valable dès le "+dTx(RAW.nx.d,true)):RAW.nx?W("Geldig tot "+dTx(addDay(RAW.nx.d,-1),false),"Valable jusqu’au "+dTx(addDay(RAW.nx.d,-1),true)):W("Gemaakt op "+dTx(today,false),"Édité le "+dTx(today,true)))+'</div></div>'+
   '<div class="org">Hoggynesische Spoorwegen · Chemin de Fer Hoggynesiéns</div></section>';
  /* 2 inhoud */
  for(var q=0;q<nToc;q++){h+='<section class="page"><h3 class="sec">'+esc(W("Inhoud","Sommaire"))+'</h3><table class="toc">'+toc.slice(q*TOCN,(q+1)*TOCN).map(function(e){var t=e.t;return '<tr><td class="l"><span class="lab" style="background:'+esc(t.l.col||"#4d7cff")+'">'+esc(H.lab(t.l,fr))+'</span></td><td>'+esc(H.name(t.from,fr)+" → "+H.name(t.to,fr))+(t.l.wing?' <small>('+esc(W("tak","branche"))+')</small>':'')+'<br><small>'+esc(W(t.D.n[0],t.D.n[1]))+'</small></td><td class="pg">'+e.p+'</td></tr>'}).join("")+'</table>'+foot(2+q)+'</section>'}
@@ -152,13 +157,14 @@ function squeeze(R){var sig=function(t){var t0=t.stops[0].dep;return t.stops.map
 function addDay(d,n){var x=new Date(d+"T12:00");x.setDate(x.getDate()+n);return H.ymd(x)}
 function pRange(pp){var o=[],s=null,p=null;pp.forEach(function(n){if(s===null){s=p=n;return}if(n===p+1){p=n;return}o.push(s===p?s:s+"–"+p);s=p=n});if(s!==null)o.push(s===p?s:s+"–"+p);return o.join(", ")}
 function lineList(){var N=useVer($("ver").value),fr=F();$("lns").innerHTML=N.ln.filter(function(l){return l.stops&&l.stops.length>1}).sort(function(a,b){return((a.cat||"")+(a.nr||"")).localeCompare((b.cat||"")+(b.nr||""),undefined,{numeric:true})}).map(function(l){return '<label><input type="checkbox" value="'+esc(l.id)+'" checked> '+esc(H.lab(l,fr))+(l.n?" "+esc(l.n):"")+'</label>'}).join("")}
-["ver"].forEach(function(id){$(id).addEventListener("change",function(){lineList();build()})});
+$("ver").addEventListener("change",function(){verChange(function(){lineList();build()})});
 ["dag","tal"].forEach(function(id){$(id).addEventListener("change",build)});
 $("lns").addEventListener("change",build);
 $("pdf").onclick=function(){window.print()};
 var q=new URLSearchParams(location.search);
 H.load().then(function(n){RAW=JSON.parse(JSON.stringify(n||H.get()));
  $("ver").innerHTML='<option value="cur">Huidige</option>'+(RAW.nx?'<option value="nx">'+esc(RAW.nx.n||"Concept")+' (vanaf '+esc(new Date(RAW.nx.d+"T12:00").toLocaleDateString("nl-NL",{day:"numeric",month:"short"}))+')</option>':'');
+ fetch(H.API+"?hsarch").then(function(r){return r.json()}).then(function(j){ALIST=(j&&j.list)||[];if(ALIST.length)$("ver").insertAdjacentHTML("beforeend",'<optgroup label="Archief">'+ALIST.map(function(a){return '<option value="a:'+esc(a.id)+'">'+esc(a.n)+'</option>'}).join("")+'</optgroup>')}).catch(function(){});
  if(q.get("v")==="nx"&&RAW.nx)$("ver").value="nx";
  var hl=HS.lang();if(hl.fr&&!hl.nl)$("tal").value="fr";
  lineList();build()}).catch(function(e){$("msg").textContent="HS Net kon niet laden · Réseau CFH indisponible";console.error(e)});
