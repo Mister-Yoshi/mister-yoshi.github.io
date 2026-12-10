@@ -1169,7 +1169,7 @@ async function discord(req, env, ctx) {
     const pk = String(env.DISCORD_PUBLIC_KEY || "").trim();
     return dcJson({ app: !!env.DISCORD_APP_ID, appIdVorm: /^\d{15,22}$/.test(String(env.DISCORD_APP_ID || "").trim()), publicKey: !!pk, publicKeyVorm: /^[0-9a-f]{64}$/i.test(pk), botToken: !!env.DISCORD_BOT_TOKEN,
       kanaal: !!env.DISCORD_CHANNEL_ID, eigenaar: !!env.DISCORD_OWNER_ID, kv: !!kv, cmdv: kv ? await kv.get("dc:cmdv") : null, fout: kv ? await kv.get("dc:err") : null,
-      laatsteVerzoek: kv ? await kv.get("dc:last") : null, laatsteAfgewezen: kv ? await kv.get("dc:bad") : null, aanmelden: reg });
+      laatsteVerzoek: kv ? await kv.get("dc:last") : null, laatsteAfgewezen: kv ? await kv.get("dc:bad") : null, aanmelden: reg, ...(await dcCheck(env)) });
   }
   const body = await req.text();
   if (!(await dcVerify(req, env, body))) { if (env.HS_KV) ctx.waitUntil(env.HS_KV.put("dc:bad", new Date().toISOString())); return new Response("ongeldige handtekening", { status: 401 }); }
@@ -1266,4 +1266,20 @@ async function discord(req, env, ctx) {
     }, true);
   }
   return dcJson({ type: 4, data: { content: "Dit commando ken ik (nog) niet.", flags: 64 } });
+}
+
+// Diagnose: wie is de bot en welke commando's staan er bij Discord (alleen namen en ID-staarten, geen geheimen)
+async function dcCheck(env) {
+  if (!env.DISCORD_BOT_TOKEN) return {};
+  const o = {};
+  try {
+    const me = await fetch(DC_API + "/users/@me", { headers: dcBot(env) });
+    o.botToken_werkt = me.ok;
+    if (me.ok) { const u = await me.json(); o.bot = u.username; o.botIdStaart = String(u.id).slice(-4); }
+    else o.botFout = me.status;
+    o.appIdStaart = String(env.DISCORD_APP_ID || "").trim().slice(-4);
+    const c = await fetch(DC_API + "/applications/" + String(env.DISCORD_APP_ID).trim() + "/commands", { headers: dcBot(env) });
+    o.commandos = c.ok ? (await c.json()).map((x) => x.name + (x.contexts ? "[" + x.contexts + "]" : "") + (x.integration_types ? "{" + x.integration_types + "}" : "")) : "fout " + c.status;
+  } catch (e) { o.err = String(e).slice(0, 100); }
+  return o;
 }
