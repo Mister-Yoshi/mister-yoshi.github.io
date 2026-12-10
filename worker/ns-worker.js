@@ -1118,11 +1118,14 @@ async function dcPost(env, msg) {
   const r = await fetch(DC_API + "/channels/" + String(env.DISCORD_CHANNEL_ID).trim() + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, ...msg }) });
   return r.ok;
 }
-async function dcRegister(env) {
-  if (!env.DISCORD_APP_ID || !env.DISCORD_BOT_TOKEN || !env.HS_KV) return;
-  if ((await env.HS_KV.get("dc:cmdv")) === DC_CMDV) return;
+async function dcRegister(env, force) {
+  if (!env.DISCORD_APP_ID || !env.DISCORD_BOT_TOKEN || !env.HS_KV) return "ontbreekt";
+  if (!force && (await env.HS_KV.get("dc:cmdv")) === DC_CMDV) return "al gedaan";
   const r = await fetch(DC_API + "/applications/" + String(env.DISCORD_APP_ID).trim() + "/commands", { method: "PUT", headers: dcBot(env), body: JSON.stringify(DC_CMDS) });
-  if (r.ok) await env.HS_KV.put("dc:cmdv", DC_CMDV);
+  if (r.ok) { await env.HS_KV.put("dc:cmdv", DC_CMDV); await env.HS_KV.delete("dc:err"); return "ok"; }
+  const e = r.status + " " + (await r.text()).slice(0, 200);
+  await env.HS_KV.put("dc:err", new Date().toISOString() + " " + e);
+  return e;
 }
 async function dcEdit(env, token, msg) {
   await fetch(DC_API + "/webhooks/" + String(env.DISCORD_APP_ID).trim() + "/" + token + "/messages/@original", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ allowed_mentions: { parse: [] }, ...msg }) });
@@ -1157,10 +1160,21 @@ async function dcHaltes(q) {
 }
 
 async function discord(req, env, ctx) {
-  if (req.method !== "POST") return new Response("HS Systeem", { status: 200 });
+  if (req.method !== "POST") {
+    // Diagnose zonder geheimen prijs te geven: /discord?diag=1 (en ?diag=reg om de commando's opnieuw aan te melden)
+    const q = new URL(req.url).searchParams;
+    if (!q.has("diag")) return new Response("HS Systeem", { status: 200 });
+    const reg = q.get("diag") === "reg" ? await dcRegister(env, true) : null;
+    const kv = env.HS_KV;
+    const pk = String(env.DISCORD_PUBLIC_KEY || "").trim();
+    return dcJson({ app: !!env.DISCORD_APP_ID, appIdVorm: /^\d{15,22}$/.test(String(env.DISCORD_APP_ID || "").trim()), publicKey: !!pk, publicKeyVorm: /^[0-9a-f]{64}$/i.test(pk), botToken: !!env.DISCORD_BOT_TOKEN,
+      kanaal: !!env.DISCORD_CHANNEL_ID, eigenaar: !!env.DISCORD_OWNER_ID, kv: !!kv, cmdv: kv ? await kv.get("dc:cmdv") : null, fout: kv ? await kv.get("dc:err") : null,
+      laatsteVerzoek: kv ? await kv.get("dc:last") : null, laatsteAfgewezen: kv ? await kv.get("dc:bad") : null, aanmelden: reg });
+  }
   const body = await req.text();
-  if (!(await dcVerify(req, env, body))) return new Response("ongeldige handtekening", { status: 401 });
+  if (!(await dcVerify(req, env, body))) { if (env.HS_KV) ctx.waitUntil(env.HS_KV.put("dc:bad", new Date().toISOString())); return new Response("ongeldige handtekening", { status: 401 }); }
   const it = JSON.parse(body);
+  if (env.HS_KV) ctx.waitUntil(env.HS_KV.put("dc:last", new Date().toISOString() + " type " + it.type + (it.data && it.data.name ? " /" + it.data.name : "")));
   ctx.waitUntil(dcRegister(env).catch(() => {}));
   if (it.type === 1) return dcJson({ type: 1 }); // PING
 
