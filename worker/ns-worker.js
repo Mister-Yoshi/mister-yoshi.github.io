@@ -1095,9 +1095,14 @@ function hsRecover(st, end) {
 // ======================= Discord-bot "HS Systeem" =======================
 const DC_API = "https://discord.com/api/v10";
 const HS_BLUE = 0x1f4e8c;
-const DC_CMDV = "4"; // ophogen als de commando's veranderen: dan worden ze opnieuw aangemeld
+const DC_CMDV = "5"; // ophogen als de commando's veranderen: dan worden ze opnieuw aangemeld
 const DC_CMDS = [
   { name: "vertrek", description: "Vertrektijden van NS-treinen", options: [{ type: 3, name: "station", description: "Station", required: true, autocomplete: true }] },
+  { name: "reis", description: "NS-reisplanner: reizen van A naar B", options: [
+    { type: 3, name: "van", description: "Vertrekstation", required: true, autocomplete: true },
+    { type: 3, name: "naar", description: "Aankomststation", required: true, autocomplete: true },
+    { type: 3, name: "tijd", description: "Tijd, bijv. 17:30 (leeg = nu)", required: false },
+    { type: 5, name: "aankomst", description: "Tijd is de aankomsttijd", required: false }] },
   { name: "bus", description: "Vertrektijden van bus, tram en metro (OVapi)", options: [{ type: 3, name: "halte", description: "Halte, bijv. Assen Marsdijk", required: true, autocomplete: true }] },
   { name: "trein", description: "Waar rijdt een NS-trein nu: haltes, tijden en materieel", options: [{ type: 4, name: "nummer", description: "Treinnummer, bijv. 750", required: true, min_value: 1, max_value: 999999 }] },
   { name: "status", description: "Systeemstatus van de HS-startpagina" },
@@ -1194,7 +1199,7 @@ async function discord(req, env, ctx) {
     const v = String(f.value || "").toLowerCase().trim();
     let ch = [];
     try {
-      if (it.data.name === "vertrek") {
+      if (it.data.name === "vertrek" || it.data.name === "reis") {
         const l = await dcStations(env);
         ch = (v ? l.filter((x) => x.n.toLowerCase().includes(v)).sort((a, b) => (a.n.toLowerCase().startsWith(v) ? 0 : 1) - (b.n.toLowerCase().startsWith(v) ? 0 : 1) || a.n.length - b.n.length) : l.filter((x) => ["ASN", "GN", "ZL", "ASD", "UT"].includes(x.c))).slice(0, 25).map((x) => ({ name: x.n, value: x.c }));
       } else if (it.data.name === "bus" && v.length >= 2) {
@@ -1231,6 +1236,48 @@ async function discord(req, env, ctx) {
       return "`" + dcHM(x.plannedDateTime) + "`" + (dl > 0 ? " **+" + dl + "**" : "") + "  " + c + " " + nr + " **" + (x.direction || "") + "**  · spoor " + (ch ? "**" + tr + "** (gewijzigd)" : tr) + (x.cancelled ? "  ~~rijdt niet~~" : "") + (sub ? "\n　↳ *" + sub + "*" : "");
     });
     return { embeds: [{ title: "Vertrek · " + st.n, color: HS_BLUE, description: lines.join("\n") || "Geen treinen meer vandaag.", footer: { text: "NS · bijgewerkt " + dcHM(Date.now()) } }] };
+  });
+
+  if (name === "reis") return later(async () => {
+    const l = await dcStations(env);
+    const find = (v) => { v = String(v || "").trim(); const lv = v.toLowerCase(); return l.find((x) => x.c === v.toUpperCase()) || l.find((x) => x.n.toLowerCase() === lv) || l.find((x) => x.n.toLowerCase().startsWith(lv)) || l.find((x) => x.n.toLowerCase().includes(lv)); };
+    const A = find((opt("van") || {}).value), B = find((opt("naar") || {}).value);
+    if (!A || !B) return { content: "Station \"" + (!A ? (opt("van") || {}).value : (opt("naar") || {}).value) + "\" niet gevonden. Kies er een uit de lijst." };
+    const tq = String((opt("tijd") || {}).value || "").trim(), arr = !!(opt("aankomst") || {}).value;
+    const u = new URLSearchParams({ from: A.c, to: B.c });
+    let when = "nu";
+    const m = /^(\d{1,2})[:.u]?(\d{2})$/.exec(tq);
+    if (tq && !m) return { content: "Tijd \"" + tq + "\" begrijp ik niet. Gebruik bijv. 17:30." };
+    if (m) {
+      const f = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "shortOffset" });
+      const P = Object.fromEntries(f.formatToParts(new Date()).map((x) => [x.type, x.value]));
+      const off = (P.timeZoneName.replace("GMT", "") || "+0").replace(/^([+-])(\d)$/, "$10$2").replace(/^([+-]\d\d)$/, "$1:00");
+      let day = new Date(Date.UTC(+P.year, +P.month - 1, +P.day));
+      if (+m[1] * 60 + +m[2] < +P.hour * 60 + +P.minute - 60) day = new Date(day.getTime() + 864e5); // al ruim voorbij: morgen
+      u.set("dateTime", day.toISOString().slice(0, 10) + "T" + String(m[1]).padStart(2, "0") + ":" + m[2] + ":00" + off);
+      when = (arr ? "aankomst " : "vertrek ") + String(m[1]).padStart(2, "0") + ":" + m[2] + (day.getUTCDate() !== +P.day ? " (morgen)" : "");
+      if (arr) u.set("arr", "1");
+    }
+    const res = await handle(new Request("https://intern.invalid/?" + u), env);
+    if (!res.ok) return { content: "De NS-reisplanner is nu niet bereikbaar (" + res.status + ")." };
+    const T = ((await res.json()).trips || []).filter((t) => t.legs && t.legs.length);
+    if (!T.length) return { content: "Geen reizen gevonden van " + A.n + " naar " + B.n + "." };
+    const now = Date.now();
+    const pick = (m ? T : T.filter((t) => new Date(t.legs[0].o.at || t.legs[0].o.pt) > now - 6e4)).slice(0, 4);
+    const fl = pick.map((t) => {
+      const L = t.legs, o = L[0].o, d = L[L.length - 1].d;
+      const dd = (p2, a2) => (p2 && a2 ? Math.round((new Date(a2) - new Date(p2)) / 6e4) : 0);
+      const dep = dcHM(o.pt) + (dd(o.pt, o.at) > 0 ? " **+" + dd(o.pt, o.at) + "**" : ""), ar = dcHM(d.pt) + (dd(d.pt, d.at) > 0 ? " **+" + dd(d.pt, d.at) + "**" : "");
+      const bad = t.st === "CANCELLED" || L.some((x) => x.x);
+      const head = (bad ? "~~" : "") + dep + " → " + ar + (bad ? "~~ ❌" : "") + "  ·  " + (t.ad || t.pd) + " min  ·  " + (t.tf ? t.tf + "× overstappen" : "direct");
+      const legs = L.filter((x) => !x.walk).map((x) => {
+        const tr = (q2) => (q2.atr || q2.ptr ? " sp " + (q2.atr && q2.ptr && q2.atr !== q2.ptr ? "**" + q2.atr + "**" : q2.atr || q2.ptr) : "");
+        return "　" + (x.p ? (x.p.n || x.p.c) + (x.p.nr ? " " + x.p.nr : "") : "Trein") + "  " + x.o.n + tr(x.o) + " → " + x.d.n + tr(x.d) + (x.x ? " ~~rijdt niet~~" : "");
+      });
+      const msg = L.map((x) => x.m).filter(Boolean)[0];
+      return { name: "\u200b", value: (head + "\n" + legs.join("\n") + (msg ? "\n　⚠️ *" + msg.slice(0, 180) + "*" : "")).slice(0, 1024) };
+    });
+    return { embeds: [{ title: A.n + " → " + B.n, description: m ? "Reizen met " + when : "Vertrek vanaf nu", color: HS_BLUE, fields: fl, footer: { text: "NS-reisplanner · bijgewerkt " + dcHM(now) } }] };
   });
 
   if (name === "bus") return later(async () => {

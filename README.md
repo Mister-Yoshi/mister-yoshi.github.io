@@ -561,6 +561,7 @@ Zonder token werkt alles behalve de knop: de nachtelijke run draait gewoon.
 Draait in de Worker op `/discord` (interactions via HTTP, geen gateway: de bot staat in de ledenlijst altijd als offline, maar werkt gewoon).
 
 - **Commando's:** `/vertrek station` (NS), `/bus halte` (OVapi, aanvullen via `data/ovbtm/haltes-<letter>.json`), `/status` (NS, OVapi, Worker, nachtelijke run, rooktest; alleen voor jou zichtbaar) en `/haltes` (haltegegevens vernieuwen, alleen de eigenaar, met dezelfde wachttijd als de knop).
+- **`/reis van naar [tijd] [aankomst]`**: NS-reisplanner, 4 reizen met vertrek/aankomst, vertraging, overstappen, treinen met nummer en sporen (gewijzigd spoor vet) en een eventuele storingsmelding. Een tijd die al ruim voorbij is, gaat over morgen.
 - **`/trein nummer`**: waar een NS-trein nu rijdt (🚆 bij de huidige halte), alle haltes met tijd, vertraging en spoor, en het materieel.
 - **HS-reisinfo:** als je in de Startpagina een HS-storing, werkzaamheid, staking of nachtonderbreking opslaat, plaatst de bot een bericht (traject, lijnen, vertraging, verwacht tot). "Opgelost" komt als antwoord op dat bericht. Kanaal: `DISCORD_INFO_CHANNEL_ID` (optioneel), anders het systeemkanaal.
 - **Systeemberichten:** na elke run van `ov-btm.yml` meldt de Action het aan de Worker (`?ovnotify=<run_id>`). De Worker controleert bij GitHub dat het een echte recente run is en plaatst één bericht in het kanaal. 's Nachts zonder wijzigingen blijft het stil.
