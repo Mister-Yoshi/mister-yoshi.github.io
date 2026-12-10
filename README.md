@@ -58,6 +58,7 @@ Je wisselt van tabblad via de zijbalk (op de telefoon een balk onderin) of met d
 - Bij NMBS en Eurostar krijg je eerst een korte **tip** voordat je naar de website gaat
 
 ### 🧰 Diensten
+- Eigen pagina [`hs_diensten.html`](hs_diensten.html): inlogscherm (passkey of dienstcode met toetsenblok) met een korte animatie na het inloggen, daarna de tegels, passkeys en OV-haltegegevens. De knop Diensten op de startpagina gaat hierheen. Na 5 foute codes wacht de Worker eerst even (1 min, oplopend tot 15 min)
 - **HS Bijstand**, **HS Ticketing**, **HS DMI** (cabinescherm-simulator), Gemini, GitHub en de **statusbalk**
 
 ### ⚙️ Overig

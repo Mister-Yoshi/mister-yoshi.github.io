@@ -86,6 +86,8 @@ const server = http.createServer((req, res) => {
     await pg.route("**/*", (r) => {
       const u = r.request().url();
       const js = (o) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(o), headers: { "access-control-allow-origin": "*" } });
+      if (u.includes("workers.dev") && u.includes("unlock=1")) { const ok1 = r.request().postData() === "1234"; return r.fulfill({ status: ok1 ? 200 : 401, contentType: "application/json", body: JSON.stringify(ok1 ? { ok: true, token: "T" } : { ok: false, left: 3 }), headers: { "access-control-allow-origin": "*" } }); }
+      if (u.includes("workers.dev") && u.includes("check=")) return js({ ok: new URL(u).searchParams.get("check") === "T" });
       if (u.includes("workers.dev")) return js(worker(u));
       if (u.includes("open-meteo")) return js(WX);
       if (u.includes("nominatim")) return js({ address: { city: "Assen" } });
@@ -96,7 +98,7 @@ const server = http.createServer((req, res) => {
       return r.abort();
     });
     await pg.addInitScript((s) => { if (!sessionStorage.t) { sessionStorage.t = 1; localStorage.clear(); for (const k in s) localStorage.setItem(k, s[k]); } }, opts.ls || {});
-    await pg.goto(BASE + "/index.html" + (opts.hash || "#home"));
+    await pg.goto(BASE + "/" + (opts.page || "index.html") + (opts.hash || "#home"));
     await pg.waitForTimeout(opts.wait || 2500);
     return { pg, errs, ctx };
   }
@@ -128,7 +130,7 @@ const server = http.createServer((req, res) => {
   // 2. Alle tabbladen openen
   {
     const { pg, errs, ctx } = await page();
-    const tabs = await pg.evaluate(() => TABS.map((t) => t[0]));
+    const tabs = await pg.evaluate(() => TABS.map((t) => t[0]).filter((t) => t !== "diensten")); // Diensten is een eigen pagina (hs_diensten.html)
     await check("Alle " + tabs.length + " tabbladen openen zonder fouten", async () => {
       const bad = [];
       for (const t of tabs) { await pg.evaluate((id) => go(id), t); await pg.waitForTimeout(350); const on = await pg.evaluate((id) => { const e = document.getElementById("p-" + id); return !!e && e.classList.contains("on"); }, t); if (!on) bad.push(t); }
@@ -197,6 +199,28 @@ const server = http.createServer((req, res) => {
       ok(!errs.length, errs.join(" | "));
     });
     await ctx.close();
+  }
+
+  // 5b. HS-Diensten (eigen pagina): inloggen, tegels, en de knop Diensten op de startpagina
+  {
+    const { pg, errs, ctx } = await page({ page: "hs_diensten.html", hash: "" });
+    await check("Diensten: inlogscherm zichtbaar, dashboard verborgen", async () => ok(await pg.isVisible("#lk") && !(await pg.isVisible("#dash")), "inlogscherm niet zichtbaar"));
+    await check("Diensten: foute code geeft een melding", async () => {
+      await pg.keyboard.type("99"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(800);
+      ok(/Onjuiste code/.test(await pg.textContent("#lke")), "geen foutmelding: " + (await pg.textContent("#lke")));
+    });
+    await check("Diensten: goede code → animatie → tegels", async () => {
+      await pg.keyboard.type("1234"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(2600);
+      ok(await pg.isVisible("#dash"), "dashboard niet zichtbaar"); ok((await pg.$$("#g-diensten .tile")).length >= 10, "te weinig tegels");
+      ok(!errs.length, errs.join(" | "));
+    });
+    await ctx.close();
+    const h = await page();
+    await check("Start: knop Diensten opent hs_diensten.html", async () => {
+      await h.pg.click('#nv button[data-t="diensten"]'); await h.pg.waitForTimeout(1200);
+      ok(/hs_diensten\.html/.test(h.pg.url()), "geen hs_diensten.html maar " + h.pg.url());
+    });
+    await h.ctx.close();
   }
 
   // 6. Mobiel: niets steekt buiten het scherm

@@ -31,22 +31,7 @@ var INTL=[
 {n:"GoVolta",ic:"⚡",u:"https://govolta.nl/nl/",c:"#1fd38a",nl:"Voordelig met de trein — Amsterdam → Berlijn/Parijs",fr:"Le train à petit prix — Amsterdam → Berlin/Paris"},
 {n:"Ouigo",ic:"🟢",u:"https://www.ouigo.com/",c:"#ff4136",nl:"Goedkope hogesnelheidstreinen",fr:"La grande vitesse à petits prix"},
 {n:"SNCF Connect",ic:"🇫🇷",u:"https://www.sncf-connect.com/",c:"#4d7cff",nl:"Franse spoorwegen & TGV",fr:"Chemins de fer français et TGV"}];
-var DIENST=[
-{n:"HS Bijstand",nf:"Assistance CFH",ic:"💙",u:"HS_MentaleBijstand.html",c:"#4d7cff",nl:"Psychologische ondersteuning",fr:"Soutien psychologique"},
-{n:"HS Ticketing",nf:"Billetterie CFH",ic:"🎫",u:"hs_qr_ticketing_styled.html",c:"#ff4136",nl:"HS-kaartjes met QR- of Aztec-code",fr:"Billets CFH avec code QR ou Aztec"},
-{n:"HS In dienst",nf:"CFH En service",ic:"🕘",u:"hs_in_dienst.html",c:"#4d7cff",nl:"In dienst melden, overstappen op treinen op je locatie",fr:"Prise de service, changements de train à votre position"},
-{n:"HS Lijnkaart",nf:"Carte des lignes CFH",ic:"🗺",u:"hs_lijnkaart.html",c:"#a5a8ab",nl:"Alle HS-lijnen op de kaart, met vertrekken per station",fr:"Toutes les lignes CFH sur la carte, avec les départs par gare"},
-
-{n:"HS Net",nf:"Réseau CFH",ic:"🗺️",u:"hs_net.html",c:"#ff4136",nl:"Eigen HS-netwerk: stations, spoor en HSL, lijnen en dienstregeling",fr:"Réseau CFH : gares, voies et LGV, lignes et horaires"},
-{n:"HS Reisinformatie",nf:"Information voyageurs CFH",ic:"🚉",u:"hs_reisinformatie.html",c:"#4d7cff",nl:"Vertrek-, perron- en informatieborden voor op het station, live (NL/FR)",fr:"Écrans de départs, de quai et d’information pour la gare, en direct (NL/FR)"},
-{n:"HS Insta-generator",nf:"Générateur Insta CFH",ic:"📸",u:"hs_insta.html",c:"#ffc917",nl:"Plaatjes van werkzaamheden en storingen voor Instagram",fr:"Images des travaux et perturbations pour Instagram"},
-{n:"Treinstatistieken",nf:"Statistiques de trains",ic:"📊",u:"hs_treinstats.html",c:"#1fd38a",nl:"Jouw ritten van treinposities.nl (CSV) als deelbaar plaatje",fr:"Vos trajets treinposities.nl (CSV) en image à partager"},
-{n:"HS OBIS",nf:"CFH OBIS",ic:"🖥️",u:"hs_obis.html",c:"#a5a8ab",nl:"Reizigersscherm in de trein, ook live met een NS-treinnummer",fr:"Écran voyageurs à bord, aussi en direct avec un numéro de train NS"},
-{n:"HS OBIS vervangbus",nf:"OBIS bus de remplacement CFH",ic:"🚌",u:"hs_obis_bus.html",c:"#ffc917",nl:"Reizigersscherm in de vervangende bussen van HS Touring",fr:"Écran voyageurs dans les bus de remplacement CFH Touring"},
-{n:"HS DMI",nf:"CFH DMI",ic:"🎛️",u:"HS_DMI.html",c:"#ff4136",nl:"Simulator van het cabinescherm (HCTS en HTC)",fr:"Simulateur d’écran de cabine (HCTS et HTC)"},
-{n:"Gemini",ic:"✨",u:"https://gemini.google.com",c:"#a5a8ab",nl:"Google AI-assistent",fr:"Assistant IA de Google"},
-{n:"GitHub",ic:"💻",u:"https://github.com",c:"#4d7cff",nl:"Code en repository’s",fr:"Code et dépôts"},
-{n:"HS Storingen",nf:"Perturbations CFH",ic:"⚙️",act:"status",c:"#ff4136",nl:"Storingen en meldingen van HS beheren",fr:"Gérer les perturbations et avis de la CFH"}];
+/* de tegels van HS-Diensten staan in hs_diensten.html */
 var TIPS={nmbs:{u:"https://www.b-europe.com/",ic:"🇧🇪",t:["NMBS / B-Europe — Abonnementen","SNCB / B-Europe — Abonnements"],b:["Reizigers met een geldig abonnement bij de NS of de NMBS komen in aanmerking voor gereduceerd tarief op internationale treinen van en naar België. Let op: dit voordeel is niet van toepassing op Eurocity Direct-diensten.","Les voyageurs détenteurs d'un abonnement NS ou SNCB valide bénéficient d'un tarif réduit sur les trains internationaux à destination et en provenance de la Belgique. À noter : cet avantage ne s'applique pas aux services Eurocity Direct."]},
 eurostar:{u:"https://www.eurostar.com/",ic:"🚅",t:["Eurostar — Tariefadvies","Eurostar — Conseil tarifaire"],b:["Eurostar hanteert een dynamisch prijsmodel waarbij tarieven stijgen naarmate de vertrekdatum nadert. Voor de laagste prijs wordt u geadviseerd uw reis zo vroeg mogelijk te reserveren.","Eurostar applique un système de tarification dynamique : les prix augmentent à mesure que la date de départ approche. Pour obtenir le meilleur tarif, il est conseillé de réserver votre voyage le plus tôt possible."]}};
 var BOARDS={

@@ -3,9 +3,10 @@
 /* ---------- Diensten-slot (code) ---------- */
 /* De code staat centraal in de Worker (secret DIENSTEN_CODE). Aanpassen in Cloudflare = geldt op elk apparaat. */
 var unl=false,TOK="";try{TOK=sessionStorage.getItem("hs_tok")||"";if(!TOK){var kp0=JSON.parse(localStorage.getItem("hs_tok_keep")||"null");if(kp0&&kp0.u>Date.now())TOK=kp0.t;else localStorage.removeItem("hs_tok_keep")}}catch(e){} /* "dit apparaat 30 dagen onthouden" */
-if(TOK)fetch(TRAIN_API+"?check="+encodeURIComponent(TOK),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){unl=!!j.ok;if(!unl){try{sessionStorage.removeItem("hs_tok");localStorage.removeItem("hs_tok_keep")}catch(e){}}if($("p-diensten").classList.contains("on"))lockUI()}).catch(function(){});
-function lockUI(){$("lk").hidden=unl;$("g-diensten").hidden=!unl;$("lko").hidden=!unl;if(unl)setTimeout(function(){try{ovuInfo()}catch(e){}},0);if(window.PKOK!==undefined){$("pkc").hidden=!(unl&&PKOK);if(unl&&PKOK&&!pkLoaded)pkList()}if(unl&&!$("g-diensten").innerHTML)$("g-diensten").innerHTML=DIENST.map(tile).join("")}
-function go(id){if(id==="kaart")id="grens";if(!document.getElementById("p-"+id))id="home";if(id==="diensten"){lockUI();if(!unl&&!(window.LKCOARSE))setTimeout(function(){try{$("lkc").focus()}catch(e){}},50)}
+/* Diensten zelf (inlogscherm, tegels, passkeys) staan in hs_diensten.html; hier blijft alleen de controle voor het beheer van HS-storingen */
+if(TOK)fetch(TRAIN_API+"?check="+encodeURIComponent(TOK),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){unl=!!j.ok;if(!unl){try{sessionStorage.removeItem("hs_tok");localStorage.removeItem("hs_tok_keep")}catch(e){}}
+ if(location.hash==="#beheer"){try{history.replaceState(null,"","#home")}catch(e){}if(unl)setTimeout(openStatus,200)}}).catch(function(){});
+function go(id){if(id==="kaart")id="grens";if(id==="diensten"){location.href="hs_diensten.html";return}if(id==="beheer")id="home";if(!document.getElementById("p-"+id))id="home";
  document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("on",p.id==="p-"+id)});
  document.querySelectorAll("#nv button").forEach(function(b){if(b.dataset.t===id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
  if(id==="vertrek"&&!booted){booted=1;if(vtCur==="sto")vtCur="trn";$("bd").innerHTML='<div class="vtab" role="tablist"><button id="vt-trn" data-v="trn" role="tab">🚆 '+T("Trein","Train")+'</button><button id="vt-bus" data-v="bus" role="tab">🚌 '+T("Bus","Bus")+'</button><button id="vt-hs" data-v="hs" role="tab">'+HS.logo(14)+' HS</button></div><div class="bgrp trn"><div class="bh">🚆 '+T("Trein","Train")+'</div><div class="vs" id="vstaat"><div class="em">…</div></div></div>'+'<div class="bgrp bus" data-v="bus"><div class="bh">🚌 '+T("Bus","Bus")+'</div><div class="busg" id="busg"></div></div>'+'<div class="bgrp hsg" data-v="hs"><div class="bh">HS</div><div id="hsv"></div></div>';busInit();vtSet(vtCur)}
@@ -19,7 +20,7 @@ var STI={operationeel:"✓",storing:"⚠",werkzaamheden:"🚧",staking:"✊",inf
 $("tg").innerHTML=Object.keys(ST).filter(function(k){return k!=="nacht"}).map(function(k){return '<button type="button" data-k="'+k+'" style="--c:'+ST[k].c+'"><i>'+STI[k]+'</i><span class="nl">'+ST[k].l+'</span><span class="fr">'+ST[k].lf+'</span></button>'}).join("");
 function marks(){document.querySelectorAll("#tg button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.k===sel)})}
 $("tg").onclick=function(e){var bt=e.target.closest&&e.target.closest("button");if(bt&&bt.dataset.k){sel=bt.dataset.k;marks();if(window.dhsDraw&&window.HS&&HS.net&&HS.net.get().st.length)dhsDraw()}};
-function openStatus(){if(!unl){go("diensten");return}$("dme").innerHTML="";sel=cfg.type;$("mn").value=cfg.nl;$("mf").value=cfg.fr;marks();dhsOpen();$("dm").showModal()}
+function openStatus(){if(!unl){location.href="hs_diensten.html?na=beheer";return}$("dme").innerHTML="";sel=cfg.type;$("mn").value=cfg.nl;$("mf").value=cfg.fr;marks();dhsOpen();$("dm").showModal()}
 
 /* Status staat centraal in de Worker (KV): geldt voor iedereen, in elke browser. localStorage is alleen een snelle cache. */
 function stSet(st){if(!st||!ST[st.type])return;cfg={type:st.type,nl:st.nl||"",fr:st.fr||"",dis:st.dis||[],hsl:st.hsl||[],ln:st.ln||[],until:st.until||0,r:st.r||"",at:st.at||"",mode:st.mode||"",dl:st.dl||0,vr:st.vr||0};ls("hs_status3",cfg);applyStatus()}

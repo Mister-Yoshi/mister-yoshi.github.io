@@ -6,13 +6,13 @@
 |---|---|
 | `start.css` | alle stijl van de startpagina (latere regels winnen van eerdere) |
 | `1-kern.js` | basis: `$`, `both`, `TX`, taal, status-soorten, tegels en links, NS-vertrekbord, grensstations, tabbladen |
-| `2-status-zoeken.js` | Diensten-slot, HS-storingsdialoog (storing, werkzaamheden, staking, informatie, nachtonderbreking), tijd/taal/weer, zoekbalk |
-| `3-reisplanner.js` | NS-reisplanner en passkeys |
+| `2-status-zoeken.js` | controle Diensten-sleutel (inloggen zelf staat in `hs_diensten.html`), HS-storingsdialoog (storing, werkzaamheden, staking, informatie, nachtonderbreking), tijd/taal/weer, zoekbalk |
+| `3-reisplanner.js` | NS-reisplanner |
 | `4-storingen.js` | NS-storingen, tab Storingen (NS en HS), tussenhaltes van een trein |
 | `5-bus.js` | bus via Transitous (vangnet), OV-reisplanner, tussenhaltes van een busrit |
 | `6-vertrek.js` | Vertrek: HS-sectie en onderdelen als tabbladen |
 | `7-instellingen-weer.js` | Instellingen (per apparaat) en weer bij aankomst |
-| `8-ovapi-busrit.js` | OVapi (bus/tram/metro), knop haltegegevens vernieuwen, Busrit |
+| `8-ovapi-busrit.js` | OVapi (bus/tram/metro), Busrit (haltegegevens vernieuwen staat in `hs_diensten.html`) |
 | `9-start.js` | tab Start, treinnummer zoeken, Mijn trajecten, station via GPS, updatemelding, pushmeldingen |
 
 **Volgorde is belangrijk.** De bestanden worden in deze volgorde geladen (gewone `<script src>`, geen modules), dus alles blijft gewoon globaal, net als toen het één blok was. Een functie die al tijdens het laden nodig is, moet in een eerder bestand staan (daarom staat `TX` in `1-kern.js`).
