@@ -46,7 +46,7 @@ function stSub(v){stCur=v==="hs"?"hs":"ns";try{localStorage.setItem("hs_stab",st
  $("sp-ns").hidden=stCur!=="ns";$("sp-hs").hidden=stCur!=="hs";if(stCur==="hs")hsStoDraw()}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#stab button");if(b){stSub(b.dataset.s);if(b.dataset.s==="ns")stoUp();else hsStoUp()}});
 var hsStoT=0,hsStoBusy=0;
-function hsNetLoad(cb){if(window.HS&&HS.net)return cb();var sc=document.createElement("script");sc.src="hs-net.js?v=20261210b";sc.onload=cb;sc.onerror=function(){hsStoBusy=0};document.head.appendChild(sc)}
+function hsNetLoad(cb){if(window.HS&&HS.net)return cb();var sc=document.createElement("script");sc.src="hs-net.js?v=20261210d";sc.onload=cb;sc.onerror=function(){hsStoBusy=0};document.head.appendChild(sc)}
 function hsStoUp(){if(hsStoBusy)return;hsStoBusy=1;hsNetLoad(function(){hsStoGo()})}
 function hsStoGo(){Promise.resolve(HS.net.load(true)).catch(function(){}).then(function(){hsStoBusy=0;hsStoT=Date.now();hsStoDraw()})}
 setInterval(function(){var p=$("p-storingen");if(p&&p.classList.contains("on")&&!document.hidden){if(stCur==="hs")hsStoUp();else stoUp()}},6e4);
