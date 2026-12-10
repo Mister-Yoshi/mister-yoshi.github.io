@@ -4,7 +4,7 @@
 "use strict";
 var N=w.HS.net;
 var TY={werkzaamheden:{c:"#ffc917",k:"#141a2b",i:"🚧",nl:"Werkzaamheden",fr:"Travaux"},storing:{c:"#ff4136",k:"#fff",i:"⚠️",nl:"Storing",fr:"Perturbation"},
- staking:{c:"#b980ff",k:"#141a2b",i:"✊",nl:"Staking",fr:"Grève"},nacht:{c:"#5b7cff",k:"#fff",i:"🌙",nl:"Nachtonderbreking",fr:"Interruption de nuit"},
+ staking:{c:"#b980ff",k:"#141a2b",i:"✊",nl:"Staking",fr:"Grève"},nacht:{c:"#5b7cff",k:"#fff",i:"🌙",nl:"Nachtonderbreking",fr:"Interruption de nuit"},informatie:{c:"#4d7cff",k:"#fff",i:"ℹ",nl:"Informatie",fr:"Information"},
  info:{c:"#4d7cff",k:"#fff",i:"ℹ️",nl:"Reisinformatie",fr:"Info voyageurs"}};
 function blank(l){var f=l==="fr";return{chip:TY.werkzaamheden[l],title:"",sub:"",foot:f?"Planifiez votre trajet avec le planificateur CFH":"Plan je reis in de HS-reisplanner",
  r:[{on:1,i:"🚆",h:"",t:""},{on:1,i:"🚌",h:"",t:""},{on:1,i:"💡",h:"",t:""}]}}

@@ -43,7 +43,7 @@
   function ctxUse(c) { c = c || PRIM; if (c) { DIS = c.D; DSEG = c.DSEG; LX = c.LX; LXA = c.LXA; } else { DIS = null; DSEG = {}; LX = {}; LXA = {}; } }
   function disCalc() {
     DIS = null; DSEG = {}; LX = {}; LXA = {}; TC = {}; BC = {}; RUNC = {}; AC = {}; DX = {}; CC = {}; UC = {}; CTX = []; PRIM = null; NEXTB = 0; var s = STAT, now = Date.now();
-    if (s && s.type && s.type !== "operationeel" && !((s.until && now > s.until && !s.rec) || (s.rec && now > s.norm))) { PRIM = mkCtx(s); CTX.push(PRIM); }
+    if (s && s.type && s.type !== "operationeel" && s.type !== "informatie" && !((s.until && now > s.until && !s.rec) || (s.rec && now > s.norm))) { PRIM = mkCtx(s); CTX.push(PRIM); }
     (NET.plan || []).forEach(function (p) {
       if (!p || p.type === "info" || !(+p.until > now - 2 * 864e5) || !(+p.from < +p.until)) return; var c = mkCtx(planStat(p)); CTX.push(c); /* informatie: alleen een bericht, geen gevolgen voor treinen */
       if (!PRIM && +p.from <= now && now < +p.until) PRIM = c;

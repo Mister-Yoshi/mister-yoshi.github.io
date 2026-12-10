@@ -470,6 +470,15 @@ test("concept-dienstregeling: vanaf de ingangsdatum rijden de lijnen uit het con
   eq(N.line("IC").tt.wk.f, 30, "vandaag is nog de huidige dienstregeling");
 });
 
+test("informatie: alleen een bericht, de treinen rijden gewoon", () => {
+  setup();
+  const base = deps("A", 30).map((x) => x.line.id + x.t + (x.cx ? "x" : "")).join();
+  setup({ dis: { type: "informatie", nl: "Drukte door een evenement", ln: [], dis: [] } });
+  const met = deps("A", 30).map((x) => x.line.id + x.t + (x.cx ? "x" : "")).join();
+  eq(met, base, "vertrekken gelijk met en zonder informatiebericht");
+  ok(!N.dis() || !N.dis().length, "informatie telt niet als storing");
+});
+
 test("concept-sporen: een nieuw spoor in het concept ligt er pas vanaf de ingangsdatum", () => {
   const net = setup({ now: at(2026, 12, 11, 10, 0) });
   const sp0 = net.sp.length, extra = { id: "sNIEUW", a: net.st[0].id, b: net.st[net.st.length - 1].id, t: "n" };

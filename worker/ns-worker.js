@@ -240,7 +240,7 @@ async function handle(req, env) {
 
     if (q.has("hsstatus")) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
-      const TYPES = ["operationeel", "storing", "werkzaamheden", "staking", "nacht"]; // nacht = nachtonderbreking (geen uitval, geen afbouw)
+      const TYPES = ["operationeel", "storing", "werkzaamheden", "staking", "nacht", "informatie"]; // informatie = alleen een bericht, treinen rijden gewoon // nacht = nachtonderbreking (geen uitval, geen afbouw)
       if (req.method === "POST") {
         const code = env.DIENSTEN_CODE;
         if (!code) return out({ ok: false, error: "nocode" }, 500);
@@ -251,7 +251,8 @@ async function handle(req, env) {
         const st = { type: b.type, nl: clean(b.nl), fr: clean(b.fr), t: Date.now() };
         // HS-net: getroffen trajecten (station-ids), lijnen en einde. Oude meldingen zonder deze velden blijven werken.
         const id = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v);
-        if (b.type !== "operationeel") {
+        if (b.type === "informatie") { const u = +b.until; if (u && u > Date.now() && u < Date.now() + 90 * 864e5) st.until = Math.round(u); }
+        else if (b.type !== "operationeel") {
           if (Array.isArray(b.dis)) st.dis = b.dis.filter((d) => d && id(d.a) && id(d.b) && d.a !== d.b).slice(0, 12).map((d) => ({ a: d.a, b: d.b }));
           if (Array.isArray(b.ln)) st.ln = b.ln.filter(id).slice(0, 40);
           if (Array.isArray(b.hsl)) st.hsl = b.hsl.filter((h) => typeof h === "string" && /^[A-Za-z0-9 _-]{1,10}$/.test(h)).slice(0, 12); // afgesloten HSL/LGV-lijnen
@@ -263,9 +264,9 @@ async function handle(req, env) {
           if (b.mode === "vt" && b.type !== "staking") { st.mode = "vt"; st.dl = Math.max(1, Math.min(180, Math.round(+b.dl || 10))); if (b.vr) st.vr = 1; } // vertraging i.p.v. uitval
         }
         let prev = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "" };
-        if (prev.until && Date.now() > prev.until && !prev.rec) prev = prev.type === "nacht" ? { type: "operationeel", nl: "", fr: "" } : hsRecover(prev, prev.until);
+        if (prev.until && Date.now() > prev.until && !prev.rec) prev = prev.type === "nacht" || prev.type === "informatie" ? { type: "operationeel", nl: "", fr: "" } : hsRecover(prev, prev.until);
         /* opgelost: niet meteen normaal, maar afbouwen (vertraging neemt af), tenzij "meteen normaal" gekozen is */
-        if (b.type === "operationeel" && !b.now && prev.type !== "operationeel" && prev.type !== "nacht" && !(prev.rec && Date.now() > prev.norm)) {
+        if (b.type === "operationeel" && !b.now && prev.type !== "operationeel" && prev.type !== "nacht" && prev.type !== "informatie" && !(prev.rec && Date.now() > prev.norm)) {
           const rs = prev.rec ? prev : hsRecover(prev, Date.now());
           await env.HS_KV.put("hs-status", JSON.stringify(rs));
           const sent = prev.rec ? null : await pushAll(env.HS_KV, rs);
@@ -278,7 +279,7 @@ async function handle(req, env) {
         return out({ ok: true, status: st, sent });
       }
       let st = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "", t: 0 };
-      if (st.type === "nacht" && st.until && Date.now() > st.until) st = { type: "operationeel", nl: "", fr: "", t: st.until, ended: "nacht" }; // nachtonderbreking voorbij: meteen normaal
+      if ((st.type === "nacht" || st.type === "informatie") && st.until && Date.now() > st.until) st = { type: "operationeel", nl: "", fr: "", t: st.until, ended: st.type }; // nachtonderbreking of informatie voorbij: meteen normaal
       if (st.until && Date.now() > st.until && !st.rec) st = hsRecover(st, st.until); // einde bereikt: eerst afbouwen
       if (st.rec && Date.now() > st.norm) st = { type: "operationeel", nl: "", fr: "", t: st.norm, ended: st.type }; // daarna vanzelf weer normaal
       return out({ ok: true, status: st }, 200, 15);
@@ -1016,6 +1017,7 @@ const PUSH_ST = {
   werkzaamheden: ["Werkzaamheden", "Travaux", "Aangepaste dienstregeling", "Horaires adaptés"],
   staking: ["Staking", "Grève", "Minder of geen treinen", "Trafic réduit ou interrompu"],
   nacht: ["Nachtonderbreking", "Interruption de nuit", "Vannacht rijden er geen treinen", "Pas de trains cette nuit"],
+  informatie: ["Informatie", "Information", "Reisinformatie voor HS-reizigers", "Information voyageurs CFH"],
 };
 function pushText(st, lang) {
   const d = PUSH_ST[st.type] || PUSH_ST.operationeel;
@@ -1376,7 +1378,7 @@ async function dcCheck(env) {
 // HS-storing / werkzaamheden / staking / opgelost als bericht in Discord (kanaal DISCORD_INFO_CHANNEL_ID, anders het systeemkanaal)
 const DC_HS = {
   storing: ["🔴 Storing", 0xf23f43], werkzaamheden: ["🟠 Werkzaamheden", 0xf0b232], staking: ["🟣 Staking", 0x9b59b6],
-  nacht: ["🌙 Nachtonderbreking", 0x5865f2], operationeel: ["🟢 Weer normaal", 0x23a55a],
+  nacht: ["🌙 Nachtonderbreking", 0x5865f2], informatie: ["🔵 Informatie", 0x1f4e8c], operationeel: ["🟢 Weer normaal", 0x23a55a],
 };
 async function dcHsStatus(env, st, prev) {
   const ch = String(env.DISCORD_INFO_CHANNEL_ID || env.DISCORD_CHANNEL_ID || "").trim();
@@ -1388,6 +1390,7 @@ async function dcHsStatus(env, st, prev) {
   let [title, color] = DC_HS[st.type] || DC_HS.storing;
   if (st.rec) { title = "🟡 Opgelost · vertraging neemt af"; color = 0xf0b232; }
   if (st.type === "operationeel" && prev && prev.type === "operationeel") return; // niets veranderd
+  if (st.type === "operationeel" && prev && prev.type === "informatie") { title = "⚪ Informatie vervallen"; color = 0x8b8d8f; }
   const f = [];
   if (st.at) f.push({ name: "Station", value: sn(st.at), inline: true });
   if ((st.dis || []).length) f.push({ name: "Traject", value: st.dis.map((d) => sn(d.a) + " ↔ " + sn(d.b)).join("\n").slice(0, 1000), inline: true });
@@ -1396,7 +1399,7 @@ async function dcHsStatus(env, st, prev) {
   if (st.mode === "vt") f.push({ name: "Vertraging", value: "± " + st.dl + " min", inline: true });
   if (st.mode === "ds") f.push({ name: "Station", value: "Treinen rijden door zonder te stoppen", inline: true });
   if (st.from) f.push({ name: "Vanaf", value: when(st.from), inline: true });
-  if (st.until) f.push({ name: "Verwacht tot", value: when(st.until), inline: true });
+  if (st.until) f.push({ name: st.type === "informatie" ? "Geldt tot" : "Verwacht tot", value: when(st.until), inline: true });
   if (st.rec && st.norm) f.push({ name: "Weer normaal", value: "rond " + dcHM(st.norm), inline: true });
   const desc = (st.nl || (DC_HS[st.type] ? "" : "")) + (st.fr && st.fr !== st.nl ? "\n*" + st.fr + "*" : "");
   const msg = { allowed_mentions: { parse: [] }, embeds: [{ title, color, description: desc.slice(0, 3000) || (st.type === "operationeel" ? "Geen actuele storingen op het HS-net." : ""), fields: f, footer: { text: "HS-net · " + dcHM(Date.now()) }, timestamp: new Date().toISOString() }] };
@@ -1404,7 +1407,7 @@ async function dcHsStatus(env, st, prev) {
   const last = await env.HS_KV.get("dc:hsmsg");
   if (last && (st.rec || st.type === "operationeel")) msg.message_reference = { message_id: last, fail_if_not_exists: false };
   const r = await fetch(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify(msg) });
-  if (r.ok && !st.rec && st.type !== "operationeel") await env.HS_KV.put("dc:hsmsg", (await r.json()).id, { expirationTtl: 30 * 864e2 });
+  if (r.ok && !st.rec && st.type !== "operationeel" && st.type !== "informatie") await env.HS_KV.put("dc:hsmsg", (await r.json()).id, { expirationTtl: 30 * 864e2 });
   if (st.type === "operationeel") await env.HS_KV.delete("dc:hsmsg");
 }
 

@@ -574,3 +574,8 @@ Draait in de Worker op `/discord` (interactions via HTTP, geen gateway: de bot s
 - **Tijdvelden** in HS Net geven een wijziging pas door als je het veld verlaat. Eerder bouwde het formulier zich opnieuw op zodra het uur ingevuld was, waardoor de rest van wat je typte wegviel.
 - **Eerste en laatste rit van alle lijnen** (tab Lijnen, zonder lijn geselecteerd): per lijn werkdag en weekend in één overzicht. Weekend leeg = zoals op werkdagen. In de conceptmodus pas je zo de lijnen van het concept aan.
 - **Sporen en stations in het concept:** in de conceptmodus krijgt het concept een eigen kopie van sporen en stations. Bewaard wordt alleen het verschil (`nx.dsp`, `nx.dst` = `{add, del}`), zodat wijzigingen in het huidige net blijven. Vanaf de ingangsdatum liggen de nieuwe sporen er (`nxPrep` in `hs-net.js`, en de Worker zet ze bij het eerstvolgende opslaan definitief in het net). Beperking: plannen vóór de ingangsdatum voor een datum erna rekent nog met het huidige spoor.
+
+
+## HS-status "Informatie"
+
+Vijfde keuze in de storingsdialoog: alleen een bericht voor reizigers (drukte, evenement, aangepaste dienst op feestdagen), optioneel met een eindtijd. Treinen rijden gewoon: de rekenmotor negeert het (`hs-net.js`), borden en reisplanner tonen het als blauwe informatiebalk, de Worker stuurt een pushmelding en Discord krijgt "🔵 Informatie" (en "⚪ Informatie vervallen" als je hem weghaalt). Na de eindtijd is het vanzelf weg, zonder afbouw.

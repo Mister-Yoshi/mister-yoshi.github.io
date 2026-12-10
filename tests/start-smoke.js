@@ -183,6 +183,14 @@ const server = http.createServer((req, res) => {
       const r = await pg.evaluate(() => { const g = document.querySelector("#dm .tg"); if (!g) return "geen .tg"; const c = getComputedStyle(g), cs = getComputedStyle(g, "::after"); return [c.display, c.width, cs.content]; });
       ok(Array.isArray(r) && r[0] === "grid" && r[1] !== "46px" && (r[2] === "none" || r[2] === "normal"), "typeknoppen verkeerd opgemaakt: " + JSON.stringify(r));
     });
+    await check("Storingsdialoog: keuze Informatie toont alleen bericht en eindtijd", async () => {
+      await pg.evaluate(() => document.getElementById("dm").showModal());
+      ok((await pg.$$("#tg button")).length === 5, "aantal typeknoppen: " + (await pg.$$("#tg button")).length);
+      await pg.click("#tg button[data-k=informatie]"); await pg.waitForTimeout(300);
+      const t = await pg.textContent("#dhs");
+      ok(/Tonen tot|Afficher jusqu/.test(t) && !/Tussen welke stations|Waar\?/.test(t), "verkeerde inhoud: " + t.slice(0, 120));
+      await pg.evaluate(() => document.getElementById("dm").close());
+    });
     await check("Instellingen: treintje uitzetten verbergt het", async () => {
       await pg.click("label.setr:has([data-set='rail'])"); await pg.waitForTimeout(300);
       ok(await pg.evaluate(() => getComputedStyle(document.querySelector(".rail")).display === "none"), "treintje nog zichtbaar");

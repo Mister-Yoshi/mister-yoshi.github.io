@@ -7,7 +7,7 @@
 <title>HS Reisinformatie · Information voyageurs CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261210a"></script><script src="hs-impact.js?v=20261208c"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261210b"></script><script src="hs-impact.js?v=20261210b"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -639,13 +639,13 @@ function shortTxt(S,fr){if(!window.HS||!HS.net)return null;var H=HS.net,nm=funct
  if(S.type==="staking")return (ln?ln+(fr?" ne circule pas":" rijdt niet"):(fr?"Peu ou pas de trains":"Weinig of geen treinen"))+tot;
  return null}
 /* huidige HS-status: live storing, of geplande werkzaamheden (nu bezig, of binnen 24 uur als aankondiging) */
-function curStat(){var S=HSSTAT&&HSSTAT.type&&HSSTAT.type!=="operationeel"?HSSTAT:null,up=false;
+function curStat(){var S=HSSTAT&&HSSTAT.type&&HSSTAT.type!=="operationeel"&&HSSTAT.type!=="informatie"?HSSTAT:null,up=false;
  if(!S&&HSM&&window.HS&&HS.net&&HS.net.planNow){var pn=HS.net.planNow();if(pn.length)S=HS.net.planStat(pn[0]);else{var nx=HS.net.planNext(Date.now(),1);if(nx.length){S=HS.net.planStat(nx[0]);up=true}}}
  return {S:S,up:up}}
 function statusBar(){var b=$("hsbar"),cs=curStat(),S=cs.S,up=cs.up;
  /* de lange storingsbalk alleen op het vertrekbord; het perronbord toont de balk onder de treinsoort */
  if(isPr()||CFG.m==="in"){if(b)b.classList.add("hid");document.body.classList.remove("sbar");SBK="";return}
- if(HSM&&!S){var CL=function(f){var now=Date.now(),IP=HSOK?HS.net.plans().filter(function(p){return p.type==="info"&&p.until>now&&p.from<=now+7*864e5}).map(function(p){return f?(p.fr||p.nl||""):(p.nl||p.fr||"")}).filter(Boolean):[];return IP.concat(hsCal(f).map(function(c){return (c.n?c.n+": ":"")+c.p})).join("   •   ")},cn=CL(false),cf=CL(true);
+ if(HSM&&!S){var CL=function(f){var now=Date.now(),SI=HSSTAT&&HSSTAT.type==="informatie"&&!(HSSTAT.until&&now>HSSTAT.until)?[f?(HSSTAT.fr||HSSTAT.nl||""):(HSSTAT.nl||HSSTAT.fr||"")].filter(Boolean):[],IP=SI.concat(HSOK?HS.net.plans().filter(function(p){return p.type==="info"&&p.until>now&&p.from<=now+7*864e5}).map(function(p){return f?(p.fr||p.nl||""):(p.nl||p.fr||"")}).filter(Boolean):[]);return IP.concat(hsCal(f).map(function(c){return (c.n?c.n+": ":"")+c.p})).join("   •   ")},cn=CL(false),cf=CL(true);
   if(cn){var bo=CFG.l==="w",t2=bo?(cn!==cf?cn+"   •   "+cf:cn):(lang==="fr"?cf:cn),lb=bo?"Informatie / Information":(lang==="fr"?"Information":"Informatie"),k2="cal|"+t2+"|"+lb;document.body.classList.add("sbar");b.className="hsbar info";if(k2===SBK)return;SBK=k2;
    b.innerHTML='<b><i class="hsi">ℹ</i>'+esc(lb)+'</b><span class="mqw"><span class="mqi">'+esc(t2)+'</span></span>';
    requestAnimationFrame(function(){var W=b.querySelector(".mqw"),I=b.querySelector(".mqi");if(!W||!I)return;if(I.scrollWidth<=W.clientWidth+2){W.classList.remove("run");return}
