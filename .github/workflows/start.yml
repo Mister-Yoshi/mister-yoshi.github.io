@@ -9,6 +9,7 @@ on:
     branches: [HS-Look]
     paths:
       - "index.html"
+      - "start/**"
       - "hs-net.js"
       - "hs.js"
       - "hs.css"
@@ -31,14 +32,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1
           npx playwright install --with-deps chromium
-      - name: JavaScript-syntax van index.html
-        run: |
-          python3 - <<'PY'
-          import re,subprocess,sys
-          s=open('index.html',encoding='utf-8').read()
-          b=max(re.findall(r'<script>(.*?)</script>',s,re.S),key=len)
-          open('/tmp/i.js','w',encoding='utf-8').write(b)
-          sys.exit(subprocess.run(['node','--check','/tmp/i.js']).returncode)
-          PY
+      - name: JavaScript-syntax van de startpagina
+        run: for f in start/*.js; do node --check "$f" || exit 1; done
       - name: Rooktest
         run: node tests/start-smoke.js

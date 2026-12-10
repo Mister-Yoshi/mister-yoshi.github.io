@@ -579,3 +579,8 @@ Draait in de Worker op `/discord` (interactions via HTTP, geen gateway: de bot s
 ## HS-status "Informatie"
 
 Vijfde keuze in de storingsdialoog: alleen een bericht voor reizigers (drukte, evenement, aangepaste dienst op feestdagen), optioneel met een eindtijd. Treinen rijden gewoon: de rekenmotor negeert het (`hs-net.js`), borden en reisplanner tonen het als blauwe informatiebalk, de Worker stuurt een pushmelding en Discord krijgt "🔵 Informatie" (en "⚪ Informatie vervallen" als je hem weghaalt). Na de eindtijd is het vanzelf weg, zonder afbouw.
+
+
+## Startpagina opgesplitst
+
+`index.html` (was 331 KB) bevat nu alleen de opbouw van de pagina (22 KB). De stijl staat in `start/start.css`, de code in negen bestanden `start/1-kern.js` t/m `start/9-start.js` (volgorde is belangrijk), het logo in `images/hs-logo.png`. Uitleg per bestand: [`start/README.md`](start/README.md). Gecontroleerd met een vergelijking van alle tabbladen vóór en na (geen verschil in tekst of globale namen), de rooktest (18/18) en de rekenmotortests.
