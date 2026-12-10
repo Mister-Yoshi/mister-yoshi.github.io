@@ -33,15 +33,25 @@ jobs:
       - name: Haltelijsten maken
         run: python3 scripts/ov_btm.py /tmp/gtfs-nl.zip data/ovbtm
       - name: Opslaan als er iets veranderd is
+        id: save
         run: |
+          OLD=$(git show HEAD:data/ovbtm/meta.json 2>/dev/null | python3 -c "import json,sys;print(json.load(sys.stdin).get('n',0))" 2>/dev/null || echo 0)
           git config user.name "hs-ov-bot"
           git config user.email "actions@users.noreply.github.com"
           git add -A data/ovbtm
           # alleen meta.json (aanmaaktijd) veranderd: niets committen
           if git diff --cached --quiet -- data/ovbtm ':(exclude)data/ovbtm/meta.json' && git ls-files --error-unmatch data/ovbtm/meta.json >/dev/null 2>&1; then
             echo "Geen wijzigingen in de haltelijsten."
+            echo "r=same" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git commit -m "OV-haltegegevens bijgewerkt ($(python3 -c "import json;print(json.load(open('data/ovbtm/meta.json'))['v'])"))"
-          for i in 1 2 3; do git pull --rebase -q origin HS-Look && git push -q origin HEAD:HS-Look && exit 0; sleep 5; done
+          python3 -c "import json;m=json.load(open('data/ovbtm/meta.json'));print('n=%s'%m['n']);print('v=%s'%m['v'])" >> "$GITHUB_OUTPUT"
+          echo "d=$(python3 -c "import json;print('%+d'%(json.load(open('data/ovbtm/meta.json'))['n']-int('$OLD' or 0)))")" >> "$GITHUB_OUTPUT"
+          for i in 1 2 3; do git pull --rebase -q origin HS-Look && git push -q origin HEAD:HS-Look && echo "r=ok" >> "$GITHUB_OUTPUT" && exit 0; sleep 5; done
           exit 1
+      - name: Bericht naar Discord (via de Worker)
+        if: always()
+        run: |
+          R="${{ steps.save.outputs.r }}"; [ -z "$R" ] && R=fail
+          curl -s -X POST "https://hs-trein.mitchell-middelbosch.workers.dev/?ovnotify=${{ github.run_id }}&r=$R&n=${{ steps.save.outputs.n }}&v=${{ steps.save.outputs.v }}&d=${{ steps.save.outputs.d }}" || true

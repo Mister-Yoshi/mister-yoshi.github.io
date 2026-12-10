@@ -6,9 +6,13 @@
 //   DIENSTEN_CODE  = de code voor het tabblad Diensten (aanpassen = geldt meteen op elk apparaat)
 // Binding (Settings → Bindings → KV namespace), alleen nodig voor passkeys:
 //   HS_KV          = een KV-namespace, bijv. "hs-passkeys" (ook voor de ticket-sleutel van HS Ticketing)
+// Discord-bot "HS Systeem" (interactions via HTTP op /discord, geen gateway):
+//   DISCORD_APP_ID, DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN (geheimen)
+//   DISCORD_CHANNEL_ID (kanaal voor systeemberichten), DISCORD_OWNER_ID (wie /haltes mag gebruiken)
 export default {
   // Snelle routes uit de Cloudflare-cache: storingen (60 s) en stationslijst (1 dag)
   async fetch(req, env, ctx) {
+    if (new URL(req.url).pathname === "/discord") return discord(req, env, ctx);
     const sp = new URL(req.url).searchParams;
     const key = ["disruptions", "stations"].find((k) => sp.has(k));
     if (key && req.method === "GET") {
@@ -63,6 +67,31 @@ async function handle(req, env) {
             ta: x.TargetArrivalTime || null, ea: x.ExpectedArrivalTime || null, td: x.TargetDepartureTime || null, ed: x.ExpectedDepartureTime || null, s: x.TripStopStatus || "", n: +x.UserStopOrderNumber || 0, op: x.OperatorCode || x.DataOwnerCode || "" })) };
       }
       return out({ ok: true, st }, 200, 15);
+    }
+
+    // Systeembericht na een run van ov-btm.yml (?ovnotify=<run_id>&r=ok|same|fail&n=..&v=..).
+    // Geen geheim nodig: de Worker controleert bij GitHub dat het een echte, recente run is en meldt elke run maar één keer.
+    if (q.has("ovnotify")) {
+      const id = (q.get("ovnotify") || "").replace(/\D/g, "").slice(0, 20);
+      if (!id || !env.HS_KV) return out({ ok: false }, 400);
+      if (await env.HS_KV.get("dcrun:" + id)) return out({ ok: true, dup: 1 });
+      const gh = { "User-Agent": "hs-trein-worker", Accept: "application/vnd.github+json" };
+      if (env.GH_TOKEN) gh.Authorization = "Bearer " + env.GH_TOKEN;
+      const r = await fetch("https://api.github.com/repos/Mister-Yoshi/mister-yoshi.github.io/actions/runs/" + id, { headers: gh });
+      if (!r.ok) return out({ ok: false, error: "run" }, 404);
+      const run = await r.json();
+      if (!/ov-btm\.yml$/.test(run.path || "") || Date.now() - new Date(run.created_at).getTime() > 3 * 36e5) return out({ ok: false, error: "nee" }, 403);
+      await env.HS_KV.put("dcrun:" + id, "1", { expirationTtl: 2592000 });
+      const res = q.get("r"), n = (q.get("n") || "").replace(/\D/g, "").slice(0, 7), v = (q.get("v") || "").replace(/[^0-9-]/g, "").slice(0, 10);
+      const dv = parseInt((q.get("d") || "").replace(/[^0-9-]/g, ""), 10) || 0, dn = dv ? (dv > 0 ? "+" : "") + dv : "", dur = Math.round((Date.now() - new Date(run.run_started_at || run.created_at).getTime()) / 1000);
+      const how = run.event === "schedule" ? "Nachtelijke run" : "Handmatig gestart";
+      const emb = res === "ok" ? { title: "✅ Haltegegevens vernieuwd", color: 0x23a55a, fields: [{ name: "Dienstregeling", value: v || "–", inline: true }, { name: "Lijnen", value: (n || "–") + (dn ? " (" + dn + ")" : ""), inline: true }] }
+        : res === "same" ? { title: "⚪ Haltegegevens al actueel", color: 0x8b8d8f, description: "Geen wijzigingen sinds de vorige run." }
+        : { title: "❌ Vernieuwen mislukt", color: 0xf23f43, description: "De oude haltegegevens blijven gebruikt. Bekijk de run voor de foutmelding." };
+      emb.footer = { text: how + " · " + Math.floor(dur / 60) + " min " + (dur % 60) + " s · OVapi GTFS" };
+      if (res === "same" && run.event === "schedule") return out({ ok: true, quiet: 1 }); // 's nachts geen melding als er niets veranderd is
+      const ok = await dcPost(env, { embeds: [emb], components: [{ type: 1, components: [{ type: 2, style: 5, label: "Bekijk run", url: run.html_url }] }] });
+      return out({ ok });
     }
 
     // Haltegegevens vernieuwen (GitHub Action ov-btm.yml): ?ovupd=status (GET) en ?ovupd=start (POST, met Diensten-token)
@@ -1056,3 +1085,171 @@ function hsRecover(st, end) {
   return o;
 }
 
+
+
+// ======================= Discord-bot "HS Systeem" =======================
+const DC_API = "https://discord.com/api/v10";
+const HS_BLUE = 0x1f4e8c;
+const DC_CMDV = "3"; // ophogen als de commando's veranderen: dan worden ze opnieuw aangemeld
+const DC_CMDS = [
+  { name: "vertrek", description: "Vertrektijden van NS-treinen", options: [{ type: 3, name: "station", description: "Station", required: true, autocomplete: true }] },
+  { name: "bus", description: "Vertrektijden van bus, tram en metro (OVapi)", options: [{ type: 3, name: "halte", description: "Halte, bijv. Assen Marsdijk", required: true, autocomplete: true }] },
+  { name: "status", description: "Systeemstatus van de HS-startpagina" },
+  { name: "haltes", description: "Haltegegevens nu vernieuwen (alleen de eigenaar)" },
+];
+
+function hexBytes(h) { const b = new Uint8Array(h.length / 2); for (let i = 0; i < b.length; i++) b[i] = parseInt(h.substr(i * 2, 2), 16); return b; }
+async function dcVerify(req, env, body) {
+  const sig = req.headers.get("X-Signature-Ed25519"), ts = req.headers.get("X-Signature-Timestamp");
+  if (!sig || !ts || !env.DISCORD_PUBLIC_KEY) return false;
+  const data = new TextEncoder().encode(ts + body);
+  for (const alg of [{ name: "Ed25519" }, { name: "NODE-ED25519", namedCurve: "NODE-ED25519" }]) {
+    try {
+      const key = await crypto.subtle.importKey("raw", hexBytes(env.DISCORD_PUBLIC_KEY.trim()), alg, false, ["verify"]);
+      return await crypto.subtle.verify(alg.name === "Ed25519" ? "Ed25519" : alg, key, hexBytes(sig), data);
+    } catch (e) { /* volgende variant proberen */ }
+  }
+  return false;
+}
+const dcJson = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json" } });
+const dcBot = (env) => ({ Authorization: "Bot " + (env.DISCORD_BOT_TOKEN || "").trim(), "Content-Type": "application/json", "User-Agent": "DiscordBot (https://mister-yoshi.github.io, 1)" });
+async function dcPost(env, msg) {
+  if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_CHANNEL_ID) return false;
+  const r = await fetch(DC_API + "/channels/" + String(env.DISCORD_CHANNEL_ID).trim() + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, ...msg }) });
+  return r.ok;
+}
+async function dcRegister(env) {
+  if (!env.DISCORD_APP_ID || !env.DISCORD_BOT_TOKEN || !env.HS_KV) return;
+  if ((await env.HS_KV.get("dc:cmdv")) === DC_CMDV) return;
+  const r = await fetch(DC_API + "/applications/" + String(env.DISCORD_APP_ID).trim() + "/commands", { method: "PUT", headers: dcBot(env), body: JSON.stringify(DC_CMDS) });
+  if (r.ok) await env.HS_KV.put("dc:cmdv", DC_CMDV);
+}
+async function dcEdit(env, token, msg) {
+  await fetch(DC_API + "/webhooks/" + String(env.DISCORD_APP_ID).trim() + "/" + token + "/messages/@original", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ allowed_mentions: { parse: [] }, ...msg }) });
+}
+const dcHM = (t) => t ? new Date(t).toLocaleTimeString("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit" }) : "--:--";
+// OVapi-tijden zijn Nederlandse tijd zonder tijdzone: als tekst tonen
+const dcHMl = (t) => (t && t.length >= 16 ? t.slice(11, 16) : "--:--");
+const dcMin = (a, b) => (a && b ? Math.round((new Date(a + "Z") - new Date(b + "Z")) / 6e4) : 0);
+
+let DC_ST = null, DC_HX = {};
+async function dcStations(env) {
+  if (DC_ST && Date.now() - DC_ST.t < 864e5) return DC_ST.l;
+  const res = await handle(new Request("https://intern.invalid/?stations=1"), env);
+  const j = await res.json();
+  const l = (j.stations || []).filter((x) => x.l === "NL" || !x.l);
+  DC_ST = { t: Date.now(), l };
+  return l;
+}
+async function dcHaltes(q) {
+  const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  const w = norm(q).split(" ").filter(Boolean);
+  if (!w.length) return [];
+  const k = /^[a-z]/.test(w[0][0]) ? w[0][0] : "_";
+  if (!DC_HX[k] || Date.now() - DC_HX[k].t > 6 * 36e5) {
+    const r = await fetch("https://mister-yoshi.github.io/data/ovbtm/haltes-" + k + ".json", { cf: { cacheTtl: 3600 } });
+    if (!r.ok) return [];
+    DC_HX[k] = { t: Date.now(), l: ((await r.json()).h || []).map((h) => [norm(h[0]), h]) };
+  }
+  const out = [];
+  for (const [nn, h] of DC_HX[k].l) { if (w.every((x) => nn.includes(x))) out.push([nn.length + (nn.startsWith(w[0]) ? 0 : 100), h]); }
+  return out.sort((a, b) => a[0] - b[0]).slice(0, 25).map((x) => x[1]);
+}
+
+async function discord(req, env, ctx) {
+  if (req.method !== "POST") return new Response("HS Systeem", { status: 200 });
+  const body = await req.text();
+  if (!(await dcVerify(req, env, body))) return new Response("ongeldige handtekening", { status: 401 });
+  const it = JSON.parse(body);
+  ctx.waitUntil(dcRegister(env).catch(() => {}));
+  if (it.type === 1) return dcJson({ type: 1 }); // PING
+
+  const opt = (n) => ((it.data && it.data.options) || []).find((o) => o.name === n);
+  const user = (it.member && it.member.user) || it.user || {};
+
+  // Automatisch aanvullen
+  if (it.type === 4) {
+    const f = ((it.data.options || []).find((o) => o.focused) || {});
+    const v = String(f.value || "").toLowerCase().trim();
+    let ch = [];
+    try {
+      if (it.data.name === "vertrek") {
+        const l = await dcStations(env);
+        ch = (v ? l.filter((x) => x.n.toLowerCase().includes(v)).sort((a, b) => (a.n.toLowerCase().startsWith(v) ? 0 : 1) - (b.n.toLowerCase().startsWith(v) ? 0 : 1) || a.n.length - b.n.length) : l.filter((x) => ["ASN", "GN", "ZL", "ASD", "UT"].includes(x.c))).slice(0, 25).map((x) => ({ name: x.n, value: x.c }));
+      } else if (it.data.name === "bus" && v.length >= 2) {
+        ch = (await dcHaltes(v)).map((h) => ({ name: h[0].slice(0, 100), value: (h[0] + "|" + h[3]).slice(0, 100) }));
+      }
+    } catch (e) { ch = []; }
+    return dcJson({ type: 8, data: { choices: ch } });
+  }
+  if (it.type !== 2) return dcJson({ type: 4, data: { content: "Onbekend verzoek.", flags: 64 } });
+
+  const name = it.data.name, tok = it.token;
+  const later = (fn, eph) => { ctx.waitUntil(fn().then((m) => dcEdit(env, tok, m)).catch((e) => dcEdit(env, tok, { content: "Er ging iets mis: " + String(e && e.message || e).slice(0, 150) }))); return dcJson({ type: 5, data: eph ? { flags: 64 } : {} }); };
+
+  if (name === "vertrek") return later(async () => {
+    let code = String((opt("station") || {}).value || "ASN").trim();
+    const l = await dcStations(env);
+    let st = l.find((x) => x.c === code.toUpperCase()) || l.find((x) => x.n.toLowerCase() === code.toLowerCase()) || l.find((x) => x.n.toLowerCase().includes(code.toLowerCase()));
+    if (!st) return { content: "Station \"" + code + "\" niet gevonden." };
+    const res = await handle(new Request("https://intern.invalid/?station=" + st.c + "&n=8&stock=0"), env);
+    if (!res.ok) return { content: "De NS-gegevens zijn nu niet bereikbaar (" + res.status + ")." };
+    const j = await res.json();
+    const D = ((j.payload && j.payload.departures) || []).filter((x) => new Date(x.actualDateTime || x.plannedDateTime) > Date.now() - 3e4).slice(0, 6);
+    const lines = D.map((x) => {
+      const dl = Math.round((new Date(x.actualDateTime) - new Date(x.plannedDateTime)) / 6e4), tr = x.actualTrack || x.plannedTrack || "–", ch = x.actualTrack && x.actualTrack !== x.plannedTrack;
+      const c = (x.product && (x.product.shortCategoryName || x.product.categoryCode)) || "";
+      return "`" + dcHM(x.plannedDateTime) + "`" + (dl > 0 ? " **+" + dl + "**" : "") + "  " + c + " **" + (x.direction || "") + "**  · spoor " + (ch ? "**" + tr + "** (gewijzigd)" : tr) + (x.cancelled ? "  ~~rijdt niet~~" : "");
+    });
+    return { embeds: [{ title: "Vertrek · " + st.n, color: HS_BLUE, description: lines.join("\n") || "Geen treinen meer vandaag.", footer: { text: "NS · bijgewerkt " + dcHM(Date.now()) } }] };
+  });
+
+  if (name === "bus") return later(async () => {
+    const raw = String((opt("halte") || {}).value || "");
+    let nm = raw, codes = "";
+    if (raw.includes("|")) [nm, codes] = raw.split("|");
+    else { const h = (await dcHaltes(raw))[0]; if (h) { nm = h[0]; codes = h[3]; } }
+    if (!codes) return { content: "Halte \"" + raw + "\" niet gevonden. Kies er een uit de lijst." };
+    const r = await fetch("http://v0.ovapi.nl/tpc/" + codes, { headers: { "User-Agent": "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" }, cf: { cacheTtl: 15 } });
+    if (!r.ok) return { content: "OVapi is nu niet bereikbaar (" + r.status + ")." };
+    const j = await r.json(), P = [], seen = {};
+    for (const c of codes.split(",")) for (const x of Object.values((j[c] || {}).Passes || {})) {
+      if (x.TripStopStatus === "PASSED" || seen[x.JourneyNumber + x.LinePublicNumber]) continue;
+      seen[x.JourneyNumber + x.LinePublicNumber] = 1; P.push(x);
+    }
+    P.sort((a, b) => String(a.TargetDepartureTime).localeCompare(String(b.TargetDepartureTime)));
+    const lines = P.slice(0, 8).map((x) => { const dl = dcMin(x.ExpectedDepartureTime, x.TargetDepartureTime); return "`" + dcHMl(x.TargetDepartureTime) + "`" + (dl > 0 ? " **+" + dl + "**" : "") + "  `" + (x.LinePublicNumber || "?") + "` **" + (x.DestinationName50 || "") + "**" + (x.TripStopStatus === "CANCELLED" ? "  ~~rijdt niet~~" : ""); });
+    return { embeds: [{ title: "Vertrek · " + nm, color: HS_BLUE, description: lines.join("\n") || "Geen vertrekken in de komende tijd.", footer: { text: "OVapi · bijgewerkt " + dcHM(Date.now()) } }] };
+  });
+
+  if (name === "status") return later(async () => {
+    const t = async (f) => { const a = Date.now(); try { const ok = await f(); return [ok, Date.now() - a]; } catch (e) { return [false, Date.now() - a]; } };
+    const gh = { "User-Agent": "hs-trein-worker", Accept: "application/vnd.github+json" };
+    if (env.GH_TOKEN) gh.Authorization = "Bearer " + env.GH_TOKEN;
+    const lastRun = async (wf) => { try { const r = await fetch("https://api.github.com/repos/Mister-Yoshi/mister-yoshi.github.io/actions/workflows/" + wf + "/runs?per_page=1", { headers: gh }); return ((await r.json()).workflow_runs || [])[0] || null; } catch (e) { return null; } };
+    const [ns, ov, run, smoke] = await Promise.all([
+      t(async () => (await handle(new Request("https://intern.invalid/?station=ASN&n=1&stock=0"), env)).ok),
+      t(async () => (await fetch("http://v0.ovapi.nl/tpc/15002851", { headers: { "User-Agent": "HS-Startpagina/1.0" } })).ok),
+      lastRun("ov-btm.yml"), lastRun("start.yml"),
+    ]);
+    const st = (x) => (x[0] ? (x[1] > 3000 ? "🟡 traag (" + (x[1] / 1000).toFixed(1) + " s)" : "🟢 werkt") : "🔴 geen antwoord");
+    const rs = (r) => !r ? "–" : r.status !== "completed" ? "⏳ bezig" : r.conclusion === "success" ? "🟢 geslaagd " + dcHM(r.updated_at) : "🔴 " + r.conclusion + " " + dcHM(r.updated_at);
+    const bad = !ns[0] || !ov[0] || (run && run.conclusion && run.conclusion !== "success") || (smoke && smoke.conclusion && smoke.conclusion !== "success");
+    return { embeds: [{ title: "Systeemstatus", color: bad ? 0xf23f43 : ns[1] > 3000 || ov[1] > 3000 ? 0xf0b232 : 0x23a55a, fields: [
+      { name: "NS API", value: st(ns), inline: true }, { name: "OVapi", value: st(ov), inline: true }, { name: "Worker", value: "🟢 werkt", inline: true },
+      { name: "Haltegegevens", value: rs(run), inline: true }, { name: "Rooktest", value: rs(smoke), inline: true }, { name: "Discord", value: env.DISCORD_CHANNEL_ID ? "🟢 kanaal ingesteld" : "🟡 DISCORD_CHANNEL_ID ontbreekt", inline: true },
+    ], footer: { text: "HS Systeem · alleen zichtbaar voor jou" } }] };
+  }, true);
+
+  if (name === "haltes") {
+    if (!env.DISCORD_OWNER_ID || String(user.id) !== String(env.DISCORD_OWNER_ID).trim()) return dcJson({ type: 4, data: { content: "Alleen de eigenaar mag de haltegegevens vernieuwen.", flags: 64 } });
+    return later(async () => {
+      if (!env.DIENSTEN_CODE) return { content: "DIENSTEN_CODE ontbreekt in de Worker." };
+      const res = await handle(new Request("https://intern.invalid/?ovupd=start", { method: "POST", body: JSON.stringify({ token: await dienstTok(env.DIENSTEN_CODE) }) }), env);
+      const j = await res.json();
+      const why = { wait: "Nog even wachten: weer mogelijk om " + dcHM(j.next) + ".", day: "Vandaag al 4 keer vernieuwd. Morgen weer.", busy: "Er loopt al een update.", notoken: "GH_TOKEN ontbreekt in de Worker.", gh: "GitHub weigerde de start." };
+      return { content: j.ok ? "🔄 Vernieuwen gestart om " + dcHM(j.started) + ". Als het klaar is, verschijnt er een bericht in het systeemkanaal." : "⚠️ " + (why[j.error] || "Starten mislukt.") };
+    }, true);
+  }
+  return dcJson({ type: 4, data: { content: "Dit commando ken ik (nog) niet.", flags: 64 } });
+}

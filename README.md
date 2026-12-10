@@ -554,3 +554,13 @@ Zonder token werkt alles behalve de knop: de nachtelijke run draait gewoon.
 ## Rooktest startpagina
 
 `tests/start-smoke.js` opent `index.html` in een echte browser (Playwright/Chromium) met nepdata uit `tests/fixtures/` en controleert 16 dingen: Start (vertrek, HS-net vandaag, volgende HS-trein, Mijn trajecten met weer, treintje), taalwissel naar FR, alle tabbladen, Vertrek (treinbord, busborden via OVapi, ritdetails), de Busrit via OVapi, Instellingen en of Start op een smal scherm (390 px) past. Er gaat geen verzoek naar buiten. Draait automatisch bij elke push (`.github/workflows/start.yml`); een rood kruisje betekent dat er iets stuk is, met in het log welke controle faalde.
+
+
+## Discord-bot "HS Systeem"
+
+Draait in de Worker op `/discord` (interactions via HTTP, geen gateway: de bot staat in de ledenlijst altijd als offline, maar werkt gewoon).
+
+- **Commando's:** `/vertrek station` (NS), `/bus halte` (OVapi, aanvullen via `data/ovbtm/haltes-<letter>.json`), `/status` (NS, OVapi, Worker, nachtelijke run, rooktest; alleen voor jou zichtbaar) en `/haltes` (haltegegevens vernieuwen, alleen de eigenaar, met dezelfde wachttijd als de knop).
+- **Systeemberichten:** na elke run van `ov-btm.yml` meldt de Action het aan de Worker (`?ovnotify=<run_id>`). De Worker controleert bij GitHub dat het een echte recente run is en plaatst één bericht in het kanaal. 's Nachts zonder wijzigingen blijft het stil.
+- **Commando's aanmelden** gebeurt vanzelf bij het eerste verzoek (versie `DC_CMDV` in de Worker; ophogen als er een commando bijkomt).
+- **Instellingen in Cloudflare:** geheimen `DISCORD_APP_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`; variabelen `DISCORD_CHANNEL_ID` (systeemkanaal) en `DISCORD_OWNER_ID` (jouw Discord-gebruikers-ID). In de Developer Portal: *Interactions Endpoint URL* = `https://hs-trein.mitchell-middelbosch.workers.dev/discord`.

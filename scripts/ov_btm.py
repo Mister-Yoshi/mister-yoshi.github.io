@@ -17,7 +17,7 @@ Uitvoer (in de map data/ovbtm):
   dienstregeling staan oud en nieuw er even allebei in.
 - Alleen standaardbibliotheek.
 """
-import csv, io, json, os, sys, zipfile, datetime
+import csv, io, json, os, sys, zipfile, datetime, unicodedata
 from collections import Counter, defaultdict
 
 DAYS = 14
@@ -218,6 +218,16 @@ def main(src, out):
             g[3].append(c)
     with open(os.path.join(out, "haltes.json"), "w", encoding="utf-8") as f:
         json.dump({"v": feed, "h": sorted([[g[0], g[1], g[2], ",".join(sorted(g[3]))] for g in grp.values()])}, f, ensure_ascii=False, separators=(",", ":"))
+    # Ook per beginletter (voor de Discord-bot in de Worker: klein en snel)
+    per = defaultdict(list)
+    for g in grp.values():
+        # zelfde normalisatie als dcHaltes() in de Worker: accenten weg, alleen a-z0-9
+        nn = re.sub(r"[^a-z0-9 ]", " ", "".join(ch for ch in unicodedata.normalize("NFD", g[0].lower()) if not unicodedata.combining(ch))).strip()
+        k = nn[0] if nn and nn[0].isalpha() else "_"
+        per[k].append([g[0], g[1], g[2], ",".join(sorted(g[3]))])
+    for k, l in per.items():
+        with open(os.path.join(out, "haltes-" + k + ".json"), "w", encoding="utf-8") as f:
+            json.dump({"v": feed, "h": sorted(l)}, f, ensure_ascii=False, separators=(",", ":"))
     print("haltes om te zoeken:", len(grp), file=sys.stderr)
     with open(os.path.join(out, "meta.json"), "w", encoding="utf-8") as f:
         json.dump({"v": feed, "t": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "n": len(pat), "k": len(shards),
