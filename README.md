@@ -161,6 +161,7 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 
 ## HS Net (`hs_net.html`)
 
+- **Indeling**: links vijf werkruimtes (Net: stations, spoor, lijnen · Dienst: dienstregeling en planning · Vloot: materieel en treindienst · Controle · Instellingen); op de telefoon staan ze onderaan. Gereedschap staat verticaal op de kaart, met sneltoetsen V (selecteren), S (station), T (spoor), L (lijn), B (buitenland), P (locatie). Bovenaan zoek je stations en lijnen (toets /) en wissel je tussen de huidige dienstregeling en het concept. Onderaan een statusbalk: controle van het net, aantallen, concept en opslaan
 - Het eigen netwerk van de Hoggynesische Spoorwegen, op de kaart van Hoggynesië (uit Azgaar, `data/hsr-geo.json`, gemaakt met `data/azgaar-extract.py`): grens, provincies, rivieren, 821 plaatsen met Adlersteen als hoofdstad, en de hoofdsteden van de buurlanden (Königsreihe, Katana) voor HS International
 - **Stations**: tik op een plaats; naam NL/FR, code, sporen, HS International-halte. Buitenlandse HS International-stations (NL/BE/FR/DE) zet je aan de rand van de kaart
 - **Spoor**: gewoon spoor of HSL met maximumsnelheid; voorgestelde rijtijden volgen de snelste route over het spoor en de kaartschaal (instelbaar, Azgaar: 3 km per kaartpunt)
