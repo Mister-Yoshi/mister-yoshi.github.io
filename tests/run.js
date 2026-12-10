@@ -486,7 +486,16 @@ test("concept-sporen: een nieuw spoor in het concept ligt er pas vanaf de ingang
   net.nx = { d: "2026-12-14", n: "DR 2027", ln: JSON.parse(JSON.stringify(net.ln)), dsp: { add: [extra], del: [weg] }, dst: { add: [{ id: "STN", n: "Nieuw Station", x: 1, y: 1 }], del: [] } };
   N.use(net);
   ok(net.sp.length === sp0 && !net.sp.some((g) => g.id === "sNIEUW"), "voor de ingangsdatum ligt het nieuwe spoor er nog niet");
-  ok(!N.st("STN"), "nieuw station bestaat nog niet");
+  ok(!net.st.some((s) => s.id === "STN"), "nieuw station staat nog niet in de stationslijst");
+  ok(N.st("STN") && N.nxSt("STN") && N.nxSt("STN").kind === "new" && N.nxSt("STN").d === "2026-12-14", "nieuw station is wel op te zoeken als 'komt in dienst op 14 dec'");
+  ok(!N.nxSt(net.st[0].id), "gewoon station is geen conceptstation");
+  const gone = net.st[1].id; net.nx.dst.del = [gone]; N.use(net);
+  ok(N.nxSt(gone) && N.nxSt(gone).kind === "gone", "station dat in het concept verdwijnt: 'gaat uit dienst'");
+  const inside = N.withNx(new Date(2026, 11, 15, 9, 0), () => N.get().st.map((s) => s.id));
+  ok(inside.includes("STN") && !inside.includes(gone), "reisadvies na de ingangsdatum rekent met de stations van het concept");
+  ok(N.get() === net && !net.st.some((s) => s.id === "STN") && net.st.some((s) => s.id === gone), "daarna is alles weer zoals vandaag");
+  ok(N.withNx(new Date(2026, 11, 12, 9, 0), () => N.get()) === net, "voor de ingangsdatum verandert er niets");
+  net.nx.dst.del = []; N.use(net);
   const d = N.nxDiff(net.sp, N.nxApply(net.sp, net.nx.dsp));
   ok(d && d.add.length === 1 && d.del.length === 1, "verschil heen en terug klopt");
   ok(JSON.stringify(N.nxApply(N.nxApply(net.sp, net.nx.dsp), net.nx.dsp)) === JSON.stringify(N.nxApply(net.sp, net.nx.dsp)), "twee keer toepassen geeft hetzelfde");
