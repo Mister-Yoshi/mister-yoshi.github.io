@@ -1454,14 +1454,19 @@ function matBad(l){var TY=HS.net.tyOf?HS.net.tyOf(l):HS.net.TYPES[l.mt],o={e:0,p
 function netCheck(){HS.net.use(NET);var R=[],F=L.fr&&!L.nl,sn=function(id){var x=stById(id);return x?nm(x):"“"+id+"”"},ln=function(l){return(l.cat||"")+" "+(l.nr||"")+(l.n?" "+l.n:"")},
  add=function(lv,g,nl,fr,go){R.push({lv:lv,g:g,t:F?(fr||nl):nl,go:go})};
  var lnIds={};NET.ln.forEach(function(l){lnIds[l.id]=1});HS.net.lines().forEach(function(l){lnIds[l.id]=1});
- var lineSetCheck=function(LN,tag){LN.forEach(function(l){var nmL=ln(l)+(tag||"");
+ var lineSetCheck=function(LN,tag,oth){LN.forEach(function(l){var nmL=ln(l)+(tag||"");
   if(!l.stops||l.stops.length<2){add("err","ln",nmL+": minder dan 2 haltes.",nmL+" : moins de 2 arrêts.",{t:"ln",id:l.id});return}
   var miss=l.stops.filter(function(x){return !stById(x.s)});if(miss.length){add("err","ln",nmL+": halte bestaat niet meer ("+miss.length+"×).",nmL+" : arrêt supprimé ("+miss.length+"×).",{t:"ln",id:l.id});return}
-  if(!tag){lineMiss(l).forEach(function(m){add("err","ln",nmL+": geen spoor tussen "+sn(m[0])+" en "+sn(m[1])+".",nmL+" : pas de voie entre "+sn(m[0])+" et "+sn(m[1])+".",{t:"ln",id:l.id})});
+  if(!tag||oth){lineMiss(l).forEach(function(m){add("err","ln",nmL+": geen spoor tussen "+sn(m[0])+" en "+sn(m[1])+".",nmL+" : pas de voie entre "+sn(m[0])+" et "+sn(m[1])+".",{t:"ln",id:l.id})});
    var b=matBad(l),TY=HS.net.tyOf?HS.net.tyOf(l):null;if(TY&&(b.e>0.5||b.p>0.5))add("err","ln",nmL+": "+TY.n+" kan niet over het hele traject ("+[b.e>0.5?"spanning "+Math.round(b.e)+" km":"",b.p>0.5?"beveiliging "+Math.round(b.p)+" km":""].filter(Boolean).join(", ")+").",nmL+" : "+TY.n+" ne peut pas circuler partout ("+[b.e>0.5?"tension "+Math.round(b.e)+" km":"",b.p>0.5?"signalisation "+Math.round(b.p)+" km":""].filter(Boolean).join(", ")+").",{t:"ln",id:l.id});
    if(TY&&b.h>0.5)add("warn","ln",nmL+": "+TY.n+" mag niet op de HSL ("+Math.round(b.h)+" km); de lijn wordt daar in stukken geknipt.",nmL+" : "+TY.n+" n’est pas admis sur la LGV ("+Math.round(b.h)+" km) ; la ligne y est coupée en tronçons.",{t:"ln",id:l.id})}
   if(!l.tt||(!l.tt.wk&&!l.tt.we))add("warn","ln",nmL+": geen dienstregeling (rijdt nooit).",nmL+" : pas d’horaire (ne circule jamais).",{t:"ln",id:l.id})})};
- lineSetCheck(NET.ln,"");if(NET.nx&&NET.nx.ln)lineSetCheck(NET.nx.ln,EDNX?" ("+(F?"horaire actuel":"huidige dienstregeling")+")":" (concept)");
+ lineSetCheck(NET.ln,"");
+ /* de andere versie (concept of huidige) apart controleren, met haar eigen stations en spoor */
+ if(NET.nx&&NET.nx.ln){var o0={st:NET.st,sp:NET.sp,ln:NET.ln},oSt,oSp;
+  if(EDNX){oSt=CURST;oSp=CURSP}else{oSt=HS.net.nxApply(NET.st,NET.nx.dst);oSp=HS.net.nxApply(NET.sp,NET.nx.dsp)}
+  try{NET.st=oSt||o0.st;NET.sp=oSp||o0.sp;NET.ln=NET.nx.ln;PSIG_N++;HS.net.use(NET);var r0=R.length;lineSetCheck(NET.nx.ln,EDNX?" ("+(F?"horaire actuel":"huidige dienstregeling")+")":" (concept)",1);for(var ri=r0;ri<R.length;ri++)if(R[ri].go)R[ri].go.nx=1}
+  finally{NET.st=o0.st;NET.sp=o0.sp;NET.ln=o0.ln;PSIG_N++;HS.net.use(NET)}}
  NET.sp.forEach(function(g){if(!stById(g.a)||!stById(g.b))add("err","sp",(F?"Tronçon ":"Spoorstuk ")+g.id+(F?" : extrémité supprimée.":": eindpunt bestaat niet meer."),"",{t:"sp",id:g.id})});
  (NET.plan||[]).forEach(function(p){if(p.until<Date.now())return;var bad=[];if(p.at&&!stById(p.at))bad.push(p.at);(p.dis||[]).forEach(function(d){if(!stById(d.a))bad.push(d.a);if(!stById(d.b))bad.push(d.b)});var bl=(p.ln||[]).filter(function(id){return !lnIds[id]});
   if(bad.length||bl.length)add("warn","pl",(F?"Planification du ":"Planning van ")+dtFmt(p.from,F)+(F?" : renvoie à ":": verwijst naar ")+(bad.length?(F?"une gare supprimée":"een verwijderd station"):(F?"une ligne supprimée":"een verwijderde lijn"))+".","",{t:"pl"})});
@@ -1489,7 +1494,7 @@ function chkOpen(msg){CHK=netCheck();chkBadge();var P=$("chkp"),F=L.fr&&!L.nl,G=
   h+='<div class="chkg"><h4>'+G[g]+'</h4>'+L2.map(function(x,i){return '<button type="button" class="chki '+x.lv+'" data-ci="'+CHK.indexOf(x)+'"><b>'+LV[x.lv]+'</b><span>'+esc(x.t)+'</span></button>'}).join("")+'</div>'});
  h+='<div class="bt" style="margin-top:8px"><button class="btn" id="chkr">'+T("Opnieuw controleren","Revérifier")+'</button></div></div>';
  P.innerHTML=h;P.classList.remove("hid");$("chkx").onclick=function(){P.classList.add("hid")};$("chkr").onclick=function(){chkOpen()};
- P.querySelectorAll("[data-ci]").forEach(function(b){b.onclick=function(){var x=CHK[+b.dataset.ci],g=x&&x.go;if(!g)return;if(g.t==="ln"&&g.id){SEL.ln=g.id;tab("ln");renderLn();draw()}else if(g.t==="st"&&g.id)selSt(g.id);else if(g.t==="sp"&&g.id)selSp(g.id);else if(g.t==="fla"){flAuto();chkOpen()}else tab(g.t)}});
+ P.querySelectorAll("[data-ci]").forEach(function(b){b.onclick=function(){var x=CHK[+b.dataset.ci],g=x&&x.go;if(!g)return;if(g.nx&&NET.nx)nxSwap(); /* melding hoort bij de andere versie: daar eerst naartoe */if(g.t==="ln"&&g.id){SEL.ln=g.id;tab("ln");renderLn();draw()}else if(g.t==="st"&&g.id)selSt(g.id);else if(g.t==="sp"&&g.id)selSp(g.id);else if(g.t==="fla"){flAuto();chkOpen()}else tab(g.t)}});
  return CHK}
 $("chk").onclick=function(){var P=$("chkp");if(!P.classList.contains("hid")){P.classList.add("hid");return}chkOpen()};
 
