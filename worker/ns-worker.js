@@ -1213,14 +1213,22 @@ async function discord(req, env, ctx) {
     const l = await dcStations(env);
     let st = l.find((x) => x.c === code.toUpperCase()) || l.find((x) => x.n.toLowerCase() === code.toLowerCase()) || l.find((x) => x.n.toLowerCase().includes(code.toLowerCase()));
     if (!st) return { content: "Station \"" + code + "\" niet gevonden." };
-    const res = await handle(new Request("https://intern.invalid/?station=" + st.c + "&n=8&stock=0"), env);
+    const res = await handle(new Request("https://intern.invalid/?station=" + st.c + "&n=6"), env); // met materieel
     if (!res.ok) return { content: "De NS-gegevens zijn nu niet bereikbaar (" + res.status + ")." };
     const j = await res.json();
     const D = ((j.payload && j.payload.departures) || []).filter((x) => new Date(x.actualDateTime || x.plannedDateTime) > Date.now() - 3e4).slice(0, 6);
     const lines = D.map((x) => {
       const dl = Math.round((new Date(x.actualDateTime) - new Date(x.plannedDateTime)) / 6e4), tr = x.actualTrack || x.plannedTrack || "–", ch = x.actualTrack && x.actualTrack !== x.plannedTrack;
-      const c = (x.product && (x.product.shortCategoryName || x.product.categoryCode)) || "";
-      return "`" + dcHM(x.plannedDateTime) + "`" + (dl > 0 ? " **+" + dl + "**" : "") + "  " + c + " **" + (x.direction || "") + "**  · spoor " + (ch ? "**" + tr + "** (gewijzigd)" : tr) + (x.cancelled ? "  ~~rijdt niet~~" : "");
+      const c = (x.product && (x.product.shortCategoryName || x.product.categoryCode)) || "", nr = (x.product && x.product.number) || "";
+      // treinserie: het nummer zonder de laatste twee cijfers (750 → 700-serie)
+      const ser = /^\d{3,6}$/.test(nr) ? Math.floor(+nr / 100) * 100 : null;
+      let mat = "";
+      if (x.stock && (x.stock.parts || []).length) {
+        const cnt = {}; x.stock.parts.forEach((t) => (cnt[t] = (cnt[t] || 0) + 1));
+        mat = Object.keys(cnt).map((t) => t + (cnt[t] > 1 ? " ×" + cnt[t] : "")).join(" + ") + ((x.stock.nrs || []).length ? " (" + x.stock.nrs.join(", ") + ")" : "") + (x.stock.ingekort ? " · ingekort" : "");
+      }
+      const sub = [ser ? ser + "-serie" : "", mat].filter(Boolean).join(" · ");
+      return "`" + dcHM(x.plannedDateTime) + "`" + (dl > 0 ? " **+" + dl + "**" : "") + "  " + c + " " + nr + " **" + (x.direction || "") + "**  · spoor " + (ch ? "**" + tr + "** (gewijzigd)" : tr) + (x.cancelled ? "  ~~rijdt niet~~" : "") + (sub ? "\n　↳ *" + sub + "*" : "");
     });
     return { embeds: [{ title: "Vertrek · " + st.n, color: HS_BLUE, description: lines.join("\n") || "Geen treinen meer vandaag.", footer: { text: "NS · bijgewerkt " + dcHM(Date.now()) } }] };
   });
