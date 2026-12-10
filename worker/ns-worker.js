@@ -1110,7 +1110,7 @@ function hsRecover(st, end) {
 // ======================= Discord-bot "HS Systeem" =======================
 const DC_API = "https://discord.com/api/v10";
 const HS_BLUE = 0x1f4e8c;
-const DC_CMDV = "5"; // ophogen als de commando's veranderen: dan worden ze opnieuw aangemeld
+const DC_CMDV = "6"; // ophogen als de commando's veranderen: dan worden ze opnieuw aangemeld
 const DC_CMDS = [
   { name: "vertrek", description: "Vertrektijden van NS-treinen", options: [{ type: 3, name: "station", description: "Station", required: true, autocomplete: true }] },
   { name: "reis", description: "NS-reisplanner: reizen van A naar B", options: [
@@ -1121,6 +1121,7 @@ const DC_CMDS = [
   { name: "bus", description: "Vertrektijden van bus, tram en metro (OVapi)", options: [{ type: 3, name: "halte", description: "Halte, bijv. Assen Marsdijk", required: true, autocomplete: true }] },
   { name: "trein", description: "Waar rijdt een NS-trein nu: haltes, tijden en materieel", options: [{ type: 4, name: "nummer", description: "Treinnummer, bijv. 750", required: true, min_value: 1, max_value: 999999 }] },
   { name: "status", description: "Systeemstatus van de HS-startpagina" },
+  { name: "controleer", description: "HS Net controleren: huidige en/of toekomstige dienstregeling", options: [{ type: 3, name: "versie", description: "Welke dienstregeling", required: false, choices: [{ name: "Beide", value: "beide" }, { name: "Huidig", value: "huidig" }, { name: "Concept (toekomstig)", value: "concept" }] }] },
   { name: "haltes", description: "Haltegegevens nu vernieuwen (alleen de eigenaar)" },
 ];
 
@@ -1340,6 +1341,13 @@ async function discord(req, env, ctx) {
     return { embeds: [{ title: (j.cat || "Trein") + " " + (j.nr || nr) + " → " + (j.dest || S[S.length - 1].n), color: HS_BLUE, description: shown.join("\n").slice(0, 4000), fields: f, footer: { text: "NS · bijgewerkt " + dcHM(now) } }] };
   });
 
+  if (name === "controleer") return later(async () => {
+    const net = env.HS_KV ? JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null") : null;
+    if (!net) return { content: "HS Net is niet beschikbaar." };
+    const ver = (opt("versie") || {}).value || "beide";
+    return { embeds: hsCheckEmbeds(net, ver) };
+  }, true);
+
   if (name === "status") return later(async () => {
     const t = async (f) => { const a = Date.now(); try { const ok = await f(); return [ok, Date.now() - a]; } catch (e) { return [false, Date.now() - a]; } };
     const gh = { "User-Agent": "hs-trein-worker", Accept: "application/vnd.github+json" };
@@ -1484,4 +1492,65 @@ async function hsNxSein(env, prevNet, newNet) {
   const emb = { title: "🚦 Vandaag gaat de nieuwe dienstregeling in", color: 0x23a55a, description: "**" + (X.n || "Nieuwe dienstregeling") + "**" + (X.nf && X.nf !== X.n ? " · " + X.nf : "") + "\n" + hsDayTx(X.d) + "\n\n" + (sum.length ? sum.map((x) => "• " + x).join("\n") : "Geen verschillen met de vorige dienstregeling."), fields: hsFields(D, cur, conc).slice(0, 3), footer: { text: "HS Net · CFH Net" }, timestamp: new Date().toISOString() };
   if (ch) await fetch(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [emb] }) });
   return true;
+}
+
+/* ================= /controleer: HS Net nakijken (huidige en concept-dienstregeling, elk met hun eigen stations en spoor) =================
+   Zelfde regels als de controle in HS Net, iets eenvoudiger: welk spoor de trein kiest, is hier de kortste route die hij mag rijden.
+   Spanning en beveiliging per treinsoort: dezelfde waarden als HS.net.TYPES in hs-net.js (pas ze samen aan). */
+const HS_TY = {
+  icng: { e: ["25", "3"], p: ["hcts", "htc"] }, icng8: { e: ["25", "3"], p: ["hcts", "htc"] }, tgvr: { e: ["25", "3"], p: ["hcts", "htc"] }, tgvd: { e: ["25", "3"], p: ["hcts", "htc"] },
+  nimbus: { e: ["25", "3"], p: ["hcts", "htc"] }, icmm: { e: ["3"], p: ["htc"] }, mr08: { e: ["25", "3"], p: ["hcts", "htc"] }, mr80: { e: ["3"], p: ["hcts", "htc"], nohsl: 1 },
+  slt: { e: ["25", "3"], p: ["htc"], nohsl: 1 }, sng: { e: ["25", "3"], p: ["htc"], nohsl: 1 }, flirt: { e: ["25", "3"], p: ["htc"], nohsl: 1 },
+  gtw26: { e: ["0", "25", "3"], p: ["htc"], nohsl: 1 }, gtw28: { e: ["0", "25", "3"], p: ["htc"], nohsl: 1 }, wink: { e: ["0", "25", "3"], p: ["htc"], nohsl: 1 },
+};
+function hsCheck(V, tag) {
+  const R = [], add = (lv, t) => R.push({ lv, t });
+  const st = {}; (V.st || []).forEach((s) => { if (s && s.id) st[s.id] = s; }); (V.wp || []).forEach((w) => { if (w && w.id) st[w.id] = Object.assign({ wp: 1 }, w); });
+  const nm = (id) => (st[id] ? st[id].n || st[id].nf || (st[id].wp ? "spoorpunt" : id) : "“" + id + "”");
+  const lnm = (l) => ((l.cat || "") + " " + (l.nr || "")).trim() + (l.n ? " " + l.n : "");
+  const adj = {};
+  (V.sp || []).forEach((g) => { if (!g) return; if (!st[g.a] || !st[g.b]) { add("err", "Spoorstuk " + nm(g.a) + " – " + nm(g.b) + ": eindpunt bestaat niet meer"); return; }
+    const e = g.e || (g.t === "hsl" ? "25" : "3"), p = g.p || (g.t === "hsl" ? "hcts" : "htc"), x = { e, p, h: g.t === "hsl" };
+    (adj[g.a] = adj[g.a] || []).push([g.b, x]); (adj[g.b] = adj[g.b] || []).push([g.a, x]); });
+  /* is er een route van a naar b over spoor dat mag (ok(x) per spoorstuk)? */
+  const path = (a, b, ok) => { if (a === b) return true; const seen = { [a]: 1 }, q = [a];
+    while (q.length) { const c = q.shift(); for (const [n, x] of adj[c] || []) { if (seen[n] || !ok(x)) continue; if (n === b) return true; seen[n] = 1; if (!st[n] || st[n].wp || n === b) q.push(n); else q.push(n); } } return false; };
+  const tyOf = (l, mt) => { const A = HS_TY[mt || l.mt], B = !mt && l.mt2 && HS_TY[l.mt2]; if (!A) return null; if (!B) return A;
+    return { e: A.e.filter((v) => B.e.includes(v)), p: A.p.filter((v) => B.p.includes(v)), nohsl: A.nohsl || B.nohsl }; };
+  const legs = (l, S, mt) => { const T = tyOf(l, mt), name = lnm(l);
+    for (let i = 1; i < S.length; i++) { const a = S[i - 1], b = S[i];
+      if (!path(a, b, () => true)) { add("err", name + tag + ": geen spoor tussen " + nm(a) + " en " + nm(b)); continue; }
+      if (!T) continue;
+      if (path(a, b, (x) => T.e.includes(x.e) && T.p.includes(x.p) && !(T.nohsl && x.h))) continue;
+      if (T.nohsl && path(a, b, (x) => x.h || (T.e.includes(x.e) && T.p.includes(x.p)))) { add("warn", name + tag + ": mag niet op de HSL tussen " + nm(a) + " en " + nm(b) + "; de lijn wordt daar geknipt"); continue; }
+      add("err", name + tag + ": de trein kan niet rijden tussen " + nm(a) + " en " + nm(b) + " (spanning of beveiliging past niet)"); } };
+  const used = {};
+  (V.ln || []).forEach((l) => { if (!l) return; const name = lnm(l), S = (l.stops || []).map((x) => x && x.s).filter(Boolean);
+    if (S.length < 2) { add("err", name + tag + ": minder dan 2 haltes"); return; }
+    const miss = S.filter((id) => !st[id]); if (miss.length) { add("err", name + tag + ": halte bestaat niet meer (" + miss.length + "×)"); return; }
+    S.forEach((id) => { used[id] = 1; });
+    legs(l, S);
+    if (!l.tt || (!l.tt.wk && !l.tt.we)) add("warn", name + tag + ": geen dienstregeling (rijdt nooit)");
+    [l.vl].concat(l.vlx || []).forEach((v, k) => { if (!v || !v.at || !v.stops || !v.stops.length) return; if (!S.slice(1, -1).includes(v.at)) { add("err", name + tag + ": tak " + (k + 1) + " splitst op een station dat niet op de lijn ligt"); return; }
+      const W = [v.at].concat(v.stops.map((y) => y && y.s).filter(Boolean)); const m2 = W.filter((id) => !st[id]); if (m2.length) { add("err", name + tag + ": tak " + (k + 1) + ": halte bestaat niet meer"); return; }
+      W.forEach((id) => { used[id] = 1; }); legs(l, W, k ? v.mt || l.mt2 || l.mt : l.mt2 || l.mt); }); });
+  const codes = {}; (V.st || []).forEach((s) => { if (s && s.c) (codes[s.c.toUpperCase()] = codes[s.c.toUpperCase()] || []).push(s.n || s.id); });
+  Object.keys(codes).forEach((c) => { if (codes[c].length > 1) add("warn", "Stationscode " + c + " komt " + codes[c].length + "× voor (" + codes[c].slice(0, 3).join(", ") + ")"); });
+  const idle = (V.st || []).filter((s) => s && !s.ext && !used[s.id]); if (idle.length) add("info", idle.length + " station(s) zonder treinen" + tag + ": " + idle.slice(0, 6).map((s) => s.n).join(", ") + (idle.length > 6 ? "…" : ""));
+  return R;
+}
+function hsCheckEmbeds(net, opt) {
+  const out = [], X = net.nx, cur = { st: net.st, sp: net.sp, ln: net.ln, wp: net.wp };
+  const conc = X ? { st: nxApplyW(net.st || [], X.dst), sp: nxApplyW(net.sp || [], X.dsp), ln: X.ln || [], wp: net.wp } : null;
+  const one = (title, V, extra) => { const R = hsCheck(V, ""), e = R.filter((x) => x.lv === "err"), w = R.filter((x) => x.lv === "warn"), i = R.filter((x) => x.lv === "info");
+    const list = (a, ic) => a.slice(0, 12).map((x) => ic + " " + x.t).join("\n") + (a.length > 12 ? "\n… en nog " + (a.length - 12) : "");
+    const f = []; if (e.length) f.push({ name: "Fouten (" + e.length + ")", value: list(e, "⛔").slice(0, 1020) }); if (w.length) f.push({ name: "Waarschuwingen (" + w.length + ")", value: list(w, "⚠️").slice(0, 1020) }); if (i.length) f.push({ name: "Ter info", value: list(i, "ℹ️").slice(0, 1020) });
+    return { title, color: e.length ? 0xf23f43 : w.length ? 0xf0b232 : 0x23a55a, description: (e.length || w.length ? e.length + " fout(en), " + w.length + " waarschuwing(en)." : "✅ Geen fouten of waarschuwingen.") + "\n" + (V.ln || []).length + " lijnen · " + (V.st || []).length + " stations · " + (V.sp || []).length + " spoorstukken" + (extra ? "\n" + extra : ""), fields: f }; };
+  if (opt !== "concept") out.push(one("🩺 Huidige dienstregeling", cur));
+  if (opt !== "huidig") { if (conc) out.push(one("🩺 Concept: " + (X.n || "nieuwe dienstregeling"), conc, "Gaat in op " + hsDayTx(X.d) + ".")); else if (opt === "concept") out.push({ title: "Geen concept-dienstregeling", color: 0x8b8d8f, description: "Er staat nu geen toekomstige dienstregeling klaar in HS Net." }); }
+  /* materieel: depot moet in de huidige of in de concept-versie bestaan */
+  const ids = {}; (net.st || []).concat(conc ? conc.st : []).forEach((s) => { if (s) ids[s.id] = 1; }); (net.wp || []).forEach((w) => { if (w) ids[w.id] = 1; });
+  const badDp = (net.fl || []).filter((f) => f && f.dp && !ids[f.dp]); if (badDp.length && out.length) { const o = out[0]; o.fields = (o.fields || []).concat([{ name: "Materieel", value: "⚠️ " + badDp.length + " treinstel(len) met een depot dat niet meer bestaat: " + badDp.slice(0, 6).map((f) => f.nr).join(", ") }]); }
+  out[out.length - 1].footer = { text: "HS Net · gecontroleerd " + new Date().toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) };
+  return out;
 }
