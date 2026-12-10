@@ -1,0 +1,53 @@
+name: HS Net back-up
+
+# Elke nacht een back-up van HS Net naar de branch "hs-backups" (niet in de website):
+# laatste versie altijd bijgewerkt, momentopnames op de 1e en 16e van de maand, en het archief
+# van oude dienstregelingen. Alleen een commit als er echt iets veranderd is.
+# Ook met de hand te starten: Actions > HS Net back-up > Run workflow.
+
+on:
+  schedule:
+    - cron: "30 2 * * *"   # ± 03:30 Nederlandse tijd
+  workflow_dispatch:
+
+concurrency:
+  group: hs-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: HS-Look
+          path: code
+      - name: Branch hs-backups klaarzetten
+        run: |
+          git clone --no-checkout "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" bk
+          cd bk
+          git config user.name "hs-backup-bot"
+          git config user.email "actions@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin hs-backups >/dev/null; then
+            git checkout hs-backups
+          else
+            git checkout --orphan hs-backups
+            git rm -rf --quiet . 2>/dev/null || true
+            printf '# HS Net back-ups\n\nGemaakt door .github/workflows/hs-backup.yml op de branch HS-Look.\n\n- `laatste/hsnet.json`: altijd de nieuwste versie\n- `momentopnames/`: op de 1e en 16e van elke maand\n- `archief/`: oude dienstregelingen\n\nTerugzetten: download een bestand en laad het in HS Net bij Instellingen > Back-up (alleen het deel onder "net").\n' > README.md
+            git add README.md
+            git commit -qm "Branch voor HS Net back-ups"
+          fi
+      - name: Back-up maken
+        id: bk
+        run: python3 code/scripts/hs_backup.py bk
+      - name: Opslaan als er iets veranderd is
+        if: steps.bk.outputs.changed == '1'
+        run: |
+          cd bk
+          git add -A
+          git commit -qm "${{ steps.bk.outputs.msg }}"
+          git push -q origin hs-backups
