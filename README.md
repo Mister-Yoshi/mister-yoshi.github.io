@@ -159,6 +159,11 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - Instellen via het startscherm, of direct met een link: `hs_reisinformatie.html?s=ASN&n=Assen&m=ov&l=w` (perronbord: `m=pr&t=2`). Tik op het bord voor volledig scherm of de instellingen
 - Gebruikt de Worker-route `?station=` met de nieuwe opties `n` (aantal vertrekken, max. 30) en `stock` (`0` = geen materieel, `t:2` = alleen voor spoor 2)
 
+## HS Materieel (`hs_materieel.html`)
+
+- Per treinsoort een pagina met specificaties (topsnelheid, spanning, beveiliging, HSL, rijtuigen, fabrikant…) en wat er echt bij de HS rijdt: aantal treinstellen en de lijnen uit HS Net (ook die van het concept, met "vanaf"-datum). Startpagina: tabblad **Materieel** met een kaart per soort
+- De techniek komt uit `hs-net.js` (`HS.net.TYPES`), de teksten en extra gegevens (NL/FR) uit `hs-materieel.js`. Foto's alleen van eigen beelden (Nimbus TGV: `images/nimbus-tgv*.jpg`)
+
 ## HS Net (`hs_net.html`)
 
 - **Indeling**: links vijf werkruimtes (Net: stations, spoor, lijnen · Dienst: dienstregeling en planning · Vloot: materieel en treindienst · Controle · Instellingen); op de telefoon staan ze onderaan. Gereedschap staat verticaal op de kaart, met sneltoetsen V (selecteren), S (station), T (spoor), L (lijn), B (buitenland), P (locatie). Bovenaan zoek je stations en lijnen (toets /) en wissel je tussen de huidige dienstregeling en het concept. Onderaan een statusbalk: controle van het net, aantallen, concept en opslaan

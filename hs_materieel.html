@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060b18">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<title>HS Materieel · Matériel CFH</title>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
+<script src="hs-net.js?v=20261210c"></script><script src="hs-materieel.js?v=20261210a"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== HS Materieel: per treinsoort een pagina met specificaties; links de lijst, rechts de trein ===== */
+:root{--bg:#060b18;--bg2:#0a1226;--card:#0f1a3a;--line:#1f2b4f;--ink:#e9eef8;--dim:#9aa6c4;--red:#ff4136;--blue:#4d7cff;--grey:#a5a8ab;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif}
+a{color:inherit}
+body:not(.only-nl):not(.only-fr) .fr{display:none}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 18px;padding-top:max(10px,env(safe-area-inset-top));background:rgba(10,18,38,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .bk{text-decoration:none;color:var(--dim);font-size:22px;padding:2px 8px;border-radius:8px}.top .bk:hover{color:var(--ink)}
+.top svg{width:42px;height:26px}
+.top h1{margin:0;font-size:19px;font-weight:700;line-height:1.1}.top h1 small{display:block;font-size:12px;color:var(--dim);font-weight:500}
+.top .sp{flex:1}
+.lng{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.lng button{border:0;background:transparent;color:var(--dim);font:600 13px Outfit,sans-serif;padding:7px 11px;cursor:pointer}.lng button.on{background:var(--ink);color:#0b1530}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1320px;margin:0 auto}
+nav.list{position:sticky;top:57px;align-self:start;max-height:calc(100vh - 57px);overflow:auto;padding:18px 12px 30px;border-right:1px solid var(--line)}
+nav.list h4{margin:16px 8px 6px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#7f8bab}
+nav.list h4:first-child{margin-top:0}
+nav.list a{display:flex;align-items:center;gap:10px;text-decoration:none;padding:8px 10px;border-radius:10px;color:#c9d3ea;font-size:14.5px;font-weight:600}
+nav.list a i{width:6px;height:18px;transform:skewX(-16deg);border-radius:1px;flex:0 0 6px}
+nav.list a small{margin-left:auto;font:500 11.5px "IBM Plex Mono",monospace;color:#7f8bab}
+nav.list a:hover{background:rgba(255,255,255,.05)}
+nav.list a.on{background:#1b2c63;color:#fff}
+main{padding:22px clamp(16px,3vw,36px) 60px;min-width:0}
+.hero{position:relative;border-radius:20px;overflow:hidden;min-height:320px;background:#0b1c38;display:flex;align-items:flex-end}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,11,24,0) 35%,rgba(6,11,24,.88) 100%)}
+.hero .livery{position:absolute;inset:0;background:linear-gradient(180deg,#141f3d 0%,#0b1430 100%);overflow:hidden}
+.hero .livery .body{position:absolute;left:-4%;right:-4%;top:12%;height:30%;background:linear-gradient(180deg,#d9dde4,#9aa1ad);border-radius:0 120px 30px 0;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.hero .livery .body b{position:absolute;top:0;bottom:0;width:13%;transform:skewX(-24deg)}
+.hero .livery .body .win{position:absolute;left:6%;right:22%;top:22%;height:22%;background:repeating-linear-gradient(90deg,#1b2333 0 46px,#3b4458 46px 50px);border-radius:4px;opacity:.9}
+.hero .livery .rail{position:absolute;left:0;right:0;top:44%;height:4px;background:#39425a}
+.hero .cap{position:relative;z-index:2;padding:22px 26px}
+.hero .cap h2{margin:0;font-size:clamp(34px,5vw,60px);line-height:1;letter-spacing:-.02em;font-weight:800;text-shadow:0 4px 30px rgba(0,0,0,.5)}
+.hero .cap p{margin:8px 0 0;font-size:17px;color:#dfe6f7}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tag{font:600 12px Outfit,sans-serif;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18)}
+.tag.own{background:#c8102e;border-color:#c8102e}
+.vmax{display:flex;align-items:baseline;gap:10px;margin:26px 0 6px}
+.vmax b{font-size:clamp(54px,8vw,92px);font-weight:800;letter-spacing:-.04em;line-height:.9;background:linear-gradient(90deg,#ff4136,#4d7cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.vmax span{font-size:18px;color:var(--dim);font-weight:600}
+.lead{font-size:17px;line-height:1.6;color:#d4dcef;max-width:70ch;margin:8px 0 0}
+h3.sec{margin:30px 0 12px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#8e9abb;display:flex;align-items:center;gap:10px}h3.sec::after{content:"";flex:1;height:1px;background:var(--line)}
+.specs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.sp1{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sp1 small{display:block;color:var(--dim);font-size:12.5px;font-weight:600;margin-bottom:4px}
+.sp1 div{font-size:16px;font-weight:600;line-height:1.35}
+.sp1 .no{color:#ff8a80}.sp1 .ok{color:#6fe0a8}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.ln{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;padding:3px 9px 3px 7px;border-radius:7px;color:#fff;text-decoration:none}
+.ln span{font-weight:500;opacity:.85}
+.note{color:var(--dim);font-size:13.5px;line-height:1.5}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;border:1px solid var(--line)}
+.prv{display:flex;justify-content:space-between;gap:10px;margin-top:34px}
+.prv a{flex:1;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-weight:600}.prv a small{display:block;color:var(--dim);font-weight:500;font-size:12px}.prv a:last-child{text-align:right}.prv a:hover{border-color:var(--blue)}
+.hero.nop{display:block;min-height:0;background:linear-gradient(180deg,#141f3d,#0b1430)}.hero.nop::after{display:none}.hero.nop .livery{position:relative;inset:auto;height:150px;background:none}.hero.nop .livery .body{top:26%;height:48%}.hero.nop .livery .rail{top:80%}.hero.nop .cap{padding-top:6px}.hero.nop .cap h2{font-size:clamp(30px,4.2vw,50px)}
+@media(max-width:860px){
+ .wrap{grid-template-columns:1fr}
+ nav.list{position:sticky;top:53px;z-index:4;max-height:none;display:flex;gap:6px;overflow-x:auto;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);background:var(--bg);scrollbar-width:none}
+ nav.list h4{display:none}nav.list a{flex:0 0 auto;white-space:nowrap;padding:7px 11px;background:var(--card)}nav.list a small{display:none}
+ .hero{min-height:220px}.gal{grid-template-columns:1fr 1fr}.top h1 small{display:none}
+}
+@media(prefers-reduced-motion:no-preference){main.sw{animation:mIn .35s ease}@keyframes mIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+</style></head>
+<body>
+<header class="top">
+  <a class="bk" href="index.html#materieel" aria-label="Terug naar de startpagina">‹</a>
+  <svg viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg>
+  <h1><span class="nl">HS Materieel</span><span class="fr">Matériel CFH</span><small><span class="nl">De treinen van de Hoggynesische Spoorwegen</span><span class="fr">Les trains du Chemin de Fer Hoggynesiéns</span></small></h1>
+  <span class="sp"></span>
+  <div class="lng"><button type="button" id="bnl">NL</button><button type="button" id="bfr">FR</button></div>
+</header>
+<div class="wrap">
+  <nav class="list" id="nav" aria-label="Treinsoorten"></nav>
+  <main id="m"></main>
+</div>
+<script>
+(function(){"use strict";
+var $=function(i){return document.getElementById(i)},esc=HS.esc,TY=HS.net.TYPES,D=HSMAT,L=HS.lang(),NET=null;
+function F(){return L.fr&&!L.nl}
+function T(nl,fr){return '<span class="nl">'+nl+'</span><span class="fr">'+(fr==null?nl:fr)+'</span>'}
+function applyLang(){document.body.classList.toggle("only-nl",L.nl&&!L.fr);document.body.classList.toggle("only-fr",L.fr&&!L.nl);$("bnl").classList.toggle("on",!F());$("bfr").classList.toggle("on",F());document.documentElement.lang=F()?"fr":"nl"}
+function setLang(nl){var c=HS.ls("hsstart4")||{};L={nl:nl,fr:!nl};c.nl=L.nl;c.fr=L.fr;HS.ls("hsstart4",c);applyLang();draw()}
+$("bnl").onclick=function(){setLang(true)};$("bfr").onclick=function(){setLang(false)};
+if(L.nl&&L.fr)L={nl:true,fr:false};
+function cur(){var k=location.hash.slice(1);return TY[k]&&D.M[k]?k:D.order[0]}
+function nav(){var h="",g0="";D.order.forEach(function(k){var m=D.M[k],t=TY[k];if(!t)return;if(m.g!==g0){g0=m.g;h+='<h4>'+T(D.G[g0][0],D.G[g0][1])+'</h4>'}
+ h+='<a href="#'+k+'" data-k="'+k+'"'+(k===cur()?' class="on" aria-current="page"':'')+'><i style="background:'+m.c+'"></i>'+esc(t.n)+'<small>'+t.v+'</small></a>'});$("nav").innerHTML=h}
+function volt(e){return e.map(function(x){return x==="25"?"25 kV AC":x==="3"?"3 kV DC":T("zonder bovenleiding (diesel)","sans caténaire (diesel)")}).join(" · ")}
+function prot(p){return p.map(function(x){return x==="hcts"?"HCTS (ETCS)":"HTC"}).join(" + ")}
+function sp(lbl,val){return '<div class="sp1"><small>'+lbl+'</small><div>'+val+'</div></div>'}
+function draw(){var k=cur(),m=D.M[k],t=TY[k],fr=F(),i=D.order.indexOf(k);nav();document.title=t.n+" · "+(fr?"Matériel CFH":"HS Materieel");
+ var hsl=!t.nohsl&&t.p.indexOf("hcts")>-1,h="";
+ h+='<section class="hero'+(m.img?'':' nop')+'">'+(m.img?'<img src="'+m.img+'" alt="'+esc(t.n)+'">':'<div class="livery" aria-hidden="true">'+'<div class="rail"></div><div class="body"><b style="left:46%;background:'+(m.g==="hst"?"#c8102e":"#1f4e8c")+'"></b><b style="left:57%;background:#1f4e8c"></b><b style="left:68%;background:#8b8d8f"></b><div class="win"></div></div></div>')+
+  '<div class="cap"><h2>'+esc(t.n)+'</h2><p>'+T(esc(m.s[0]),esc(m.s[1]))+'</p><div class="tags"><span class="tag">'+T(D.G[m.g][0],D.G[m.g][1])+'</span>'+(m.own?'<span class="tag own">'+T("Eigen HS-ontwerp","Conception CFH")+'</span>':'')+(t.hs?'<span class="tag">'+T("Omgebouwd voor het HS-net","Adapté au réseau CFH")+'</span>':'')+'</div></div></section>';
+ h+='<div class="vmax"><b>'+t.v+'</b><span>'+T("km/u · topsnelheid","km/h · vitesse maximale")+'</span></div><p class="lead">'+T(esc(m.d[0]),esc(m.d[1]))+'</p>';
+ if(k==="nimbus")h+='<p class="note">'+T("450 km/u haalt hij alleen op HSL die daarvoor is ingericht; elders rijdt hij zo snel als het spoor toelaat.","Il n’atteint 450 km/h que sur les LGV équipées pour cela ; ailleurs, il roule aussi vite que la voie le permet.")+'</p>';
+ h+='<h3 class="sec">'+T("Specificaties","Caractéristiques")+'</h3><div class="specs">';
+ h+=sp(T("Topsnelheid","Vitesse maximale"),t.v+" km/u".replace("u",fr?"h":"u"));
+ h+=sp(T("Spanning","Tension"),volt(t.e));
+ h+=sp(T("Beveiliging","Signalisation"),prot(t.p));
+ h+=sp(T("Mag op de HSL","Admis sur LGV"),hsl?'<span class="ok">'+T("Ja","Oui")+'</span>':'<span class="no">'+T("Nee","Non")+'</span>');
+ if(t.rt)h+=sp(T("Rijtuigen","Voitures"),t.rt+(t.maxU?T(" per stel · tot "+t.maxU+" stellen gekoppeld ("+t.rt*t.maxU+" rijtuigen)"," par rame · jusqu’à "+t.maxU+" rames couplées ("+t.rt*t.maxU+" voitures)"):""));
+ if(t.kw)h+=sp(T("Vermogen","Puissance"),t.kw+" kW");
+ if(t.seats)h+=sp(T("Zitplaatsen","Places assises"),esc(t.seats));
+ if(t.mk)h+=sp(T("Fabrikant","Constructeur"),esc(t.mk));
+ if(t.dsl)h+=sp(T("Aandrijving","Traction"),t.dsl===2?T("Bimodaal: pantograaf, batterij en HVO-diesel","Bimode : pantographe, batterie et diesel HVO"):T("Diesel-elektrisch","Diesel-électrique"));
+ (m.x||[]).forEach(function(x){h+=sp(T(x[0],x[1]),T(esc(x[2]),esc(x[3]||x[2])))});
+ if(t.real&&!m.own)h+=sp(T("Gebaseerd op","Basé sur"),esc(t.real));
+ h+='</div>';
+ /* bij de HS: echte gegevens uit HS Net */
+ h+='<h3 class="sec">'+T("Bij de HS","Au CFH")+'</h3><div id="live" class="specs">'+(NET?live(k):sp(T("Laden…","Chargement…"),"–"))+'</div>';
+ if(m.gal)h+='<h3 class="sec">'+T("Beelden","Images")+'</h3><div class="gal">'+m.gal.map(function(u){return '<img src="'+u+'" alt="'+esc(t.n)+'" loading="lazy">'}).join("")+'</div>';
+ var p=D.order[(i-1+D.order.length)%D.order.length],n=D.order[(i+1)%D.order.length];
+ h+='<div class="prv"><a href="#'+p+'"><small>‹ '+T("Vorige","Précédent")+'</small>'+esc(TY[p].n)+'</a><a href="#'+n+'"><small>'+T("Volgende","Suivant")+' ›</small>'+esc(TY[n].n)+'</a></div>';
+ var M=$("m");M.innerHTML=h;M.classList.remove("sw");void M.offsetWidth;M.classList.add("sw")}
+function live(k){var fr=F(),fl=(NET.fl||[]).filter(function(f){return f.mt===k}),nrs=fl.map(function(f){return f.nr}).sort(function(a,b){return(+a||0)-(+b||0)||String(a).localeCompare(b)});
+ var uses=function(l){return l.mt===k||l.mt2===k||(!l.mt&&false)},cur=(NET.ln||[]).filter(uses),nx=NET.nx&&NET.nx.ln?NET.nx.ln.filter(uses):[],ids={};cur.forEach(function(l){ids[l.id]=1});
+ var chip=function(l,c){return '<span class="ln" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(HS.net.lab(l,fr))+(l.n?' <span>'+esc(l.n)+'</span>':'')+(c?' <span>· '+(fr?"dès le ":"vanaf ")+esc(new Date(NET.nx.d+"T12:00").toLocaleDateString(fr?"fr-BE":"nl-NL",{day:"numeric",month:"short"}))+'</span>':'')+'</span>'};
+ var h=sp(T("Treinstellen","Rames"),fl.length?fl.length+(nrs.length>1?' <span class="note">('+esc(nrs[0])+" – "+esc(nrs[nrs.length-1])+')</span>':' <span class="note">('+esc(nrs[0])+')</span>'):T("Nog geen stellen in HS Net","Pas encore de rames dans CFH Net"));
+ var nl=nx.filter(function(l){return !ids[l.id]});
+ h+='<div class="sp1" style="grid-column:1/-1"><small>'+T("Rijdt op","Circule sur")+'</small><div class="chips">'+(cur.length||nl.length?cur.map(function(l){return chip(l)}).join("")+nl.map(function(l){return chip(l,1)}).join(""):'<span class="note">'+T("Nu nog op geen enkele HS-lijn.","Sur aucune ligne CFH pour le moment.")+'</span>')+'</div></div>';
+ return h}
+addEventListener("hashchange",function(){draw();scrollTo({top:0,behavior:"smooth"})});
+applyLang();draw();
+HS.net.load().then(function(n){NET=n||HS.net.get();var E=$("live");if(E)E.innerHTML=live(cur())}).catch(function(){var E=$("live");if(E)E.innerHTML=sp(T("HS Net","CFH Net"),T("Niet bereikbaar","Indisponible"))});
+})();
+</script>
+</body></html>

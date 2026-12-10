@@ -875,3 +875,19 @@ body.only-nl #p-home .sbh .fr,body.only-nl #p-home .sbl .fr,body.only-fr #p-home
 .lk2 .lrem{justify-content:flex-start}.lk2 .lrem input{width:18px!important;height:18px!important;flex:none;margin:0;padding:0;accent-color:#4d7cff}
 #p-kaartjes .grid[hidden]{display:none}
 body.only-fr .vtab .nl+.fr::before{content:none}body.only-fr .vtab .nl+.fr{font-size:inherit;opacity:1}
+
+/* tabblad Materieel */
+.matg{margin:22px 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8e9abb}
+.matl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.matc{position:relative;display:flex;align-items:center;gap:14px;min-height:86px;padding:14px 16px;border-radius:16px;background:rgba(14,26,72,.62);border:1px solid var(--line);text-decoration:none;color:inherit;overflow:hidden}
+.matc:hover{border-color:var(--mc)}
+.matc .mbars{display:flex;gap:3px;flex:0 0 auto}.matc .mbars b{width:8px;height:34px;transform:skewX(-16deg);background:var(--mc)}.matc .mbars b:nth-child(2){opacity:.65}.matc .mbars b:nth-child(3){opacity:.35}
+.matc .mt{display:flex;flex-direction:column;min-width:0;flex:1}.matc .mt b{font-size:17px}.matc .mt small{color:var(--dim);font-size:13px;line-height:1.3}
+.matc .mv{font:700 22px Outfit,sans-serif;text-align:right;white-space:nowrap}.matc .mv small{display:block;font-size:11px;color:var(--dim);font-weight:600}
+.matc.big{grid-column:1/-1;min-height:230px;align-items:flex-end;padding:20px 22px}
+.matc.big img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.matc.big::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,11,24,0) 30%,rgba(6,11,24,.9))}
+.matc.big .mt,.matc.big .mv{position:relative;z-index:1}.matc.big .mt b{font-size:30px}.matc.big .mt small{color:#dfe6f7;font-size:15px}.matc.big .mv{font-size:34px}
+.matc .nl+.fr::before{content:none}
+.matc .mv small .nl,.matc .mv small .fr{display:inline}body:not(.only-nl):not(.only-fr) .matc .mv small .fr{display:none}
+body.only-nl .matc .mv small .fr,body.only-fr .matc .mv small .nl{display:none}
