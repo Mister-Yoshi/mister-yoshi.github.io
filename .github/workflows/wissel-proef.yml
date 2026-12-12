@@ -1,0 +1,27 @@
+name: Proefwissel dienstregeling
+
+# Generale repetitie van de automatische dienstregelingswissel met het echte HS Net,
+# zonder iets te veranderen: Actions > Proefwissel dienstregeling > Run workflow.
+# Het resultaat staat in de samenvatting van de run. (In Discord: /wissel proef:True)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proef:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: HS-Look
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Worker bundelen
+        run: cat worker/hs-shim.js hs-net.js worker/ns-worker.js > /tmp/worker.mjs
+      - name: Wissel naspelen
+        run: node tests/wissel-proef.mjs /tmp/worker.mjs
