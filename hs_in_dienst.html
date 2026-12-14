@@ -225,6 +225,75 @@ select option{background:#0c1744}
 .shb{margin-top:12px}.shb.hid{display:none}
 .btn.ghost{background:none;color:var(--tx);border:1px solid var(--ln);box-shadow:none}
 .btn.out.sure{background:var(--red);color:#fff}
+
+/* ===== v3: mobiele app-interface (telefoon) ===== */
+.tsel.hid{display:none}
+:root:root:root{--bg:#060b18}
+html,body{background-color:#060b18}
+.dock{display:none}
+@media(max-width:760px){
+ header{padding:10px 14px;gap:10px;background:rgba(6,11,24,.86);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
+ header svg{width:36px;height:24px}.br b{font-size:18px}.br small{font-size:11.5px}
+ .hm{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.06);padding:0;font-size:26px}
+ main{padding:12px 12px calc(122px + env(safe-area-inset-bottom));gap:12px}
+ .card{border-radius:22px;padding:18px 16px;background:rgba(15,26,58,.82)}
+ /* statuskaart als held */
+ main>.card:first-child{padding:20px 18px 18px 22px;background:linear-gradient(150deg,#16296b 0%,#0c1744 55%,#0a1230 100%);border-color:rgba(120,150,230,.22)}
+ main>.card:first-child::after{content:"";position:absolute;right:-30px;top:-40px;width:150px;height:240px;background:linear-gradient(90deg,#ff4136 0 30%,transparent 30% 36%,#4d7cff 36% 66%,transparent 66% 72%,#a5a8ab 72%);transform:skewX(-18deg);opacity:.16;pointer-events:none}
+ .stripe{display:none}
+ main>.card:first-child>*{position:relative;z-index:1}main>.card:first-child::after{z-index:0;opacity:.11}
+ .st{display:inline-flex;font-size:14px;font-weight:700;padding:6px 12px 6px 10px;border-radius:999px;background:rgba(0,0,0,.28);border:1px solid var(--ln)}
+ .st.on{color:#5fe5ad;border-color:rgba(31,211,138,.35)}.st.pz{color:#ffd166;border-color:rgba(245,166,35,.45)}
+ .tm{font-size:clamp(50px,16vw,68px);margin:14px 0 4px;text-shadow:0 0 28px rgba(255,201,23,.25)}
+ .tm i{font-style:normal}
+ body.on:not(.pz) .tm i{animation:blink 1s steps(2,jump-none) infinite}
+ body.pz .tm{color:#ffb547;text-shadow:0 0 28px rgba(255,181,71,.3);animation:breathe 2.4s ease-in-out infinite}
+ #stm{font-size:13.5px;line-height:1.45}
+ #pb{font-size:14px;color:#ffb547!important;margin-top:4px}
+ .rail{height:12px;margin-top:16px;border-radius:999px}
+ body.pz main>.card:first-child{border-color:rgba(245,166,35,.45);box-shadow:0 0 0 1px rgba(245,166,35,.25),0 18px 50px rgba(245,166,35,.12)}
+ /* teller */
+ #ov h2{margin-bottom:12px}
+ .cnt{border-radius:20px;padding:12px;background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.18))}
+ .cnt b{font-size:64px;color:#fff}
+ .bump{animation:bump2 .45s cubic-bezier(.2,.8,.2,1)}
+ .rd{width:56px;height:56px;font-size:28px}
+ .rd#pl{background:#ff4136;border-color:#ff4136;color:#fff}
+ #bpz{display:none}
+ /* logboek: tijdlijn */
+ #lg{position:relative;margin-top:6px}
+ #lg li{grid-template-columns:34px 1fr;padding:11px 0;border-top:0;position:relative}
+ #lg li::before{content:"";position:absolute;left:16px;top:-6px;bottom:50%;width:2px;background:rgba(160,182,235,.18)}
+ #lg li:first-child::before{display:none}
+ #lg li i{width:34px;height:34px;border-radius:11px;position:relative;z-index:1}
+ #lg li:first-child{animation:slidein .5s cubic-bezier(.2,.8,.2,1)}
+ #lg li:first-child i{animation:popin .5s cubic-bezier(.2,1.4,.4,1)}
+ /* knoppen: indrukken + rimpel */
+ .btn,.rd,.dock button,.gb{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent}
+ .btn:active:not(:disabled),.dock button:active{transform:scale(.97)}
+ .rp{position:absolute;border-radius:50%;background:rgba(255,255,255,.35);transform:scale(0);animation:rp .55s ease-out forwards;pointer-events:none}
+ /* vaste knoppen onder je duim */
+ .dock{display:grid;position:fixed;z-index:20;left:0;right:0;bottom:0;grid-template-columns:1.55fr 1fr;gap:10px;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,11,24,0),rgba(6,11,24,.92) 30%);transform:translateY(110%);transition:transform .45s cubic-bezier(.2,.9,.2,1)}
+ body.on .dock{transform:none}
+ .dock button{border:0;border-radius:18px;padding:16px 12px;font:800 16.5px/1.1 Outfit,system-ui,sans-serif;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:transform .15s,background .3s}
+ .dock .d1{background:linear-gradient(135deg,#ff5247,#d9202f);box-shadow:0 10px 26px rgba(255,65,54,.35)}
+ .dock .d2{background:rgba(245,166,35,.16);color:#ffd166;border:1.5px solid rgba(245,166,35,.55)}
+ body.pz .dock .d2{background:#f5a623;color:#2a1a00;border-color:#f5a623;animation:breathe 2.4s ease-in-out infinite}
+ body.pz .dock .d1{opacity:.45}
+ .dock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+ .tst{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));z-index:25;transform:translate(-50%,20px);opacity:0;background:#13203f;border:1px solid rgba(31,211,138,.45);border-left:4px solid #1fd38a;color:#eef3fc;padding:11px 16px;border-radius:14px;font-weight:700;font-size:14.5px;transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.2,1);pointer-events:none;white-space:nowrap}
+ .tst.show{opacity:1;transform:translate(-50%,0)}
+ #uit{border:0;background:transparent;padding:4px 0}
+ #fm .btn#bin{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));box-shadow:0 12px 30px rgba(255,65,54,.35)}
+ .edw{place-items:end stretch;padding:0}.ed{border-radius:24px 24px 0 0!important;margin:0!important;padding-bottom:calc(20px + env(safe-area-inset-bottom))!important;animation:sheet .35s cubic-bezier(.2,.9,.2,1)}
+}
+@keyframes blink{50%{opacity:.25}}
+@keyframes breathe{50%{opacity:.72}}
+@keyframes bump2{0%{transform:scale(1)}35%{transform:scale(1.35) translateY(-4px);color:#ffc917}70%{transform:scale(.95)}100%{transform:scale(1)}}
+@keyframes slidein{from{opacity:0;transform:translateY(-10px) scale(.98)}}
+@keyframes popin{from{transform:scale(.3) rotate(-20deg)}}
+@keyframes rp{to{transform:scale(2.6);opacity:0}}
+@keyframes sheet{from{transform:translateY(100%)}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 </head>
@@ -304,7 +373,7 @@ if(S.on){$("t0").value="";$("c0").value=""}else if(!$("t0").value){const d=new D
 $("lg").innerHTML=S.log.length?(()=>{let c=0;return S.log.map((e,i)=>e.pz?"<li class='p' data-i='"+i+"'><i>⏸</i><span><b>"+t.pz+"</b><small>"+hm(e.t)+" · "+Math.max(1,Math.round(e.pz/60000))+" min</small></span></li>":"<li data-i='"+i+"'><i>"+(++c)+"</i><span><b>"+(e.s?esc(e.s):t.ovl+" "+c)+"</b><small>"+hm(e.t)+(e.at?" · "+f(t.at,{s:esc(e.at)}):"")+(e.off?" · "+f(t.uitk,{s:esc(e.off)}):"")+"</small></span></li>").reverse().slice(0,40).join("")})():"<li><span class='mu'>"+t.none+"</span></li>";
 tick()}
 function fx(rev,t,s){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const e=$("fx"),m=$("tm");e.classList.remove("show","rev");void e.offsetWidth;$("fxt").textContent=t;$("fxs").textContent=s;if(rev)e.classList.add("rev");e.classList.add("show");m.classList.remove("pop");void m.offsetWidth;m.classList.add("pop");clearTimeout(fx.h);fx.h=setTimeout(()=>e.classList.remove("show"),3400)}
-function tick(){if(document.hidden)return;const n=Date.now(),pt=(S.pt||0)+(S.p?n-S.p:0);$("tm").textContent=S.on?dur(n-S.t-pt):"00:00:00";$("pb").textContent=S.on&&S.p?T[lang].pz+" "+dur(n-S.p):""}
+function tick(){if(document.hidden)return;const n=Date.now(),pt=(S.pt||0)+(S.p?n-S.p:0);{const v=S.on?dur(n-S.t-pt):"00:00:00",el=$("tm");if(el.dataset.v!==v){el.dataset.v=v;el.innerHTML=v.replace(/:/g,"<i>:</i>")}}$("pb").textContent=S.on&&S.p?T[lang].pz+" "+dur(n-S.p):""}
 setInterval(tick,1000);document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("bg",document.hidden);tick()});
 
 /* ---------- GPS + NS: treinen op je locatie ---------- */
@@ -457,6 +526,24 @@ $("gsw").onclick=e=>{const a=e.target.closest("[data-sh]"),d=e.target.closest("[
  if(d){const i=+d.dataset.hd;if(HDEL===i){const h=HIST.splice(i,1)[0];if(LAST&&h&&LAST.t===h.t)LAST=null;HDEL=-1;save();render()}else{HDEL=i;renderHist();setTimeout(()=>{if(HDEL===i){HDEL=-1;renderHist()}},4000)}}};
 $("shc").onclick=()=>{if(S.on)shareCard({nm:S.nm,fn:S.fn,s0:S.s0,tr:S.tr||"",troff:S.troff||"",t:S.t,end:0,log:S.log,pt:(S.pt||0)+(S.p?Date.now()-S.p:0)})};
 $("shl").onclick=()=>{if(LAST)shareCard(LAST)};
+
+/* ===== v3: vaste knoppen onder je duim, rimpel, trillen en een korte bevestiging (telefoon) ===== */
+(function(){
+ const dk=document.createElement("div");dk.className="dock";dk.id="dock";dk.innerHTML='<button type="button" class="d1" id="dk1"></button><button type="button" class="d2" id="dk2"></button>';document.body.appendChild(dk);
+ const ts=document.createElement("div");ts.className="tst";ts.setAttribute("role","status");document.body.appendChild(ts);
+ const P='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',Z='<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>',G='<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';
+ const buzz=n=>{try{if(navigator.vibrate)navigator.vibrate(n)}catch(e){}};
+ let th=0;const toast=m=>{ts.textContent=m;ts.classList.add("show");clearTimeout(th);th=setTimeout(()=>ts.classList.remove("show"),1800)};
+ const upd=()=>{const t=T[lang],fr=lang==="fr";document.body.classList.toggle("on",!!S.on);document.body.classList.toggle("pz",!!S.p);
+  $("dk1").innerHTML=P+(fr?"Changement":"Overstap");$("dk2").innerHTML=(S.p?G:Z)+(S.p?(fr?"Reprendre":"Verder"):(fr?"Pause":"Pauze"));$("dk1").disabled=!!S.p};
+ const r0=render;render=function(){r0();upd()};
+ $("dk1").onclick=()=>{if(!S.on||S.p)return;$("pl").click();buzz(15);const n=S.log.filter(e=>!e.pz).length;toast((lang==="fr"?"Changement ":"Overstap ")+n+(lang==="fr"?" enregistré":" opgeslagen"))};
+ $("dk2").onclick=()=>{if(!S.on)return;const was=!!S.p;$("bpz").click();buzz(was?[10,40,10]:25);toast(was?(lang==="fr"?"Pause terminée":"Pauze voorbij"):(lang==="fr"?"Pause commencée":"Pauze gestart"))};
+ $("pl").addEventListener("click",()=>buzz(12));$("mn").addEventListener("click",()=>buzz(8));
+ /* rimpel op knoppen */
+ document.addEventListener("pointerdown",e=>{const b=e.target.closest(".btn,.rd,.dock button,.gb");if(!b||b.disabled||matchMedia("(prefers-reduced-motion:reduce)").matches)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),s=document.createElement("span");s.className="rp";s.style.cssText="width:"+d+"px;height:"+d+"px;left:"+(e.clientX-r.left-d/2)+"px;top:"+(e.clientY-r.top-d/2)+"px";b.appendChild(s);setTimeout(()=>s.remove(),600)},{passive:true});
+ upd();
+})();
 render();
 </script>
 </body>
