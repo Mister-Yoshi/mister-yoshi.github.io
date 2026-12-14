@@ -1760,28 +1760,17 @@ async function abMac(sec, msg) {
   const k = await crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return abB64(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg))).slice(0, 12));
 }
-/* Amsterdamse tijd: daluren (ma–vr voor 06:30, 09:00–16:00, vanaf 18:30; weekend hele dag) en weekend (vr 18:00 – ma 04:00) */
-function abNu(t) {
-  const d = new Date(t + amsOff(t)), wd = d.getUTCDay(), m = d.getUTCHours() * 60 + d.getUTCMinutes();
-  const we = wd === 6 || wd === 0, dal = we || m < 390 || (m >= 540 && m < 960) || m >= 1110;
-  const wk = we || (wd === 5 && m >= 1080) || (wd === 1 && m < 240);
-  return { dal, wk };
-}
-function abGeldig(a, t) {
-  const day = new Date(t + amsOff(t)).toISOString().slice(0, 10), z = abNu(t), P = a.prod || [];
-  if (a.in) return { ok: false, w: "in" };
-  if (a.van && day < a.van) return { ok: false, w: "nog" };
-  if (a.tot && day > a.tot) return { ok: false, w: "af" };
-  const vrij = P.includes("pers") || P.includes("vrij") || (P.includes("dalvrij") && z.dal) || (P.includes("wkvrij") && z.wk);
-  const k40 = !vrij && ((P.includes("dal40") && z.dal) || (P.includes("wk40") && z.wk));
-  return { ok: true, w: vrij ? "vrij" : k40 ? "k40" : "geen", dal: z.dal, wk: z.wk };
-}
+/* daluren, weekend, feestdagen en geldigheid: dezelfde regels als de pagina's, uit hs-abo.js (meegebundeld als globalThis.HSABO).
+   Bijzondere dagen uit HS Net (net.cal) tellen ook als dal. */
+async function abCal(KV) { try { const n = JSON.parse((await KV.get("hsnet-v1")) || "null"); globalThis.HSABO.setCal((n && n.cal) || []); } catch (e) { globalThis.HSABO.setCal([]); } }
+const abGeldig = (a, t) => globalThis.HSABO.geldig(a, t);
 const abPub = (a) => ({ nr: a.nr, naam: a.naam, prod: a.prod, kl: a.kl, van: a.van, tot: a.tot, in: !!a.in, gekoppeld: !!a.sec, t: a.t });
 async function hsAbo(req, env, q, out) {
   const KV = env.HS_KV;
   if (!KV) return out({ ok: false, error: "nokv" }, 500);
   const get = async (nr) => (/^HS-AB-\d{4,6}$/.test(nr || "") ? JSON.parse((await KV.get("hsab:" + nr)) || "null") : null);
   const body = async () => { try { return JSON.parse(await req.text()); } catch (e) { return null; } };
+  await abCal(KV);
   // controleren met een gescande code (controleur): ?hsabc=<code>
   if (q.has("hsabc")) {
     const m = /^HSAB1\.(HS-AB-\d{4,6})\.(\d{1,12})\.([A-Za-z0-9_-]{16})$/.exec(q.get("hsabc") || "");
@@ -1810,7 +1799,8 @@ async function hsAbo(req, env, q, out) {
     const a = await get(b.nr), st = +b.s;
     if (!a) return out({ ok: false, error: "weg" });
     if (!a.sec || Math.abs(Math.floor(Date.now() / 30000) - st) > 4 || b.m !== await abMac(a.sec, "HSAB1." + a.nr + "." + st)) return out({ ok: false, error: "ontkoppeld" });
-    return out({ ok: true, pass: abPub(a), nu: abGeldig(a, Date.now()) });
+    let cal = []; try { const n = JSON.parse((await KV.get("hsnet-v1")) || "null"); cal = ((n && n.cal) || []).map((c) => ({ d: c.d, d2: c.d2 || "", n: c.n || "" })); } catch (e) {}
+    return out({ ok: true, pass: abPub(a), nu: abGeldig(a, Date.now()), cal });
   }
   // beheer: alleen met HS-Diensten-toegang
   const code = env.DIENSTEN_CODE;

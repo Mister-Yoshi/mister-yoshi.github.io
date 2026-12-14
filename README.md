@@ -623,10 +623,19 @@ Nieuw ontwerp: groot venster met links de stappen (1 soort als vijf schuine HS-t
 
 Persoonlijke abonnementen met een **Aztec-code die elke 30 seconden wisselt** (een screenshot werkt dus niet).
 
-- **Soorten** (`hs-abo.js`): *Personeel* (vrij reizen op het hele net + korting in de winkels op HS-stations), *HS 100%* (altijd vrij, ook HSL en TGV), *HS 100% Dal Vrij*, *HS 100% Weekend Vrij*, *HS 40% Dal Voordeel*, *HS 40% Weekend Voordeel*. Klasse 1 of 2 per abonnement. Daluren: ma–vr vóór 06:30, 09:00–16:00 en vanaf 18:30, weekend de hele dag. Weekend: vrijdag 18:00 tot maandag 04:00.
+- **Soorten** (`hs-abo.js`): *Personeel* (vrij reizen op het hele net + korting in de winkels op HS-stations), *HS 100%* (altijd vrij, ook HSL en TGV), *HS 100% Dal Vrij*, *HS 100% Weekend Vrij*, *HS 40% Dal Voordeel*, *HS 40% Weekend Voordeel*. Klasse 1 of 2 per abonnement. Daluren: ma–vr vóór 06:30, 09:00–16:00 en vanaf 18:30, het hele weekend, Nederlandse feestdagen (zonder Koningsdag: Nieuwjaar, Goede Vrijdag, Pasen, Bevrijdingsdag, Hemelvaart, Pinksteren, Kerst) en alle bijzondere dagen uit HS Net. Weekend: vrijdag 18:00 tot maandag 04:00. De Worker gebruikt dezelfde regels (hs-abo.js wordt meegebundeld).
 - **Uitgeven en aanpassen alleen in HS-Diensten** (tegel *HS Abonnementen*, `hs-abonnementen.js`): naam op de pas, soorten, klasse, periode; koppellink maken, intrekken, verwijderen.
 - **Privacy**: per houder alleen een naam of bijnaam. Geen geboortedatum, foto of e-mail. Alles staat in de Worker (KV), niet in de repo.
 - **Koppelen**: de houder opent de koppellink (`hs_abonnement.html#k=…`, eenmalig, 7 dagen) op de telefoon. Daar komt een toestelsleutel; een nieuwe koppellink ontkoppelt de oude telefoon.
 - **Code**: `HSAB1.<nummer>.<stap>.<handtekening>` (HMAC met de toestelsleutel, stap = 30 s).
 - **Controleren** in HS Ticketing → Controleren: de scanner herkent de code en vraagt de Worker (online). Codes ouder dan ongeveer een minuut worden afgekeurd.
 - Worker: `?hsab` (beheer, met Diensten-toegang), `?hsabk` (koppelen), `?hsabs` (pas verversen), `?hsabc` (controle). Test: `tests/abo.mjs`.
+
+### Mijn HS (klantenomgeving)
+
+`hs_abonnement.html` is nu **Mijn HS**: zonder account, alles op het eigen toestel, met drie tabbladen.
+
+- **Abonnement**: alle gekoppelde abonnementen (meerdere kan), met de wisselende Aztec-code.
+- **Kaartjes**: kaartjes die HS voor je maakt. In HS Ticketing staat bij een kaartje de knop *Naar Mijn HS*: die geeft een link (`hs_abonnement.html#t=…`) met de code en een samenvatting. QR (`hs-qr.js`) en Aztec (UIC 918.9 / 918.3) worden getoond; de controle blijft de handtekening in de code.
+- **Reisinfo**: de HS-status (storing, werkzaamheden …) en vertrektijden van maximaal 4 eigen stations uit het HS-net.
+- Op de startpagina staat de tegel *Mijn HS*.

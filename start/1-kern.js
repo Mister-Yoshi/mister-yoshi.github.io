@@ -15,6 +15,7 @@ var cfg=ls("hs_status3")||{type:"operationeel",nl:"",fr:""};if(!ST[cfg.type])cfg
 /* ── data ── */
 var TABS=[["home","🏠","Start","Accueil"],["vertrek","🚉","Vertrek","Départs"],["storingen","⚠️","Storingen","Perturbations"],["grens","🌐","Grens","Frontière"],["plan","🧭","Reisplanner","Itinéraire"],["lijnkaart","🗺️","Lijnkaart","Carte"],["live","🚆","Live","Direct"],["materieel","🚄","Materieel","Matériel"],["kaartjes","🎫","Kaartjes","Billets"],["diensten","🧰","Diensten","Services"],["instellingen","⚙️","Instellingen","Réglages"]];
 var HOME=[
+{n:"Mijn HS",nf:"Mon CFH",ic:"🪪",u:"hs_abonnement.html",c:"#4d82e0",nl:"Je abonnement, kaartjes en reisinformatie van HS",fr:"Votre abonnement, vos billets et infos trafic CFH"},
 {n:"Treinposities",nf:"Position des trains",ic:"📡",u:"https://treinposities.nl",c:"#ff4136",nl:"Alle treinen live op de kaart",fr:"Tous les trains en direct sur la carte",live:1},
 {n:"NS",ic:"🇳🇱",u:"https://www.ns.nl",c:"#4d7cff",nl:"Reisplanner, storingen en tickets",fr:"Itinéraires, perturbations et billets"},
 {n:"NMBS",nf:"SNCB",ic:"🇧🇪",u:"https://www.belgiantrain.be/nl",c:"#a5a8ab",nl:"Treinreizen in België",fr:"Voyages en train en Belgique",k:1},

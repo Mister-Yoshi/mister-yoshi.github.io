@@ -1,5 +1,5 @@
 // Worker-test voor HS-abonnementen: aanmaken, koppelen (eenmalig), code controleren, oude code, intrekken, nieuwe link, verwijderen.
-// Draaien: cat worker/hs-shim.js hs-net.js worker/ns-worker.js > /tmp/worker.mjs && node tests/abo.mjs
+// Draaien: cat worker/hs-shim.js hs-net.js hs-abo.js worker/ns-worker.js > /tmp/worker.mjs && node tests/abo.mjs
 const W = (await import(process.env.WORKER || "/tmp/worker.mjs")).default;
 const M = new Map();
 const KV = { get: async (k) => (M.has(k) ? M.get(k) : null), put: async (k, v) => { M.set(k, v); }, delete: async (k) => { M.delete(k); }, list: async ({ prefix }) => ({ keys: [...M.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) };
@@ -34,5 +34,14 @@ ok(r.k && (await call("hsabs=1", { nr, s: st, m: await mac(kp.sec, nr, st) })).e
 const lst = (await call("hsab=1", { token, op: "list" })).list;
 ok(lst.length === 1 && !("sec" in lst[0]) && !("kc" in lst[0]), "lijst zonder sleutels");
 ok((await call("hsab=1", { token, op: "del", nr })).ok && ![...M.keys()].some((k) => k.startsWith("hsab:") || k.startsWith("hsabk:")), "verwijderen laat niets achter");
+// daluren op feestdagen (NL, zonder Koningsdag) en op bijzondere dagen uit HS Net
+const A = globalThis.HSABO, at = (s) => Date.parse(s);
+ok(A.nu(at("2027-03-29T08:00:00+02:00")).dal && A.nu(at("2027-12-25T08:00:00+01:00")).dal && A.nu(at("2027-05-06T08:00:00+02:00")).dal, "Tweede Paasdag, Kerst en Hemelvaart om 08:00 zijn dal");
+ok(!A.nu(at("2027-04-27T08:00:00+02:00")).dal, "Koningsdag om 08:00 is geen dal (koninklijke feestdag)");
+ok(!A.nu(at("2027-03-30T08:00:00+02:00")).dal, "gewone dinsdag om 08:00 is spits");
+M.set("hsnet-v1", JSON.stringify({ cal: [{ d: "2027-06-08", n: "Stadsfeest" }] }));
+await call("hsabc=x"); // laadt de bijzondere dagen
+ok(A.nu(at("2027-06-08T08:00:00+02:00")).dal && A.geldig({ prod: ["dal40"], kl: 2 }, at("2027-06-08T08:00:00+02:00")).w === "k40", "bijzondere dag uit HS Net is dal (40% geldt)");
+ok(!A.nu(at("2027-06-08T08:00:00+02:00")).wk, "feestdag telt niet als weekend");
 console.log("\n" + (n - fails) + " van " + n + " abonnementstests geslaagd");
 process.exit(fails ? 1 : 0);

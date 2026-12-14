@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#060b18">
 <title>HS Ticketing · Billetterie CFH</title>
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261214c"></script><script src="hs-abo.js?v=20261214a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261214c"></script><script src="hs-abo.js?v=20261214b"></script>
 
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
@@ -240,7 +240,7 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
     </form>
     <div>
      <div id="tkout"><div class="empty"><div><span class="blk"></span><p><span class="nl">Je kaartje verschijnt hier, met een ondertekende QR- of Aztec-code.</span><span class="fr">Votre billet apparaîtra ici, avec un code QR ou Aztec signé.</span></p></div></div></div>
-     <div class="acts il" id="tka" hidden><button class="ghost" id="shr"><span class="nl">Delen</span><span class="fr">Partager</span></button><button class="ghost" id="dl"><span class="nl">Opslaan als afbeelding</span><span class="fr">Enregistrer l’image</span></button></div>
+     <div class="acts il" id="tka" hidden><button class="ghost" id="shr"><span class="nl">Delen</span><span class="fr">Partager</span></button><button class="ghost" id="mhs" title="Link voor de reiziger: het kaartje komt in Mijn HS op de telefoon"><span class="nl">Naar Mijn HS</span><span class="fr">Vers Mon CFH</span></button><button class="ghost" id="dl"><span class="nl">Opslaan als afbeelding</span><span class="fr">Enregistrer l’image</span></button></div>
      <div class="hist" id="hist" hidden><h3><span class="nl">Laatst gemaakt</span><span class="fr">Créés récemment</span></h3><div id="hl"></div></div>
     </div>
    </div>
@@ -2083,6 +2083,14 @@ function ticketPNG(x){if(x.k==="int")return intPNG(x);return document.fonts.read
  g.fillStyle="#9aaec8";g.font="600 22px 'IBM Plex Mono'";g.fillText(x.t.id,40,H-46);g.fillStyle="#1fd38a";g.font="700 22px Outfit";g.textAlign="right";g.fillText("✓ "+(x.k==="az"?"UIC 918.9":(L.nl?"Ondertekend":"Signé")),W-40,H-46);
  return new Promise(function(res){c.toBlob(res,"image/png")})})}
 $("dl").onclick=function(){if(!CUR)return;ticketPNG(CUR).then(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=CUR.t.id+".png";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)})};
+/* kaartje naar Mijn HS van de reiziger: link met de code en een leesbare samenvatting (de handtekening in de code blijft de controle) */
+function mhsLink(x){var t=x.t||{},o={v:1,k:x.k,t:{id:t.id,n:t.n,f:t.f,t:t.t,d:t.d,c:t.c,tr:t.tr||"",cat:t.cat||""}};if(x.k==="qr")o.q=ticketURL(x.p,x.s);else o.b=x.b;
+ var u=new TextEncoder().encode(JSON.stringify(o)),s="";for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);
+ return location.origin+location.pathname.replace(/[^/]*$/,"")+"hs_abonnement.html#t="+btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+$("mhs").onclick=function(){if(!CUR)return;var b=this,u=mhsLink(CUR);
+ var done=function(){b.innerHTML=T("Link gekopieerd","Lien copié");setTimeout(function(){b.innerHTML=T("Naar Mijn HS","Vers Mon CFH")},2500)};
+ if(navigator.share)return navigator.share({title:"HS "+(CUR.t&&CUR.t.id||""),text:L.fr&&!L.nl?"Ouvrez ce lien pour ajouter votre billet à Mon CFH.":"Open deze link om je kaartje in Mijn HS te zetten.",url:u}).catch(function(){});
+ (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(done).catch(function(){window.open(u,"_blank")})};
 $("shr").onclick=function(){if(!CUR)return;ticketPNG(CUR).then(function(b){var f=new File([b],CUR.t.id+".png",{type:"image/png"});var d={title:"HS "+CUR.t.id,files:[f]};if(navigator.canShare&&navigator.canShare(d))return navigator.share(d);return navigator.share({title:"HS "+CUR.t.id,text:CUR.t.f+" → "+CUR.t.t})}).catch(function(){})};
 
 /* ---------- Controleren ---------- */
