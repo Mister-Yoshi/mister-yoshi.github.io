@@ -4,8 +4,11 @@
 /* De code staat centraal in de Worker (secret DIENSTEN_CODE). Aanpassen in Cloudflare = geldt op elk apparaat. */
 var unl=false,TOK="";try{TOK=sessionStorage.getItem("hs_tok")||"";if(!TOK){var kp0=JSON.parse(localStorage.getItem("hs_tok_keep")||"null");if(kp0&&kp0.u>Date.now())TOK=kp0.t;else localStorage.removeItem("hs_tok_keep")}}catch(e){} /* "dit apparaat 30 dagen onthouden" */
 /* Diensten zelf (inlogscherm, tegels, passkeys) staan in hs_diensten.html; hier blijft alleen de controle voor het beheer van HS-storingen */
+/* #beheer meteen onthouden: go() bij het opstarten zet de hash al op #home voordat de controle terug is */
+var BEHEER=location.hash==="#beheer";
 if(TOK)fetch(TRAIN_API+"?check="+encodeURIComponent(TOK),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){unl=!!j.ok;if(!unl){try{sessionStorage.removeItem("hs_tok");localStorage.removeItem("hs_tok_keep")}catch(e){}}
- if(location.hash==="#beheer"){try{history.replaceState(null,"","#home")}catch(e){}if(unl)setTimeout(openStatus,200)}}).catch(function(){});
+ if(BEHEER){BEHEER=false;setTimeout(openStatus,200)}}).catch(function(){});
+else if(BEHEER){BEHEER=false;location.replace("hs_diensten.html?na=beheer")}
 function go(id){if(id==="kaart")id="grens";if(id==="intl"){kSub("intl");id="kaartjes"}if(id==="diensten"){location.href="hs_diensten.html";return}if(id==="beheer")id="home";if(!document.getElementById("p-"+id))id="home";
  document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("on",p.id==="p-"+id)});
  document.querySelectorAll("#nv button").forEach(function(b){if(b.dataset.t===id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
