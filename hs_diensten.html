@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="start/start.css?v=20261210u">
+<link rel="stylesheet" href="start/start.css?v=20261214f">
 <style>
 /* ===== HS-Diensten: eigen pagina met inlogscherm (gesplitst: merk links, inloggen rechts) ===== */
 html,body{margin:0;min-height:100%;background:#060b18;color:var(--ink,#e9eef8);font-family:Outfit,system-ui,sans-serif}
@@ -72,7 +72,7 @@ html,body{margin:0;min-height:100%;background:#060b18;color:var(--ink,#e9eef8);f
 .dzform .lpad .lpx{background:none}
 .dzb .nl,.dzb .fr,.dztop .nl,.dztop .fr,.dh .nl,.dh .fr,.dzi .nl,.dzi .fr{display:inline;font-size:inherit;opacity:1;order:0;flex-basis:auto;margin:0}
 body.only-nl .fr,body.only-fr .nl{display:none!important}
-.dh h1 .nl+.fr::before{content:" · "}
+body:not(.only-nl):not(.only-fr) .dh h1 .nl+.fr::before{content:" · "}
 body:not(.only-nl):not(.only-fr) .dzt h1 .fr{display:block;font-size:.42em;letter-spacing:0;margin-top:8px;opacity:.75}
 body:not(.only-nl):not(.only-fr) .dzt p .fr,body:not(.only-nl):not(.only-fr) .dh small .fr{display:block;opacity:.7;font-size:.9em}
 .dztop .lng{margin-left:auto}
