@@ -467,7 +467,7 @@ test("concept-dienstregeling: vanaf de ingangsdatum rijden de lijnen uit het con
   ok(!N.nxOn(new Date(at(2026, 12, 13, 23, 59))) && N.nxOn(new Date(at(2026, 12, 14, 0, 0))), "nxOn wisselt om middernacht");
   const depsOn = (t) => N.departures("A", new Date(t), 40).filter((x) => x.line.id === "IC" && !x.bus && x.t < t + 2 * 36e5).length;
   ok(depsOn(at(2026, 12, 14, 10)) < depsOn(at(2026, 12, 13, 10)), "vertrekbord volgt het concept vanaf de ingangsdatum");
-  eq(N.line("IC").tt.wk.f, 30, "vandaag is nog de huidige dienstregeling");
+  eq(N.line("IC", new Date(at(2026, 12, 11, 10))).tt.wk.f, 30, "vóór de ingangsdatum is het nog de huidige dienstregeling");
 });
 
 test("informatie: alleen een bericht, de treinen rijden gewoon", () => {
