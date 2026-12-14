@@ -190,18 +190,6 @@ const server = http.createServer((req, res) => {
       await pg.click("label.setr:has([data-set='ub'])"); await pg.waitForTimeout(400);
       ok(JSON.parse(await pg.evaluate(() => localStorage.getItem("hs_set"))).ub === 1, "ub niet aan");
     });
-    await check("Storingsdialoog: typeknoppen intact (geen stijlbotsing)", async () => {
-      const r = await pg.evaluate(() => { const g = document.querySelector("#dm .tg"); if (!g) return "geen .tg"; const c = getComputedStyle(g), cs = getComputedStyle(g, "::after"); return [c.display, c.width, cs.content]; });
-      ok(Array.isArray(r) && r[0] === "grid" && r[1] !== "46px" && (r[2] === "none" || r[2] === "normal"), "typeknoppen verkeerd opgemaakt: " + JSON.stringify(r));
-    });
-    await check("Storingsdialoog: keuze Informatie toont alleen bericht en eindtijd", async () => {
-      await pg.evaluate(() => document.getElementById("dm").showModal());
-      ok((await pg.$$("#tg button")).length === 5, "aantal typeknoppen: " + (await pg.$$("#tg button")).length);
-      await pg.click("#tg button[data-k=informatie]"); await pg.waitForTimeout(300);
-      const t = await pg.textContent("#dhs");
-      ok(/Tonen tot|Afficher jusqu/.test(t) && !/Tussen welke stations|Waar\?/.test(t), "verkeerde inhoud: " + t.slice(0, 120));
-      await pg.evaluate(() => document.getElementById("dm").close());
-    });
     await check("Instellingen: treintje uitzetten verbergt het", async () => {
       await pg.click("label.setr:has([data-set='rail'])"); await pg.waitForTimeout(300);
       ok(await pg.evaluate(() => getComputedStyle(document.querySelector(".rail")).display === "none"), "treintje nog zichtbaar");
@@ -221,6 +209,28 @@ const server = http.createServer((req, res) => {
     await check("Diensten: goede code → animatie → tegels", async () => {
       await pg.keyboard.type("1234"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(2600);
       ok(await pg.isVisible("#dash"), "dashboard niet zichtbaar"); ok((await pg.$$("#g-diensten .tile")).length >= 10, "te weinig tegels");
+      ok(!errs.length, errs.join(" | "));
+    });
+    await check("Diensten: tegel HS Storingen opent het storingsbeheer op deze pagina", async () => {
+      await pg.click('#g-diensten a[data-act="sb"]'); await pg.waitForTimeout(1500);
+      ok(await pg.evaluate(() => document.getElementById("sb") && document.getElementById("sb").open), "storingsbeheer niet open");
+      ok((await pg.$$("#sbt button")).length === 5, "aantal soorten: " + (await pg.$$("#sbt button")).length);
+      ok(/hs_diensten\.html/.test(pg.url()), "pagina verlaten: " + pg.url());
+    });
+    await check("Storingsbeheer: storing tussen twee stations maakt de tekst en telt ritten", async () => {
+      await pg.click("#sbt button[data-k=storing]"); await pg.waitForTimeout(300);
+      const ins = await pg.$$(".sbpair .sbin"); ok(ins.length === 2, "geen stationsvelden");
+      const nm = await pg.evaluate(() => { const s = HS.net.get().st; return [s[0].n, s[1].n]; });
+      await ins[0].fill(nm[0]); await ins[0].press("Enter"); await ins[1].fill(nm[1]); await ins[1].press("Enter"); await pg.waitForTimeout(400);
+      const t = await pg.inputValue("#sbmn"); ok(t.indexOf(nm[0]) >= 0 && t.indexOf(nm[1]) >= 0, "tekst zonder stations: " + t);
+      ok((await pg.inputValue("#sbmf")).length > 10, "geen Franse tekst");
+    });
+    await check("Storingsbeheer: Informatie toont alleen bericht en eindtijd, leeg bericht wordt geweigerd", async () => {
+      await pg.click("#sbt button[data-k=informatie]"); await pg.waitForTimeout(300);
+      const t = await pg.textContent("#sbw");
+      ok(/Tot wanneer|Jusqu/.test(t) && !/Waar\?/.test(t), "verkeerde inhoud: " + t.slice(0, 120));
+      await pg.click("#sbok"); await pg.waitForTimeout(200);
+      ok(/Schrijf eerst/.test(await pg.textContent("#sbe")), "leeg bericht niet geweigerd");
       ok(!errs.length, errs.join(" | "));
     });
     await ctx.close();

@@ -76,6 +76,147 @@ body.only-nl .fr,body.only-fr .nl{display:none!important}
 body:not(.only-nl):not(.only-fr) .dzt h1 .fr{display:block;font-size:.42em;letter-spacing:0;margin-top:8px;opacity:.75}
 body:not(.only-nl):not(.only-fr) .dzt p .fr,body:not(.only-nl):not(.only-fr) .dh small .fr{display:block;opacity:.7;font-size:.9em}
 .dztop .lng{margin-left:auto}
+/* ===== Storingsbeheer (hs-storing.js) ===== */
+dialog#sb{--bg:#0a1226;--pn:#0f1a34;--pn2:#13203f;--ln:rgba(255,255,255,.1);--dm:#9fb0cf;--ink:#eef3fc;--c:#ff4136;
+ width:min(1180px,96vw);height:min(880px,94vh);max-height:none;padding:0;border:1px solid var(--ln);border-radius:20px;background:var(--bg);color:var(--ink);overflow:hidden;display:none;font-family:Outfit,system-ui,sans-serif;box-shadow:0 40px 120px rgba(0,0,0,.6)}
+dialog#sb[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#sb .nl,#sb .fr{display:inline;font-size:inherit;opacity:1}
+body.only-nl #sb .fr,body.only-fr #sb .nl{display:none}
+body:not(.only-nl):not(.only-fr) #sb .nl+.fr::before{content:" / ";opacity:.5}
+#sb button{font:inherit;color:var(--ink);cursor:pointer;border-radius:10px;border:1px solid var(--ln);background:rgba(255,255,255,.05);padding:9px 14px;line-height:1.2}
+#sb button:hover:not(:disabled){background:rgba(255,255,255,.1)}
+#sb button:disabled{opacity:.5;cursor:default}
+#sb button:focus-visible,#sb input:focus-visible,#sb select:focus-visible,#sb textarea:focus-visible,#sb summary:focus-visible{outline:2px solid #ffc917;outline-offset:2px}
+#sb input,#sb select,#sb textarea{font:inherit;color:var(--ink);background:#071022;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin:0;width:auto;display:inline-block;cursor:auto}
+#sb select{cursor:pointer}
+#sb input[type=checkbox]{width:auto;padding:0}
+#sb p{margin:0;color:inherit;line-height:1.45}
+/* kop */
+.sbh{display:flex;align-items:center;gap:16px;padding:16px 22px;border-bottom:1px solid var(--ln);background:linear-gradient(90deg,rgba(255,65,54,.08),rgba(77,124,255,.06) 50%,transparent)}
+.sblg{background:#fff;border-radius:9px;padding:5px 8px;display:grid;place-items:center;flex:none}
+.sbhd{flex:1;min-width:0}.sbhd h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.sbhd p{color:var(--dm)!important;font-size:13.5px;margin-top:2px!important}
+.sbnow{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 12px;border-radius:12px;background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);flex:none}
+.sbnow span{display:flex;flex-direction:column;line-height:1.15}.sbnow small{font-size:11px;color:var(--dm)}.sbnow b{font-size:14.5px}
+.sbdot{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent);flex:none}
+.sblng{display:flex;flex:none}#sb .sblng button{padding:7px 10px;font-size:12.5px;font-weight:700;border-radius:0;color:var(--dm)}#sb .sblng button:first-child{border-radius:9px 0 0 9px}#sb .sblng button:last-child{border-radius:0 9px 9px 0;border-left:0}#sb .sblng button[aria-pressed=true]{background:#1f4e8c;color:#fff;border-color:#4d7cff}
+#sb .sbclose{width:40px;height:40px;padding:0;border-radius:50%;flex:none}
+/* midden: formulier links, voorbeeld rechts */
+.sbm{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);min-height:0}
+.sbf{overflow:auto;padding:20px 22px 28px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+#sbw{display:flex;flex-direction:column;gap:14px}
+.sbs{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:16px 18px}
+.sbs h3{margin:0 0 12px;font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:10px}
+.sbs h3>b{width:24px;height:24px;flex:none;display:grid;place-items:center;font-size:12.5px;font-weight:800;background:#1f4e8c;color:#fff;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.sbnote{font-size:13.5px;color:var(--dm)!important;margin-top:10px!important}.sbs h3+.sbnote{margin-top:0!important;margin-bottom:10px!important}
+.sbsub{font-size:13px;color:var(--dm)!important;margin-top:8px!important}.sbsub .bad{color:#ff8a80}
+/* soort: de vijf schuine HS-tegels */
+.sbt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:0 6px}
+#sb .sbt button{position:relative;border:0;border-radius:0;background:var(--pn2);padding:14px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:7px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);transition:background .15s}
+#sb .sbt button::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:3px;background:var(--c);opacity:.45}
+#sb .sbt button:hover{background:color-mix(in srgb,var(--c) 18%,var(--pn2))}
+#sb .sbt button[aria-checked=true]{background:var(--c);color:#0a1226}
+#sb .sbt button[aria-checked=true]::after{opacity:0}
+.sbti{font-size:20px;line-height:1;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.25)}
+#sb .sbt button[aria-checked=true] .sbti{background:rgba(255,255,255,.3)}
+.sbtn{font-weight:700;font-size:13.5px;text-align:center;letter-spacing:-.01em;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+#sb .sbt button[aria-checked=true] .sbtn .fr::before{opacity:.6}
+/* gesegmenteerde keuze */
+.sbseg{display:flex;flex-wrap:wrap;gap:6px}
+#sb .sbseg button{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 14px;font-size:14px}
+#sb .sbseg button i{font-style:normal;opacity:.7}
+#sb .sbseg button[aria-checked=true]{background:#1f4e8c;border-color:#4d7cff;color:#fff;font-weight:600}
+/* stations */
+.sbpairs{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.sbpair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:6px;align-items:center}
+.sbone{margin-top:12px}.sbone .sbin{width:min(100%,420px)}
+#sb .sbin{width:100%;min-width:0}
+#sb .sbin.bad{border-color:#ff4136;background:rgba(255,65,54,.08)}
+#sb .sbsw,#sb .sbrm{width:36px;height:36px;padding:0;border-radius:50%;font-size:15px}
+#sb .sbrm{color:#ff8a80}
+#sb .sbadd{margin-top:10px;border-style:dashed;background:transparent;font-size:14px}
+/* velden */
+#sbw .sbs.wide>.sbfl+.sbfl{margin-top:12px}
+.sbfl{display:flex;flex-direction:column;gap:6px}.sbfl>span{font-size:12.5px;color:var(--dm);font-weight:600}
+.sbfl select{max-width:420px}
+.sbrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#sb .sbrow input[type=number]{width:84px}
+#sb .sbq1{border-radius:999px;padding:7px 13px;font-size:13.5px}
+#sb .sbq1.on{background:rgba(77,124,255,.22);border-color:#4d7cff}
+.sbck{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--dm);margin-left:6px;cursor:pointer}
+#sb .sbdur input[type=datetime-local]{min-width:210px}
+/* chips: lijnen en HSL */
+.sbchips{display:flex;flex-wrap:wrap;gap:6px}
+.sbchip{position:relative;display:inline-flex;align-items:center;gap:6px;padding:4px;border-radius:8px;border:1px solid transparent;cursor:pointer}
+.sbchip input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.sbchip:focus-within{outline:2px solid #ffc917;outline-offset:1px}
+.sbchips.any .sbchip:not(.on) .hlb{filter:grayscale(1);opacity:.35}
+.sbchip.on{border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.08)}
+.sbchip.hsl{flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;border:1px solid var(--ln);background:var(--pn2);border-radius:10px}
+.sbchip.hsl b{font-size:14px}.sbchip.hsl small{font-size:12px;color:var(--dm)}
+.sbchip.hsl.on{border-color:#ffc917;background:rgba(255,201,23,.1)}
+#sb .sbclr{margin-top:10px;background:transparent;border-color:transparent;color:var(--dm);padding:4px 2px;font-size:13px;text-decoration:underline}
+/* rechts: wat reizigers zien */
+.sbp{border-left:1px solid var(--ln);background:#081022;overflow:auto;padding:20px 20px 24px;display:flex;flex-direction:column;gap:12px}
+.sbph{margin:0;font-size:12.5px;font-weight:600;color:var(--dm)}
+.sbb{background:#0b1c38;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+.sbbh{display:flex;align-items:center;gap:10px;background:var(--c);color:#0a1226;padding:9px 12px 9px 16px;font-weight:800;font-size:15px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.sbbh i{font-style:normal;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.35);font-size:14px}
+.sbbh>span{flex:1}
+#sb .sbre{background:rgba(10,18,38,.2);border-color:rgba(10,18,38,.3);color:#0a1226;font-weight:700;font-size:12.5px;padding:5px 10px;border-radius:999px}
+#sb .sbre:hover{background:rgba(10,18,38,.32)}
+.sbtx{display:block;padding:10px 14px 4px;position:relative}
+.sbtx>span{font:600 11px "IBM Plex Mono",ui-monospace,monospace;color:#8fa6d6;letter-spacing:.06em}
+#sb .sbtx textarea{display:block;width:100%;resize:vertical;min-height:84px;background:transparent;border:1px dashed transparent;border-radius:8px;padding:4px 6px 6px;margin:2px -6px 0;width:calc(100% + 12px);font-size:15.5px;line-height:1.45;color:#fff}
+#sb .sbtx textarea:hover{border-color:rgba(255,255,255,.16)}
+#sb .sbtx textarea:focus{border-color:#4d7cff;background:rgba(0,0,0,.2);outline:0}
+#sb .sbtx.sbfrx textarea{color:#cfd9ee;font-size:14.5px}
+.sbtx.sbfrx{border-top:1px solid rgba(255,255,255,.08);padding-bottom:10px}
+.sbhint{font-size:12.5px;color:var(--dm)!important}
+.sbi:empty{display:none}
+.sbi{border-radius:14px;padding:14px;background:var(--pn);border:1px solid var(--ln);font-size:13.5px}
+.sbi.warn{border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.07)}.sbi.warn>b{color:#ffc966}.sbi.warn p{color:var(--dm)!important;margin-top:4px!important}
+.sbih{display:flex;align-items:baseline;gap:10px}.sbih>b{font-size:34px;font-weight:800;line-height:1;color:#1fd38a;letter-spacing:-.02em}
+.sbih span{display:flex;flex-direction:column}.sbih small{color:var(--dm);font-size:12px}
+.sbic{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sbic span{font-size:12.5px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.07)}.sbic span b{margin-right:4px}
+.sbic .u{background:rgba(255,65,54,.18);color:#ff9d95}.sbic .k{background:rgba(255,176,32,.16);color:#ffcf7a}.sbic .o{background:rgba(77,124,255,.2);color:#a9c0ff}.sbic .v{background:rgba(245,148,31,.16);color:#ffbb73}.sbic .b{background:rgba(255,201,23,.16);color:#ffdd6e}
+.sbrl{margin-top:10px}.sbrl summary{cursor:pointer;color:var(--dm);font-size:13px}
+.sbrl>div{max-height:260px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.sbr{display:grid;grid-template-columns:42px auto 1fr;gap:2px 8px;align-items:center;font-size:12.5px;padding:5px 0;border-top:1px solid var(--ln)}
+.sbr .t{font:600 12px "IBM Plex Mono",ui-monospace,monospace}.sbr .hlb{font-size:11px;padding:2px 9px 1px 7px}
+.sbr .rt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sbr .e{grid-column:3;color:var(--dm);font-size:12px}
+.sbmore{color:var(--dm);font-size:12px;padding-top:4px}
+/* voet */
+.sbft{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 22px;border-top:1px solid var(--ln);background:#081022}
+.sbq{display:flex;gap:6px;flex-wrap:wrap}
+#sb .sbq button{font-size:13.5px;padding:8px 12px}
+#sb .sbq button.arm{background:rgba(255,65,54,.2);border-color:#ff4136}
+.sbe{flex:1;min-width:160px;font-size:13.5px;color:var(--dm)!important}.sbe.bad{color:#ff8a80!important;font-weight:600}
+.sbgo{display:flex;gap:8px;margin-left:auto}
+#sb .sbg{background:transparent;border-color:transparent;color:var(--dm)}
+#sb .sbpub{background:linear-gradient(135deg,#ff4136,#e0283a);border:0;color:#fff;font-weight:800;padding:11px 22px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);border-radius:0}
+#sb .sbpub:hover:not(:disabled){background:linear-gradient(135deg,#ff5a4f,#ef3346)}
+.sbtoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#13203f;color:#eef3fc;border:1px solid rgba(31,211,138,.5);border-left:4px solid #1fd38a;padding:12px 18px;border-radius:12px;font:600 14px Outfit,system-ui,sans-serif;z-index:99;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:opacity .4s}
+.sbtoast.out{opacity:0}
+/* smal scherm: alles onder elkaar, één scrollvlak */
+@media(max-width:860px){
+ dialog#sb{width:100vw;height:100dvh;max-width:100vw;border-radius:0;border:0}
+ .sbm{grid-template-columns:1fr;overflow:auto}
+ .sbf{overflow:visible;padding:14px}
+ .sbp{border-left:0;border-top:1px solid var(--ln);overflow:visible;padding:16px 14px 20px}
+ .sbt{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 4px}
+ #sb .sbt button{flex-direction:row;justify-content:flex-start;padding:10px 14px;gap:10px}.sbti{width:28px;height:28px;font-size:16px}.sbtn{overflow-wrap:normal;text-align:left}
+ .sbh{padding:12px 14px;gap:10px;flex-wrap:wrap}.sbhd p{display:none}.sbhd h2{font-size:19px}
+ .sbnow{order:3;width:100%}
+ .sbft{padding:8px 12px;gap:6px}.sbgo{width:100%}.sbgo .sbpub{flex:1}
+ .sbq{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}#sb .sbq button{font-size:12.5px;padding:7px 10px;white-space:nowrap;flex:none}
+ .sbe:empty{display:none}
+ .sbpair{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"a s" "b r"}
+ .sbpair>.sbin:first-child{grid-area:a}.sbpair>.sbsw{grid-area:s}.sbpair>.sbin:nth-of-type(2){grid-area:b}.sbpair>.sbrm{grid-area:r}
+ .sbpairs .sbpair+.sbpair{padding-top:8px;border-top:1px solid var(--ln)}
+}
+@media(prefers-reduced-motion:reduce){#sb *{transition:none!important}}
 </style></head><body>
 <div class="dz" id="dz">
  <section class="dzb" aria-label="HS-Diensten">
@@ -107,6 +248,7 @@ body:not(.only-nl):not(.only-fr) .dzt p .fr,body:not(.only-nl):not(.only-fr) .dh
  <div class="grid" id="g-diensten"></div>
  <div class="lko" id="lko"><div class="pkc card" id="pkc" hidden><div class="pkh"><b><span class="nl">Passkeys</span><span class="fr">Clés d’accès</span></b><button type="button" class="pbt" id="pka">+ <span class="nl">Passkey toevoegen</span><span class="fr">Ajouter une clé d’accès</span></button></div><p class="pki"><span class="nl">Ontgrendel Diensten met je vingerafdruk, gezicht of schermvergrendeling. De code blijft werken als reserve.</span><span class="fr">Déverrouillez les services avec votre empreinte, votre visage ou le verrouillage de l’écran. Le code reste valable en secours.</span></p><div id="pkl"></div><p class="lke" id="pke" role="alert"></p></div><div class="card ovc" id="ovc"><div class="pkh"><b>🚌 <span class="nl">OV-haltegegevens</span><span class="fr">Données des arrêts</span></b><button type="button" class="pbt" id="ovub"><span class="nl">Haltegegevens vernieuwen</span><span class="fr">Actualiser les arrêts</span></button></div><p class="pki"><span class="nl">Haltelijsten van alle bus, tram en metro in Nederland (uit de OVapi-dienstregeling). Wordt elke nacht vanzelf vernieuwd; met de knop meteen, bijvoorbeeld vlak voor een nieuwe dienstregeling. Daarna 30 minuten wachten, maximaal 4 keer per dag.</span><span class="fr">Listes d’arrêts de tous les bus, trams et métros des Pays-Bas (horaires OVapi). Actualisées chaque nuit ; avec le bouton tout de suite. Ensuite 30 minutes d’attente, 4 fois par jour au maximum.</span></p><div id="ovus" class="ovus"></div></div></div>
 </main>
+<script src="hs-storing.js?v=20261214b"></script>
 <script>
 /* HS-Diensten: inlogscherm (dienstcode of passkey), tegels, passkeys beheren en haltegegevens vernieuwen.
    Code en passkeys worden gecontroleerd in de Worker (zelfde als vroeger op de startpagina; passkeys horen bij het domein, dus blijven werken). */
@@ -116,7 +258,7 @@ var L=HS.lang();
 function TX(nl,fr){return L.fr&&!L.nl?fr:nl}
 function hm(t){return new Date(t).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})}
 function applyLang(){document.body.className=L.nl&&L.fr?"":L.nl?"only-nl":"only-fr";document.documentElement.lang=L.fr&&!L.nl?"fr":"nl";
- ["bnl","bnl2"].forEach(function(k){$(k).setAttribute("aria-pressed",L.nl)});["bfr","bfr2"].forEach(function(k){$(k).setAttribute("aria-pressed",L.fr)});if(window.lkDots)lkDots();if(unl)drawTiles()}
+ ["bnl","bnl2"].forEach(function(k){$(k).setAttribute("aria-pressed",L.nl)});["bfr","bfr2"].forEach(function(k){$(k).setAttribute("aria-pressed",L.fr)});if(window.lkDots)lkDots();if(unl)drawTiles();if(window.HSStoring)HSStoring.relang()}
 function tog(k){L[k]=!L[k];if(!L.nl&&!L.fr)L[k==="nl"?"fr":"nl"]=true;HS.ls("hsstart4",L);applyLang()}
 ["bnl","bnl2"].forEach(function(k){$(k).onclick=function(){tog("nl")}});["bfr","bfr2"].forEach(function(k){$(k).onclick=function(){tog("fr")}});
 var DIENST=[
@@ -136,14 +278,14 @@ var DIENST=[
 {n:"HS DMI",nf:"CFH DMI",ic:"🎛️",u:"HS_DMI.html",c:"#ff4136",nl:"Simulator van het cabinescherm (HCTS en HTC)",fr:"Simulateur d’écran de cabine (HCTS et HTC)"},
 {n:"Gemini",ic:"✨",u:"https://gemini.google.com",c:"#a5a8ab",nl:"Google AI-assistent",fr:"Assistant IA de Google"},
 {n:"GitHub",ic:"💻",u:"https://github.com",c:"#4d7cff",nl:"Code en repository’s",fr:"Code et dépôts"},
-{n:"HS Storingen",nf:"Perturbations CFH",ic:"⚙️",u:"index.html#beheer",c:"#ff4136",nl:"Storingen en meldingen van HS beheren",fr:"Gérer les perturbations et avis de la CFH"}];
-function tile(x){return '<a class="tile" style="--c:'+x.c+'" href="'+(x.u||"#")+'"'+(x.u&&/^http/.test(x.u)?' target="_blank" rel="noopener"':'')+'><span class="ic">'+x.ic+'</span><span><span class="nm">'+(x.nf?T(x.n,x.nf):x.n)+'</span><span class="ds">'+T(x.nl,x.fr)+'</span></span><span class="ar">'+(x.u&&!/^http/.test(x.u)?'›':'↗')+'</span></a>'}
+{n:"HS Storingen",nf:"Perturbations CFH",ic:"⚙️",u:"#beheer",act:"sb",c:"#ff4136",nl:"Storingen en meldingen van HS beheren",fr:"Gérer les perturbations et avis de la CFH"}];
+function tile(x){return '<a class="tile" style="--c:'+x.c+'" href="'+(x.u||"#")+'"'+(x.act?' data-act="'+x.act+'"':'')+(x.u&&/^http/.test(x.u)?' target="_blank" rel="noopener"':'')+'><span class="ic">'+x.ic+'</span><span><span class="nm">'+(x.nf?T(x.n,x.nf):x.n)+'</span><span class="ds">'+T(x.nl,x.fr)+'</span></span><span class="ar">'+(x.u&&!/^http/.test(x.u)?'›':'↗')+'</span></a>'}
 function drawTiles(){$("g-diensten").innerHTML=DIENST.map(tile).join("")}
 /* ---- slot ---- */
 var unl=false,TOK="",NA=new URLSearchParams(location.search).get("na");
 try{TOK=sessionStorage.getItem("hs_tok")||"";if(!TOK){var kp0=JSON.parse(localStorage.getItem("hs_tok_keep")||"null");if(kp0&&kp0.u>Date.now())TOK=kp0.t;else localStorage.removeItem("hs_tok_keep")}}catch(e){}
 function showLogin(){$("dash").hidden=true;$("dz").hidden=false;$("lkc").value="";if(window.lkDots)lkDots();if(!LKCOARSE)setTimeout(function(){try{$("lkc").focus()}catch(e){}},60)}
-function showDash(anim){if(NA==="beheer"){location.replace("index.html#beheer");return}
+function showDash(anim){var sbGo=NA==="beheer"||location.hash==="#beheer";if(sbGo){NA="";try{history.replaceState(null,"","hs_diensten.html")}catch(e){}setTimeout(function(){HSStoring.open()},anim?250:0)}
  $("dz").hidden=true;var d=$("dash");d.hidden=false;d.classList.toggle("in",!!anim);drawTiles();if(PKOK){$("pkc").hidden=false;if(!pkLoaded)pkList()}else $("pkc").hidden=true;ovuInfo();window.scrollTo(0,0)}
 /* inlog-animatie: drie blokken vegen erover, vinkje, welkom; daarna verschijnen de diensten */
 function welcome(){var h=new Date().getHours(),g=h<6?TX("Goedenacht","Bonne nuit"):h<12?TX("Goedemorgen","Bonjour"):h<18?TX("Goedemiddag","Bon après-midi"):TX("Goedenavond","Bonsoir");
@@ -220,8 +362,11 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
 
 /* ---- links: klok, HS-status en de volgende dienstregeling (alleen ter info) ---- */
 function dzTick(){$("dzk").textContent=new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})}dzTick();setInterval(dzTick,15e3);
-fetch(TRAIN_API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var s=j.status||{},op=!s.type||s.type==="operationeel"||s.type==="informatie";var e=$("dzs");e.className=op?"ok":"ok warn";
- e.innerHTML=T("HS: ","CFH : ")+(op?T("operationeel","opérationnel"):s.type==="werkzaamheden"?T("werkzaamheden","travaux"):s.type==="staking"?T("staking","grève"):s.type==="nacht"?T("nachtonderbreking","interruption de nuit"):T("storing","perturbation"))}).catch(function(){});
+function dzStatus(s){s=s||{};var op=!s.type||s.type==="operationeel"||s.type==="informatie";var e=$("dzs");e.className=op?"ok":"ok warn";
+ e.innerHTML=T("HS: ","CFH : ")+(op?T("operationeel","opérationnel"):s.type==="werkzaamheden"?T("werkzaamheden","travaux"):s.type==="staking"?T("staking","grève"):s.type==="nacht"?T("nachtonderbreking","interruption de nuit"):T("storing","perturbation"))}
+fetch(TRAIN_API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){dzStatus(j.status)}).catch(function(){});
+/* tegel HS Storingen: storingsbeheer openen op deze pagina */
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('[data-act="sb"]');if(!a)return;e.preventDefault();HSStoring.open()});
 fetch(TRAIN_API+"?hsnet=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var X=j.net&&j.net.nx;if(!X||!X.d)return;var d=new Date(X.d+"T12:00");
  $("dzn").innerHTML=T("Nieuwe dienstregeling: ","Nouvel horaire : ")+'<b>'+d.toLocaleDateString(L.fr&&!L.nl?"fr-BE":"nl-NL",{weekday:"short",day:"numeric",month:"short"})+'</b>'}).catch(function(){});
 applyLang();

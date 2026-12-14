@@ -18,7 +18,7 @@ Je wisselt van tabblad via de zijbalk (op de telefoon een balk onderin) of met d
 - Begroeting die past bij het tijdstip, met datum en klok
 - **Zoekbalk**: zoekt tijdens het typen in alle links van de pagina en anders via Google (bedienbaar met de pijltjestoetsen)
 - **Volgende trein vanaf Assen**: tijd, bestemming, spoor en hoe lang het nog duurt. Als de treindienst voorbij is, zie je de eerste trein van de ochtend
-- **Netwerkstatus** van de HS, met de knop Beheer
+- **Netwerkstatus** van de HS (beheren doe je in HS-Diensten → HS Storingen)
 - Snelle links, onder andere Treinposities, NS, NMBS, SNCF Connect en DB
 
 ### 🚉 Vertrek
@@ -604,3 +604,16 @@ Vijfde keuze in de storingsdialoog: alleen een bericht voor reizigers (drukte, e
 ## Startpagina opgesplitst
 
 `index.html` (was 331 KB) bevat nu alleen de opbouw van de pagina (22 KB). De stijl staat in `start/start.css`, de code in negen bestanden `start/1-kern.js` t/m `start/9-start.js` (volgorde is belangrijk), het logo in `images/hs-logo.png`. Uitleg per bestand: [`start/README.md`](start/README.md). Gecontroleerd met een vergelijking van alle tabbladen vóór en na (geen verschil in tekst of globale namen), de rooktest (18/18) en de rekenmotortests.
+
+## Storingsbeheer verhuisd naar HS-Diensten
+
+Het storingsvenster staat niet meer op de startpagina maar in **HS-Diensten** (tegel *HS Storingen*), in een eigen bestand `hs-storing.js`. Je bent daar al ingelogd, dus het opent meteen. Oude links (`index.html#beheer`) sturen je door naar `hs_diensten.html?na=beheer`; zonder inlog kom je eerst op het inlogscherm.
+
+Nieuw ontwerp: groot venster met links de stappen (1 soort als vijf schuine HS-tegels, 2 waar, 3 gevolg en reden, 4 treinseries, 5 tot wanneer) en rechts wat reizigers zien: een bordje in de kleur van de soort met het NL- en FR-bericht (bewerkbaar) en hoeveel ritten de komende 3 uur anders lopen. Bovenin staat wat nu live is, met een eigen NL/FR-knop.
+
+- Stations kies je door te typen (naam of code, bijv. `RUT`), met suggesties; ⇄ draait een stuk om.
+- Eindtijd met snelknoppen *over 30 min / 1 / 2 / 4 uur* en *Onbekend*, met uitleg wanneer alles weer normaal is.
+- Vertraging met snelknoppen 5, 10, 15 en 30 min.
+- *Meteen normaal* en *Nachtonderbreking* vragen om een tweede tik, omdat ze meteen live gaan.
+- De telling klopt per rit: `disPreview` geeft nu ook `per` (rijden niet, ingekort, omgeleid, vertraagd), zodat de groepen samen het aantal ritten zijn.
+- Informatie zonder bericht wordt niet opgeslagen; bij wisselen van soort maakt de tekst zichzelf opnieuw.

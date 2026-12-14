@@ -823,6 +823,9 @@
           if (tr.cx) r.uit++; else if (tr.cut) r.kort++; else if (tr.om) r.om++; else if (tr.dl) r.vt++; }); });
         r.bus += busTrips(D0).filter(function (b) { var t = ms(b, b.stops[0].dep); return t >= w0 - 36e5 && t <= w1; }).length; }
     } catch (e) { r.err = String(e && e.message || e); }
+    /* telling per rit (uit/kort/om/vt tellen hierboven deelritten); elke rit valt in precies één groep */
+    r.per = { uit: 0, kort: 0, om: 0, vt: 0 };
+    L.forEach(function (e) { var P = e.P; if (P.every(function (p) { return p.cx; })) r.per.uit++; else if (P.some(function (p) { return p.cx || p.cut || p.ins; })) r.per.kort++; else if (P.some(function (p) { return p.om; })) r.per.om++; else r.per.vt++; });
     /* per rit één regel met alle gevolgen samen */
     r.list = L.sort(function (a, b) { return a.t - b.t; }).slice(0, 60).map(function (e) {
       var nl = [], fr = [], add = function (a, b) { if (nl.indexOf(a) < 0) { nl.push(a); fr.push(b); } }, allX = e.P.every(function (p) { return p.cx; });
