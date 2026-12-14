@@ -131,7 +131,7 @@ label.f{display:block;font-size:13px;color:var(--dim);margin:8px 0 4px}
 <div class="app">
  <div>
   <div class="wrap" id="wrap"><div class="scr" id="scr" title="Tik voor volledig scherm"></div></div>
-  <p class="note"><span class="nl">Tik op het scherm voor volledig scherm. Pijltjes ← → gaan een halte terug of verder.</span><span class="fr">Touchez l’écran pour le plein écran. Les flèches ← → reculent ou avancent d’un arrêt.</span></p>
+  <p class="note"><span class="nl">Tik op het scherm voor volledig scherm.<span class="ar"> Pijltjes ← → gaan een halte terug of verder.</span></span><span class="fr">Touchez l’écran pour le plein écran.<span class="ar"> Les flèches ← → reculent ou avancent d’un arrêt.</span></span></p>
  </div>
  <div class="pan">
   <div class="box"><h2><span class="nl">Bron</span><span class="fr">Source</span></h2>
@@ -155,7 +155,7 @@ label.f{display:block;font-size:13px;color:var(--dim);margin:8px 0 4px}
     <label class="f" for="mwy"><span class="nl">Reden (onderste balk)</span><span class="fr">Motif (barre du bas)</span></label><input id="mwy" maxlength="120">
    </div>
   </div>
-  <div class="box"><h2><span class="nl">Tijd</span><span class="fr">Heure</span></h2>
+  <div class="box" id="tbox"><h2><span class="nl">Tijd</span><span class="fr">Heure</span></h2>
    <div class="seg" id="clk"><button type="button" data-v="live"><span class="nl">Klok volgen</span><span class="fr">Suivre l’horloge</span></button><button type="button" data-v="sim"><span class="nl">Afspelen</span><span class="fr">Lecture</span></button><button type="button" data-v="step"><span class="nl">Per halte</span><span class="fr">Par arrêt</span></button></div>
    <div class="row" id="simc"><select id="spd" style="width:auto"><option value="30">1 min = 2 s</option><option value="60" selected>1 min = 1 s</option><option value="150">1 min = 0,4 s</option></select><button type="button" id="rst"><span class="nl">Opnieuw</span><span class="fr">Recommencer</span></button></div>
    <div class="row" id="stepc"><button type="button" id="prv">← <span class="nl">Vorige</span><span class="fr">Précédent</span></button><button type="button" id="nxt"><span class="nl">Volgende</span><span class="fr">Suivant</span> →</button></div>
@@ -248,7 +248,7 @@ function stByName(n){if(!READY)return null;var g=(N.get()||{}).st||[],k=n.toLowe
 
 /* ---------- tijd: klok, afspelen of per halte ---------- */
 var SIM=null,STEP=0,TMR=0;
-function nowFor(T){if(S.clk==="live")return Date.now();if(S.clk==="sim"){if(!SIM){SIM={t:T.st[0].d-3*6e4,w:Date.now()}}var sp=+$("spd").value||60;return SIM.t+(Date.now()-SIM.w)*sp}
+function nowFor(T){if(S.clk==="live"||S.src==="ov")return Date.now();if(S.clk==="sim"){if(!SIM){SIM={t:T.st[0].d-3*6e4,w:Date.now()}}var sp=+$("spd").value||60;return SIM.t+(Date.now()-SIM.w)*sp}
  /* per halte: stap 0 = vertrek, stap 2k-1 = onderweg naar halte k, stap 2k = aan halte k */
  var n=T.st.length,s=Math.max(0,Math.min(STEP,2*(n-1)));STEP=s;if(s===0)return T.st[0].d-6e4;var k=Math.ceil(s/2);return s%2?Math.max(T.st[k-1].d+1,T.st[k].a-6*6e4):T.st[k].a+1}
 
@@ -303,14 +303,14 @@ function route(st,t,k,state){var n=st.length,a=0,b=n-1;if(n>6){a=Math.max(0,Math
 
 /* ---------- bediening ---------- */
 function seg(id,key,cb){[].forEach.call($(id).children,function(b){b.classList.toggle("on",b.dataset.v===S[key]);b.onclick=function(){S[key]=b.dataset.v;save();seg(id,key,cb);if(cb)cb();render()}})}
-function srcUi(){$("phs").classList.toggle("hid",S.src!=="hs");$("pman").classList.toggle("hid",S.src!=="man");$("pov").classList.toggle("hid",S.src!=="ov");SIM=null;STEP=0;if(S.src==="ov"&&S.ovl&&!OVR.length)ovZoek()}
+function srcUi(){$("phs").classList.toggle("hid",S.src!=="hs");$("pman").classList.toggle("hid",S.src!=="man");$("pov").classList.toggle("hid",S.src!=="ov");$("tbox").classList.toggle("hid",S.src==="ov");[].forEach.call(document.querySelectorAll(".ar"),function(x){x.classList.toggle("hid",S.src==="ov")});SIM=null;STEP=0;if(S.src==="ov"&&S.ovl&&!OVR.length)ovZoek()}
 function clkUi(){$("simc").classList.toggle("hid",S.clk!=="sim");$("stepc").classList.toggle("hid",S.clk!=="step");SIM=null;STEP=0}
 seg("src","src",srcUi);seg("clk","clk",clkUi);seg("sl","sl",function(){list()});srcUi();clkUi();
 ["mst","mvv","mwy"].forEach(function(i){$(i).addEventListener("input",function(){save();render()})});
 $("spd").onchange=function(){var T=curTrip();if(T&&SIM){SIM={t:nowFor(T),w:Date.now()}}S.spd=this.value;save()};
 $("rst").onclick=function(){SIM=null;render()};
 $("prv").onclick=function(){STEP=Math.max(0,STEP-1);render()};$("nxt").onclick=function(){STEP++;render()};
-addEventListener("keydown",function(e){if(/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||""))return;if(e.key==="ArrowRight"){if(S.clk!=="step"){S.clk="step";seg("clk","clk",clkUi);clkUi()}STEP++;render()}else if(e.key==="ArrowLeft"){if(S.clk!=="step"){S.clk="step";seg("clk","clk",clkUi);clkUi()}STEP=Math.max(0,STEP-1);render()}});
+addEventListener("keydown",function(e){if(/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||"")||S.src==="ov")return;if(e.key==="ArrowRight"){if(S.clk!=="step"){S.clk="step";seg("clk","clk",clkUi);clkUi()}STEP++;render()}else if(e.key==="ArrowLeft"){if(S.clk!=="step"){S.clk="step";seg("clk","clk",clkUi);clkUi()}STEP=Math.max(0,STEP-1);render()}});
 $("scr").onclick=function(){var w=$("wrap");try{if(document.fullscreenElement)document.exitFullscreen();else if(w.requestFullscreen)w.requestFullscreen()}catch(e){}};
 TMR=setInterval(function(){if(!document.hidden)render()},1000);
 setInterval(function(){if(READY&&S.src==="hs"&&!document.hidden){N.loadDis().then(function(){list()}).catch(function(){})}},6e4);
