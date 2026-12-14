@@ -53,7 +53,7 @@ var VST={c:"ASN",n:"Assen"},vstMsg="";try{var _v=JSON.parse(localStorage.getItem
 /* grensstations: internationale vertrekken (→) en aankomsten (←), via de Worker (?border) */
 var bdata=null,bErr=false,CTRY={D:"DE",B:"BE",F:"FR",GB:"GB",CH:"CH",A:"AT",L:"LU"};
 function bdUp(){if(!$("p-grens").classList.contains("on")&&bdata&&Date.now()-bdata.t<5*6e4)return;fetch(TRAIN_API+"?border=1").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){bdata=j;bErr=false;bdDraw()}).catch(function(){bErr=true;bdDraw()})}
-var BDG=[{k:"nsi",nl:"NS International",fr:"NS International",snl:"ICE, Eurostar en EuroCity (Arnhem ook VIAS, Hengelo ook GoVolta)",sfr:"ICE, Eurostar et EuroCity (Arnhem aussi VIAS, Hengelo aussi GoVolta)",s:["Rotterdam Centraal","Breda","Hengelo","Arnhem Centraal"]},
+var BDG=[{k:"nsi",nl:"NS International",fr:"NS International",snl:"ICE, Eurostar en EuroCity (Arnhem ook VIAS; Hengelo alle treinen over de grens: IC Berlijn, eurobahn en GoVolta)",sfr:"ICE, Eurostar et EuroCity (Arnhem aussi VIAS ; Hengelo tous les trains transfrontaliers : IC Berlin, eurobahn et GoVolta)",s:["Rotterdam Centraal","Breda","Hengelo","Arnhem Centraal"]},
  {k:"reg",nl:"Regionaal over de grens",fr:"Régional transfrontalier",snl:"Stoptreinen naar België en Duitsland",sfr:"Trains régionaux vers la Belgique et l’Allemagne",s:[]}];
 var BDC={"Rotterdam Centraal":"BE FR GB","Breda":"BE","Roosendaal":"BE","Eygelshoven Markt":"DE","Eijsden":"BE","Coevorden":"DE","Bad Nieuweschans":"DE","Hengelo":"DE","Arnhem Centraal":"DE"};
 var BCAT={EST:"Eurostar",ECC:"EuroCity",ECD:"EuroCity Direct",ICE:"ICE",ST:"Stoptrein",S:"Stoptrein",SPR:"Sprinter",IC:"Intercity",GV:"GoVolta"};

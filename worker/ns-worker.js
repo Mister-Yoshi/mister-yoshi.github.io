@@ -552,10 +552,10 @@ async function handle(req, env, ctx) {
       return out({ disruptions: list }, 200, 60);
     }
 
-    // Grensstations (?border=1), 60 s in de cache. Rotterdam C. en Breda: alleen NS International; Arnhem C.: NS International en VIAS; Hengelo: NS International en GoVolta;
+    // Grensstations (?border=1), 60 s in de cache. Rotterdam C. en Breda: alleen NS International; Arnhem C.: NS International en VIAS; Hengelo: alle internationale treinen (IC Berlijn, eurobahn, GoVolta);
     // de andere grensstations: alle treinen naar of uit het buitenland.
     if (q.has("border")) {
-      const ck = new Request("https://hs-cache.local/border-v4");
+      const ck = new Request("https://hs-cache.local/border-v5");
       const cache = /** @type {any} */ (caches).default;
       const hit = await cache.match(ck);
       if (hit) return new Response(hit.body, { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "max-age=30" } });
@@ -598,9 +598,10 @@ async function handle(req, env, ctx) {
         const keep = (x, end) => {
           const p = prod(x);
           if (ONLY_NSI[key]) return NSI(p);
-          if (key === "hengelo") return NSI(p) || GV(p);
           const via = (x.routeStations || []).map((r) => r.mediumName || "");
           const intl = abroad(end) || via.some(abroad) || FAST.test(p.categoryCode || "");
+          // Hengelo: alle treinen over de grens (IC Berlijn heet bij NS gewoon "IC", eurobahn naar Bielefeld), plus NS International en GoVolta
+          if (key === "hengelo") return intl || NSI(p) || GV(p) || /eurobahn|^db\b|deutsche bahn/i.test(p.operatorName || "");
           if (key === "arnhem centraal") return NSI(p) || (/vias/i.test(p.operatorName || "") && intl);
           return intl;
         };
