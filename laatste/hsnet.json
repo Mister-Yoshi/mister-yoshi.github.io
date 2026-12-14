@@ -1,5 +1,5 @@
 {
- "gemaakt": "2026-12-13",
+ "gemaakt": "2026-12-14",
  "net": {
   "cal": [
    {
@@ -12543,10 +12543,17 @@
   ]
  },
  "status": {
-  "fr": "Nouvel horaire pour 2027, en vigueur à compter du 13 décembre. Consultez le planificateur de trajets CFH pour connaître l'horaire actuel.",
-  "nl": "Nieuwe dienstregeling voor 2027, ingaande 13 december. Raadpleeg de HS-reisplanner voor de actuele dienstregeling.",
-  "t": 1796904141897,
-  "type": "informatie",
-  "until": 1797202800000
+  "at": "qmxhhn0y1",
+  "ats": [
+   "qmxhhn0y1"
+  ],
+  "dis": [],
+  "fr": "Grève à Haute-Sablonière en raison d’une grève du personnel de bord. Les trains qui s’arrêtent ou passent à Haute-Sablonière sont supprimés. Pas de bus de remplacement. Durée inconnue.",
+  "hsl": [],
+  "ln": [],
+  "nl": "Staking in Hoogezand door een staking van het treinpersoneel. Treinen die in Hoogezand stoppen of er langskomen, vallen uit. Er rijden geen vervangende bussen. Duur onbekend.",
+  "r": "pers",
+  "t": 1797249027311,
+  "type": "staking"
  }
 }
