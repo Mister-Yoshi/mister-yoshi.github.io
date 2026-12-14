@@ -639,3 +639,12 @@ Persoonlijke abonnementen met een **Aztec-code die elke 30 seconden wisselt** (e
 - **Kaartjes**: kaartjes die HS voor je maakt. In HS Ticketing staat bij een kaartje de knop *Naar Mijn HS*: die geeft een link (`hs_abonnement.html#t=…`) met de code en een samenvatting. QR (`hs-qr.js`) en Aztec (UIC 918.9 / 918.3) worden getoond; de controle blijft de handtekening in de code.
 - **Reisinfo**: de HS-status (storing, werkzaamheden …) en vertrektijden van maximaal 4 eigen stations uit het HS-net.
 - Op de startpagina staat de tegel *Mijn HS*.
+
+## HS-app op de telefoon (stap A)
+
+Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, stijl onderaan `start/start.css`); op de computer verandert niets.
+
+- Kop met het HS-logo, de status (tik = storingen) en NL/FR, en de schakelaar **Reizen / Personeel** (marineblauw / bordeaux).
+- **Reizen**: Start, Plannen, Vertrek, Mijn HS, Meer (Storingen, Grens, Lijnkaart, Live, Materieel, Kaartjes, Instellingen, taal). Start toont zoeken, je abonnement, de volgende HS-trein, de status, vertrektijden en trajecten.
+- **Personeel**: eerst inloggen met de Diensten-code (of passkey via HS-Diensten, `?na=app`). Dan Dienst (uit HS In dienst: werktijd, overstappen, pauze; **overstap invoeren** en pauze kan hier), de live storing en snelknoppen; onderaan Dienst, Storing, Scan, HS Net, Meer.
+- De gekozen kant wordt onthouden (`hs_app_kant`).

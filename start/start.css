@@ -893,3 +893,101 @@ body.only-fr .vtab .nl+.fr::before{content:none}body.only-fr .vtab .nl+.fr{font-
 body.only-nl .matc .mv small .fr,body.only-fr .matc .mv small .nl{display:none}
 .matc .mthumb{flex:0 0 112px;height:60px;border-radius:10px;overflow:hidden;line-height:0}.matc .mthumb svg{width:100%;height:100%}
 .matl{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}.matc .mthumb{flex-basis:92px;height:52px}
+/* ===== HS-app op de telefoon (start/10-app.js) ===== */
+.aph,.apn,.apm,#p-pers,#apab{display:none}
+@media(max-width:760px){
+ body.appm .side,body.appm .main>.top,body.appm .main>.rail,body.appm .bg{display:none!important}
+ body.appm .main{padding:0 0 calc(86px + env(safe-area-inset-bottom))}
+ body.appm .panel{padding:14px 14px 0}
+ body.appm #p-pers.on{display:flex;flex-direction:column;gap:12px}
+ body.appm [hidden]{display:none!important}
+ body.appm .apn{display:grid}body.appm .apm:not([hidden]){display:block}body.appm #apab:not([hidden]){display:flex}
+ /* kop */
+ .aph{display:block;position:relative;overflow:hidden;background:#0b1c38;padding:calc(12px + env(safe-area-inset-top)) 16px 16px;border-radius:0 0 22px 22px;transition:background .35s}
+ body.appp .aph{background:#2a0f18}
+ .aps{position:absolute;top:-30px;bottom:-30px;width:26px;transform:skewX(-18deg);pointer-events:none}
+ .aps.a{right:78px;background:#ff4136}.aps.b{right:46px;background:#4d7cff}.aps.c{right:14px;background:#a5a8ab;opacity:.85}
+ .aprow{position:relative;display:flex;align-items:center;gap:9px}
+ .aplg{background:#fff;border-radius:8px;padding:3px 6px;display:flex}.aplg img{height:18px;display:block}
+ .aptt{font-size:17px;font-weight:800;letter-spacing:-.01em;flex:none;white-space:nowrap}
+ .apdot{display:flex;align-items:center;gap:6px;flex:1;min-width:0;margin-left:auto;max-width:max-content;background:rgba(6,11,24,.55);border:1px solid rgba(255,255,255,.14);color:#e8edf7;border-radius:999px;padding:5px 10px 5px 8px;font:600 11.5px Outfit,system-ui,sans-serif;cursor:pointer}
+ .apdot i{width:8px;height:8px;border-radius:50%;background:#1fd38a;flex:none}.apdot.on i{background:var(--c)}
+ .apdot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .aplng{display:flex;background:rgba(6,11,24,.55);border-radius:9px;padding:2px}
+ .aplng button{background:transparent;border:0;color:#9fb0cf;font:700 11.5px Outfit,system-ui,sans-serif;padding:5px 7px;border-radius:7px;cursor:pointer}
+ .aplng button[aria-pressed=true]{background:#fff;color:#0b1c38}
+ .apsw{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:14px 70px 0 0;background:rgba(6,11,24,.5);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px}
+ .apsw button{position:relative;z-index:1;background:transparent;border:0;color:#b9c6e2;font:700 14px Outfit,system-ui,sans-serif;padding:8px 0;border-radius:999px;cursor:pointer;transition:color .25s}
+ .apsw button[aria-selected=true]{color:#0b1c38}body.appp .apsw button[aria-selected=true]{color:#2a0f18}
+ .apknob{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);background:#fff;border-radius:999px;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+ .apsw.r .apknob{transform:translateX(100%)}
+ .aphi{position:relative;margin-top:14px;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.15;padding-right:70px}
+ .aphi small{display:block;font-size:13.5px;font-weight:600;color:#c9d3e6;letter-spacing:0;margin-top:4px}body.appp .aphi small{color:#ffc4bd}
+ .aphi em{font-style:normal;color:#ffc917}
+ /* onderbalk */
+ .apn{position:fixed;z-index:40;left:0;right:0;bottom:0;grid-template-columns:repeat(5,1fr);gap:2px;background:rgba(8,16,34,.97);border-top:1px solid rgba(255,255,255,.1);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+ body.appp .apn{background:rgba(24,9,15,.97)}
+ .apn button{background:transparent;border:0;color:#8e9dbb;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 5px;border-radius:13px;font:600 11px Outfit,system-ui,sans-serif;cursor:pointer;min-width:0}
+ .apn button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .apn svg,.apm svg,#p-pers svg,#apab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+ .apn button[aria-current=page]{color:#fff;background:rgba(77,124,255,.18)}body.appp .apn button[aria-current=page]{background:rgba(255,65,54,.2)}
+ .apn button:focus-visible,.apsw button:focus-visible,.apm button:focus-visible{outline:2px solid #ffc917;outline-offset:2px}
+ /* Meer */
+ .apm{position:fixed;inset:0;z-index:35}
+ .apmb{position:absolute;inset:0;background:rgba(3,6,14,.6)}
+ .apms{position:absolute;left:0;right:0;bottom:0;background:#0d1630;border-top:1px solid rgba(255,255,255,.14);border-radius:22px 22px 0 0;padding:10px 16px calc(96px + env(safe-area-inset-bottom));animation:apup .28s cubic-bezier(.2,.8,.2,1)}
+ body.appp .apms{background:#1d0c14}
+ .apgrip{display:block;width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin:0 auto 12px}
+ .apms>b{font-size:17px}
+ .apmg{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
+ .apmg button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#dfe6f4;border-radius:14px;padding:13px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;font:600 12.5px Outfit,system-ui,sans-serif;cursor:pointer;text-align:center}
+ .apmg i{font-style:normal;font-size:22px}
+ @keyframes apup{from{transform:translateY(40px);opacity:0}}
+ /* klant-Start: compacter, met abonnement bovenaan */
+ body.appm .shome{display:flex;flex-direction:column;gap:12px}
+ body.appm .shome .scol{display:contents}
+ body.appm .shome .hero{order:1;padding:14px;background:transparent;border:0;box-shadow:none}
+ body.appm .shome .hero h1,body.appm .shome .hero .badge,body.appm .shome .clk{display:none}
+ body.appm #apab{order:2}
+ body.appm .shome .card:has(#shn){order:3}
+ body.appm .shome .stt{order:4}
+ body.appm .shome .card:has(#sdepn){order:5}
+ body.appm .shome .card:has(#mtr){order:6}
+ body.appm .shome .card,body.appm .shome>*{order:7}
+ body.appm .shome .hero{order:1}body.appm #apab{order:2}body.appm .shome .card:has(#shn){order:3}body.appm .shome .stt{order:4}body.appm .shome .card:has(#sdepn){order:5}body.appm .shome .card:has(#mtr){order:6}
+ .apab{align-items:center;gap:12px;text-decoration:none;color:inherit;padding:14px 16px!important}
+ .apab>span{flex:1;min-width:0;display:flex;flex-direction:column}.apab b{font-size:15px}.apab small{font-size:13px;color:#9fb0cf}
+ .apab.vrij small{color:#1fd38a}.apab.k40 small{color:#ffc917}.apab.bad small{color:#ff8a80}
+ .apab>svg:first-child{color:#a9c0ff}
+ /* personeel */
+ .apnote{color:#9fb0cf;text-align:center}
+ .aplock{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:26px 12px}
+ .aplk{width:64px;height:64px;border-radius:18px;background:#2a1220;border:1px solid #6b2533;display:grid;place-items:center;color:#ff8a80}.aplk svg{width:30px!important;height:30px!important}
+ .aplock h2{margin:4px 0 0;font-size:22px}.aplock>p{margin:0;color:#9fb0cf;max-width:300px;line-height:1.45}
+ .aplf{display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;margin-top:6px}
+ #aplc{font:700 24px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.4em;text-align:center;background:#071022;border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:14px;padding:12px}
+ .apck{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;color:#9fb0cf}
+ .aperr{min-height:1.2em;margin:0;color:#ff8a80;font-size:13.5px}
+ .appk{display:flex;gap:8px;align-items:center;color:#c9d3e6;text-decoration:none;font-weight:600;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14)}
+ .apbig{display:flex;align-items:center;justify-content:center;gap:8px;background:#ff4136;color:#fff;border:0;border-radius:14px;padding:13px 16px;font:800 15px Outfit,system-ui,sans-serif;cursor:pointer;text-decoration:none;flex:1}
+ .apsec{display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(255,255,255,.07);color:#e8edf7;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:13px 14px;font:700 14px Outfit,system-ui,sans-serif;cursor:pointer}
+ .apsec.on{background:rgba(255,201,23,.15);border-color:#ffc917;color:#ffd84d}
+ .apd{display:flex;flex-direction:column;gap:12px;padding:16px!important}
+ .apd.off b{font-size:17px}
+ .apdr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+ .apdr div{background:rgba(255,255,255,.05);border-radius:12px;padding:10px}.apdr small{display:block;font-size:11.5px;color:#9fb0cf}.apdr b{font:700 22px "IBM Plex Mono",ui-monospace,monospace}
+ .apsub{margin:0;font-size:13.5px;color:#9fb0cf}
+ .apact{display:flex;gap:8px}
+ .apovf{display:flex;flex-direction:column;gap:10px}.apovf label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:#9fb0cf}
+ .apovf input{font:inherit;font-size:16px;color:#fff;background:#071022;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:11px 12px}
+ .aplog{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.aplog li{display:flex;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);font-size:14px}.aplog b{font-family:"IBM Plex Mono",ui-monospace,monospace;color:#ffc917}
+ .aplink{display:flex;align-items:center;justify-content:space-between;color:#c9d3e6;text-decoration:none;font-weight:600;font-size:14px}
+ .apst{display:flex!important;align-items:center;gap:12px;text-decoration:none;color:inherit;padding:14px 16px!important}
+ .apst>i{width:10px;height:10px;border-radius:50%;background:#1fd38a;flex:none}.apst.on{border-color:color-mix(in srgb,var(--c) 55%,transparent)!important}.apst.on>i{background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent)}
+ .apst>span{flex:1;min-width:0;display:flex;flex-direction:column}.apst small{color:#9fb0cf;font-size:12.5px;line-height:1.35}
+ .apgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .aptile{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:#13203f;border:1px solid rgba(255,255,255,.08);color:#eef3fc;text-decoration:none;font-weight:700;font-size:14px}
+ body.appp .aptile{background:#22101a}
+ .aptile svg{color:var(--c);width:26px!important;height:26px!important}
+}
+@media(max-width:760px) and (prefers-reduced-motion:reduce){.aph,.apsw button,.apknob{transition:none}.apms{animation:none}}

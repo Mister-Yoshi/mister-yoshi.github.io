@@ -274,6 +274,32 @@ const server = http.createServer((req, res) => {
     await o.ctx.close();
   }
 
+  // 5e. HS-app op de telefoon: kop, onderbalk, Meer en de personeelskant met inlog
+  {
+    const { pg, errs, ctx } = await page({ vp: { width: 390, height: 844 }, ls: { hsdienst: JSON.stringify({ S: { on: true, t: Date.now() - 36e5, s0: "Assen", log: [], p: 0, pt: 0 }, lang: "nl" }) } });
+    await check("App (390 px): eigen kop met Reizen/Personeel en vijf knoppen onderaan", async () => {
+      ok(await pg.isVisible("#aph"), "geen app-kop"); ok(!(await pg.isVisible(".side")), "oude zijbalk nog zichtbaar");
+      ok((await pg.$$(".apn button")).length === 5, "aantal knoppen onderaan");
+      await pg.click(".apn [data-ap=meer]"); ok(await pg.isVisible("#apm .apmg button"), "Meer opent niet"); await pg.click("#apmb");
+      ok(!errs.length, errs.join(" | "));
+    });
+    await check("App: Personeel vraagt om inloggen, daarna dienst en overstap invoeren", async () => {
+      await pg.click(".apsw [data-k=pers]"); await pg.waitForTimeout(500);
+      ok(await pg.isVisible("#aplc"), "geen inlogveld");
+      await pg.fill("#aplc", "1234"); await pg.click("#aplb"); await pg.waitForTimeout(500);
+      ok(await pg.isVisible("#apov"), "geen knop Overstap invoeren");
+      await pg.click("#apov"); await pg.fill("#apov1", "IC 2314"); await pg.click("#apovs"); await pg.waitForTimeout(200);
+      const n = await pg.evaluate(() => JSON.parse(localStorage.getItem("hsdienst")).S.log.length);
+      ok(n === 1, "overstap niet opgeslagen (" + n + ")"); ok(!errs.length, errs.join(" | "));
+    });
+    await ctx.close();
+  }
+  {
+    const { pg, ctx } = await page({});
+    await check("Computer: geen app-kop, de gewone zijbalk blijft", async () => { ok(!(await pg.isVisible("#aph")) && (await pg.isVisible(".side")), "computerweergave veranderd"); });
+    await ctx.close();
+  }
+
   // 6. Mobiel: niets steekt buiten het scherm
   {
     const { pg, errs, ctx } = await page({ vp: { width: 390, height: 844 } });
