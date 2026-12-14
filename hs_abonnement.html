@@ -98,6 +98,60 @@ h2.sec{margin:4px 0 0;font-size:13px;font-weight:600;color:#9fb0cf}
 .toast.out{opacity:0}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.bar i,.toast{transition:none}}
+
+/* ===== pas v2 ===== */
+#main{display:flex;flex-direction:column;gap:14px}
+.pass{position:relative;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 18px 50px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06);animation:pin .5s cubic-bezier(.2,.8,.2,1) both}
+.pth{position:relative;overflow:hidden;padding:16px 18px 18px;background:radial-gradient(120% 140% at 0% 0%,#1c3a8a 0%,#10294d 45%,#0b1c38 100%);color:#fff}
+.pass.bad .pth{background:radial-gradient(120% 140% at 0% 0%,#5a1d2b 0%,#2a0f18 60%)}
+.ps1,.ps2,.ps3{position:absolute;top:-20px;height:74px;width:22px;transform:skewX(-20deg);opacity:.95}
+.ps1{right:62px;background:#e8213f}.ps2{right:36px;background:#4d82e0}.ps3{right:10px;background:#8a919b}
+.sheen{position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.14) 45%,rgba(255,255,255,.03) 55%,transparent 65%);background-size:250% 100%;animation:sheen 4.5s linear infinite;pointer-events:none}
+.ptop{position:relative;display:flex;align-items:center;gap:8px;margin-bottom:14px;padding-right:96px}
+.plg{background:#fff;border-radius:6px;padding:2px 5px;display:flex}
+.pkind{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a9bbdc}
+.pst{position:absolute;right:0;top:44px;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(31,211,138,.16);color:#5fe5ad;border:1px solid rgba(31,211,138,.4)}
+.pst i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:blip 1.6s ease-in-out infinite}
+.pass.k40 .pst{background:rgba(255,201,23,.14);color:#ffd84d;border-color:rgba(255,201,23,.45)}
+.pass.geen .pst{background:rgba(255,255,255,.08);color:#cfd9ee;border-color:rgba(255,255,255,.2)}
+.pass.bad .pst{background:rgba(255,65,54,.18);color:#ff9d95;border-color:rgba(255,65,54,.45)}
+.pth small{position:relative;display:block;font-size:11.5px;color:#a9bbdc}
+.pth .nm{position:relative;font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0 0 12px;padding-right:96px;overflow-wrap:anywhere;line-height:1.1}
+.pth .chips{position:relative}
+.pth .chip{background:var(--c);font-size:12.5px}
+.perf{position:relative;height:0;border-top:2px dashed #d5dcea;margin:0 18px}
+.perf::before,.perf::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:#060b18}
+.perf::before{left:-30px}.perf::after{right:-30px}
+.pbody{padding:16px 18px 16px;color:#10294d;display:flex;flex-direction:column;align-items:center;gap:12px}
+.azw{position:relative;padding:10px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #e3e8f2}
+.azw canvas{display:block;width:min(54vw,212px);height:min(54vw,212px);image-rendering:pixelated}
+.azw.off canvas{opacity:.07}.azx{position:absolute;inset:0;display:grid;place-items:center;color:#c8102e;font-size:15px}
+.live{display:flex;align-items:center;gap:10px;background:#f1f4fa;border-radius:999px;padding:6px 8px 6px 14px}
+.ldot{width:8px;height:8px;border-radius:50%;background:#1fa36b;box-shadow:0 0 0 0 rgba(31,163,107,.5);animation:ping 1.5s ease-out infinite}
+.lclk{font-size:17px;font-weight:600;color:#10294d;letter-spacing:.02em}
+.lsep{width:1px;height:18px;background:#d5dcea}
+.ring{position:relative;width:30px;height:30px;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke:#dfe6f2;stroke-width:3.5}
+.ring #rg{stroke:#1f4e8c;stroke-dasharray:94.25;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.ring b{position:relative;font:700 11px "IBM Plex Mono",ui-monospace,monospace;color:#10294d}
+.pnu{margin:0;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14.5px;text-align:center}
+.pnu i{width:8px;height:8px;border-radius:50%;flex:none;background:currentColor}
+.pnu.vrij{color:#0f8a57}.pnu.k40{color:#9a6b00}.pnu.geen{color:#4b5d7e}.pnu.bad{color:#c8102e}
+.pmeta{display:grid;grid-template-columns:auto 1fr auto;gap:10px;width:100%;margin:2px 0 0;padding-top:12px;border-top:1px solid #e3e8f2}
+.pmeta div{min-width:0}.pmeta dt{font-size:11px;color:#6a7a96;font-weight:600}.pmeta dd{margin:2px 0 0;font-size:14.5px;font-weight:700;color:#10294d;white-space:nowrap}
+.pmeta div:last-child{text-align:right}
+.hint2{margin:0;font-size:12.5px;color:#8e9dbb;text-align:center;line-height:1.45}
+.incl{display:flex;flex-direction:column;gap:8px}
+.incl div{background:#0f1a34;border:1px solid rgba(255,255,255,.08);border-left:4px solid var(--c);border-radius:12px;padding:11px 14px}
+.incl b{display:block;font-size:14.5px}.incl span{font-size:13px;color:#9fb0cf;line-height:1.4}
+.lnk{background:none;border:0;color:#8e9dbb;font:600 13px Outfit,system-ui,sans-serif;text-decoration:underline;cursor:pointer;align-self:center;padding:6px}
+.lnk.arm{color:#ff8a80}
+@keyframes sheen{from{background-position:150% 0}to{background-position:-100% 0}}
+@keyframes blip{50%{opacity:.35}}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(31,163,107,.55)}100%{box-shadow:0 0 0 9px rgba(31,163,107,0)}}
+@keyframes pin{from{opacity:0;transform:translateY(12px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){.sheen,.pst i,.ldot,.pass{animation:none}.ring #rg{transition:none}}
 </style></head>
 <body>
 <div class="wrap">
@@ -169,16 +223,24 @@ function drawAbo(){
  var p=S.pass,g=A.geldig(p,Date.now()),u=A.uitleg(g,p.kl),los=!!S.los,cls=los||!g.ok?"bad":g.w;
  if(los)u=S.los==="weg"?["Dit abonnement bestaat niet meer","Cet abonnement n’existe plus"]:["Dit toestel is niet meer gekoppeld","Cet appareil n’est plus lié"];
  var P=A.ORDER.filter(function(k){return(p.prod||[]).indexOf(k)>=0});
+ var SH={vrij:["Vrij reizen","Libre"],k40:["40% korting","−40 %"],geen:["Spits","Pointe"],bad:["Ongeldig","Invalide"]}[cls]||["",""];
  M.innerHTML=(AB.length>1?'<div class="pick" role="group" aria-label="'+W("Kies abonnement","Choisir l’abonnement")+'">'+AB.map(function(a){return '<button type="button" data-nr="'+esc(a.nr)+'" aria-pressed="'+(a.nr===SEL)+'">'+esc(a.pass.naam)+' · '+esc(a.nr.slice(-4))+'</button>'}).join("")+'</div>':'')+
-  '<section class="pas" aria-label="'+W("Abonnementspas","Carte d’abonnement")+'"><i class="s3"></i><small>'+T("Houder","Titulaire")+'</small><div class="nm">'+esc(p.naam)+'</div>'+
-  '<div class="chips">'+P.map(function(k){var x=A.PROD[k];return '<span class="chip" style="background:'+x.c+'">'+esc(fr?x.fr:x.nl)+'</span>'}).join("")+'</div>'+
-  '<div class="meta"><div><small>'+T("Klasse","Classe")+'</small><b>'+(p.kl===1?T("1e klas","1re classe"):T("2e klas","2e classe"))+'</b></div><div><small>'+T("Geldig","Valable")+'</small><b>'+esc(A.fdate(p.van,fr))+' – '+esc(A.fdate(p.tot,fr))+'</b></div><div><small>'+T("Nummer","Numéro")+'</small><b class="mono">'+esc(p.nr)+'</b></div></div></section>'+
-  '<div class="nu '+cls+'" role="status"><span class="d"></span><span>'+T(u[0],u[1])+'</span></div>'+
-  '<div class="az'+(los||!g.ok?" off":"")+'"><canvas id="cv" width="300" height="300" role="img" aria-label="'+W("Aztec-code van je abonnement","Code Aztec de votre abonnement")+'"></canvas>'+
-  (los||!g.ok?'<p class="hint">'+T("Geen geldige code.","Pas de code valable.")+'</p>':'<div class="tm"><div class="bar"><i id="bar"></i></div><span id="sec">30 s</span></div><p class="hint">'+T("De code wisselt elke 30 seconden. Een screenshot werkt dus niet.","Le code change toutes les 30 secondes. Une capture d’écran ne fonctionne donc pas.")+'</p>')+'</div>'+
-  '<div class="pl">'+P.map(function(k){var x=A.PROD[k];return '<div><b>'+esc(fr?x.fr:x.nl)+'</b><span>'+esc(fr?x.sfr:x.snl)+'</span></div>'}).join("")+'</div>'+
-  '<p class="foot">'+T("Gekoppeld aan dit toestel. Wijzigen kan alleen via HS-Personeel.","Lié à cet appareil. Seul le personnel CFH peut le modifier.")+(S.t?'<br>'+T("Bijgewerkt om ","Mis à jour à ")+hm(S.t):'')+'</p>'+
-  '<button type="button" class="ghost c" id="wis">'+T("Van dit toestel verwijderen","Retirer de cet appareil")+'</button>';
+  '<article class="pass '+cls+'" aria-label="'+W("Abonnementspas","Carte d’abonnement")+'">'+
+   '<header class="pth"><i class="ps1"></i><i class="ps2"></i><i class="ps3"></i><i class="sheen"></i>'+
+    '<div class="ptop"><span class="plg">'+HS.logo(18)+'</span><span class="pkind">'+T("Abonnement","Abonnement")+'</span><span class="pst"><i></i>'+T(SH[0],SH[1])+'</span></div>'+
+    '<small>'+T("Houder","Titulaire")+'</small><div class="nm">'+esc(p.naam)+'</div>'+
+    '<div class="chips">'+P.map(function(k){var x=A.PROD[k];return '<span class="chip" style="--c:'+x.c+'">'+esc(fr?x.fr:x.nl)+'</span>'}).join("")+'</div></header>'+
+   '<div class="perf" aria-hidden="true"></div>'+
+   '<div class="pbody">'+
+    '<div class="azw'+(los||!g.ok?" off":"")+'"><canvas id="cv" width="300" height="300" role="img" aria-label="'+W("Aztec-code van je abonnement","Code Aztec de votre abonnement")+'"></canvas>'+(los||!g.ok?'<b class="azx">'+T("Geen geldige code","Pas de code valable")+'</b>':'')+'</div>'+
+    (los||!g.ok?'':'<div class="live"><span class="ldot"></span><span class="lclk mono" id="lv">--:--:--</span><span class="lsep"></span><span class="ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="15" id="rg"/></svg><b id="sec">30</b></span></div>')+
+    '<p class="pnu '+cls+'" role="status"><i></i>'+T(u[0],u[1])+'</p>'+
+    '<dl class="pmeta"><div><dt>'+T("Klasse","Classe")+'</dt><dd>'+(p.kl===1?T("1e","1re"):T("2e","2e"))+'</dd></div><div><dt>'+T("Geldig t/m","Jusqu’au")+'</dt><dd>'+esc(A.fdate(p.tot,fr))+'</dd></div><div><dt>'+T("Nummer","Numéro")+'</dt><dd class="mono">'+esc(p.nr)+'</dd></div></dl>'+
+   '</div></article>'+
+  '<p class="hint2">'+T("De code wisselt elke 30 seconden en de klok loopt mee: een screenshot werkt niet.","Le code change toutes les 30 secondes et l’horloge tourne : une capture d’écran ne fonctionne pas.")+'</p>'+
+  '<section class="incl"><h2 class="sec">'+T("Wat je abonnement inhoudt","Ce que comprend votre abonnement")+'</h2>'+P.map(function(k){var x=A.PROD[k];return '<div style="--c:'+x.c+'"><b>'+esc(fr?x.fr:x.nl)+'</b><span>'+esc(fr?x.sfr:x.snl)+'</span></div>'}).join("")+'</section>'+
+  '<p class="foot">'+T("Gekoppeld aan dit toestel. Wijzigen kan alleen via HS-Personeel.","Lié à cet appareil. Seul le personnel CFH peut le modifier.")+(S.t?' '+T("Bijgewerkt om ","Mis à jour à ")+hm(S.t)+'.':'')+'</p>'+
+  '<button type="button" class="lnk" id="wis">'+T("Van dit toestel verwijderen","Retirer de cet appareil")+'</button>';
  M.querySelectorAll(".pick [data-nr]").forEach(function(b){b.onclick=function(){SEL=b.dataset.nr;save();draw()}});
  $("wis").onclick=function(){if(!(ARMD.w&&Date.now()-ARMD.w<5000)){ARMD.w=Date.now();this.classList.add("arm");this.innerHTML=T("Tik nogmaals: je hebt dan een nieuwe link nodig","Touchez encore : il faudra un nouveau lien");return}ARMD.w=0;AB=AB.filter(function(a){return a.nr!==SEL});SEL="";save();draw()};
  if(!los&&g.ok)tick();else{var c=$("cv");if(c){var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,300,300)}}
@@ -186,7 +248,8 @@ function drawAbo(){
 /* elke seconde: balk bijwerken, bij een nieuwe stap van 30 s een nieuwe code */
 function tick(){
  var c=$("cv"),S=AB.filter(function(a){return a.nr===SEL})[0];if(!c||!S||S.los||TAB!=="abo")return;var now=Date.now(),st=Math.floor(now/3e4),left=30-Math.floor((now%3e4)/1000);
- if($("sec"))$("sec").textContent=left+" s";if($("bar"))$("bar").style.transform="scaleX("+(left/30)+")";
+ if($("sec"))$("sec").textContent=left;if($("rg"))$("rg").style.strokeDashoffset=String(94.25*(1-left/30));
+ if($("lv")){var d=new Date(now);$("lv").textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0")}
  if(st!==ST){ST=st;var nr=S.nr;A.code(S.nr,S.sec,st).then(function(r){if(st!==ST||nr!==SEL)return;var z=HSAztec.encode(new TextEncoder().encode(r.txt));draw2(c,z.get,z.size);c.dataset.code=r.txt})}}
 
 function tkState(t){var d=today();return t.d===d?["ok",T("Vandaag geldig","Valable aujourd’hui")]:t.d>d?["later",T("Op ","Le ")+esc(A.fdate(t.d,F()))]:["af",T("Verlopen","Expiré")]}
