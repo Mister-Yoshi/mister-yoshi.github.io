@@ -25,7 +25,7 @@
   var CTX = [], PRIM = null, INCTX = false, NEXTB = 0;
   function planStat(p) {
     return { type: p.type || "werkzaamheden", nl: p.nl || "", fr: p.fr || "", t: +p.from || 0, from: +p.from || 0, until: +p.until || 0, plan: p.id || 1,
-      dis: p.w === "tr" ? (p.dis || []) : [], hsl: p.w === "hsl" ? (p.hsl || []) : [], ln: p.ln || [], at: p.w === "st" ? (p.at || "") : "", mode: p.mode || "", dl: +p.dl || 0, vr: p.vr ? 1 : 0, r: p.r || "" };
+      dis: p.w === "tr" ? (p.dis || []) : [], hsl: p.w === "hsl" ? (p.hsl || []) : [], ln: p.ln || [], at: p.w === "st" ? (p.at || "") : "", ats: p.w === "st" && Array.isArray(p.ats) ? p.ats : [], mode: p.mode || "", dl: +p.dl || 0, vr: p.vr ? 1 : 0, r: p.r || "" };
   }
   function mkCtx(s) {
     var c = { D: s, DSEG: {}, LX: {}, LXA: {} }, DSEG = c.DSEG;
@@ -40,10 +40,14 @@
     });
     return c;
   }
+  /* stations van een storing "op station(s)": ats (lijst) of het oude losse at */
+  function ats(D) { if (!D) return []; var A = Array.isArray(D.ats) ? D.ats.filter(function (x) { return x && st(x); }) : []; if (!A.length && D.at) A = [D.at]; return A; }
   function ctxUse(c) { c = c || PRIM; if (c) { DIS = c.D; DSEG = c.DSEG; LX = c.LX; LXA = c.LXA; } else { DIS = null; DSEG = {}; LX = {}; LXA = {}; } }
   function disCalc() {
     DIS = null; DSEG = {}; LX = {}; LXA = {}; TC = {}; BC = {}; RUNC = {}; AC = {}; DX = {}; CC = {}; UC = {}; CTX = []; PRIM = null; NEXTB = 0; var s = STAT, now = Date.now();
-    if (s && s.type && s.type !== "operationeel" && s.type !== "informatie" && !((s.until && now > s.until && !s.rec) || (s.rec && now > s.norm))) { PRIM = mkCtx(s); CTX.push(PRIM); }
+    if (s && s.type && s.type !== "operationeel" && s.type !== "informatie" && !((s.until && now > s.until && !s.rec) || (s.rec && now > s.norm))) {
+      /* meerdere stations (ats): elk station een eigen context met hetzelfde soort, gevolg en tijdvenster; de eerste is de hoofdstoring */
+      var AT = ats(s); if (AT.length > 1) AT.forEach(function (id, k) { var c = mkCtx(Object.assign({}, s, { at: id })); if (!k) PRIM = c; CTX.push(c); }); else { PRIM = mkCtx(s); CTX.push(PRIM); } }
     (NET.plan || []).forEach(function (p) {
       if (!p || p.type === "info" || !(+p.until > now - 2 * 864e5) || !(+p.from < +p.until)) return; var c = mkCtx(planStat(p)); CTX.push(c); /* informatie: alleen een bericht, geen gevolgen voor treinen */
       if (!PRIM && +p.from <= now && now < +p.until) PRIM = c;
@@ -929,7 +933,7 @@
   function tripKm(leg) { var d = 0; for (var i = 1; i < leg.stops.length; i++) { var a = st(leg.stops[i - 1].s), b = st(leg.stops[i].s); if (a && b) { useType(tyOf(leg.line)); var r = route(a.id, b.id); useType(null); d += r ? r.km : km(a, b) * 1.2; } } return d; }
 
   w.HS = w.HS || {};
-  w.HS.net = { API: API, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, bundle: bundle, busNeed: busNeed, tdFind: tdFind, tdLid: tdLid, segMin: segMin,
+  w.HS.net = { API: API, ats: ats, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, bundle: bundle, busNeed: busNeed, tdFind: tdFind, tdLid: tdLid, segMin: segMin,
     ms: ms, nxApply: nxApply, nxNew: nxNew, nxSt: nxSt, withNx: withNx, nxDiff: nxDiff, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },

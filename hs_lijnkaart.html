@@ -7,7 +7,7 @@
 <title>HS Lijnkaart · Carte des lignes CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261210e"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261214c"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -306,11 +306,11 @@ addEventListener("resize",function(){if(READY){fit();draw()}});
 
 /* ---------- live verstoring: wat is er aan de hand en wat is het alternatief ---------- */
 function TT(n,f){return fr()?f:n}
-function disLines(){var D=H.dis();if(!D)return[];return N.ln.filter(function(l){if(D.at)return (!D.ln||!D.ln.length||D.ln.indexOf(l.id)>=0)&&l.stops.some(function(x){return x.s===D.at});
+function disLines(){var D=H.dis();if(!D)return[];return N.ln.filter(function(l){if(D.at){var A0=H.ats(D);return (!D.ln||!D.ln.length||D.ln.indexOf(l.id)>=0)&&l.stops.some(function(x){return A0.indexOf(x.s)>=0})}
  return l.stops.some(function(x,i){return i&&H.legHit(l,l.stops[i-1].s,x.s)})})}
 /* getroffen stukken van een lijn als [van-index, tot-index] in l.stops */
 function disParts(l){var D=H.dis(),P=[];if(!D)return P;
- if(D.at){var i=l.stops.findIndex(function(x){return x.s===D.at});if(i>=0)P.push([Math.max(0,i-1),Math.min(l.stops.length-1,i+1)]);return P}
+ if(D.at){H.ats(D).forEach(function(id){var i=l.stops.findIndex(function(x){return x.s===id});if(i>=0)P.push([Math.max(0,i-1),Math.min(l.stops.length-1,i+1),id])});return P}
  var a=-1;for(var i=1;i<l.stops.length;i++){var hit=H.legHit(l,l.stops[i-1].s,l.stops[i].s);if(hit&&a<0)a=i-1;if(!hit&&a>=0){P.push([a,i-1]);a=-1}}if(a>=0)P.push([a,l.stops.length-1]);return P}
 function untilTx(D){var t=D.rec?D.norm:D.until;return t?TT("Verwacht tot ","Prévu jusqu’à ")+hm(t):TT("Eindtijd onbekend","Fin inconnue")}
 function liveBox(){var D=H.dis();if(!D)return"";var ty=D.rec?"werkzaamheden":D.type,LL=disLines();
@@ -320,10 +320,10 @@ function effectBox(l){var D=H.dis();if(!D)return"";var P=disParts(l);if(!P.lengt
  var bus=D.type!=="staking"&&D.mode!=="vt"&&D.type!=="nacht";
  h+='<h4 style="margin-top:10px">'+esc(TT("Gevolgen voor deze lijn","Conséquences pour cette ligne"))+'</h4>';
  P.forEach(function(p){var A=nm(l.stops[p[0]].s),B=nm(l.stops[p[1]].s),tx;
-  if(D.mode==="vt")tx=TT("Vertraging van ongeveer "+(+D.dl||10)+" min"+(D.at?" vanaf "+nm(D.at):" tussen "+A+" en "+B)+".","Retard d’environ "+(+D.dl||10)+" min"+(D.at?" à partir de "+nm(D.at):" entre "+A+" et "+B)+".");
-  else if(D.at&&D.mode==="ds")tx=TT("Treinen stoppen niet in "+nm(D.at)+".","Les trains ne s’arrêtent pas à "+nm(D.at)+".");
-  else if(D.at&&D.mode==="ux")tx=TT("Geen treinen door "+nm(D.at)+": treinen keren op de halte ervoor en erna.","Aucun train par "+nm(D.at)+" : les trains font demi-tour avant et après.");
-  else if(D.at)tx=TT("Geen treinen in "+nm(D.at)+": treinen rijden om of niet verder dan "+A+" en beginnen weer in "+B+".","Pas de trains à "+nm(D.at)+" : les trains sont déviés ou limités à "+A+" et repartent de "+B+".");
+  if(D.mode==="vt")tx=TT("Vertraging van ongeveer "+(+D.dl||10)+" min"+(D.at?" vanaf "+nm(p[2]||D.at):" tussen "+A+" en "+B)+".","Retard d’environ "+(+D.dl||10)+" min"+(D.at?" à partir de "+nm(p[2]||D.at):" entre "+A+" et "+B)+".");
+  else if(D.at&&D.mode==="ds")tx=TT("Treinen stoppen niet in "+nm(p[2]||D.at)+".","Les trains ne s’arrêtent pas à "+nm(p[2]||D.at)+".");
+  else if(D.at&&D.mode==="ux")tx=TT("Geen treinen door "+nm(p[2]||D.at)+": treinen keren op de halte ervoor en erna.","Aucun train par "+nm(p[2]||D.at)+" : les trains font demi-tour avant et après.");
+  else if(D.at)tx=TT("Geen treinen in "+nm(p[2]||D.at)+": treinen rijden om of niet verder dan "+A+" en beginnen weer in "+B+".","Pas de trains à "+nm(p[2]||D.at)+" : les trains sont déviés ou limités à "+A+" et repartent de "+B+".");
   else if(D.type==="nacht")tx=TT("Geen treinen tussen "+A+" en "+B+" tijdens de nachtonderbreking.","Pas de trains entre "+A+" et "+B+" pendant l’interruption de nuit.");
   else tx=TT("Tussen "+A+" en "+B+" rijden geen treinen.","Pas de trains entre "+A+" et "+B+".");
   h+='<p>• '+esc(tx)+(bus&&D.mode!=="ds"?' '+esc(TT("Er rijden vervangende bussen.","Des bus de remplacement circulent.")):'')+'</p>'});

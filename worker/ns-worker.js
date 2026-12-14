@@ -287,7 +287,8 @@ async function handle(req, env, ctx) {
           if (typeof b.r === "string" && /^[a-z]{1,10}$/.test(b.r)) st.r = b.r; // gekozen reden
           if (b.type === "nacht") { const f = +b.from; if (f && f > Date.now() - 864e5 && f < (st.until || Date.now() + 2 * 864e5)) st.from = Math.round(f); } // begin van de nachtonderbreking
           if (id(b.at)) st.at = b.at; // storing / werkzaamheden / staking op één station
-          if ((b.mode === "ds" || b.mode === "ux") && id(b.at)) st.mode = b.mode; // één station: treinen rijden door zonder te stoppen
+          if (Array.isArray(b.ats)) { const A = [...new Set(b.ats.filter(id))].slice(0, 12); if (A.length) { st.ats = A; st.at = A[0]; } } // of op meerdere stations (at = de eerste, voor oudere pagina's)
+          if ((b.mode === "ds" || b.mode === "ux") && st.at) st.mode = b.mode; // station(s): treinen rijden door zonder te stoppen / geen treinen
           if (b.mode === "vt" && b.type !== "staking") { st.mode = "vt"; st.dl = Math.max(1, Math.min(180, Math.round(+b.dl || 10))); if (b.vr) st.vr = 1; } // vertraging i.p.v. uitval
         }
         let prev = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "" };
@@ -1439,7 +1440,8 @@ async function dcHsStatus(env, st, prev) {
   if (st.type === "operationeel" && prev && prev.type === "operationeel") return; // niets veranderd
   if (st.type === "operationeel" && prev && prev.type === "informatie") { title = "⚪ Informatie vervallen"; color = 0x8b8d8f; }
   const f = [];
-  if (st.at) f.push({ name: "Station", value: sn(st.at), inline: true });
+  if ((st.ats || []).length > 1) f.push({ name: "Stations", value: st.ats.map(sn).join(", ").slice(0, 1000), inline: true });
+  else if (st.at) f.push({ name: "Station", value: sn(st.at), inline: true });
   if ((st.dis || []).length) f.push({ name: "Traject", value: st.dis.map((d) => sn(d.a) + " ↔ " + sn(d.b)).join("\n").slice(0, 1000), inline: true });
   if ((st.ln || []).length) f.push({ name: "Lijnen", value: st.ln.map(lnm).join(", ").slice(0, 1000), inline: true });
   if ((st.hsl || []).length) f.push({ name: "HSL dicht", value: st.hsl.join(", "), inline: true });

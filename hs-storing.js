@@ -3,7 +3,7 @@
    Nodig op de pagina: hs.js (T, esc), $, L, TX, TOK, unl en TRAIN_API. HS Net (hs-net.js) wordt pas geladen als het venster opent. */
 (function () {
   "use strict";
-  var NETV = "hs-net.js?v=20261214a";
+  var NETV = "hs-net.js?v=20261214c";
   var ST = {
     operationeel: { c: "#1fd38a", i: "✓", l: "Operationeel", lf: "Opérationnel" },
     storing: { c: "#ff4136", i: "⚠", l: "Storing", lf: "Perturbation" },
@@ -123,7 +123,7 @@
   function fill() {
     var c = cur; sel = ST[c.type] && c.type !== "nacht" ? c.type : "operationeel";
     var u = c.until && c.until > Date.now() ? new Date(c.until) : null;
-    DHS = { w: "", hsl: (c.hsl || []).slice(), dis: (c.dis || []).map(function (d) { return { a: d.a, b: d.b }; }), ln: (c.ln || []).slice(), r: c.r || "", mo: c.mode || "", dl: c.dl || 0, vr: !!c.vr, at: c.at || "", u: u ? loc(u) : "", man: !!(c.nl || c.fr) && c.type !== "nacht" };
+    DHS = { w: "", hsl: (c.hsl || []).slice(), dis: (c.dis || []).map(function (d) { return { a: d.a, b: d.b }; }), ln: (c.ln || []).slice(), r: c.r || "", mo: c.mode || "", dl: c.dl || 0, vr: !!c.vr, ats: (Array.isArray(c.ats) && c.ats.length ? c.ats : c.at ? [c.at] : []).slice(), u: u ? loc(u) : "", man: !!(c.nl || c.fr) && c.type !== "nacht" };
     $("sbmn").value = c.type === "nacht" ? "" : c.nl || ""; $("sbmf").value = c.type === "nacht" ? "" : c.fr || "";
   }
 
@@ -163,9 +163,9 @@
       prev(); return;
     }
     var NN = N(), S = NN.get().st.slice().sort(function (a, b) { return NN.name(a, fr).localeCompare(NN.name(b, fr)); });
-    if (!DHS.w) DHS.w = DHS.at ? "st" : (DHS.hsl || []).length ? "hsl" : DHS.dis.length ? "tr" : DHS.ln.length ? "ln" : "tr";
+    if (!DHS.w) DHS.w = DHS.ats.length ? "st" : (DHS.hsl || []).length ? "hsl" : DHS.dis.length ? "tr" : DHS.ln.length ? "ln" : "tr";
     /* 2. waar */
-    var w = seg("sbwh", [["tr", W("Tussen stations", "Entre des gares"), "↔"], ["st", W("Op één station", "Dans une gare"), "◉"], ["ln", W("Treinseries", "Lignes"), "≡"], ["hsl", W("HSL", "LGV"), "⚡"]], DHS.w);
+    var w = seg("sbwh", [["tr", W("Tussen stations", "Entre des gares"), "↔"], ["st", W("Op station(s)", "En gare(s)"), "◉"], ["ln", W("Treinseries", "Lignes"), "≡"], ["hsl", W("HSL", "LGV"), "⚡"]], DHS.w);
     if (DHS.w === "tr") {
       if (!DHS.dis.length && sel !== "staking") DHS.dis.push({ a: "", b: "" });
       w += '<div class="sbpairs">' + DHS.dis.map(function (d, i) {
@@ -176,7 +176,11 @@
       }).join("") + '</div><button type="button" class="sbadd" id="sbadd">＋ ' + (DHS.dis.length ? T("Nog een stuk", "Un autre tronçon") : T("Stuk kiezen", "Choisir un tronçon")) + '</button>';
       if (!DHS.dis.length && sel === "staking") w += note(T("Geen stuk = alle (gekozen) treinseries staken.", "Aucun tronçon = toutes les lignes (choisies) sont en grève."));
     } else if (DHS.w === "st") {
-      w += '<div class="sbone">' + stIn(DHS.at, 'id="sbat" aria-label="' + both("Station", "Gare") + '"') + '</div>';
+      if (!DHS.ats.length) DHS.ats.push("");
+      w += '<div class="sbpairs">' + DHS.ats.map(function (id, i) {
+        return '<div class="sbpair one">' + stIn(id, 'data-ai="' + i + '" aria-label="' + both("Station " + (i + 1), "Gare " + (i + 1)) + '"') +
+          (DHS.ats.length > 1 ? '<button type="button" class="sbrm" data-ar="' + i + '" aria-label="' + both("Weg", "Supprimer") + '">✕</button>' : '') + '</div>';
+      }).join("") + '</div><button type="button" class="sbadd" id="sbadda">＋ ' + T("Nog een station", "Une autre gare") + '</button>';
     } else if (DHS.w === "hsl") {
       var HG = NN.hslGroups();
       w += HG.length ? '<div class="sbchips">' + HG.map(function (g) {
@@ -217,7 +221,7 @@
   /* uitleg bij het gekozen gevolg (kort, één taal per span) */
   function consequence() {
     var sk = sel === "staking";
-    if (DHS.w === "st" && DHS.at) {
+    if (DHS.w === "st" && atsOk().length) {
       if (DHS.mo === "ds") return T("Treinen rijden op de gewone tijden door zonder hier te stoppen." + (sk ? "" : " Er rijden bussen van en naar het station."), "Les trains passent aux heures habituelles sans s’arrêter ici." + (sk ? "" : " Des bus desservent la gare."));
       if (DHS.mo === "ux") return T("Geen treinen door dit station: treinen keren op de halte ervoor en erna." + (sk ? "" : " Alleen dat stuk rijdt een bus."), "Aucun train ne traverse cette gare : demi-tour aux arrêts voisins." + (sk ? "" : " Seul ce tronçon est desservi par bus."));
       if (DHS.mo === "vt") return T("Treinen die hier stoppen of langskomen, rijden vanaf dit station later. Geen uitval.", "Les trains qui s’arrêtent ou passent ici circulent en retard. Aucune suppression.");
@@ -256,7 +260,7 @@
     E.querySelectorAll("#sbwh [data-v]").forEach(function (b) {
       b.onclick = function () {
         keep(); var w = b.dataset.v; if (w === DHS.w) return; DHS.w = w;
-        if (w !== "st") { DHS.at = ""; if (DHS.mo === "ds" || DHS.mo === "ux") DHS.mo = ""; }
+        if (w !== "st") { DHS.ats = []; if (DHS.mo === "ds" || DHS.mo === "ux") DHS.mo = ""; }
         if (w !== "tr") DHS.dis = []; if (w !== "hsl") DHS.hsl = [];
         if (w === "tr" && !DHS.dis.length) DHS.dis.push({ a: "", b: "" });
         draw(); gen(); var f = E.querySelector(".sbin"); if (f && !f.value) f.focus();
@@ -267,7 +271,7 @@
       var pick = function () {
         var id = stFind(x.value); x.classList.toggle("bad", !!x.value.trim() && !id);
         if (id) x.value = stLabel(id);
-        if (x.id === "sbat") { if (id !== DHS.at) { keep(); DHS.at = id; draw(); gen(); } return; }
+        if (x.dataset.ai != null) { var k = +x.dataset.ai; if (id !== DHS.ats[k]) { var had = atsOk().length; DHS.ats[k] = id; if (!had !== !atsOk().length) { keep(); draw(); } gen(); } return; }
         var d = DHS.dis[+x.dataset.i]; if (d && d[x.dataset.k] !== id) { d[x.dataset.k] = id; gen(); }
       };
       x.onchange = pick; x.onblur = pick;
@@ -276,6 +280,8 @@
     });
     E.querySelectorAll("[data-sw]").forEach(function (b) { b.onclick = function () { keep(); var d = DHS.dis[+b.dataset.sw], t = d.a; d.a = d.b; d.b = t; draw(); gen(); }; });
     E.querySelectorAll("[data-rm]").forEach(function (b) { b.onclick = function () { keep(); DHS.dis.splice(+b.dataset.rm, 1); draw(); gen(); }; });
+    E.querySelectorAll("[data-ar]").forEach(function (b) { b.onclick = function () { keep(); DHS.ats.splice(+b.dataset.ar, 1); draw(); gen(); }; });
+    if ($("sbadda")) $("sbadda").onclick = function () { keep(); DHS.ats.push(""); draw(); var ins = E.querySelectorAll("[data-ai]"); if (ins.length) ins[ins.length - 1].focus(); };
     if ($("sbadd")) $("sbadd").onclick = function () { keep(); var l = DHS.dis[DHS.dis.length - 1]; DHS.dis.push({ a: l && l.b ? l.b : "", b: "" }); draw(); var ins = E.querySelectorAll(".sbpair:last-child .sbin"); var f = ins[ins[0] && ins[0].value ? 1 : 0]; if (f) f.focus(); };
     E.querySelectorAll("[data-hs]").forEach(function (c) {
       c.onchange = function () { c.parentNode.classList.toggle("on", c.checked); var a = DHS.hsl || (DHS.hsl = []), i = a.indexOf(c.dataset.hs); if (c.checked && i < 0) a.push(c.dataset.hs); if (!c.checked && i >= 0) a.splice(i, 1); gen(); };
@@ -289,6 +295,9 @@
     E.querySelectorAll("[data-dl]").forEach(function (b) { b.onclick = function () { DHS.dl = +b.dataset.dl; $("sbdlm").value = DHS.dl; E.querySelectorAll("[data-dl]").forEach(function (x) { x.classList.toggle("on", x === b); }); gen(); }; });
     if ($("sbvr")) $("sbvr").onchange = function () { DHS.vr = this.checked; gen(); };
   }
+  /* gekozen stations (uniek, alleen gevonden) */
+  function atsOk() { var o = []; (DHS.ats || []).forEach(function (id) { if (id && o.indexOf(id) < 0) o.push(id); }); return o; }
+  function lst(a, fr) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + (fr ? " et " : " en ") + a[a.length - 1]; }
   function keep() { var u = $("sbu"); if (u) DHS.u = u.value; }
 
   /* ---------- lezen en controleren ---------- */
@@ -301,7 +310,7 @@
     if (!NETOK) return { dis: [], ln: [], until: until };
     var bad = document.querySelector("#sbw .sbin.bad");
     if (bad) return { err: W("Een station is niet gevonden. Kies er een uit de lijst.", "Une gare est introuvable. Choisissez-en une dans la liste.") };
-    if (DHS.w === "st" && !DHS.at) return { err: W("Kies een station.", "Choisissez une gare.") };
+    if (DHS.w === "st" && !atsOk().length) return { err: W("Kies een station.", "Choisissez une gare.") };
     if (DHS.w === "ln" && !DHS.ln.length && sel !== "staking") return { err: W("Kies minstens één treinserie.", "Choisissez au moins une ligne.") };
     if (DHS.w === "hsl" && !(DHS.hsl || []).length) return { err: W("Kies een HSL.", "Choisissez une LGV.") };
     if (DHS.w === "tr" && DHS.dis.some(function (d) { return !!d.a !== !!d.b; })) return { err: W("Vul bij elk stuk beide stations in.", "Indiquez les deux gares pour chaque tronçon.") };
@@ -309,7 +318,7 @@
     if (dis.some(function (d) { return d.a === d.b; })) return { err: W("Een stuk heeft twee verschillende stations nodig.", "Un tronçon nécessite deux gares différentes.") };
     return { dis: dis, hsl: DHS.w === "hsl" ? DHS.hsl || [] : [], ln: DHS.ln, until: until };
   }
-  function mode() { return sel === "staking" || sel === "operationeel" || sel === "informatie" ? "" : DHS.mo === "vt" ? "vt" : DHS.at && (DHS.mo === "ds" || DHS.mo === "ux") ? DHS.mo : ""; }
+  function mode() { return sel === "staking" || sel === "operationeel" || sel === "informatie" ? "" : DHS.mo === "vt" ? "vt" : DHS.w === "st" && atsOk().length && (DHS.mo === "ds" || DHS.mo === "ux") ? DHS.mo : ""; }
 
   /* ---------- automatische tekst (NL en FR) ---------- */
   function text() {
@@ -324,8 +333,8 @@
     var mk = function (fr) {
       var T0 = tr(fr), L0 = lns(fr), why = "";
       if (r) { if (fr) { var x = r[2]; why = " en raison " + (/^le /.test(x) ? "du " + x.slice(3) : /^l’/.test(x) ? "de " + x : /^les /.test(x) ? "des " + x.slice(4) : /^des /.test(x) ? "de " + x.slice(4) : /^(un|une) /.test(x) ? "d’" + x : "de " + x); } else why = " door " + r[1]; }
-      if (DHS.w === "st" && DHS.at) {
-        var S0 = nmS(DHS.at, fr), H0 = t === "storing" ? (fr ? "Perturbation à " : "Storing in ") : t === "werkzaamheden" ? (fr ? "Travaux à " : "Werkzaamheden in ") : (fr ? "Grève à " : "Staking in "), B0 = t === "staking" ? (fr ? " Pas de bus de remplacement." : " Er rijden geen vervangende bussen.") : (fr ? " Des bus de remplacement desservent " + S0 + "." : " Er rijden vervangende bussen van en naar " + S0 + ".");
+      if (DHS.w === "st" && atsOk().length) {
+        var S0 = lst(atsOk().map(function (id) { return nmS(id, fr); }), fr), H0 = t === "storing" ? (fr ? "Perturbation à " : "Storing in ") : t === "werkzaamheden" ? (fr ? "Travaux à " : "Werkzaamheden in ") : (fr ? "Grève à " : "Staking in "), B0 = t === "staking" ? (fr ? " Pas de bus de remplacement." : " Er rijden geen vervangende bussen.") : (fr ? " Des bus de remplacement desservent " + S0 + "." : " Er rijden vervangende bussen van en naar " + S0 + ".");
         if (DHS.mo === "vt" && t !== "staking") { var m1 = +DHS.dl || 10, mm1 = DHS.vr ? (fr ? "jusqu’à environ " + Math.round(m1 * 1.5) + " minutes" : "tot ongeveer " + Math.round(m1 * 1.5) + " minuten") : (fr ? "d’environ " + m1 + " minutes" : "van ongeveer " + m1 + " minuten");
           return fr ? H0 + S0 + why + ". Les trains qui s’arrêtent ou passent à " + S0 + " ont un retard " + mm1 + ". Les correspondances peuvent être manquées." + ut(true) : H0 + S0 + why + ". Treinen die in " + S0 + " stoppen of er langskomen, hebben een vertraging " + mm1 + ". Aansluitingen kunnen worden gemist." + ut(false); }
         if (DHS.mo === "ux") return fr ? H0 + S0 + why + ". Les trains qui s’arrêtent ou passent à " + S0 + " sont supprimés." + (t === "staking" ? " Pas de bus de remplacement." : " Des bus de remplacement circulent.") + ut(true) : H0 + S0 + why + ". Treinen die in " + S0 + " stoppen of er langskomen, vallen uit." + (t === "staking" ? " Er rijden geen vervangende bussen." : " Er rijden vervangende bussen.") + ut(false);
@@ -353,7 +362,7 @@
     var E = $("sbi"); if (!E) return; var fr = F();
     if (sel === "operationeel" || sel === "informatie" || !NETOK || !N().disPreview) { E.className = "sbi"; E.innerHTML = ""; return; }
     var x = read(); if (x.err) { E.className = "sbi warn"; E.innerHTML = "<b>⚠ " + esc(x.err) + "</b>"; return; }
-    var r = N().disPreview({ type: sel, dis: x.dis, hsl: x.hsl || [], ln: x.ln, until: x.until, at: DHS.at || "", mode: mode(), dl: +DHS.dl || 10, vr: DHS.vr ? 1 : 0 });
+    var r = N().disPreview({ type: sel, dis: x.dis, hsl: x.hsl || [], ln: x.ln, until: x.until, at: atsOk()[0] || "", ats: atsOk(), mode: mode(), dl: +DHS.dl || 10, vr: DHS.vr ? 1 : 0 });
     if (r.err) { E.className = "sbi warn"; E.innerHTML = "<b>⚠ " + W("Voorbeeld mislukt: ", "Aperçu impossible : ") + esc(r.err) + "</b>"; return; }
     if (!r.ritten) { E.className = "sbi warn"; E.innerHTML = "<b>" + W("Nog geen ritten geraakt", "Aucun trajet touché") + "</b><p>" + W("Kies een stuk, een station of treinseries. Of er rijden de komende 3 uur geen treinen.", "Choisissez un tronçon, une gare ou des lignes. Ou aucun train ne circule dans les 3 prochaines heures.") + "</p>"; return; }
     var P = r.per || { uit: r.uit, kort: r.kort, om: r.om, vt: r.vt };
@@ -374,14 +383,14 @@
     var x = read(); if (x.err) { msg("⚠ " + esc(x.err), 1); return; }
     var nl = $("sbmn").value.trim(), fr = $("sbmf").value.trim();
     if (sel === "informatie" && !nl && !fr) { msg("⚠ " + W("Schrijf eerst een bericht.", "Rédigez d’abord un message."), 1); $("sbmn").focus(); return; }
-    var at = sel !== "operationeel" && DHS.w === "st" && DHS.at ? DHS.at : "", mo = mode();
-    save({ at: at, type: sel, nl: nl, fr: fr, dis: x.dis, hsl: x.hsl || [], ln: x.ln, until: x.until, r: DHS.r || "", mode: at || mo === "vt" ? mo : "", dl: mo === "vt" ? (+DHS.dl || 10) : 0, vr: mo === "vt" && DHS.vr ? 1 : 0 },
+    var A = sel !== "operationeel" && sel !== "informatie" && DHS.w === "st" ? atsOk() : [], at = A[0] || "", mo = mode();
+    save({ at: at, ats: A, type: sel, nl: nl, fr: fr, dis: x.dis, hsl: x.hsl || [], ln: x.ln, until: x.until, r: DHS.r || "", mode: at || mo === "vt" ? mo : "", dl: mo === "vt" ? (+DHS.dl || 10) : 0, vr: mo === "vt" && DHS.vr ? 1 : 0 },
       sel === "operationeel" ? W("Gepubliceerd: alles rijdt normaal.", "Publié : tout circule normalement.") : W("Gepubliceerd. Borden en reisplanner volgen binnen een minuut.", "Publié. Écrans et planificateur suivent dans la minute."));
   }
   function busy(on) { document.querySelectorAll("#sb .sbft button").forEach(function (b) { b.disabled = on; }); }
   function save(c, done) {
     msg(W("Opslaan voor iedereen…", "Enregistrement pour tous…")); busy(true);
-    fetch(TRAIN_API + "?hsstatus=1", { method: "POST", body: JSON.stringify({ token: TOK, at: c.at || "", now: c.now ? 1 : 0, type: c.type, nl: c.nl, fr: c.fr, dis: c.dis || [], hsl: c.hsl || [], ln: c.ln || [], until: c.until || 0, from: c.from || 0, r: c.r || "", mode: c.mode || "", dl: c.dl || 0, vr: c.vr || 0 }) })
+    fetch(TRAIN_API + "?hsstatus=1", { method: "POST", body: JSON.stringify({ token: TOK, at: c.at || "", ats: c.ats || [], now: c.now ? 1 : 0, type: c.type, nl: c.nl, fr: c.fr, dis: c.dis || [], hsl: c.hsl || [], ln: c.ln || [], until: c.until || 0, from: c.from || 0, r: c.r || "", mode: c.mode || "", dl: c.dl || 0, vr: c.vr || 0 }) })
       .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); }).then(function (x) {
         busy(false);
         if (x.j && x.j.ok) { cur = x.j.status || c; try { HS.ls("hs_status3", cur); } catch (e) {} msg(""); $("sb").close(); toast(done); if (window.dzStatus) dzStatus(cur); return; }

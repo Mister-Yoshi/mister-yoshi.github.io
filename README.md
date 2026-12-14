@@ -617,3 +617,4 @@ Nieuw ontwerp: groot venster met links de stappen (1 soort als vijf schuine HS-t
 - *Meteen normaal* en *Nachtonderbreking* vragen om een tweede tik, omdat ze meteen live gaan.
 - De telling klopt per rit: `disPreview` geeft nu ook `per` (rijden niet, ingekort, omgeleid, vertraagd), zodat de groepen samen het aantal ritten zijn.
 - Informatie zonder bericht wordt niet opgeslagen; bij wisselen van soort maakt de tekst zichzelf opnieuw.
+- **Meerdere stations**: bij *Op station(s)* voeg je met *＋ Nog een station* meer stations toe. De status krijgt `ats` (lijst) en `at` (het eerste station, voor oudere pagina's). De rekenmotor maakt per station een eigen storing met hetzelfde soort, gevolg en eindtijd; lijnkaart, reisinformatie, Insta-generator en Discord tonen alle stations.

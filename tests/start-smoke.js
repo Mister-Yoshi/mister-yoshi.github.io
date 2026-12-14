@@ -38,10 +38,11 @@ const OVS = {
 const t0 = Math.floor(now / 36e5) * 3600;
 const WX = { hourly: { time: Array.from({ length: 48 }, (_, i) => t0 + i * 3600), temperature_2m: Array(48).fill(6.2), apparent_temperature: Array(48).fill(3.1), precipitation: Array(48).fill(0.4), weathercode: Array(48).fill(53), windspeed_10m: Array(48).fill(22) } };
 
+let HSSTAT = { type: "operationeel" };
 function worker(u) {
   const q = new URL(u).searchParams;
   if (q.has("hsnet")) return { ok: true, net: NET };
-  if (q.has("hsstatus")) return { ok: true, status: { type: "operationeel" } };
+  if (q.has("hsstatus")) return { ok: true, status: HSSTAT };
   if (q.has("ovupd")) return { ok: true, run: { s: "completed", c: "success", t: iso(-300), ev: "schedule" }, meta: { v: "2026-12-09", t: iso(-300), n: 3796, k: 64 }, last: 0, next: 0, left: 4, token: true };
   if (q.has("ov")) { const cs = q.get("ov").split(","); const st = {}; cs.forEach((c) => { if (OVS[c]) st[c] = OVS[c]; }); return { ok: true, st }; }
   if (q.has("stations")) return STN;
@@ -240,6 +241,16 @@ const server = http.createServer((req, res) => {
       ok(/hs_diensten\.html/.test(h.pg.url()), "geen hs_diensten.html maar " + h.pg.url());
     });
     await h.ctx.close();
+  }
+
+  // 5c. Storingen-tab met een actieve storing op twee stations
+  {
+    HSSTAT = { type: "storing", nl: "Storing in A en B", fr: "Perturbation à A et B", at: NET.st[0].id, ats: [NET.st[0].id, NET.st[1].id], dis: [], ln: [], hsl: [], t: Date.now() };
+    const { pg, errs, ctx } = await page({ hash: "#storingen" });
+    await check("Storingen-tab: actieve storing op meerdere stations zonder fouten", async () => {
+      ok(await pg.isVisible("#p-storingen"), "tab niet zichtbaar"); ok(!errs.length, errs.join(" | "));
+    });
+    await ctx.close(); HSSTAT = { type: "operationeel" };
   }
 
   // 6. Mobiel: niets steekt buiten het scherm

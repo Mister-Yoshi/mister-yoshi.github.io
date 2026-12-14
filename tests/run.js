@@ -149,6 +149,16 @@ test("storing op één station met treinserie: alleen die serie", () => {
   ok(count(d, (x) => x.line.id === "SPR" && (x.x || x.cut || x.om)) === 0, "SPR niet");
 });
 
+test("storing op meerdere stations (ats): elk station telt mee, at blijft het eerste", () => {
+  setup({ dis: { type: "storing", at: "C", ats: ["C", "E"] } });
+  const net = N.get(); ok(N.ats(N.dis()).join() === "C,E", "ats: " + N.ats(N.dis()).join());
+  const r2 = N.disPreview({ type: "storing", at: "C", ats: ["C", "E"], dis: [], ln: [] }).ritten;
+  const rc = N.disPreview({ type: "storing", at: "C", dis: [], ln: [] }).ritten;
+  const re = N.disPreview({ type: "storing", at: "E", ats: ["E"], dis: [], ln: [] }).ritten;
+  ok(r2 >= rc && r2 >= re && r2 > 0, "samen minstens zoveel ritten als elk apart (C " + rc + ", E " + re + ", samen " + r2 + ")");
+  ok(r2 > rc || re === 0, "E voegt ritten toe (C " + rc + ", samen " + r2 + ")");
+});
+
 test("storing op beginstation: uitgevallen rit blijft zichtbaar als 'rijdt niet'", () => {
   setup({ dis: { type: "storing", at: "A" } });
   const d = deps("A", 6);

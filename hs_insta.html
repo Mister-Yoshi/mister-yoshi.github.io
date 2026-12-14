@@ -7,7 +7,7 @@
 <title>HS Insta-generator · Générateur Insta CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261210e"></script><script src="hs-impact.js?v=20261210b"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261214c"></script><script src="hs-impact.js?v=20261214c"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -213,13 +213,13 @@ function mapDraw(A,X,Y,W,H,l,sc){var f=l==="fr",NET=N.get(),F=focus(A);if(F.leng
  /* stations: kleine stip voor alle stations in beeld, naam bij de stations die ertoe doen */
  var inV=function(p){return p[0]>X-20&&p[0]<X+W+20&&p[1]>Y-20&&p[1]<Y+H+20};
  NET.st.forEach(function(s){var p=P(s);if(!inV(p)||F.indexOf(s.id)>=0)return;cx.fillStyle="#24345f";cx.beginPath();cx.arc(p[0],p[1],7*sc,0,7);cx.fill()});
- F.forEach(function(id){var s=N.st(id),p=P(s),closed=id===A.D.at&&A.D.mode!=="vt";
+ F.forEach(function(id){var s=N.st(id),p=P(s),closed=N.ats(A.D).indexOf(id)>=0&&A.D.mode!=="vt";
   if(closed){cx.fillStyle="#ff4136";cx.beginPath();cx.arc(p[0],p[1],24*sc,0,7);cx.fill();cx.strokeStyle="#fff";cx.lineWidth=6*sc;cx.beginPath();cx.moveTo(p[0]-10*sc,p[1]-10*sc);cx.lineTo(p[0]+10*sc,p[1]+10*sc);cx.moveTo(p[0]+10*sc,p[1]-10*sc);cx.lineTo(p[0]-10*sc,p[1]+10*sc);cx.stroke()}
   else{cx.fillStyle="#fff";cx.strokeStyle="#060b18";cx.lineWidth=6*sc;cx.beginPath();cx.arc(p[0],p[1],15*sc,0,7);cx.fill();cx.stroke()}});
  /* namen: in een donker vlak, op de plek die het minst botst met andere namen, stations, lijnen en de legenda */
- var FS=28*sc;font(700,FS);var boxes=[],MK=F.map(function(id){var p=P(N.st(id));return[p[0],p[1],(id===A.D.at?26:18)*sc]}),lgTop=Y+H-64*sc;
+ var FS=28*sc;font(700,FS);var boxes=[],MK=F.map(function(id){var p=P(N.st(id));return[p[0],p[1],(N.ats(A.D).indexOf(id)>=0?26:18)*sc]}),lgTop=Y+H-64*sc;
  var segHit=function(r){var n=0;SEGS.forEach(function(q){var dx=q[2]-q[0],dy=q[3]-q[1],L=Math.hypot(dx,dy),st=Math.max(1,Math.ceil(L/(5*sc)));for(var u=0;u<=st;u++){var x=q[0]+dx*u/st,y=q[1]+dy*u/st;if(x>r[0]&&x<r[0]+r[2]&&y>r[1]&&y<r[1]+r[3]){n+=q[4];break}}});return n};
- F.map(function(id){return id}).sort(function(a,b){return(a===A.D.at?-1:0)-(b===A.D.at?-1:0)}).forEach(function(id){var s=N.st(id),p=P(s),closed=id===A.D.at&&A.D.mode!=="vt",t=N.name(s,f),tw=cx.measureText(t).width,px=12*sc,bw=tw+2*px,bh=FS+16*sc,g=(closed?32:24)*sc,d=g*.72;
+ F.map(function(id){return id}).sort(function(a,b){return(N.ats(A.D).indexOf(a)>=0?-1:0)-(N.ats(A.D).indexOf(b)>=0?-1:0)}).forEach(function(id){var s=N.st(id),p=P(s),closed=id===A.D.at&&A.D.mode!=="vt",t=N.name(s,f),tw=cx.measureText(t).width,px=12*sc,bw=tw+2*px,bh=FS+16*sc,g=(closed?32:24)*sc,d=g*.72;
   var C=[[g,-bh/2],[-g-bw,-bh/2],[-bw/2,-g-bh],[-bw/2,g],[d,-d-bh],[-d-bw,-d-bh],[d,d],[-d-bw,d],[g,-bh*.15],[-g-bw,-bh*.85]],best=null,bs=1e9;
   C.forEach(function(c,ci){var r=[p[0]+c[0],p[1]+c[1],bw,bh],pen=ci*0.3;
    if(r[0]<X+10*sc||r[0]+bw>X+W-10*sc||r[1]<Y+10*sc||r[1]+bh>Y+H-10*sc)pen+=1000;
