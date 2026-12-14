@@ -265,7 +265,7 @@ const server = http.createServer((req, res) => {
     const sec = Buffer.from(Array.from({ length: 32 }, (_, i) => i)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const o = await page({ page: "hs_abonnement.html", hash: "", vp: { width: 390, height: 844 }, ls: { hs_abo1: JSON.stringify({ nr: ABP.nr, sec, pass: ABP, t: Date.now() }) } });
     await check("Mijn HS: oude opslag overgezet, pas met naam en een Aztec-code die bij de stap van 30 s hoort", async () => {
-      ok((await o.pg.textContent(".pas")).includes("Test P."), "naam ontbreekt");
+      ok((await o.pg.textContent(".pass")).includes("Test P."), "naam ontbreekt");
       const c = await o.pg.evaluate(() => document.getElementById("cv").dataset.code || "");
       ok(/^HSAB1\.HS-AB-0001\.\d+\.[A-Za-z0-9_-]{16}$/.test(c), "code: " + c);
       ok(Math.abs(+c.split(".")[2] - Math.floor(Date.now() / 30000)) <= 1, "verkeerde stap");
