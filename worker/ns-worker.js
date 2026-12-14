@@ -265,6 +265,8 @@ async function handle(req, env, ctx) {
       return a ? out({ ok: true, arch: a }, 200, 300) : out({ ok: false, error: "notfound" }, 404);
     }
 
+    // HS-abonnementen (persoonlijk, wisselende Aztec): beheer via HS-Diensten, koppelen en controleren openbaar
+    if (q.has("hsab") || q.has("hsabk") || q.has("hsabs") || q.has("hsabc")) return hsAbo(req, env, q, out);
     if (q.has("hsstatus")) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
       const TYPES = ["operationeel", "storing", "werkzaamheden", "staking", "nacht", "informatie"]; // informatie = alleen een bericht, treinen rijden gewoon // nacht = nachtonderbreking (geen uitval, geen afbouw)
@@ -1744,3 +1746,100 @@ async function hsVandaagEmbed(env) {
   const h = new Date(now + amsOff(now)).getUTCHours(), groet = h < 6 ? "🌙 Goedenacht" : h < 12 ? "☀️ Goedemorgen" : h < 18 ? "🌤️ Goedemiddag" : "🌆 Goedenavond";
   return { author: { name: "Hoggynesische Spoorwegen · Vandaag", icon_url: HS_LOGO }, title: groet, description: "Het HS-net op **" + dag + "**.", color: sOk ? 0x23a55a : L[1], fields: f, footer: { text: "HS · CFH", icon_url: HS_LOGO }, timestamp: new Date().toISOString() };
 }
+
+/* ================= HS-abonnementen =================
+   KV: hsab:<nr> = { nr, naam, prod[], kl, van, tot, in, sec, t }   (sec = toestelsleutel, alleen na koppelen)
+       hsabk:<code> = nr (koppellink, 7 dagen, eenmalig)              hsab-seq = volgnummer
+   Code in de Aztec: HSAB1.<nr>.<stap>.<mac>  (stap = 30 s, mac = HMAC-SHA256(sec, "HSAB1.<nr>.<stap>") eerste 12 bytes, base64url)
+   Alleen een naam (of bijnaam): geen geboortedatum, foto of e-mail. */
+const ABPROD = ["pers", "vrij", "dalvrij", "wkvrij", "dal40", "wk40"];
+const abB64 = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const abRand = (n) => abB64(crypto.getRandomValues(new Uint8Array(n)));
+async function abMac(sec, msg) {
+  const raw = Uint8Array.from(atob(sec.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  const k = await crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return abB64(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg))).slice(0, 12));
+}
+/* Amsterdamse tijd: daluren (ma–vr voor 06:30, 09:00–16:00, vanaf 18:30; weekend hele dag) en weekend (vr 18:00 – ma 04:00) */
+function abNu(t) {
+  const d = new Date(t + amsOff(t)), wd = d.getUTCDay(), m = d.getUTCHours() * 60 + d.getUTCMinutes();
+  const we = wd === 6 || wd === 0, dal = we || m < 390 || (m >= 540 && m < 960) || m >= 1110;
+  const wk = we || (wd === 5 && m >= 1080) || (wd === 1 && m < 240);
+  return { dal, wk };
+}
+function abGeldig(a, t) {
+  const day = new Date(t + amsOff(t)).toISOString().slice(0, 10), z = abNu(t), P = a.prod || [];
+  if (a.in) return { ok: false, w: "in" };
+  if (a.van && day < a.van) return { ok: false, w: "nog" };
+  if (a.tot && day > a.tot) return { ok: false, w: "af" };
+  const vrij = P.includes("pers") || P.includes("vrij") || (P.includes("dalvrij") && z.dal) || (P.includes("wkvrij") && z.wk);
+  const k40 = !vrij && ((P.includes("dal40") && z.dal) || (P.includes("wk40") && z.wk));
+  return { ok: true, w: vrij ? "vrij" : k40 ? "k40" : "geen", dal: z.dal, wk: z.wk };
+}
+const abPub = (a) => ({ nr: a.nr, naam: a.naam, prod: a.prod, kl: a.kl, van: a.van, tot: a.tot, in: !!a.in, gekoppeld: !!a.sec, t: a.t });
+async function hsAbo(req, env, q, out) {
+  const KV = env.HS_KV;
+  if (!KV) return out({ ok: false, error: "nokv" }, 500);
+  const get = async (nr) => (/^HS-AB-\d{4,6}$/.test(nr || "") ? JSON.parse((await KV.get("hsab:" + nr)) || "null") : null);
+  const body = async () => { try { return JSON.parse(await req.text()); } catch (e) { return null; } };
+  // controleren met een gescande code (controleur): ?hsabc=<code>
+  if (q.has("hsabc")) {
+    const m = /^HSAB1\.(HS-AB-\d{4,6})\.(\d{1,12})\.([A-Za-z0-9_-]{16})$/.exec(q.get("hsabc") || "");
+    if (!m) return out({ ok: false, error: "code" }, 400);
+    const a = await get(m[1]), now = Date.now(), st = Math.floor(now / 30000), s0 = +m[2];
+    if (!a || !a.sec) return out({ ok: false, error: "onbekend" });
+    if (m[3] !== await abMac(a.sec, "HSAB1." + a.nr + "." + s0)) return out({ ok: false, error: "mac" });
+    if (Math.abs(st - s0) > 2) return out({ ok: false, error: "oud", pass: abPub(a), leeftijd: Math.round((now - s0 * 30000) / 1000) });
+    return out({ ok: true, pass: abPub(a), nu: abGeldig(a, now), code: s0 * 30000 });
+  }
+  if (req.method !== "POST") return out({ ok: false }, 405);
+  const b = await body();
+  if (!b) return out({ ok: false, error: "json" }, 400);
+  // koppellink openen op het toestel van de houder: eenmalig, geeft de toestelsleutel
+  if (q.has("hsabk")) {
+    const code = String(b.k || "");
+    if (!/^[A-Za-z0-9_-]{20,40}$/.test(code)) return out({ ok: false, error: "code" }, 400);
+    const nr = await KV.get("hsabk:" + code), a = nr && (await get(nr));
+    if (!a || a.kc !== code) return out({ ok: false, error: "verlopen" });
+    a.sec = abRand(32); delete a.kc; a.tk = Date.now();
+    await KV.put("hsab:" + a.nr, JSON.stringify(a)); await KV.delete("hsabk:" + code);
+    return out({ ok: true, sec: a.sec, pass: abPub(a) });
+  }
+  // houder ververst zijn pas (bewijst met de toestelsleutel): nieuwe gegevens, ingetrokken of ontkoppeld
+  if (q.has("hsabs")) {
+    const a = await get(b.nr), st = +b.s;
+    if (!a) return out({ ok: false, error: "weg" });
+    if (!a.sec || Math.abs(Math.floor(Date.now() / 30000) - st) > 4 || b.m !== await abMac(a.sec, "HSAB1." + a.nr + "." + st)) return out({ ok: false, error: "ontkoppeld" });
+    return out({ ok: true, pass: abPub(a), nu: abGeldig(a, Date.now()) });
+  }
+  // beheer: alleen met HS-Diensten-toegang
+  const code = env.DIENSTEN_CODE;
+  if (!code) return out({ ok: false, error: "nocode" }, 500);
+  if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+  const list = async () => { const r = await KV.list({ prefix: "hsab:" }), A = []; for (const k of r.keys) { const a = JSON.parse((await KV.get(k.name)) || "null"); if (a) A.push(abPub(a)); } return A.sort((x, y) => x.nr.localeCompare(y.nr)); };
+  const link = async (a) => { if (a.kc) await KV.delete("hsabk:" + a.kc); a.kc = abRand(18); delete a.sec; await KV.put("hsabk:" + a.kc, a.nr, { expirationTtl: 7 * 86400 }); return a.kc; };
+  const ymd = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "");
+  if (b.op === "list") return out({ ok: true, list: await list() });
+  if (b.op === "save") {
+    const naam = String(b.naam || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 40);
+    const prod = [...new Set((b.prod || []).filter((x) => ABPROD.includes(x)))];
+    if (!naam) return out({ ok: false, error: "naam" }, 400);
+    if (!prod.length) return out({ ok: false, error: "prod" }, 400);
+    const van = ymd(b.van), tot = ymd(b.tot);
+    if (!van || !tot || tot < van) return out({ ok: false, error: "periode" }, 400);
+    let a = b.nr ? await get(b.nr) : null, kc = "";
+    if (b.nr && !a) return out({ ok: false, error: "weg" }, 404);
+    if (!a) { const n = (+(await KV.get("hsab-seq")) || 0) + 1; await KV.put("hsab-seq", String(n)); a = { nr: "HS-AB-" + String(n).padStart(4, "0"), t: Date.now() }; }
+    Object.assign(a, { naam, prod, kl: b.kl === 1 ? 1 : 2, van, tot });
+    if (!a.sec && !a.kc) kc = await link(a);
+    await KV.put("hsab:" + a.nr, JSON.stringify(a));
+    return out({ ok: true, pass: abPub(a), k: kc });
+  }
+  const a = await get(b.nr);
+  if (!a) return out({ ok: false, error: "weg" }, 404);
+  if (b.op === "link") { const kc = await link(a); await KV.put("hsab:" + a.nr, JSON.stringify(a)); return out({ ok: true, k: kc, pass: abPub(a) }); }
+  if (b.op === "intrek") { a.in = !!b.in; await KV.put("hsab:" + a.nr, JSON.stringify(a)); return out({ ok: true, pass: abPub(a) }); }
+  if (b.op === "del") { if (a.kc) await KV.delete("hsabk:" + a.kc); await KV.delete("hsab:" + a.nr); return out({ ok: true }); }
+  return out({ ok: false, error: "op" }, 400);
+}
+

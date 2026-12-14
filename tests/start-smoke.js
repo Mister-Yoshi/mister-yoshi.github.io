@@ -39,10 +39,12 @@ const t0 = Math.floor(now / 36e5) * 3600;
 const WX = { hourly: { time: Array.from({ length: 48 }, (_, i) => t0 + i * 3600), temperature_2m: Array(48).fill(6.2), apparent_temperature: Array(48).fill(3.1), precipitation: Array(48).fill(0.4), weathercode: Array(48).fill(53), windspeed_10m: Array(48).fill(22) } };
 
 let HSSTAT = { type: "operationeel" };
+const ABP = { nr: "HS-AB-0001", naam: "Test P.", prod: ["pers", "vrij"], kl: 1, van: "2026-01-01", tot: "2099-12-31", in: false, gekoppeld: true };
 function worker(u) {
   const q = new URL(u).searchParams;
   if (q.has("hsnet")) return { ok: true, net: NET };
   if (q.has("hsstatus")) return { ok: true, status: HSSTAT };
+  if (q.has("hsabs")) return { ok: true, pass: ABP };
   if (q.has("ovupd")) return { ok: true, run: { s: "completed", c: "success", t: iso(-300), ev: "schedule" }, meta: { v: "2026-12-09", t: iso(-300), n: 3796, k: 64 }, last: 0, next: 0, left: 4, token: true };
   if (q.has("ov")) { const cs = q.get("ov").split(","); const st = {}; cs.forEach((c) => { if (OVS[c]) st[c] = OVS[c]; }); return { ok: true, st }; }
   if (q.has("stations")) return STN;
@@ -251,6 +253,23 @@ const server = http.createServer((req, res) => {
       ok(await pg.isVisible("#p-storingen"), "tab niet zichtbaar"); ok(!errs.length, errs.join(" | "));
     });
     await ctx.close(); HSSTAT = { type: "operationeel" };
+  }
+
+  // 5d. Abonnementspagina: zonder koppeling een uitleg, met koppeling een wisselende Aztec-code
+  {
+    const { pg, errs, ctx } = await page({ page: "hs_abonnement.html", hash: "", vp: { width: 390, height: 844 } });
+    await check("Abonnement: zonder koppeling een uitleg", async () => { ok(/Nog geen abonnement/.test(await pg.textContent("#main")), "geen uitleg"); ok(!errs.length, errs.join(" | ")); });
+    await ctx.close();
+    const sec = Buffer.from(Array.from({ length: 32 }, (_, i) => i)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const o = await page({ page: "hs_abonnement.html", hash: "", vp: { width: 390, height: 844 }, ls: { hs_abo1: JSON.stringify({ nr: ABP.nr, sec, pass: ABP, t: Date.now() }) } });
+    await check("Abonnement: pas met naam en een Aztec-code die bij de stap van 30 s hoort", async () => {
+      ok((await o.pg.textContent(".pas")).includes("Test P."), "naam ontbreekt");
+      const c = await o.pg.evaluate(() => document.getElementById("cv").dataset.code || "");
+      ok(/^HSAB1\.HS-AB-0001\.\d+\.[A-Za-z0-9_-]{16}$/.test(c), "code: " + c);
+      ok(Math.abs(+c.split(".")[2] - Math.floor(Date.now() / 30000)) <= 1, "verkeerde stap");
+      ok(!o.errs.length, o.errs.join(" | "));
+    });
+    await o.ctx.close();
   }
 
   // 6. Mobiel: niets steekt buiten het scherm

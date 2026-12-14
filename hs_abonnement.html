@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060b18">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<title>Mijn abonnement · Mon abonnement · HS</title>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#060b18;color:#eef3fc;font-family:Outfit,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
+.nl,.fr{display:inline}body:not(.only-nl):not(.only-fr) .nl+.fr::before{content:" / ";opacity:.5}
+body.only-nl .fr,body.only-fr .nl{display:none}
+.wrap{max-width:460px;margin:0 auto;padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;align-items:center;gap:10px}
+.top .lg{background:#fff;border-radius:8px;padding:4px 7px;display:grid;place-items:center}
+.top h1{margin:0;font-size:19px;font-weight:800;letter-spacing:-.01em;flex:1}
+.lng{display:flex}.lng button{font:700 12.5px Outfit,system-ui,sans-serif;color:#9fb0cf;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);padding:7px 10px;cursor:pointer}
+.lng button:first-child{border-radius:9px 0 0 9px}.lng button:last-child{border-radius:0 9px 9px 0;border-left:0}
+.lng button[aria-pressed=true]{background:#1f4e8c;color:#fff;border-color:#4d7cff}
+button:focus-visible{outline:2px solid #ffc917;outline-offset:2px}
+/* de pas */
+.pas{position:relative;overflow:hidden;background:#10294d;border-radius:18px;padding:18px 18px 16px;border:1px solid rgba(255,255,255,.1)}
+.pas::before,.pas::after,.pas i.s3{content:"";position:absolute;top:-10px;bottom:-10px;width:26px;transform:skewX(-18deg);opacity:.9}
+.pas::before{right:78px;background:#e8213f}.pas::after{right:44px;background:#4d82e0}.pas i.s3{right:10px;background:#8a919b}
+.pas>*{position:relative}
+.pas small{display:block;font-size:11.5px;color:#a9bbdc}
+.pas .nm{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:1px 0 12px;max-width:calc(100% - 110px);overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;font-weight:700;color:#fff;padding:4px 12px 4px 10px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.meta{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap}.meta b{display:block;font-size:14.5px;font-weight:600}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+/* nu */
+.nu{display:flex;align-items:center;gap:10px;border-radius:12px;padding:11px 14px;font-weight:700;font-size:15px;border:1px solid}
+.nu .d{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+.nu.vrij{color:#1fd38a;background:rgba(31,211,138,.1);border-color:rgba(31,211,138,.35)}
+.nu.k40{color:#ffc917;background:rgba(255,201,23,.09);border-color:rgba(255,201,23,.35)}
+.nu.geen{color:#c9d3e6;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14)}
+.nu.bad{color:#ff8a80;background:rgba(255,65,54,.1);border-color:rgba(255,65,54,.4)}
+/* code */
+.az{background:#fff;border-radius:16px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:12px;color:#10294d}
+.az canvas{width:min(68vw,250px);height:min(68vw,250px);image-rendering:pixelated;display:block}
+.az.off canvas{opacity:.08}
+.tm{width:100%;display:flex;align-items:center;gap:10px;font-size:12.5px;color:#4b5d7e}
+.bar{flex:1;height:5px;border-radius:3px;background:#dfe6f2;overflow:hidden}.bar i{display:block;height:100%;background:#1f4e8c;transform-origin:left;transition:transform 1s linear}
+.hint{font-size:12.5px;color:#4b5d7e;text-align:center;margin:0}
+/* producten */
+.pl{background:#0f1a34;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:4px 14px}
+.pl div{padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}.pl div:first-child{border-top:0}
+.pl b{display:block;font-size:14.5px}.pl span{font-size:13px;color:#9fb0cf}
+.foot{font-size:12.5px;color:#9fb0cf;text-align:center;line-height:1.5;margin:0}
+.msg{background:#0f1a34;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:22px 18px;text-align:center}
+.msg h2{margin:0 0 6px;font-size:19px}.msg p{margin:0;color:#9fb0cf;line-height:1.5;font-size:14.5px}
+.msg.bad{border-color:rgba(255,65,54,.45)}
+.ghost{font:600 13.5px Outfit,system-ui,sans-serif;color:#9fb0cf;background:transparent;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:9px 14px;cursor:pointer;margin:12px auto 0;display:block}
+.ghost.arm{color:#ff8a80;border-color:#ff4136}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style></head>
+<body>
+<div class="wrap">
+ <header class="top"><span class="lg" id="lg"></span><h1><span class="nl">Mijn abonnement</span><span class="fr">Mon abonnement</span></h1>
+  <div class="lng" role="group" aria-label="Taal / Langue"><button type="button" data-l="nl">NL</button><button type="button" data-l="fr">FR</button></div></header>
+ <main id="main" aria-live="polite"></main>
+</div>
+<script src="hs-aztec.js?v=20261214a"></script>
+<script src="hs-abo.js?v=20261214a"></script>
+<script>
+"use strict";
+var $=function(i){return document.getElementById(i)},L=HS.lang(),A=HSABO,API=A.API,KEY="hs_abo1";
+var S=HS.ls(KEY),ST=-1,ERR="",TICK=0,ARMD=0,WL=null;
+function F(){return !!(L.fr&&!L.nl)}
+function W(nl,fr){return F()?fr:nl}
+function applyLang(){document.body.className=L.nl&&L.fr?"":L.nl?"only-nl":"only-fr";document.documentElement.lang=F()?"fr":"nl";
+ document.querySelectorAll(".lng [data-l]").forEach(function(b){b.setAttribute("aria-pressed",!!L[b.dataset.l])});draw()}
+document.querySelectorAll(".lng [data-l]").forEach(function(b){b.onclick=function(){var k=b.dataset.l;L[k]=!L[k];if(!L.nl&&!L.fr)L[k==="nl"?"fr":"nl"]=true;HS.ls("hsstart4",L);applyLang()}});
+$("lg").innerHTML=HS.logo(22);
+function hm(t){var d=new Date(t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+
+/* koppellink: index.html…/hs_abonnement.html#k=<code> (eenmalig) */
+function koppel(k){
+ $("main").innerHTML='<div class="msg"><p>'+T("Abonnement koppelen aan dit toestel…","Liaison de l’abonnement à cet appareil…")+'</p></div>';
+ return fetch(API+"?hsabk=1",{method:"POST",body:JSON.stringify({k:k})}).then(function(r){return r.json()}).then(function(j){
+  if(!j.ok){ERR=j.error==="verlopen"?"link":"fout";return}
+  S={nr:j.pass.nr,sec:j.sec,pass:j.pass,t:Date.now()};HS.ls(KEY,S);ERR="";
+ }).catch(function(){ERR="net"})}
+
+/* gegevens verversen (ingetrokken? aangepast? ander toestel gekoppeld?) */
+function ververs(){
+ if(!S||!S.sec||S.los)return Promise.resolve();var st=Math.floor(Date.now()/3e4);
+ return A.code(S.nr,S.sec,st).then(function(c){return fetch(API+"?hsabs=1",{method:"POST",body:JSON.stringify({nr:S.nr,s:st,m:c.mac})})})
+  .then(function(r){return r.json()}).then(function(j){
+   if(j.ok){S.pass=j.pass;S.t=Date.now();delete S.los}else if(j.error==="ontkoppeld"||j.error==="weg"){S.los=j.error}
+   HS.ls(KEY,S);draw()}).catch(function(){})}
+
+function draw(){
+ var M=$("main"),fr=F();ST=-1;
+ if(ERR&&!S){M.innerHTML='<div class="msg bad"><h2>'+(ERR==="link"?T("Deze link werkt niet meer","Ce lien ne fonctionne plus"):ERR==="net"?T("Geen verbinding","Pas de connexion"):T("Koppelen mislukt","Échec de la liaison"))+'</h2><p>'+
+  (ERR==="link"?T("Een koppellink werkt één keer en 7 dagen lang. Vraag HS-Personeel om een nieuwe.","Un lien de liaison fonctionne une fois, pendant 7 jours. Demandez-en un nouveau au personnel CFH."):T("Probeer het straks opnieuw met dezelfde link.","Réessayez plus tard avec le même lien."))+'</p></div>';return}
+ if(!S){M.innerHTML='<div class="msg"><h2>'+T("Nog geen abonnement op dit toestel","Pas encore d’abonnement sur cet appareil")+'</h2><p>'+T("Je krijgt een koppellink van HS-Personeel. Open die op je telefoon, dan staat je abonnement hier.","Le personnel CFH vous envoie un lien de liaison. Ouvrez-le sur votre téléphone et votre abonnement apparaîtra ici.")+'</p></div>';return}
+ var p=S.pass,g=A.geldig(p,Date.now()),u=A.uitleg(g,p.kl),los=!!S.los,cls=los||!g.ok?"bad":g.w;
+ if(los)u=S.los==="weg"?["Dit abonnement bestaat niet meer","Cet abonnement n’existe plus"]:["Dit toestel is niet meer gekoppeld","Cet appareil n’est plus lié"];
+ var P=A.ORDER.filter(function(k){return (p.prod||[]).indexOf(k)>=0});
+ M.innerHTML='<section class="pas" aria-label="'+W("Abonnementspas","Carte d’abonnement")+'"><i class="s3"></i><small>'+T("Houder","Titulaire")+'</small><div class="nm">'+esc(p.naam)+'</div>'+
+  '<div class="chips">'+P.map(function(k){var x=A.PROD[k];return '<span class="chip" style="background:'+x.c+'">'+esc(fr?x.fr:x.nl)+'</span>'}).join("")+'</div>'+
+  '<div class="meta"><div><small>'+T("Klasse","Classe")+'</small><b>'+(p.kl===1?T("1e klas","1re classe"):T("2e klas","2e classe"))+'</b></div><div><small>'+T("Geldig","Valable")+'</small><b>'+esc(A.fdate(p.van,fr))+' – '+esc(A.fdate(p.tot,fr))+'</b></div><div><small>'+T("Nummer","Numéro")+'</small><b class="mono">'+esc(p.nr)+'</b></div></div></section>'+
+  '<div class="nu '+cls+'" role="status"><span class="d"></span><span>'+T(u[0],u[1])+'</span></div>'+
+  '<div class="az'+(los||!g.ok?" off":"")+'"><canvas id="cv" width="300" height="300" role="img" aria-label="'+W("Aztec-code van je abonnement","Code Aztec de votre abonnement")+'"></canvas>'+
+  (los||!g.ok?'<p class="hint">'+T("Geen geldige code.","Pas de code valable.")+'</p>':'<div class="tm"><div class="bar"><i id="bar"></i></div><span id="sec">30 s</span></div><p class="hint">'+T("De code wisselt elke 30 seconden. Een screenshot werkt dus niet.","Le code change toutes les 30 secondes. Une capture d’écran ne fonctionne donc pas.")+'</p>')+'</div>'+
+  '<div class="pl">'+P.map(function(k){var x=A.PROD[k];return '<div><b>'+esc(fr?x.fr:x.nl)+'</b><span>'+esc(fr?x.sfr:x.snl)+'</span></div>'}).join("")+'</div>'+
+  '<p class="foot">'+T("Gekoppeld aan dit toestel. Wijzigen kan alleen via HS-Personeel.","Lié à cet appareil. Seul le personnel CFH peut le modifier.")+(S.t?'<br>'+T("Bijgewerkt om ","Mis à jour à ")+hm(S.t):'')+'</p>'+
+  '<button type="button" class="ghost" id="wis">'+T("Van dit toestel verwijderen","Retirer de cet appareil")+'</button>';
+ $("wis").onclick=function(){if(Date.now()-ARMD>5000){ARMD=Date.now();this.classList.add("arm");this.innerHTML=T("Tik nogmaals: je hebt dan een nieuwe link nodig","Touchez encore : il faudra un nouveau lien");return}HS.ls(KEY,null);S=null;draw()};
+ if(!los&&g.ok)tick();else{var c=$("cv");if(c){var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,300,300)}}
+}
+/* elke seconde: balk bijwerken, bij een nieuwe stap van 30 s een nieuwe code tekenen */
+function tick(){
+ var c=$("cv");if(!c||!S||S.los)return;var now=Date.now(),st=Math.floor(now/3e4),left=30-Math.floor((now%3e4)/1000);
+ if($("sec"))$("sec").textContent=left+" s";if($("bar"))$("bar").style.transform="scaleX("+(left/30)+")";
+ if(st!==ST){ST=st;A.code(S.nr,S.sec,st).then(function(r){if(st!==ST)return;var z=HSAztec.encode(new TextEncoder().encode(r.txt)),n=z.size,sc=Math.floor(300/n),o=Math.floor((300-n*sc)/2),x=c.getContext("2d");
+  x.fillStyle="#fff";x.fillRect(0,0,300,300);x.fillStyle="#000";for(var i=0;i<n;i++)for(var j=0;j<n;j++)if(z.get(i,j))x.fillRect(o+i*sc,o+j*sc,sc,sc);c.dataset.code=r.txt})}
+}
+setInterval(function(){if(!document.hidden)tick()},1000);
+setInterval(function(){if(!document.hidden)ververs()},10*6e4);
+document.addEventListener("visibilitychange",function(){if(!document.hidden){ST=-1;draw();ververs();lock()}});
+/* scherm aan houden terwijl de code zichtbaar is (als de browser dat kan) */
+function lock(){try{if(navigator.wakeLock&&!WL&&S&&!S.los)navigator.wakeLock.request("screen").then(function(w){WL=w;w.addEventListener("release",function(){WL=null})}).catch(function(){})}catch(e){}}
+
+(function start(){
+ var m=/[#&]k=([A-Za-z0-9_-]{20,40})/.exec(location.hash);
+ applyLang();
+ var go=m?koppel(m[1]).then(function(){try{history.replaceState(null,"",location.pathname)}catch(e){}}):Promise.resolve();
+ go.then(function(){draw();return ververs()}).then(lock);
+})();
+</script>
+</body></html>

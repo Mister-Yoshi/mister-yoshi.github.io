@@ -9,6 +9,7 @@ on:
     branches: [HS-Look]
     paths:
       - "hs-net.js"
+      - "worker/**"
       - "tests/**"
       - ".github/workflows/tests.yml"
   pull_request:
@@ -26,3 +27,5 @@ jobs:
         run: node --check hs-net.js && node --check worker/ns-worker.js
       - name: Testset draaien
         run: node tests/run.js
+      - name: Abonnementen (Worker)
+        run: cat worker/hs-shim.js hs-net.js worker/ns-worker.js > /tmp/worker.mjs && node tests/abo.mjs

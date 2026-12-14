@@ -618,3 +618,15 @@ Nieuw ontwerp: groot venster met links de stappen (1 soort als vijf schuine HS-t
 - De telling klopt per rit: `disPreview` geeft nu ook `per` (rijden niet, ingekort, omgeleid, vertraagd), zodat de groepen samen het aantal ritten zijn.
 - Informatie zonder bericht wordt niet opgeslagen; bij wisselen van soort maakt de tekst zichzelf opnieuw.
 - **Meerdere stations**: bij *Op station(s)* voeg je met *＋ Nog een station* meer stations toe. De status krijgt `ats` (lijst) en `at` (het eerste station, voor oudere pagina's). De rekenmotor maakt per station een eigen storing met hetzelfde soort, gevolg en eindtijd; lijnkaart, reisinformatie, Insta-generator en Discord tonen alle stations.
+
+## HS-abonnementen
+
+Persoonlijke abonnementen met een **Aztec-code die elke 30 seconden wisselt** (een screenshot werkt dus niet).
+
+- **Soorten** (`hs-abo.js`): *Personeel* (vrij reizen op het hele net + korting in de winkels op HS-stations), *HS 100%* (altijd vrij, ook HSL en TGV), *HS 100% Dal Vrij*, *HS 100% Weekend Vrij*, *HS 40% Dal Voordeel*, *HS 40% Weekend Voordeel*. Klasse 1 of 2 per abonnement. Daluren: ma–vr vóór 06:30, 09:00–16:00 en vanaf 18:30, weekend de hele dag. Weekend: vrijdag 18:00 tot maandag 04:00.
+- **Uitgeven en aanpassen alleen in HS-Diensten** (tegel *HS Abonnementen*, `hs-abonnementen.js`): naam op de pas, soorten, klasse, periode; koppellink maken, intrekken, verwijderen.
+- **Privacy**: per houder alleen een naam of bijnaam. Geen geboortedatum, foto of e-mail. Alles staat in de Worker (KV), niet in de repo.
+- **Koppelen**: de houder opent de koppellink (`hs_abonnement.html#k=…`, eenmalig, 7 dagen) op de telefoon. Daar komt een toestelsleutel; een nieuwe koppellink ontkoppelt de oude telefoon.
+- **Code**: `HSAB1.<nummer>.<stap>.<handtekening>` (HMAC met de toestelsleutel, stap = 30 s).
+- **Controleren** in HS Ticketing → Controleren: de scanner herkent de code en vraagt de Worker (online). Codes ouder dan ongeveer een minuut worden afgekeurd.
+- Worker: `?hsab` (beheer, met Diensten-toegang), `?hsabk` (koppelen), `?hsabs` (pas verversen), `?hsabc` (controle). Test: `tests/abo.mjs`.
