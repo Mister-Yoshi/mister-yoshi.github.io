@@ -897,7 +897,6 @@ body.only-nl .matc .mv small .fr,body.only-fr .matc .mv small .nl{display:none}
 .aph,.apn,.apm,#p-pers,#apab{display:none}
 @media(max-width:760px){
  body.appm .side,body.appm .main>.top,body.appm .main>.rail,body.appm .bg{display:none!important}
- body.appm{background:#060b18!important;background-image:none!important}
  body.appm .main>footer{display:none}
  body.appm .main{padding:0 0 calc(86px + env(safe-area-inset-bottom))}
  body.appm .panel{padding:14px 14px 0}
