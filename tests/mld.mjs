@@ -18,8 +18,12 @@ ok(r.ok && r.sec && r.mld.nr === "HS-MLD-0001" && r.mld.st === "open", "melding 
 const nr = r.mld.nr, sec = r.sec;
 const chan = DC.filter((d) => d.u.includes("/channels/111/")), dmOpen = DC.filter((d) => d.u.endsWith("/users/@me/channels")), dm = DC.filter((d) => d.u.includes("/channels/dm42/"));
 ok(chan.length === 1 && chan[0].b.embeds[0].title.includes("HS-MLD-0001"), "bericht in het Discord-systeemkanaal");
-ok(dmOpen.length === 1 && dmOpen[0].b.recipient_id === "999" && dm.length === 1 && dm[0].b.content.startsWith("🚨"), "privébericht aan de eigenaar (met 🚨 bij agressie)");
+ok(dmOpen.length === 1 && dmOpen[0].b.recipient_id === "999" && dm.length === 1 && dm[0].b.content.includes("🚨 **Agressie"), "privébericht aan de eigenaar (met 🚨 bij agressie)");
 ok(!JSON.stringify(DC).includes("1.2.3.4"), "geen IP-adres naar Discord");
+const dmc = dm[0].b.content;
+ok(/^(Goedemorgen|Goedemiddag|Goedenavond|Goedenacht)! 👋/.test(dmc) && dmc.includes("Zo pak je hem op") && dmc.includes("Oppakken") && dmc.includes("Trein IC 2014 (rijtuig 3), bij Gendtricht"), "privébericht: begroeting, melding en hoe je hem oppakt");
+ok(dm[0].b.components[0].components[0].url === "https://mister-yoshi.github.io/hs_diensten.html?na=meldingen&nr=HS-MLD-0001" && dmc.length <= 2000, "privébericht: knop naar de melding in HS Diensten");
+if (process.env.TOON) console.log("\n" + dmc + "\n[knop] " + dm[0].b.components[0].components[0].label + " → " + dm[0].b.components[0].components[0].url + "\n");
 for (let i = 0; i < 4; i++) await call("hsmldn=1", { cat: "vies", x: "Toilet is kapot en vies", waar: { t: "st", st: "Assen" } }, "5.5.5.5");
 ok((await call("hsmldn=1", { cat: "vies", x: "Toilet is kapot en vies", waar: { t: "st", st: "Assen" } }, "5.5.5.5")).ok, "vijfde melding binnen een uur mag nog");
 ok((await call("hsmldn=1", { cat: "vies", x: "Toilet is kapot en vies", waar: { t: "st", st: "Assen" } }, "5.5.5.5")).error === "veel", "zesde binnen een uur geweigerd (spam)");
@@ -36,6 +40,9 @@ r = await call("hsmld=1", { token, op: "st", nr, st: "opgelost", pid: "40217", x
 ok(r.ok && r.mld.st === "opgelost", "opgelost");
 r = await call("hsmldm=1", { nr, sec, x: "Hij is weer ingestapt!" });
 ok(r.ok && r.mld.st === "opgepakt", "reactie van de melder opent de melding weer");
+const dm2 = DC.filter((d) => d.u.includes("/channels/dm42/")).pop().b.content;
+ok(dm2.includes("heeft gereageerd") && dm2.includes("opgepakt door **40217**"), "privébericht bij een reactie: wie hem heeft opgepakt");
+if (process.env.TOON) console.log("\n" + dm2 + "\n");
 ok((await call("hsmldm=1", { nr, sec: "fout", x: "hoi" })).error === "weg", "reageren zonder sleutel geweigerd");
 ok((await call("hsmld=1", { token, op: "del", nr })).ok && (await call("hsmlds=1", { list: [{ nr, sec }] })).list[0].weg, "verwijderen");
 globalThis.fetch = realFetch;

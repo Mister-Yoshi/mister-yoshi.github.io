@@ -3,7 +3,7 @@
    Nodig op de pagina: hs.js (T, esc, HS.logo), $, L, TOK, unl en TRAIN_API. Gebruikt de vormgeving van Abonnementen/UvB (ab*, uv*). */
 (function () {
   "use strict";
-  var LIST = [], CUR = null, Q = "", FLT = "act", ARM = {};
+  var LIST = [], CUR = null, Q = "", FLT = "act", ARM = {}, WANT = "";
   var CAT = { overlast: ["🔊", "Overlast", "Nuisances"], agressie: ["🚨", "Agressie of onveilig", "Agression ou danger"], vies: ["🧻", "Vies of kapot in de trein", "Sale ou en panne à bord"], station: ["🏚️", "Probleem op het station", "Problème en gare"], info: ["📢", "Reisinformatie klopt niet", "Info voyageurs erronée"], anders: ["💬", "Anders", "Autre"] };
   var STX = { open: ["Nieuw", "Nouveau", "in"], opgepakt: ["Opgepakt", "Pris en charge", "wacht"], opgelost: ["Opgelost", "Résolu", "ok"] };
   function F() { return !!(L.fr && !L.nl); }
@@ -32,11 +32,11 @@
     $("mdr").onclick = load;
     d.querySelectorAll("#mdf [data-v]").forEach(function (b) { b.onclick = function () { FLT = b.dataset.v; list(); }; });
   }
-  function open() { if (!unl) return; shell(); var d = $("md"); relang(); if (!d.open) d.showModal(); $("mdls").innerHTML = '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>'; load(); }
+  function open(nr) { if (!unl) return; if (typeof nr === "string" && /^HS-MLD-\d{4,6}$/.test(nr)) WANT = nr; shell(); var d = $("md"); relang(); if (!d.open) d.showModal(); $("mdls").innerHTML = '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>'; load(); }
   function load() {
     return api({ op: "list" }).then(function (j) {
       if (!j.ok) { $("mdls").innerHTML = '<p class="abnote bad">' + esc(errTx(j)) + '</p>'; return; }
-      LIST = j.list || []; if (CUR) CUR = LIST.filter(function (x) { return x.nr === CUR.nr; })[0] || null; list(); edit();
+      LIST = j.list || []; if (WANT) { CUR = LIST.filter(function (x) { return x.nr === WANT; })[0] || null; if (CUR && CUR.st === "opgelost") FLT = "all"; WANT = ""; } else if (CUR) CUR = LIST.filter(function (x) { return x.nr === CUR.nr; })[0] || null; list(); edit();
     }).catch(function () { $("mdls").innerHTML = '<p class="abnote bad">' + T("Geen verbinding met de Worker.", "Pas de connexion au Worker.") + '</p>'; });
   }
   function list() {

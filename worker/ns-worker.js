@@ -1962,10 +1962,27 @@ async function hsMld(req, env, q, out) {
   const get = async (nr) => (/^HS-MLD-\d{4,6}$/.test(nr || "") ? JSON.parse((await KV.get("hsmld:" + nr)) || "null") : null);
   const put = (m) => KV.put("hsmld:" + m.nr, JSON.stringify(m));
   const txt = (x, n) => String(x || "").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").trim().slice(0, n);
-  const waarTx = (w) => w ? (w.t === "tr" ? "trein " + (w.tr || "?") + (w.wg ? " (rijtuig " + w.wg + ")" : "") + (w.st ? ", bij " + w.st : "") : "station " + (w.st || "?")) : "?";
-  const notify = async (m, kop, x) => { const e = { title: kop + " · " + m.nr, color: m.cat === "agressie" ? 0xff4136 : 0xffc917, description: (x || "").slice(0, 400) || undefined,
-    fields: [{ name: "Soort", value: MLDCAT[m.cat] || m.cat, inline: true }, { name: "Waar", value: waarTx(m.waar).slice(0, 200), inline: true }], footer: { text: "Afhandelen in HS Diensten → Meldingen" } };
-    try { await dcPost(env, { embeds: [e] }); } catch (err) {} await dcDM(env, { content: (m.cat === "agressie" ? "🚨 " : "📣 ") + kop + " (" + m.nr + ")", embeds: [e] }); };
+  const waarTx = (w) => w ? (w.t === "tr" ? "Trein " + (w.tr || "?") + (w.wg ? " (rijtuig " + w.wg + ")" : "") + (w.st ? ", bij " + w.st : "") : "Station " + (w.st || "?")) : "?";
+  // Discord: kort bericht in het systeemkanaal, en een net privébericht aan de eigenaar met begroeting, de melding, hoe je hem oppakt en een knop naar de melding
+  const notify = async (m, kop, x, reactie) => {
+    const url = "https://mister-yoshi.github.io/hs_diensten.html?na=meldingen&nr=" + m.nr, urgent = m.cat === "agressie";
+    const e = { title: kop + " · " + m.nr, url, color: urgent ? 0xff4136 : 0xffc917, description: (x || "").slice(0, 400) || undefined,
+      fields: [{ name: "Soort", value: MLDCAT[m.cat] || m.cat, inline: true }, { name: "Waar", value: waarTx(m.waar).slice(0, 200), inline: true }], footer: { text: "Afhandelen in HS Diensten → Meldingen" } };
+    try { await dcPost(env, { embeds: [e] }); } catch (err) {}
+    const u = Number(new Date().toLocaleString("en-GB", { timeZone: "Europe/Amsterdam", hour: "numeric", hour12: false })), groet = u < 6 ? "Goedenacht" : u < 12 ? "Goedemorgen" : u < 18 ? "Goedemiddag" : "Goedenavond";
+    const tijd = new Date(reactie ? Date.now() : m.t).toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    const quote = (x || "").slice(0, 600).split("\n").map((r) => "> " + r).join("\n");
+    const stappen = m.st === "open"
+      ? "**Zo pak je hem op**\n1. Open de melding met de knop hieronder (HS Diensten, inloggen als personeel).\n2. Tik op **Oppakken**: je Personeel ID uit HS In dienst wordt erbij gezet en de melder ziet dat iemand ermee bezig is.\n3. Stuur de melder een bericht als je meer wilt weten of wilt laten weten wat er gebeurt.\n4. Klaar? Tik op **Opgelost**."
+      : "**Wat nu?**\nLees de reactie in HS Diensten en stuur de melder een bericht. " + (m.pid ? "De melding is opgepakt door **" + m.pid + "**." : "De melding is nog niet opgepakt.") + " Is het klaar, tik dan op **Opgelost**.";
+    const content = [groet + "! 👋", "",
+      reactie ? "De melder van **" + m.nr + "** heeft gereageerd." : "Er is een nieuwe melding binnengekomen bij HS.", "",
+      (urgent ? "🚨" : "📣") + " **" + (MLDCAT[m.cat] || m.cat) + "** · `" + m.nr + "`",
+      "📍 " + waarTx(m.waar), "🕐 " + tijd, quote, "",
+      urgent && !reactie ? "⚠️ **Agressie of een onveilige situatie:** waarschuw meteen de conducteur of de hulpdiensten als dat nodig is, en pak de melding daarna op.\n" : "",
+      stappen].filter((r, i, A) => r !== "" || (A[i - 1] !== "" && i > 0)).join("\n").slice(0, 1900);
+    await dcDM(env, { content, components: [{ type: 1, components: [{ type: 2, style: 5, label: "Melding openen", url, emoji: { name: urgent ? "🚨" : "📣" } }] }] });
+  };
   // reiziger: nieuwe melding (max. 5 per uur per adres)
   if (q.has("hsmldn")) {
     const ip = req.headers.get("CF-Connecting-IP") || "?", rk = "mldip:" + ip, n0 = +(await KV.get(rk)) || 0;
@@ -1978,7 +1995,7 @@ async function hsMld(req, env, q, out) {
     await KV.put(rk, String(n0 + 1), { expirationTtl: 3600 });
     const n = (+(await KV.get("hsmld-seq")) || 0) + 1; await KV.put("hsmld-seq", String(n));
     const m = { nr: "HS-MLD-" + String(n).padStart(4, "0"), t: Date.now(), cat, waar, x, st: "open", sec: abRand(24), msg: [] };
-    await put(m); await notify(m, "Nieuwe melding: " + MLDCAT[cat], x);
+    await put(m); await notify(m, "Nieuwe melding: " + MLDCAT[cat], x, false);
     return out({ ok: true, sec: m.sec, mld: mldPub(m) });
   }
   // reiziger: eigen meldingen verversen
@@ -1988,7 +2005,7 @@ async function hsMld(req, env, q, out) {
     const m = await get(b.nr); if (!m || m.sec !== b.sec) return out({ ok: false, error: "weg" }, 404);
     const x = txt(b.x, 1000); if (!x) return out({ ok: false, error: "x" }, 400);
     if (m.st === "opgelost") m.st = m.pid ? "opgepakt" : "open"; // reageren op een opgeloste melding opent hem weer
-    m.msg = (m.msg || []).concat([{ t: Date.now(), w: "r", x }]).slice(-40); await put(m); await notify(m, "Reactie van de melder", x);
+    m.msg = (m.msg || []).concat([{ t: Date.now(), w: "r", x }]).slice(-40); await put(m); await notify(m, "Reactie van de melder", x, true);
     return out({ ok: true, mld: mldPub(m) });
   }
   // personeel
