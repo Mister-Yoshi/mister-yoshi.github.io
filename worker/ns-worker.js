@@ -1753,7 +1753,7 @@ async function hsVandaagEmbed(env) {
 }
 
 /* ================= HS-abonnementen =================
-   KV: hsab:<nr> = { nr, naam, prod[], kl, van, tot, in, sec, t }   (sec = toestelsleutel, alleen na koppelen)
+   KV: hsab:<nr> = { nr, naam, pid?, prod[], kl, van, tot, in, sec, t }   (pid = Personeel ID, alleen bij "pers")   (sec = toestelsleutel, alleen na koppelen)
        hsabk:<code> = nr (koppellink, 7 dagen, eenmalig)              hsab-seq = volgnummer
    Code in de Aztec: HSAB1.<nr>.<stap>.<mac>  (stap = 30 s, mac = HMAC-SHA256(sec, "HSAB1.<nr>.<stap>") eerste 12 bytes, base64url)
    Alleen een naam (of bijnaam): geen geboortedatum, foto of e-mail. */
@@ -1769,7 +1769,7 @@ async function abMac(sec, msg) {
    Bijzondere dagen uit HS Net (net.cal) tellen ook als dal. */
 async function abCal(KV) { try { const n = JSON.parse((await KV.get("hsnet-v1")) || "null"); globalThis.HSABO.setCal((n && n.cal) || []); } catch (e) { globalThis.HSABO.setCal([]); } }
 const abGeldig = (a, t) => globalThis.HSABO.geldig(a, t);
-const abPub = (a) => ({ nr: a.nr, naam: a.naam, prod: a.prod, kl: a.kl, van: a.van, tot: a.tot, in: !!a.in, gekoppeld: !!a.sec, t: a.t });
+const abPub = (a) => ({ nr: a.nr, naam: a.naam, ...(a.pid ? { pid: a.pid } : {}), prod: a.prod, kl: a.kl, van: a.van, tot: a.tot, in: !!a.in, gekoppeld: !!a.sec, t: a.t });
 async function hsAbo(req, env, q, out) {
   const KV = env.HS_KV;
   if (!KV) return out({ ok: false, error: "nokv" }, 500);
@@ -1825,7 +1825,11 @@ async function hsAbo(req, env, q, out) {
     let a = b.nr ? await get(b.nr) : null, kc = "";
     if (b.nr && !a) return out({ ok: false, error: "weg" }, 404);
     if (!a) { const n = (+(await KV.get("hsab-seq")) || 0) + 1; await KV.put("hsab-seq", String(n)); a = { nr: "HS-AB-" + String(n).padStart(4, "0"), t: Date.now() }; }
+    const pid = String(b.pid || "").trim().toUpperCase();
+    if (pid && !/^[A-Z0-9-]{1,12}$/.test(pid)) return out({ ok: false, error: "pid" }, 400);
+    if (pid && prod.includes("pers")) { const r = await KV.list({ prefix: "hsab:" }); for (const k of r.keys) { const o = JSON.parse((await KV.get(k.name)) || "null"); if (o && o.pid === pid && o.nr !== a.nr) return out({ ok: false, error: "piddub" }, 409); } }
     Object.assign(a, { naam, prod, kl: b.kl === 1 ? 1 : 2, van, tot });
+    if (pid && prod.includes("pers")) a.pid = pid; else delete a.pid;
     if (!a.sec && !a.kc) kc = await link(a);
     await KV.put("hsab:" + a.nr, JSON.stringify(a));
     return out({ ok: true, pass: abPub(a), k: kc });

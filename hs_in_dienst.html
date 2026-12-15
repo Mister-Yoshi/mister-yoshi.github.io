@@ -294,6 +294,7 @@ html,body{background-color:#060b18}
 @keyframes popin{from{transform:scale(.3) rotate(-20deg)}}
 @keyframes rp{to{transform:scale(2.6);opacity:0}}
 @keyframes sheet{from{transform:translateY(100%)}}
+.psw{margin-bottom:10px}.psw select{width:100%}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 </head>
@@ -313,6 +314,7 @@ html,body{background-color:#060b18}
 
 <section class="card" id="fm">
 <div class="mu" id="sm" style="font-weight:700;color:var(--ok)"></div><button type="button" class="btn ghost shb hid" id="shl"></button><h2 id="h1"></h2>
+<div class="psw hid" id="psw"><label id="lps" for="ps"></label><select id="ps"></select></div>
 <div class="r2"><div><label id="l1" for="nr"></label><input id="nr" inputmode="numeric" autocomplete="off"></div><div><label id="l2" for="nm"></label><input id="nm" autocomplete="name"></div></div>
 <label id="l3" for="fn"></label><select id="fn"></select>
 <label id="l4" for="s0"></label><div class="gr"><input id="s0" list="stl" autocomplete="off"><button type="button" class="gb" id="g0" aria-label="GPS">📍</button></div><div class="gi" id="gi0"></div><div class="tp0" id="tp0"><button type="button" class="btn alt2" id="bt0"></button><div class="gi" id="ti0"></div><ul class="nbl" id="tl0"></ul><div class="offp hid" id="op0"><div class="gi" id="oi0"></div><ul class="nbl" id="ol0"></ul><button type="button" class="lnk" id="os0"></button></div><div class="tsel hid" id="ts0"></div></div><div class="r2"><div><label id="l6" for="t0"></label><input id="t0" type="time"></div><div><label id="l7" for="c0"></label><input id="c0" type="number" min="0" inputmode="numeric" placeholder="0"></div></div>
@@ -357,11 +359,20 @@ function save(){try{localStorage.setItem("hsdienst",JSON.stringify({S,lang,last:
 const f=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
 const hm=t=>new Date(t).toLocaleTimeString(lang==="fr"?"fr-BE":"nl-NL",{hour:"2-digit",minute:"2-digit"});
 const dur=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+/* Personeel uit HS-abonnementen (abonnement Personeel met Personeel ID). Alleen met HS-Diensten-toegang op dit toestel. */
+let PS=[];
+function psTok(){try{const t=sessionStorage.getItem("hs_tok");if(t)return t;const k=JSON.parse(localStorage.getItem("hs_tok_keep")||"null");if(k&&k.t&&k.u>Date.now())return k.t}catch(e){}return ""}
+function psDraw(){const w=$("psw"),sl=$("ps");if(!w)return;w.classList.toggle("hid",!PS.length||S.on);if(!PS.length)return;const fr=lang==="fr",cur=$("nr").value.trim().toUpperCase();
+ $("lps").textContent=fr?"Personnel (abonnements CFH)":"Personeel (uit HS-abonnementen)";
+ sl.innerHTML='<option value="">'+(fr?"Choisir… ou saisir ci-dessous":"Kies… of vul hieronder zelf in")+'</option>'+PS.map((p,i)=>'<option value="'+i+'"'+(p.pid===cur?" selected":"")+'>'+esc(p.pid+" · "+p.naam)+'</option>').join("")}
+function psLoad(){const tk=psTok();if(!tk)return;fetch(API+"?hsab=1",{method:"POST",body:JSON.stringify({op:"list",token:tk})}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.list)return;
+ const d=new Date(),td=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ PS=j.list.filter(p=>p.pid&&(p.prod||[]).indexOf("pers")>=0&&!p.in&&(!p.van||p.van<=td)&&(!p.tot||p.tot>=td)).sort((a,b)=>a.pid.localeCompare(b.pid,undefined,{numeric:true}));psDraw()}).catch(()=>{})}
 function render(){
 const t=T[lang];document.documentElement.lang=lang;document.title=t.brand+" – "+(lang==="fr"?"Service":"In dienst");
 $("brand").textContent=t.brand;$("sub").textContent=t.sub;
 $("bn").classList.toggle("on",lang==="nl");$("bf").classList.toggle("on",lang==="fr");
-["h1","l1","l2","l3","l4","l6","l7","h2","l5"].forEach(k=>$(k).textContent=t[k]);
+["h1","l1","l2","l3","l4","l6","l7","h2","l5"].forEach(k=>$(k).textContent=t[k]);psDraw();
 $("bin").textContent=t.bin;$("bt0").textContent=t.bt0;$("os0").textContent=t.later;p0Draw();$("l8").textContent=t.l8;$("shc").textContent="📤 "+t.shr;$("shl").textContent="📤 "+t.shrl;$("shl").classList.toggle("hid",S.on||!LAST);$("offx").placeholder=lang==="fr"?"Autre gare…":"Andere halte…";$("offs").textContent=t.later;$("lgt").textContent=S.log.length?t.tap:"";$("esv").textContent=t.sv;$("ecn").textContent=t.cancel;$("el1").textContent=t.et;$("el2").textContent=t.etr;$("el3").textContent=t.eoff;$("el4").textContent=t.edur;if(!edDel)$("edel").textContent=t.del;$("bnb").textContent=t.bnb;$("mans").textContent=t.mans;$("lgh").textContent=t.lgh;$("bnb").disabled=!!S.p;$("hmb").setAttribute("aria-label",t.home);$("bov").textContent=t.bov;$("bpz").textContent=S.p?t.bpe:t.bpz;$("bov").disabled=$("pl").disabled=$("mn").disabled=!!S.p;$("bout").textContent=t.bout;
 const sel=$("fn"),cur=S.on?S.fn:sel.selectedIndex>=0?sel.selectedIndex:0;
 sel.innerHTML=t.fn.map((x,i)=>"<option value='"+i+"'>"+x+"</option>").join("");sel.value=cur;
@@ -545,6 +556,9 @@ $("shl").onclick=()=>{if(LAST)shareCard(LAST)};
  upd();
 })();
 render();
+$("ps").onchange=function(){const p=PS[+this.value];if(!p||this.value==="")return;$("nr").value=p.pid;$("nm").value=p.naam;$("er").textContent=""};
+$("nr").addEventListener("input",()=>{if(!PS.length)return;const v=$("nr").value.trim().toUpperCase(),i=PS.findIndex(p=>p.pid===v);$("ps").value=i>=0?String(i):""});
+psLoad();
 </script>
 </body>
 </html>

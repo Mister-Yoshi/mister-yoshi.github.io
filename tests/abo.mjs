@@ -17,6 +17,15 @@ ok((await call("hsab=1", { token, op: "save", naam: "X", prod: ["onzin"], van: "
 let r = await call("hsab=1", { token, op: "save", naam: "Test P.", prod: ["pers", "vrij"], kl: 1, van: "2026-01-01", tot: "2099-12-31" });
 ok(r.ok && /^HS-AB-0001$/.test(r.pass.nr) && r.k, "aanmaken geeft nummer en koppellink");
 const nr = r.pass.nr;
+// Personeel ID (alleen bij abonnement Personeel, uniek, zichtbaar in de lijst voor HS In dienst)
+const rp = await call("hsab=1", { token, op: "save", nr, naam: "Test P.", prod: ["pers", "vrij"], kl: 1, van: "2026-01-01", tot: "2099-12-31", pid: "40217" });
+ok(rp.ok && rp.pass.pid === "40217", "Personeel ID opgeslagen");
+ok((await call("hsab=1", { token, op: "save", naam: "Ander", prod: ["pers"], van: "2026-01-01", tot: "2099-12-31", pid: "40217" })).error === "piddub", "dubbel Personeel ID geweigerd");
+ok((await call("hsab=1", { token, op: "save", naam: "Ander", prod: ["pers"], van: "2026-01-01", tot: "2099-12-31", pid: "40 217<x>" })).error === "pid", "ongeldig Personeel ID geweigerd");
+let r2 = await call("hsab=1", { token, op: "save", naam: "Klant", prod: ["vrij"], van: "2026-01-01", tot: "2099-12-31", pid: "999" });
+ok(r2.ok && !r2.pass.pid, "geen Personeel ID zonder abonnement Personeel");
+await call("hsab=1", { token, op: "del", nr: r2.pass.nr });
+ok((await call("hsab=1", { token, op: "list" })).list.some((p) => p.pid === "40217"), "lijst geeft Personeel ID mee");
 const kp = await call("hsabk=1", { k: r.k });
 ok(kp.ok && kp.sec && kp.pass.gekoppeld, "koppelen geeft toestelsleutel");
 ok((await call("hsabk=1", { k: r.k })).error === "verlopen", "koppellink werkt maar één keer");

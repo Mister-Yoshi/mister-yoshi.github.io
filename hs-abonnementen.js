@@ -17,7 +17,7 @@
   }
   function errTx(j) {
     var e = j && j.error;
-    return e === "token" ? W("Je toegang is verlopen. Log opnieuw in.", "Ton accès a expiré. Reconnecte-toi.") : e === "naam" ? W("Vul een naam in.", "Indique un nom.") : e === "prod" ? W("Kies minstens één abonnement.", "Choisis au moins un abonnement.")
+    return e === "token" ? W("Je toegang is verlopen. Log opnieuw in.", "Ton accès a expiré. Reconnecte-toi.") : e === "pid" ? W("Personeel ID: alleen letters, cijfers en -, max. 12 tekens.", "ID du personnel : lettres, chiffres et - seulement, 12 caractères max.") : e === "piddub" ? W("Dit Personeel ID hoort al bij een ander abonnement.", "Cet ID du personnel appartient déjà à un autre abonnement.") : e === "naam" ? W("Vul een naam in.", "Indique un nom.") : e === "prod" ? W("Kies minstens één abonnement.", "Choisis au moins un abonnement.")
       : e === "periode" ? W("De periode klopt niet: ‘tot’ moet na ‘van’ liggen.", "La période est incorrecte : la fin doit suivre le début.") : e === "nokv" ? W("De Worker mist de KV-koppeling HS_KV.", "Il manque la liaison KV HS_KV au Worker.")
       : e === "weg" ? W("Dit abonnement bestaat niet meer.", "Cet abonnement n’existe plus.") : W("Er ging iets mis. Is de Worker bijgewerkt?", "Une erreur s’est produite. Le Worker est-il à jour ?");
   }
@@ -56,11 +56,11 @@
   }
   function chips(p, fr) { return A.ORDER.filter(function (k) { return (p.prod || []).indexOf(k) >= 0; }).map(function (k) { var x = A.PROD[k]; return '<span class="abchip" style="background:' + x.c + '">' + esc(fr ? x.fr : x.nl) + '</span>'; }).join(""); }
   function list() {
-    var E = $("abls"), fr = F(), L0 = LIST.filter(function (p) { return !Q || p.naam.toLowerCase().indexOf(Q) >= 0 || p.nr.toLowerCase().indexOf(Q) >= 0; });
+    var E = $("abls"), fr = F(), L0 = LIST.filter(function (p) { return !Q || p.naam.toLowerCase().indexOf(Q) >= 0 || p.nr.toLowerCase().indexOf(Q) >= 0 || (p.pid || "").toLowerCase().indexOf(Q) >= 0; });
     if (!LIST.length) { E.innerHTML = '<div class="abempty"><b>' + T("Nog geen abonnementen", "Pas encore d’abonnements") + '</b><p>' + T("Maak er een met ＋ Nieuw. De houder krijgt een koppellink voor de telefoon.", "Créez-en un avec ＋ Nouveau. Le titulaire reçoit un lien pour son téléphone.") + '</p></div>'; return; }
     E.innerHTML = L0.map(function (p) {
       var s = state(p), on = CUR && CUR.nr === p.nr;
-      return '<button type="button" class="abrow' + (on ? " on" : "") + '" data-nr="' + esc(p.nr) + '" aria-pressed="' + on + '"><span class="abr1"><b>' + esc(p.naam) + '</b><span class="abst ' + s[0] + '">' + esc(s[1]) + '</span></span><span class="abr2">' + chips(p, fr) + '</span><span class="abr3 mono">' + esc(p.nr) + ' · ' + esc(A.fdate(p.tot, fr)) + '</span></button>';
+      return '<button type="button" class="abrow' + (on ? " on" : "") + '" data-nr="' + esc(p.nr) + '" aria-pressed="' + on + '"><span class="abr1"><b>' + esc(p.naam) + '</b><span class="abst ' + s[0] + '">' + esc(s[1]) + '</span></span><span class="abr2">' + chips(p, fr) + '</span><span class="abr3 mono">' + esc(p.nr) + (p.pid ? ' · ID ' + esc(p.pid) : '') + ' · ' + esc(A.fdate(p.tot, fr)) + '</span></button>';
     }).join("") || '<p class="abnote">' + T("Niets gevonden.", "Aucun résultat.") + '</p>';
     E.querySelectorAll("[data-nr]").forEach(function (b) { b.onclick = function () { CUR = LIST.filter(function (x) { return x.nr === b.dataset.nr; })[0]; LINK = ""; ARM = {}; list(); edit(); }; });
   }
@@ -74,6 +74,7 @@
       var x = A.PROD[k], on = p.prod.indexOf(k) >= 0;
       return '<label class="abp' + (on ? " on" : "") + '" style="--c:' + x.c + '"><input type="checkbox" value="' + k + '"' + (on ? " checked" : "") + '><b>' + esc(fr ? x.fr : x.nl) + '</b><small>' + esc(fr ? x.sfr : x.snl) + '</small></label>';
     }).join("") + '</div><small id="abpw"></small></div>';
+    h += '<label class="abf" id="abpidw"' + (p.prod.indexOf("pers") >= 0 ? "" : " hidden") + '><span>' + T("Personeel ID", "ID du personnel") + '</span><input id="abpid" class="mono" maxlength="12" autocomplete="off" autocapitalize="characters" value="' + esc(p.pid || "") + '" placeholder="' + esc(W("Bijvoorbeeld 40217", "Par exemple 40217")) + '"><small>' + T("Te kiezen in HS In dienst. Letters, cijfers en -.", "Sélectionnable dans CFH En service. Lettres, chiffres et -.") + '</small></label>';
     h += '<div class="abrow2"><div class="abf"><span>' + T("Klasse", "Classe") + '</span><div class="sbseg" id="abkl" role="radiogroup"><button type="button" role="radio" data-v="1" aria-checked="' + (p.kl === 1) + '">' + T("1e klas", "1re classe") + '</button><button type="button" role="radio" data-v="2" aria-checked="' + (p.kl !== 1) + '">' + T("2e klas", "2e classe") + '</button></div></div>' +
       '<div class="abf"><span>' + T("Geldig", "Valable") + '</span><div class="abdates"><input type="date" id="abv" value="' + esc(p.van) + '" aria-label="' + both("Van", "Du") + '"><span>–</span><input type="date" id="abt" value="' + esc(p.tot) + '" aria-label="' + both("Tot en met", "Au") + '"></div>' +
       '<div class="abq">' + [[1, "1 maand", "1 mois"], [3, "3 maanden", "3 mois"], [12, "1 jaar", "1 an"]].map(function (x) { return '<button type="button" data-m="' + x[0] + '">' + T(x[1], x[2]) + '</button>'; }).join("") + '</div></div></div>';
@@ -90,9 +91,9 @@
     wire();
   }
   function read() {
-    return { nr: CUR.nr || "", naam: $("abn").value.trim(), prod: [].map.call(document.querySelectorAll("#abe .abprod input:checked"), function (c) { return c.value; }), kl: CUR.kl === 1 ? 1 : 2, van: $("abv").value, tot: $("abt").value };
+    return { nr: CUR.nr || "", naam: $("abn").value.trim(), prod: [].map.call(document.querySelectorAll("#abe .abprod input:checked"), function (c) { return c.value; }), kl: CUR.kl === 1 ? 1 : 2, van: $("abv").value, tot: $("abt").value, pid: $("abpid") ? $("abpid").value.trim().toUpperCase() : "" };
   }
-  function keep() { if (!$("abn")) return; var r = read(); CUR.naam = r.naam; CUR.prod = r.prod; CUR.van = r.van; CUR.tot = r.tot; }
+  function keep() { if (!$("abn")) return; var r = read(); CUR.naam = r.naam; CUR.pid = r.pid; CUR.prod = r.prod; CUR.van = r.van; CUR.tot = r.tot; }
   function warn() {
     var P = CUR.prod, top = P.indexOf("pers") >= 0 || P.indexOf("vrij") >= 0, w = "";
     if (top && P.some(function (k) { return k !== "pers" && k !== "vrij"; })) w = W("Met Personeel of HS 100% reist de houder altijd vrij; de andere zijn dan niet nodig.", "Avec Personnel ou CFH 100 %, le titulaire voyage toujours librement ; les autres sont inutiles.");
@@ -114,7 +115,7 @@
   function wire() {
     var E = $("abe");
     $("abn").oninput = function () { CUR.naam = this.value; };
-    E.querySelectorAll(".abprod input").forEach(function (c) { c.onchange = function () { c.parentNode.classList.toggle("on", c.checked); CUR.prod = read().prod; warn(); }; });
+    E.querySelectorAll(".abprod input").forEach(function (c) { c.onchange = function () { c.parentNode.classList.toggle("on", c.checked); CUR.prod = read().prod; $("abpidw").hidden = CUR.prod.indexOf("pers") < 0; warn(); }; });
     E.querySelectorAll("#abkl [data-v]").forEach(function (b) { b.onclick = function () { CUR.kl = +b.dataset.v; E.querySelectorAll("#abkl [data-v]").forEach(function (x) { x.setAttribute("aria-checked", x === b); }); }; });
     E.querySelectorAll("[data-m]").forEach(function (b) { b.onclick = function () { var v = $("abv").value || ymd(new Date()); $("abt").value = addM(v, +b.dataset.m); CUR.tot = $("abt").value; }; });
     $("abv").onchange = function () { CUR.van = this.value; }; $("abt").onchange = function () { CUR.tot = this.value; };
@@ -124,6 +125,7 @@
       if (!r.naam) { m.className = "abmsg bad"; m.textContent = W("Vul een naam in.", "Indique un nom."); $("abn").focus(); return; }
       if (!r.prod.length) { m.className = "abmsg bad"; m.textContent = W("Kies minstens één abonnement.", "Choisis au moins un abonnement."); return; }
       if (!r.van || !r.tot || r.tot < r.van) { m.className = "abmsg bad"; m.textContent = W("De periode klopt niet: ‘tot’ moet na ‘van’ liggen.", "La période est incorrecte."); return; }
+      if (r.pid && r.prod.indexOf("pers") >= 0 && !/^[A-Z0-9-]{1,12}$/.test(r.pid)) { m.className = "abmsg bad"; m.textContent = W("Personeel ID: alleen letters, cijfers en -, max. 12 tekens.", "ID du personnel : lettres, chiffres et - seulement, 12 caractères max."); $("abpid").focus(); return; }
       var nw = !CUR.nr; busy(true); m.className = "abmsg"; m.textContent = W("Opslaan…", "Enregistrement…");
       r.op = "save"; api(r).then(function (j) { done(j, nw ? W("Aangemaakt. Stuur de koppellink naar de houder.", "Créé. Envoyez le lien au titulaire.") : W("Opgeslagen. De pas van de houder past zich vanzelf aan.", "Enregistré. La carte du titulaire se met à jour.")); }).catch(function () { busy(false); m.className = "abmsg bad"; m.textContent = W("Geen verbinding met de Worker.", "Pas de connexion au Worker."); });
     };
