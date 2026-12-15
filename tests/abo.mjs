@@ -40,9 +40,11 @@ ok((await call("hsabc=" + encodeURIComponent(await code(st)))).nu.w === "in", "i
 await call("hsab=1", { token, op: "intrek", nr, in: false });
 r = await call("hsab=1", { token, op: "link", nr });
 ok(r.k && (await call("hsabs=1", { nr, s: st, m: await mac(kp.sec, nr, st) })).error === "ontkoppeld", "nieuwe koppellink ontkoppelt de oude telefoon");
+ok((await call("hsab=1", { token, op: "tk", nr, t: "eyJ2IjoxLCJrIjoicXIiLCJ0Ijp7ImlkIjoiSFMtMSJ9fQ" })).ok, "kaartje naar abonnementhouder sturen");
+ok((await call("hsab=1", { op: "tk", nr, t: "eyJ2IjoxLCJrIjoicXIiLCJ0Ijp7ImlkIjoiSFMtMSJ9fQ" })).ok !== true && (await call("hsab=1", { token, op: "tk", nr, t: "<script>" })).error === "tk", "kaartje sturen: alleen personeel, alleen geldige inhoud");
 const lst = (await call("hsab=1", { token, op: "list" })).list;
 ok(lst.length === 1 && !("sec" in lst[0]) && !("kc" in lst[0]), "lijst zonder sleutels");
-ok((await call("hsab=1", { token, op: "del", nr })).ok && ![...M.keys()].some((k) => k.startsWith("hsab:") || k.startsWith("hsabk:")), "verwijderen laat niets achter");
+ok((await call("hsab=1", { token, op: "del", nr })).ok && ![...M.keys()].some((k) => k.startsWith("hsab:") || k.startsWith("hsabk:") || k.startsWith("hsabtk:")), "verwijderen laat niets achter");
 // daluren op feestdagen (NL, zonder Koningsdag) en op bijzondere dagen uit HS Net
 const A = globalThis.HSABO, at = (s) => Date.parse(s);
 ok(A.nu(at("2027-03-29T08:00:00+02:00")).dal && A.nu(at("2027-12-25T08:00:00+01:00")).dal && A.nu(at("2027-05-06T08:00:00+02:00")).dal, "Tweede Paasdag, Kerst en Hemelvaart om 08:00 zijn dal");

@@ -283,7 +283,9 @@ function drawUv(){var M=$("main"),fr=F();
 function ververs(){
  return Promise.all(AB.filter(function(a){return a.sec&&!a.los}).map(function(a){var st=Math.floor(Date.now()/3e4);
   return A.code(a.nr,a.sec,st).then(function(c){return fetch(API+"?hsabs=1",{method:"POST",body:JSON.stringify({nr:a.nr,s:st,m:c.mac})})}).then(function(r){return r.json()}).then(function(j){
-   if(j.ok){a.pass=j.pass;a.t=Date.now();if(j.cal){HS.ls("hs_abo_cal",j.cal);A.setCal(j.cal)}}else if(j.error==="ontkoppeld"||j.error==="weg")a.los=j.error}).catch(function(){})})).then(function(){save();if(TAB==="abo")draw()})}
+   if(j.ok){a.pass=j.pass;a.t=Date.now();if(j.cal){HS.ls("hs_abo_cal",j.cal);A.setCal(j.cal)}
+    /* kaartjes die HS-personeel naar dit abonnement stuurde: elk maar één keer toevoegen (ook niet terug na verwijderen) */
+    var GOT=HS.ls("hs_mijn_tkin")||[];(j.tk||[]).forEach(function(x){if(GOT.indexOf(x.id)<0){GOT.push(x.id);kaartje(x.s)}});HS.ls("hs_mijn_tkin",GOT.slice(-100))}else if(j.error==="ontkoppeld"||j.error==="weg")a.los=j.error}).catch(function(){})})).then(function(){save();if(TAB==="abo")draw()})}
 
 /* ---------- tekenen ---------- */
 function draw(){

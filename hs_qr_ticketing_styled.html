@@ -195,6 +195,7 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
 @media (prefers-reduced-motion:no-preference){.res,.tk{animation:pop .28s ease-out}@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}}
 @media (max-width:520px){.wrap{padding-left:14px;padding-right:14px}.card{padding:18px}.f{grid-template-columns:1fr}.route{grid-template-columns:1fr}.sw{justify-content:center}.swb{transform:rotate(90deg)}.tkd{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .uvbtn{background:#c8102e!important;border-color:#e0556b!important;color:#fff!important;font-weight:700}
+.abto{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}.abto select{font:inherit;background:#0a1430;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 11px;max-width:100%}#abtm{font-size:13.5px;color:#5fe5ad}
 </style>
 </head>
 <body>
@@ -255,6 +256,7 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
     <div>
      <div id="tkout"><div class="empty"><div><span class="blk"></span><p><span class="nl">Je kaartje verschijnt hier, met een ondertekende QR- of Aztec-code.</span><span class="fr">Votre billet apparaîtra ici, avec un code QR ou Aztec signé.</span></p></div></div></div>
      <div class="acts il" id="tka" hidden><button class="ghost" id="shr"><span class="nl">Delen</span><span class="fr">Partager</span></button><button class="ghost" id="mhs" title="Link voor de reiziger: het kaartje komt in Mijn HS op de telefoon"><span class="nl">Naar Mijn HS</span><span class="fr">Vers Mon CFH</span></button><button class="ghost" id="dl"><span class="nl">Opslaan als afbeelding</span><span class="fr">Enregistrer l’image</span></button></div>
+     <div class="abto" id="abto" hidden><select id="abts" aria-label="Naar abonnementhouder / Vers un titulaire d’abonnement"></select><span id="abtm" role="status"></span></div>
      <div class="hist" id="hist" hidden><h3><span class="nl">Laatst gemaakt</span><span class="fr">Créés récemment</span></h3><div id="hl"></div></div>
     </div>
    </div>
@@ -2105,6 +2107,12 @@ $("mhs").onclick=function(){if(!CUR)return;var b=this,u=mhsLink(CUR);
  var done=function(){b.innerHTML=T("Link gekopieerd","Lien copié");setTimeout(function(){b.innerHTML=T("Naar Mijn HS","Vers Mon CFH")},2500)};
  if(navigator.share)return navigator.share({title:"HS "+(CUR.t&&CUR.t.id||""),text:L.fr&&!L.nl?"Ouvrez ce lien pour ajouter votre billet à Mon CFH.":"Open deze link om je kaartje in Mijn HS te zetten.",url:u}).catch(function(){});
  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(done).catch(function(){window.open(u,"_blank")})};
+/* kaartje rechtstreeks naar de Mijn HS van een abonnementhouder (alleen met HS-Diensten-toegang) */
+var ABH=null;function abHolders(){if(!TOK){$("abto").hidden=true;return}if(ABH){abDraw();return}fetch(API+"?hsab=1",{method:"POST",body:JSON.stringify({op:"list",token:TOK})}).then(function(r){return r.json()}).then(function(j){if(!j.ok){$("abto").hidden=true;return}ABH=(j.list||[]).filter(function(p){return !p.in}).sort(function(a,b){return a.naam.localeCompare(b.naam)});abDraw()}).catch(function(){$("abto").hidden=true})}
+function abDraw(){var f=L.fr&&!L.nl;$("abto").hidden=!ABH||!ABH.length;if($("abto").hidden)return;$("abtm").textContent="";$("abts").innerHTML='<option value="">'+(f?"Envoyer vers Mon CFH de…":"Naar Mijn HS van…")+'</option>'+ABH.map(function(p){return '<option value="'+HS.esc(p.nr)+'">'+HS.esc(p.naam+" · "+p.nr+(p.gekoppeld?"":(f?" (pas encore lié)":" (nog niet gekoppeld)")))+'</option>'}).join("")}
+$("abts").onchange=function(){var nr=this.value,sl=this,m=$("abtm"),f=L.fr&&!L.nl;if(!nr||!CUR)return;sl.disabled=true;m.textContent=f?"Envoi…":"Versturen…";
+ fetch(API+"?hsab=1",{method:"POST",body:JSON.stringify({op:"tk",token:TOK,nr:nr,t:mhsLink(CUR).split("#t=")[1]})}).then(function(r){return r.json()}).then(function(j){sl.disabled=false;sl.value="";m.textContent=j.ok?(f?"✓ Dans Mon CFH de "+j.naam:"✓ Staat in Mijn HS van "+j.naam):(f?"Échec de l’envoi":"Versturen lukte niet")}).catch(function(){sl.disabled=false;m.textContent=f?"Pas de connexion":"Geen verbinding"})};
+var _showTk=showTicket;showTicket=function(x){_showTk(x);abHolders()};
 $("shr").onclick=function(){if(!CUR)return;ticketPNG(CUR).then(function(b){var f=new File([b],CUR.t.id+".png",{type:"image/png"});var d={title:"HS "+CUR.t.id,files:[f]};if(navigator.canShare&&navigator.canShare(d))return navigator.share(d);return navigator.share({title:"HS "+CUR.t.id,text:CUR.t.f+" → "+CUR.t.t})}).catch(function(){})};
 
 /* ---------- Controleren ---------- */

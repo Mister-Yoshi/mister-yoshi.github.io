@@ -1807,7 +1807,8 @@ async function hsAbo(req, env, q, out) {
     if (!a) return out({ ok: false, error: "weg" });
     if (!a.sec || Math.abs(Math.floor(Date.now() / 30000) - st) > 4 || b.m !== await abMac(a.sec, "HSAB1." + a.nr + "." + st)) return out({ ok: false, error: "ontkoppeld" });
     let cal = []; try { const n = JSON.parse((await KV.get("hsnet-v1")) || "null"); cal = ((n && n.cal) || []).map((c) => ({ d: c.d, d2: c.d2 || "", n: c.n || "" })); } catch (e) {}
-    return out({ ok: true, pass: abPub(a), nu: abGeldig(a, Date.now()), cal });
+    const tk = JSON.parse((await KV.get("hsabtk:" + a.nr)) || "[]").map((x) => ({ id: x.id, s: x.s }));
+    return out({ ok: true, pass: abPub(a), nu: abGeldig(a, Date.now()), cal, tk });
   }
   // beheer: alleen met HS-Diensten-toegang
   const code = env.DIENSTEN_CODE;
@@ -1840,7 +1841,11 @@ async function hsAbo(req, env, q, out) {
   if (!a) return out({ ok: false, error: "weg" }, 404);
   if (b.op === "link") { const kc = await link(a); await KV.put("hsab:" + a.nr, JSON.stringify(a)); return out({ ok: true, k: kc, pass: abPub(a) }); }
   if (b.op === "intrek") { a.in = !!b.in; await KV.put("hsab:" + a.nr, JSON.stringify(a)); return out({ ok: true, pass: abPub(a) }); }
-  if (b.op === "del") { if (a.kc) await KV.delete("hsabk:" + a.kc); await KV.delete("hsab:" + a.nr); return out({ ok: true }); }
+  // kaartje naar de abonnementhouder: komt bij de volgende verversing vanzelf in zijn Mijn HS (max. 20, oudste eruit)
+  if (b.op === "tk") { const t = String(b.t || ""); if (!/^[A-Za-z0-9_-]{20,8000}$/.test(t)) return out({ ok: false, error: "tk" }, 400);
+    const L = JSON.parse((await KV.get("hsabtk:" + a.nr)) || "[]"); L.push({ id: abRand(9), s: t, t: Date.now() }); await KV.put("hsabtk:" + a.nr, JSON.stringify(L.slice(-20)), { expirationTtl: 90 * 86400 });
+    return out({ ok: true, naam: a.naam }); }
+  if (b.op === "del") { if (a.kc) await KV.delete("hsabk:" + a.kc); await KV.delete("hsab:" + a.nr); await KV.delete("hsabtk:" + a.nr); return out({ ok: true }); }
   return out({ ok: false, error: "op" }, 400);
 }
 

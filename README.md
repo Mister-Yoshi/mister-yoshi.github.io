@@ -667,6 +667,7 @@ Persoonlijke abonnementen met een **Aztec-code die elke 30 seconden wisselt** (e
 
 - **Abonnement**: alle gekoppelde abonnementen (meerdere kan), met de wisselende Aztec-code.
 - **Kaartjes**: kaartjes die HS voor je maakt. In HS Ticketing staat bij een kaartje de knop *Naar Mijn HS*: die geeft een link (`hs_abonnement.html#t=…`) met de code en een samenvatting. QR (`hs-qr.js`) en Aztec (UIC 918.9 / 918.3) worden getoond; de controle blijft de handtekening in de code.
+- **Kaartje rechtstreeks naar een abonnementhouder**: met HS-Diensten-toegang staat onder een gemaakt kaartje de keuzelijst *Naar Mijn HS van…* met alle (niet ingetrokken) abonnementhouders. Kies iemand en de Worker bewaart het kaartje bij dat abonnement (`op:"tk"`, KV `hsabtk:<nr>`, max. 20, 90 dagen). Bij de volgende verversing van Mijn HS (`?hsabs` geeft `tk` mee) komt het er vanzelf in, elk kaartje maar één keer (`hs_mijn_tkin`). Nog niet gekoppeld? Dan wacht het kaartje tot de reiziger koppelt.
 - **Reisinfo**: de HS-status (storing, werkzaamheden …) en vertrektijden van maximaal 4 eigen stations uit het HS-net.
 - Op de startpagina staat de tegel *Mijn HS*.
 
