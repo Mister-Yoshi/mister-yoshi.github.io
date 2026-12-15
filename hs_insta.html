@@ -454,7 +454,7 @@ function render(l,fmt){var story=fmt==="story",W=1080,H=story?1920:1350,t=S.tx[l
  ["#ff4136","#4d7cff","#a5a8ab"].forEach(function(c,i){cx.fillStyle=c;cx.fillRect(i*W/3,0,W/3+1,16)});
  var PX=60,y=story?86:72,CW=W-2*PX;
  /* logo-plaat en label */
- var lh=story?64:54,lw=LOGO.naturalWidth?lh*LOGO.naturalWidth/LOGO.naturalHeight:lh*1.6;if(vacInfra()&&ILOGO.naturalWidth){var ih2=lh+24,ii=ih2-10,iw2=ii*ILOGO.naturalWidth/ILOGO.naturalHeight;cx.fillStyle="#000";rr(PX,y,iw2+24,ih2,16);cx.fill();cx.drawImage(ILOGO,PX+12,y+5,iw2,ii)}else{cx.fillStyle="#fff";rr(PX,y,lw+32,lh+24,16);cx.fill();if(LOGO.naturalWidth)cx.drawImage(LOGO,PX+16,y+12,lw,lh)}
+ var lh=story?64:54,lw=LOGO.naturalWidth?lh*LOGO.naturalWidth/LOGO.naturalHeight:lh*1.6;if(vacInfra()&&ILOGO.naturalWidth){var ih2=lh+24,ii=ih2-10,iw2=ii*ILOGO.naturalWidth/ILOGO.naturalHeight;cx.fillStyle="#6b7078";rr(PX,y,iw2+24,ih2,16);cx.fill();cx.drawImage(ILOGO,PX+12,y+5,iw2,ii)}else{cx.fillStyle="#fff";rr(PX,y,lw+32,lh+24,16);cx.fill();if(LOGO.naturalWidth)cx.drawImage(LOGO,PX+16,y+12,lw,lh)}
  var cs=story?34:30;font(800,cs);var chip=(ty.i+"  "+(t.chip||"")).trim(),cw=cx.measureText(chip).width+48,ch=cs+26;cx.fillStyle=ty.c;rr(W-PX-cw,y+(lh+24-ch)/2,cw,ch,ch/2);cx.fill();cx.fillStyle=ty.k;cx.textBaseline="middle";cx.fillText(chip,W-PX-cw+24,y+(lh+24)/2+1);cx.textBaseline="alphabetic";
  y+=lh+24;
  /* onderkant eerst: voettekst, dan de regels, zodat het kaartje de ruimte ertussen krijgt */
