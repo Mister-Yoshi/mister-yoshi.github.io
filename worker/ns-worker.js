@@ -199,6 +199,10 @@ async function handle(req, env, ctx) {
           if (typeof n.cfg.drn === "string") cfg.drn = n.cfg.drn.slice(0, 60); // naam van de geldende dienstregeling (bijv. DR 2027)
           if (typeof n.cfg.drnf === "string") cfg.drnf = n.cfg.drnf.slice(0, 60);
           if (/^\d{4}-\d{2}-\d{2}$/.test(n.cfg.drf || "")) cfg.drf = n.cfg.drf; // geldig vanaf
+          // regionale dochter (merknaam): naam NL/FR, kleur, per gewest wie de regionale treinen rijdt ("hs" of "rm")
+          if (n.cfg.rm && typeof n.cfg.rm === "object") { const r = n.cfg.rm, g = {};
+            ["Nederlands-Vlaamse", "Française", "Rutledge"].forEach((k) => { if (r.g && (r.g[k] === "rm" || r.g[k] === "hs")) g[k] = r.g[k]; });
+            cfg.rm = { n: String(r.n || "").slice(0, 24), nf: String(r.nf || "").slice(0, 24), col: /^#[0-9a-fA-F]{6}$/.test(r.col || "") ? r.col : "#2bb39a", g }; }
         }
         const poi = Array.isArray(n.poi) ? n.poi.filter((q) => q && typeof q.id === "string" && isFinite(+q.x) && isFinite(+q.y)).slice(0, 400) : []; // locaties: luchthaven, haven…
         // geplande werkzaamheden (HS Net → Planning): alleen bekende velden, oude (> 7 dagen voorbij) vallen weg

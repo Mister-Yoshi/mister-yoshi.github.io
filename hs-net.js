@@ -97,6 +97,12 @@
   function name(s, fr) { return s ? (fr ? (s.nf || s.n) : s.n) : "?"; }
   /* hogesnelheidstreinen (categorie HS) heten HST in het Nederlands en TGV in het Frans; opgeslagen blijft "HS" */
   function catTx(c, fr) { return c === "HS" ? (fr ? "TGV" : "HST") : (c || ""); } /* "S" = S-trein (regionaal net, eigen logo) */
+  /* regionale dochter: merknaam voor een regionale lijn (l.reg) op een station in een gewest dat het merk rijdt.
+     NL-gewest: alleen de NL-naam, Franse gewest: alleen de FR-naam, Rutledge: taal van het bord. Anders null (= HS). */
+  function brand(l, stId, fr) { var R = NET && NET.cfg && NET.cfg.rm; if (!R || !l || !l.reg || l.bus || !R.n) return null;
+    var s = st(stId), gw = s && s.gw; if (!gw || !R.g || R.g[gw] !== "rm") return null;
+    var n = gw === "Française" ? (R.nf || R.n) : gw === "Nederlands-Vlaamse" ? R.n : (fr ? (R.nf || R.n) : R.n);
+    return { n: n, col: R.col || "#2bb39a", gw: gw }; }
   function lab(l, fr) { return l.bus ? "Bus" : catTx(l.cat, fr) + (l.nr ? " " + l.nr : ""); }
   function scale() { return +NET.cfg.scale || 3; }
   function km(a, b) { return Math.hypot(a.x - b.x, a.y - b.y) * scale(); }
@@ -934,7 +940,7 @@
 
   w.HS = w.HS || {};
   w.HS.net = { API: API, ats: ats, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, bundle: bundle, busNeed: busNeed, tdFind: tdFind, tdLid: tdLid, segMin: segMin,
-    ms: ms, nxApply: nxApply, nxNew: nxNew, nxSt: nxSt, withNx: withNx, nxDiff: nxDiff, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
+    brand: brand, ms: ms, nxApply: nxApply, nxNew: nxNew, nxSt: nxSt, withNx: withNx, nxDiff: nxDiff, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },

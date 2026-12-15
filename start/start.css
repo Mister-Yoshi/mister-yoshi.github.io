@@ -992,3 +992,6 @@ body.only-nl .matc .mv small .fr,body.only-fr .matc .mv small .nl{display:none}
  .aptile svg{color:var(--c);width:26px!important;height:26px!important}
 }
 @media(max-width:760px) and (prefers-reduced-motion:reduce){.aph,.apsw button,.apknob{transition:none}.apms{animation:none}}
+
+/* regionaal merk (HS-dochter) onder de bestemming op het HS-vertrekbord */
+.hrm{display:block;font-size:12px;font-weight:700;color:var(--dim,#9aaec8)}.hrm i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;transform:skewX(-14deg);vertical-align:0}

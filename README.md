@@ -256,6 +256,12 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - De nummers staan op het **perronbord groot** (onder het materieel: "Treinstel 4501"), op **Live** (tik op een trein: treinstel en "rijdt hierna als …") en in de **OBIS** (tekst rechtsonder, bij HS-net als bron).
 - Zonder treinstellen verandert er niets: dan tonen de borden alleen het materieeltype zoals eerst.
 
+## Regionale dochter (merknaam) per gewest
+
+In **HS Net → Instellingen → Regionale dochter** stel je één merk in: naam (NL en FR) en kleur, en per gewest (Nederlands-Vlaams, Frans, Rutledge) of de regionale treinen door **HS** of door **het merk** worden gereden. Een lijn wordt regionaal met het vinkje *Regionaal* in de lijneditor.
+
+Op de vertrekborden (HS Reisinformatie, startpagina → Vertrek → HS) en het grote perronbord staat bij een regionale lijn dan de merknaam, in de merkkleur. Nooit gemixt: in het Nederlands-Vlaamse gewest alleen de Nederlandse naam, in het Franse gewest alleen de Franse; Rutledge volgt de taal van het bord. Het gewest van elk station komt uit de kaart (`data/hsr-geo.json`) en wordt bij het opslaan in HS Net meegeschreven (`st.gw`). De regel zit in `HS.net.brand()` (getest in `tests/run.js`).
+
 ## HS OBIS vervangbus (`hs_obis_bus.html`, tegel in HS Diensten)
 
 - Reizigersscherm voor de vervangende bussen van HS Touring (HS-logo, "HS Touring" in de voetbalk). 16:9, schaalt mee met het scherm; tik voor volledig scherm.

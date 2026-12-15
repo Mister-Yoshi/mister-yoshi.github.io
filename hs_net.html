@@ -7,7 +7,7 @@
 <title>HS Net · Réseau CFH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261214c"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261215a"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c;--sea:#081226}
 *{box-sizing:border-box}
@@ -100,6 +100,7 @@ button{cursor:pointer}
 .drl button{width:100%;text-align:left;display:flex;flex-direction:column;gap:2px;border:1px solid rgba(255,65,54,.4);background:rgba(255,65,54,.08);color:inherit;font:inherit;border-radius:10px;padding:7px 10px;cursor:pointer}
 .drl button:hover,.drl button.on{background:rgba(255,65,54,.18)}.drl button span{font-size:12.5px;color:var(--dim)}.drl .more,.cfl .more{color:var(--dim);font-size:13px;padding:4px 10px;border:0;background:none;cursor:default}
 .drtt{display:flex;justify-content:space-between;align-items:center;gap:8px}.drcf{font-size:13px;font-weight:500;color:var(--dim);display:flex;gap:6px;align-items:center}
+.rmprev{display:flex;gap:8px;margin-top:8px}.rmb{color:#fff;font-weight:700;font-size:13px;padding:3px 10px;border-radius:6px;transform:skewX(-12deg);display:inline-block}
 .okm{color:#1fd38a;font-weight:600;font-size:14px}
 .cnr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.cnr .btn{padding:5px 9px}
 .tabs button b{font-size:12px;color:var(--dim);font-weight:600;margin-left:4px}
@@ -794,6 +795,7 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="
   '<div class="g3"><div><label for="lc">'+T("Soort","Type")+'</label><select id="lc">'+CATS.map(function(c){return '<option value="'+c+'"'+(l.cat===c?" selected":"")+'>'+esc(catOpt(c))+'</option>'}).join("")+'</select></div>'+
   '<div><label for="lnr">'+T("Lijnnummer","Numéro de ligne")+'</label><input id="lnr" value="'+esc(l.nr)+'" maxlength="5" placeholder="12"><div id="lnh" style="font-size:12px;margin-top:3px"></div></div><div><label for="lcol">'+T("Kleur","Couleur")+'</label><input id="lcol" type="color" value="'+esc(l.col||"#4d7cff")+'"></div></div>'+
   '<div class="cols" style="margin-top:8px">'+COLS.map(function(c){return '<button type="button" data-c="'+c+'" style="background:'+c+'"'+(l.col===c?' class="on"':"")+' aria-label="'+c+'"></button>'}).join("")+'</div>'+
+  '<label class="chk" style="margin-top:8px"><input type="checkbox" id="lreg"'+(l.reg?" checked":"")+(l.bus?" disabled":"")+'> '+T("Regionaal: op de borden het merk van het gewest","Régionale : la marque de la région sur les écrans")+'</label>'+
   '<label for="lnm">'+T("Naam (optioneel)","Nom (facultatif)")+'</label><input id="lnm" value="'+esc(l.n||"")+'" placeholder="'+(L.fr&&!L.nl?"p. ex. Ligne de la côte":"Bijv. Kustlijn")+'">'+
   '<div class="g3"><div><label for="lmt">'+T("Materieel","Matériel")+'</label><select id="lmt"><option value="">'+TX("Eigen tekst","Texte libre")+'</option>'+Object.keys(HS.net.TYPES).map(function(k){var t=HS.net.TYPES[k];return '<option value="'+k+'"'+(l.mt===k?" selected":"")+'>'+t.n+' ('+t.v+' km/'+TX("u","h")+')</option>'}).join("")+'</select></div>'+
   '<div><label for="lmn">'+T("Treinstellen","Rames")+'</label><select id="lmn">'+[1,2,3].slice(0,muU(l.mt)).map(function(n){return '<option'+((+l.mtn||1)===n?" selected":"")+'>'+n+'</option>'}).join("")+'</select></div>'+
@@ -842,6 +844,7 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="
  $("lnr").addEventListener("change",function(e){var v=this.value.trim();if(v&&nrUsed(v,l)){e.stopImmediatePropagation();var bad=v;this.value=l.nr||"";nrHint();hint(T("Lijnnummer "+bad+" bestaat al. Kies een ander nummer.","Le numéro "+bad+" existe déjà. Choisissez-en un autre."))}},true);
  nrHint();
  ["lc","lnr","lcol","lnm","lmat"].forEach(function(i){$(i).addEventListener("change",u)});
+ if($("lreg"))$("lreg").onchange=function(){if(this.checked)l.reg=1;else delete l.reg;mark()};
  var um=function(){var o2=l.mt2;l.mt=$("lmt").value||undefined;if(!l.mt){delete l.mt;delete l.mt2;delete l.mtn2}l.mtn=+$("lmn").value||1;l.kt=Math.max(2,+$("lkt").value||10);if(l.mtn>muU(l.mt))l.mtn=muU(l.mt);if($("lmt2")&&l.mt){l.mt2=$("lmt2").disabled?l.mt2:($("lmt2").value||undefined);if(l.mt2&&muCap(l)-l.mtn<1)l.mt2=undefined;if(!l.mt2){delete l.mt2;delete l.mtn2}else{l.mtn2=$("lmn2")?+$("lmn2").value||1:1;if(l.mtn+l.mtn2>muCap(l))l.mtn2=Math.max(1,muCap(l)-l.mtn)}}var _rr=(+$("lmn").value||1)!==l.mtn||($("lmn2")&&(+$("lmn2").value||1)!==(+l.mtn2||1));var TY=HS.net.TYPES[l.mt],T2=HS.net.TYPES[l.mt2];if(TY)l.mat=(l.mtn>1?l.mtn+"× ":"")+TY.n+(T2?" + "+((+l.mtn2||1)>1?l.mtn2+"× ":"")+T2.n:"");if(_rr||!!o2!==!!l.mt2||(!!l.mt)!==!!$("lmt2")||!!$("lmt2")&&$("lmt2").disabled!==(muCap(l,1)-(+l.mtn||1)<1)){mark();renderLn();return}$("lmat").hidden=!!TY;$("lmat").value=l.mat||"";mark();preview(l)};
  ["lmt","lmn","lkt","lmt2","lmn2"].forEach(function(i){if($(i))$(i).addEventListener("change",um)});
  E.querySelectorAll(".cols button").forEach(function(b){b.onclick=function(){$("lcol").value=b.dataset.c;u();renderLn()}});
@@ -1257,6 +1260,25 @@ function renderPl(){var E=$("s-pl");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slic
   var e1=c.d2||c.d;if((NET.cal||[]).some(function(x){if(x.d===c._old)return false;var e2=x.d2||x.d;return x.d<=e1&&c.d<=e2})){hint(TX("Voor (een deel van) deze dagen bestaat al een bijzondere dag.","Un jour particulier existe déjà pour (une partie de) ces jours."));return}
   var o={d:c.d,t:c.t,n:(c.n||"").slice(0,60),x2:c.t!=="x"&&c.x2?1:0,ln:c.ln||[]};if(c.d2)o.d2=c.d2;if(c.h0)o.h0=c.h0;if(c.h1)o.h1=c.h1;if(!o.d2&&o.h0&&o.h1&&o.h0===o.h1){hint(TX("Begin en einde zijn hetzelfde.","Début et fin identiques."));return}NET.cal=(NET.cal||[]).filter(function(x){return x.d!==c._old&&x.d!==c.d}).concat([o]);CLF=null;mark();renderAll()};
 }
+/* ---------- gewesten: elk station krijgt het gewest uit de kaart (s.gw), voor het regionale merk op de borden ---------- */
+var GWP=null;
+function gwPolys(){if(GWP)return GWP;GWP=(G&&G.prov||[]).map(function(p){var R=[],cur=null;String(p.d).replace(/([ML])\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/g,function(m,c,x,y){if(c==="M"){cur=[];R.push(cur)}if(cur)cur.push([+x,+y]);return m});return{n:p.n,R:R}});return GWP}
+function gwIn(R,x,y){var c=false;R.forEach(function(P){for(var i=0,j=P.length-1;i<P.length;j=i++){var a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}});return c}
+function gwOf(s){if(!s||s.ext||s.intl&&s.land)return null;var b=s.b!=null?BURG[s.b]:null;if(b&&b.pr)return b.pr;var P=gwPolys(),best=null,bd=1e18;for(var i=0;i<P.length;i++)if(gwIn(P[i].R,s.x,s.y))return P[i].n;
+ Object.keys(BURG).forEach(function(k){var q=BURG[k];if(!q.pr)return;var d=(q.x-s.x)*(q.x-s.x)+(q.y-s.y)*(q.y-s.y);if(d<bd){bd=d;best=q.pr}});return best} /* net buiten de lijn (kust): dichtstbijzijnde plaats */
+function gwFill(){if(!G)return;var f=function(A){(A||[]).forEach(function(s){if(!s||s.wp)return;var g=gwOf(s);if(g)s.gw=g;else delete s.gw})};f(NET.st);if(EDNX)f(CURST);if(NET.nx&&NET.nx.dst)f(NET.nx.dst.add)}
+var GWN={"Nederlands-Vlaamse":["Nederlands-Vlaams gewest","Région néerlandophone-flamande"],"Française":["Frans gewest","Région française"],"Rutledge":["Rutledge","Rutledge"]},RMCOL=["#2bb39a","#7a5cd6","#e07a2f","#d14a7c","#0f8bd6","#6b8e23"];
+function rmHtml(){var R=NET.cfg&&NET.cfg.rm||{},g=R.g||{},n=NET.ln.filter(function(l){return l.reg}).length;
+ return '<div class="form"><h3>'+T("Regionale dochter (merk)","Filiale régionale (marque)")+'</h3><p class="note" style="margin-top:2px">'+T("Regionale lijnen (vinkje ‘regionaal’ bij de lijn) tonen op vertrek- en perronborden de naam van het merk dat in dat gewest rijdt. In het Nederlands-Vlaamse gewest alleen de Nederlandse naam, in het Franse gewest alleen de Franse; Rutledge volgt de taal van het bord.","Les lignes régionales (case « régionale » de la ligne) affichent sur les écrans le nom de la marque qui circule dans cette région. Région néerlandophone-flamande : nom néerlandais seulement ; région française : nom français seulement ; Rutledge suit la langue de l’écran.")+'</p>'+
+  '<div class="g2"><div><label for="rmn">'+T("Merknaam (NL)","Nom (NL)")+'</label><input id="rmn" maxlength="24" value="'+esc(R.n||"")+'" placeholder="'+TX("Bijv. Lint","p. ex. Lint")+'"></div><div><label for="rmf">'+T("Merknaam (FR)","Nom (FR)")+'</label><input id="rmf" maxlength="24" value="'+esc(R.nf||"")+'" placeholder="'+TX("Leeg = zoals NL","Vide = comme NL")+'"></div></div>'+
+  '<label>'+T("Kleur","Couleur")+'</label><div class="cols" id="rmc" style="margin-top:4px">'+RMCOL.map(function(c){return '<button type="button" data-rc="'+c+'" style="background:'+c+'"'+((R.col||RMCOL[0])===c?' class="on"':"")+' aria-label="'+c+'"></button>'}).join("")+'</div>'+
+  '<label style="margin-top:10px">'+T("Wie rijdt de regionale treinen?","Qui exploite les trains régionaux ?")+'</label>'+Object.keys(GWN).map(function(k){return '<div class="row" style="justify-content:space-between;margin-top:6px"><span>'+T(GWN[k][0],GWN[k][1])+'</span><select data-rg="'+esc(k)+'" style="width:auto"><option value="hs">HS</option><option value="rm"'+(g[k]==="rm"?" selected":"")+'>'+esc(R.n||TX("Merk","Marque"))+'</option></select></div>'}).join("")+
+  '<p class="note">'+T(n+" lijn(en) staan op regionaal. Vergeet niet op te slaan: de borden lezen het opgeslagen net.",n+" ligne(s) régionale(s). Pensez à enregistrer : les écrans lisent le réseau enregistré.")+'</p>'+
+  (R.n?'<div class="rmprev"><span class="rmb" style="background:'+esc(R.col||RMCOL[0])+'">'+esc(R.n)+'</span>'+(R.nf&&R.nf!==R.n?'<span class="rmb" style="background:'+esc(R.col||RMCOL[0])+'">'+esc(R.nf)+'</span>':'')+'</div>':'')+'</div>'}
+function rmBind(){var R=function(){NET.cfg=NET.cfg||{};NET.cfg.rm=NET.cfg.rm||{n:"",nf:"",col:RMCOL[0],g:{}};NET.cfg.rm.g=NET.cfg.rm.g||{};return NET.cfg.rm};
+ $("rmn").onchange=function(){R().n=this.value.trim();mark();renderSet()};$("rmf").onchange=function(){R().nf=this.value.trim();mark();renderSet()};
+ document.querySelectorAll("[data-rc]").forEach(function(b){b.onclick=function(){R().col=b.dataset.rc;mark();renderSet()}});
+ document.querySelectorAll("[data-rg]").forEach(function(sl){sl.onchange=function(){var r=R();if(this.value==="rm"&&!r.n){hint(TX("Vul eerst een merknaam in.","Saisissez d’abord un nom de marque."));this.value="hs";return}r.g[sl.dataset.rg]=this.value;mark()}})}
 function renderSet(){var E=$("s-set"),sc=(NET.cfg&&+NET.cfg.scale)||SCALE,h="";
  h+='<div class="form" style="margin-top:0"><h3>'+T("Kaartschaal","Échelle")+'</h3><div class="row"><span style="white-space:nowrap">1 '+T("kaartpunt","point")+' =</span><input id="gsc" type="number" min="0.05" max="10" step="0.05" value="'+sc+'" style="width:96px"><span>km</span></div>'+
   '<p class="note">'+T("Hoggynesië is dan ongeveer","L’Hoggynésie mesure alors environ")+' <b>'+Math.round(1540*sc)+' km</b> '+T("breed. Azgaar gebruikt 3 km. Dit bepaalt de afstanden en voorgestelde rijtijden.","de large. Azgaar utilise 3 km. Cela détermine les distances et les temps proposés.")+'</p></div>';
@@ -1267,6 +1289,7 @@ function renderSet(){var E=$("s-set"),sc=(NET.cfg&&+NET.cfg.scale)||SCALE,h="";
   '<label for="xt">'+T("Titel","Titre")+'</label><input id="xt" value="'+esc(L.fr&&!L.nl?"Carte des lignes CFH":"HS Lijnkaart")+'">'+
   '<label class="chk"><input type="checkbox" id="xb"> '+T("Ook plaatsen zonder station tonen (alleen een stip)","Afficher aussi les lieux sans gare (un point seulement)")+'</label>'+
   '<div class="bt"><button class="btn pri" type="button" id="xpng">'+T("Downloaden als PNG","Télécharger en PNG")+'</button><button class="btn" type="button" id="xsvg">SVG</button></div><div class="msg" id="xm"></div></div>';
+ h+=rmHtml();
  h+='<div class="form"><h3>'+T("Back-up (JSON)","Sauvegarde (JSON)")+'</h3>'+bkHtml()+'</div>';
  h+='<div class="form"><h3>'+T("Opnieuw beginnen","Recommencer")+'</h3>'+
   (DIRTY&&REV?'<p class="note">'+T("Je hebt wijzigingen die nog niet zijn opgeslagen.","Vous avez des modifications non enregistrées.")+'</p><div class="bt"><button class="btn" type="button" id="xrev">'+T("Terug naar de opgeslagen versie","Revenir à la version enregistrée")+'</button></div>':"")+
@@ -1274,6 +1297,7 @@ function renderSet(){var E=$("s-set"),sc=(NET.cfg&&+NET.cfg.scale)||SCALE,h="";
   '<div class="bt"><button class="btn red" type="button" id="xwipe">'+T("Wis alles","Tout effacer")+'</button></div></div>';
  E.innerHTML=h;
  $("gpk").onchange=function(){var v=+this.value;if(v>=0){NET.cfg=NET.cfg||{};NET.cfg.ppk=v;mark()}};$("gk1").onchange=function(){var v=+this.value;if(v>=1){NET.cfg=NET.cfg||{};NET.cfg.k1=v;mark()}};
+ rmBind();
  $("gsc").onchange=function(){var v=+this.value;if(v>0){NET.cfg=NET.cfg||{};NET.cfg.scale=v;mark();renderSet();renderSp();renderLn()}};
  $("xpng").onclick=function(){exportMap("png")};$("xsvg").onclick=function(){exportMap("svg")};
  if($("xrev"))$("xrev").onclick=function(){try{localStorage.removeItem("hsnet_draft")}catch(e){}DIRTY=false;location.reload()};
@@ -1720,7 +1744,7 @@ function status(m,c){var s=$("st");s.className="st"+(c?" "+c:DIRTY?" dirty":"");
 function save(){if(!TOK){unlock();return}
  if(!CHKOK&&(NET.fl||[]).length&&!(NET.cfg&&NET.cfg.fla===0)){if(NET.cfg&&NET.cfg.flr!=null)FLD.res=+NET.cfg.flr;try{var fa=flAuto(true);if(fa)hint(TX(fa+" treinstel(len) automatisch aangevuld.",fa+" rame(s) ajoutée(s) automatiquement."))}catch(e){}} /* altijd genoeg stellen */
  if(!CHKOK){var R=netCheck(),ne=R.filter(function(x){return x.lv==="err"}).length;CHK=R;chkBadge();if(ne){CHKOK=1;setTimeout(function(){CHKOK=0},15000);chkOpen(TX(ne+" fout(en) gevonden. Los ze op, of tik binnen 15 seconden nog eens op Opslaan om toch op te slaan.",ne+" erreur(s) trouvée(s). Corrigez-les, ou touchez à nouveau Enregistrer dans les 15 secondes pour enregistrer quand même."));return}}
- CHKOK=0;status(T("Opslaan…","Enregistrement…"));$("save").disabled=true;
+ CHKOK=0;gwFill();status(T("Opslaan…","Enregistrement…"));$("save").disabled=true;
  fetch(API+"?hsnet=1",{method:"POST",body:JSON.stringify({token:TOK,base:REV,net:netOut()})}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){
   if(x.j.ok){REV=x.j.rev;DIRTY=false;try{localStorage.removeItem("hsnet_draft")}catch(e){}status(T("Opgeslagen voor iedereen","Enregistré pour tous"),"ok");return}
   if(x.s===401){TOK="";try{sessionStorage.removeItem("hs_tok")}catch(e){}status(T("Toegang verlopen, ontgrendel opnieuw","Accès expiré, déverrouillez à nouveau"),"err");return}
@@ -1741,7 +1765,7 @@ function load(){applyLang();setMode("view");
   if(dr&&dr.net&&dr.rev===REV&&JSON.stringify(dr.net)!==JSON.stringify(NET)){NET=dr.net;NET.cfg=NET.cfg||{};NET.poi=NET.poi||[];NET.wp=NET.wp||[];NET.plan=NET.plan||[];NET.cal=NET.cal||[];NET.sx=NET.sx||[];NET.td=NET.td||[];NET.snet=NET.snet||[];DIRTY=true}
   if(!a[1])status(T("HS-net niet geladen (geen verbinding)","Réseau non chargé (pas de connexion)"),"err");
   var nxIn=false;if(NET.nx&&NET.nx.d&&Array.isArray(NET.nx.ln)&&NET.nx.d<=HS.net.ymd(new Date())){NET.ln=NET.nx.ln;NET.nx=null;DIRTY=true;nxIn=true} /* concept is al ingegaan: wordt de echte dienstregeling */
-  HS.net.use(NET);snapInit();fit();renderAll();if(nxIn)hint(TX("De concept-dienstregeling is ingegaan en is nu de huidige. Sla op om dat vast te leggen.","Le brouillon d’horaire est entré en vigueur et devient l’horaire actuel. Enregistrez pour le confirmer."))}).catch(function(){hint(T("Kaart kon niet laden.","La carte n’a pas pu être chargée."))})}
+  gwFill();HS.net.use(NET);snapInit();fit();renderAll();if(nxIn)hint(TX("De concept-dienstregeling is ingegaan en is nu de huidige. Sla op om dat vast te leggen.","Le brouillon d’horaire est entré en vigueur et devient l’horaire actuel. Enregistrez pour le confirmer."))}).catch(function(){hint(T("Kaart kon niet laden.","La carte n’a pas pu être chargée."))})}
 $("undo").onclick=function(){undoStep(true)};$("redo").onclick=function(){undoStep(false)};
 document.addEventListener("keydown",function(e){var t=e.target&&e.target.tagName;if(t==="INPUT"||t==="SELECT"||t==="TEXTAREA")return;if((e.ctrlKey||e.metaKey)&&!e.altKey){var k=e.key.toLowerCase();if(k==="z"&&!e.shiftKey){e.preventDefault();undoStep(true)}else if(k==="y"||(k==="z"&&e.shiftKey)){e.preventDefault();undoStep(false)}}});
 

@@ -35,6 +35,20 @@ function deps(st, n, o) { return N.departures(st, new Date(NOW), n || 20, o); }
 function count(list, f) { return list.filter(f).length; }
 
 /* ---------- basis ---------- */
+test("regionaal merk: alleen regionale lijnen, per gewest, naam in de taal van het gewest (nooit gemixt)", () => {
+  const net = setup();
+  const l = net.ln.find((x) => x.id === "SPR"), st = net.st;
+  st[0].gw = "Nederlands-Vlaamse"; st[1].gw = "Française"; st[2].gw = "Rutledge";
+  net.cfg.rm = { n: "Lint", nf: "Fil", col: "#7a5cd6", g: { "Nederlands-Vlaamse": "rm", "Française": "rm", "Rutledge": "rm" } };
+  eq(N.brand(l, st[0].id, false), null, "lijn niet regionaal: HS");
+  l.reg = 1;
+  eq(N.brand(l, st[0].id, true).n, "Lint", "NL-gewest: altijd de NL-naam, ook op een Frans bord");
+  eq(N.brand(l, st[1].id, false).n, "Fil", "Franse gewest: altijd de FR-naam, ook op een NL bord");
+  eq([N.brand(l, st[2].id, false).n, N.brand(l, st[2].id, true).n], ["Lint", "Fil"], "Rutledge: taal van het bord");
+  net.cfg.rm.g["Française"] = "hs"; eq(N.brand(l, st[1].id, false), null, "gewest rijdt zelf (HS): geen merk");
+  delete st[0].gw; eq(N.brand(l, st[0].id, false), null, "station zonder gewest: HS");
+  net.cfg.rm.n = ""; eq(N.brand(l, st[2].id, false), null, "geen merknaam: HS");
+});
 test("avond en einde dienst: avondinterval en eigen laatste trein per richting; leeg = zoals altijd", () => {
   eq(N.ttSlots({ f: 15, a: "06:00", z: "08:00" }).t.length, 9, "zonder avond: elke 15 min");
   const S = N.ttSlots({ f: 15, a: "18:00", z: "00:30", at: "20:00", af: 30, zh: "00:30", zt: "23:30" });
