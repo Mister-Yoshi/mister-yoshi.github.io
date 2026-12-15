@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060b18">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<title>Melden · Signaler – HS/CFH</title>
+<!-- og:start (gemaakt door scripts/og.mjs, niet met de hand aanpassen) -->
+<meta name="description" content="Overlast of een probleem in de trein of op het station melden. HS-personeel pakt het op.">
+<meta property="og:site_name" content="Hoggynesische Spoorwegen · CFH">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Melden · Signaler">
+<meta property="og:description" content="Overlast of een probleem in de trein of op het station melden. HS-personeel pakt het op. / Signalez une nuisance ou un problème à bord ou en gare. Le personnel CFH s’en occupe.">
+<meta property="og:url" content="https://mister-yoshi.github.io/hs_melden.html">
+<meta property="og:image" content="https://mister-yoshi.github.io/images/og/hs_melden.jpg?v=20261215">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Melden · Signaler">
+<meta property="og:locale" content="nl_NL"><meta property="og:locale:alternate" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<!-- og:end -->
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#060b18;color:#eef3fc;font-family:Outfit,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
+.nl,.fr{display:inline}body:not(.only-nl):not(.only-fr) .nl+.fr::before{content:" / ";opacity:.5}
+body.only-nl .fr,body.only-fr .nl{display:none}
+.wrap{max-width:520px;margin:0 auto;padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;align-items:center;gap:10px}
+.top .lg{background:#fff;border-radius:8px;padding:4px 7px;display:grid;place-items:center;text-decoration:none}
+.top h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em;flex:1}
+.lng{display:flex}.lng button{font:700 12.5px Outfit,system-ui,sans-serif;color:#9fb0cf;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);padding:7px 10px;cursor:pointer}
+.lng button:first-child{border-radius:9px 0 0 9px}.lng button:last-child{border-radius:0 9px 9px 0;border-left:0}
+.lng button[aria-pressed=true]{background:#1f4e8c;color:#fff;border-color:#4d7cff}
+button,input,textarea{font:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #ffc917;outline-offset:2px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.sos{display:flex;gap:10px;align-items:flex-start;background:rgba(255,65,54,.1);border:1px solid rgba(255,65,54,.4);border-radius:14px;padding:11px 13px;font-size:14px;line-height:1.45}
+.sos b{color:#ff8a80}
+.card{background:#0f1a34;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:16px}
+.card h2{margin:0 0 4px;font-size:18px}
+.lab{display:block;font-size:13px;font-weight:700;color:#9fb0cf;margin:14px 0 7px}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cats button{display:flex;gap:9px;align-items:center;text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);color:#dfe7f6;border-radius:12px;padding:10px 11px;cursor:pointer;font-size:14px;font-weight:600;line-height:1.2}
+.cats button i{font-style:normal;font-size:20px}
+.cats button[aria-checked=true]{background:#1f4e8c;border-color:#4d7cff;color:#fff}
+.cats button.red[aria-checked=true]{background:#7a1622;border-color:#ff4136}
+.seg{display:flex;gap:6px}.seg button{flex:1;background:rgba(255,255,255,.05);color:#dfe7f6;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:9px 12px;cursor:pointer;font-weight:600}
+.seg button[aria-checked=true]{background:#1f4e8c;border-color:#4d7cff;color:#fff}
+.row{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+input,textarea{width:100%;background:#071022;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:11px 12px}
+input.bad,textarea.bad{border-color:#ff4136}
+textarea{resize:vertical;min-height:110px}
+.hint{font-size:12.5px;color:#8e9dbb;margin:6px 0 0;line-height:1.45}
+.err{color:#ff8a80;font-size:13.5px;margin:10px 0 0;min-height:1em}
+.go{margin-top:12px;width:100%;background:#c8102e;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:800;font-size:16px;cursor:pointer}
+.go:disabled{opacity:.6}
+.sec{margin:6px 0 0;font-size:15px;color:#9fb0cf;font-weight:700}
+.mk{background:#0f1a34;border:1px solid rgba(255,255,255,.1);border-left:5px solid #ffc917;border-radius:16px;padding:14px}
+.mk.opgepakt{border-left-color:#4d7cff}.mk.opgelost{border-left-color:#1fd38a}
+.mk header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.mk header b{display:block;font-size:16px}.mk header small{color:#9fb0cf;font-size:12.5px}
+.st{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;background:rgba(255,201,23,.15);color:#ffd84d}
+.mk.opgepakt .st{background:rgba(77,124,255,.18);color:#9db8ff}.mk.opgelost .st{background:rgba(31,211,138,.15);color:#5fe5ad}
+.mk .x{margin:10px 0 0;white-space:pre-wrap;font-size:14.5px;color:#dfe7f6}
+.th{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.m{border-radius:12px;padding:8px 11px;max-width:88%}.m span{font-size:11.5px;color:#9fb0cf}.m p{margin:3px 0 0;white-space:pre-wrap;font-size:14px}
+.m.me{align-self:flex-end;background:rgba(77,124,255,.16);border:1px solid rgba(77,124,255,.35)}.m.hs{align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.rep{display:flex;gap:8px;margin-top:10px}.rep input{flex:1}.rep button{background:#1f4e8c;color:#fff;border:0;border-radius:10px;padding:0 14px;font-weight:700;cursor:pointer}
+.ok{background:rgba(31,211,138,.1);border:1px solid rgba(31,211,138,.4);border-radius:14px;padding:12px 14px;font-size:14.5px}
+.lnk{background:none;border:0;color:#8e9dbb;font:600 13px Outfit,system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="top"><a class="lg" id="lg" href="index.html" aria-label="HS"></a><h1><span class="nl">Melden</span><span class="fr">Signaler</span></h1>
+  <div class="lng" role="group" aria-label="Taal / Langue"><button type="button" data-l="nl">NL</button><button type="button" data-l="fr">FR</button></div></header>
+ <div class="sos" role="note"><span aria-hidden="true">🚨</span><span><b><span class="nl">Direct gevaar?</span><span class="fr">Danger immédiat ?</span></b> <span class="nl">Bel de hulpdiensten of spreek het personeel in de trein of op het station aan. Een melding hier wordt niet altijd meteen gelezen.</span><span class="fr">Appelez les secours ou adressez-vous au personnel à bord ou en gare. Un signalement ici n’est pas toujours lu immédiatement.</span></span></div>
+ <section class="card" id="form" aria-labelledby="fh">
+  <h2 id="fh"><span class="nl">Overlast of een probleem melden</span><span class="fr">Signaler une nuisance ou un problème</span></h2>
+  <p class="hint" style="margin:0"><span class="nl">HS-personeel pakt je melding op. Je volgt hem hieronder, zonder account.</span><span class="fr">Le personnel CFH traite votre signalement. Vous le suivez ci-dessous, sans compte.</span></p>
+  <span class="lab" id="lc"><span class="nl">Wat wil je melden?</span><span class="fr">Que voulez-vous signaler ?</span></span>
+  <div class="cats" id="cats" role="radiogroup" aria-labelledby="lc"></div>
+  <span class="lab" id="lw"><span class="nl">Waar?</span><span class="fr">Où ?</span></span>
+  <div class="seg" id="waar" role="radiogroup" aria-labelledby="lw"><button type="button" role="radio" data-v="tr" aria-checked="true"><span class="nl">In de trein</span><span class="fr">Dans le train</span></button><button type="button" role="radio" data-v="st" aria-checked="false"><span class="nl">Op het station</span><span class="fr">En gare</span></button></div>
+  <div id="wtr">
+   <div class="row" style="margin-top:10px"><label><span class="lab" style="margin-top:0"><span class="nl">Trein</span><span class="fr">Train</span></span><input id="tr" maxlength="20" autocomplete="off" placeholder="IC 2014"></label><label><span class="lab" style="margin-top:0"><span class="nl">Rijtuig</span><span class="fr">Voiture</span></span><input id="wg" maxlength="8" autocomplete="off" inputmode="numeric" placeholder="3"></label></div>
+   <label><span class="lab"><span class="nl">Bij welk station ongeveer? (optioneel)</span><span class="fr">Près de quelle gare ? (facultatif)</span></span><input id="trs" list="stl" maxlength="60" autocomplete="off"></label>
+   <p class="hint"><span class="nl">Het treinnummer staat op het scherm in de trein of in je reisplanner.</span><span class="fr">Le numéro du train est affiché à bord ou dans votre itinéraire.</span></p>
+  </div>
+  <div id="wst" hidden><label><span class="lab" style="margin-top:10px"><span class="nl">Station</span><span class="fr">Gare</span></span><input id="st" list="stl" maxlength="60" autocomplete="off"></label></div>
+  <label><span class="lab"><span class="nl">Wat is er aan de hand?</span><span class="fr">Que se passe-t-il ?</span></span><textarea id="x" maxlength="1000"></textarea></label>
+  <p class="hint"><span class="nl">Zet geen namen, telefoonnummers of andere persoonsgegevens in je melding.</span><span class="fr">N’indiquez ni noms, ni numéros de téléphone, ni autres données personnelles.</span></p>
+  <p class="err" id="er" role="alert"></p>
+  <button type="button" class="go" id="go"><span class="nl">Melding versturen</span><span class="fr">Envoyer le signalement</span></button>
+ </section>
+ <p class="sec" id="mh" hidden><span class="nl">Mijn meldingen</span><span class="fr">Mes signalements</span></p>
+ <div id="list" style="display:flex;flex-direction:column;gap:12px" aria-live="polite"></div>
+</div>
+<datalist id="stl"></datalist>
+<script src="hs-net.js?v=20261215a"></script>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},API="https://hs-trein.mitchell-middelbosch.workers.dev/";
+var L=HS.ls("hsstart4")||{nl:true,fr:true};if(!L.nl&&!L.fr)L={nl:true,fr:true};
+var F=function(){return !!(L.fr&&!L.nl)},T=function(nl,fr){return '<span class="nl">'+nl+'</span><span class="fr">'+fr+'</span>'},W=function(nl,fr){return F()?fr:nl},esc=HS.esc;
+var CAT=[["overlast","🔊","Overlast","Nuisances","geluid, roken, hinderlijk gedrag"],["agressie","🚨","Agressie of onveilig","Agression ou danger",""],["vies","🧻","Vies of kapot in de trein","Sale ou en panne à bord",""],["station","🏚️","Probleem op het station","Problème en gare",""],["info","📢","Reisinformatie klopt niet","Info voyageurs erronée",""],["anders","💬","Anders","Autre",""]];
+var STX={open:["Ontvangen","Reçu"],opgepakt:["Opgepakt","Pris en charge"],opgelost:["Opgelost","Résolu"]};
+var MK=HS.ls("hs_mijn_mld")||[],S={cat:"",waar:"tr"};
+function save(){HS.ls("hs_mijn_mld",MK)}
+function hm(t){var d=new Date(t);return d.toLocaleDateString(F()?"fr-BE":"nl-NL",{day:"numeric",month:"short"})+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+$("lg").innerHTML=HS.logo(22);
+$("cats").innerHTML=CAT.map(function(c){return '<button type="button" role="radio" aria-checked="false" data-v="'+c[0]+'"'+(c[0]==="agressie"?' class="red"':'')+'><i aria-hidden="true">'+c[1]+'</i><span>'+T(c[2],c[3])+'</span></button>'}).join("");
+function seg(id,fn){$(id).addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;[].forEach.call($(id).children,function(x){x.setAttribute("aria-checked",x===b)});fn(b.dataset.v)})}
+seg("cats",function(v){S.cat=v;$("er").textContent=""});
+seg("waar",function(v){S.waar=v;$("wtr").hidden=v!=="tr";$("wst").hidden=v!=="st"});
+/* treinnummer of station uit de link (bijvoorbeeld vanuit Mijn HS of het scherm in de trein) */
+var q=new URLSearchParams(location.search);if(q.get("tr"))$("tr").value=q.get("tr");if(q.get("st")&&!q.get("tr")){$("waar").children[1].click();$("st").value=q.get("st")}else if(q.get("st"))$("trs").value=q.get("st");
+if(HS.net)HS.net.load().then(function(n){var o=[];n.st.forEach(function(s){if(s.wp)return;o.push(s.n);if(s.nf&&s.nf!==s.n)o.push(s.nf)});$("stl").innerHTML=o.map(function(x){return '<option value="'+esc(x)+'">'}).join("")}).catch(function(){});
+function bad(t,id){$("er").textContent=t;if(id){$(id).classList.add("bad");$(id).focus()}}
+["tr","st","x"].forEach(function(i){$(i).addEventListener("input",function(){this.classList.remove("bad");$("er").textContent=""})});
+$("go").onclick=function(){var b=this,x=$("x").value.trim();
+ if(!S.cat)return bad(W("Kies wat je wilt melden.","Choisissez ce que vous signalez."));
+ var waar=S.waar==="tr"?{t:"tr",tr:$("tr").value.trim(),wg:$("wg").value.trim(),st:$("trs").value.trim()}:{t:"st",st:$("st").value.trim()};
+ if(S.waar==="tr"&&!waar.tr)return bad(W("Vul het treinnummer in.","Indiquez le numéro du train."),"tr");
+ if(S.waar==="st"&&!waar.st)return bad(W("Vul het station in.","Indiquez la gare."),"st");
+ if(x.length<5)return bad(W("Beschrijf kort wat er aan de hand is.","Décrivez brièvement ce qui se passe."),"x");
+ b.disabled=true;$("er").textContent="";
+ fetch(API+"?hsmldn=1",{method:"POST",body:JSON.stringify({cat:S.cat,waar:waar,x:x})}).then(function(r){return r.json()}).then(function(j){b.disabled=false;
+  if(!j.ok)return bad(j.error==="veel"?W("Je hebt al veel gemeld. Probeer het over een uur opnieuw.","Vous avez déjà beaucoup signalé. Réessayez dans une heure."):W("Versturen lukte niet. Probeer het opnieuw.","L’envoi a échoué. Réessayez."));
+  MK.unshift({nr:j.mld.nr,sec:j.sec,mld:j.mld});save();$("x").value="";S.cat="";[].forEach.call($("cats").children,function(c){c.setAttribute("aria-checked","false")});
+  draw(W("Bedankt! Je melding "+j.mld.nr+" is verstuurd. HS-personeel pakt hem op.","Merci ! Votre signalement "+j.mld.nr+" est envoyé. Le personnel CFH le prend en charge."));
+  $("list").scrollIntoView({behavior:"smooth",block:"start"})}).catch(function(){b.disabled=false;bad(W("Geen verbinding. Probeer het opnieuw.","Pas de connexion. Réessayez."))})};
+function catTx(k){var c=CAT.filter(function(x){return x[0]===k})[0]||CAT[5];return c[1]+" "+(F()?c[3]:c[2])}
+function waarTx(w){return w.t==="tr"?W("Trein ","Train ")+w.tr+(w.wg?W(", rijtuig ",", voiture ")+w.wg:"")+(w.st?W(", bij ",", près de ")+w.st:""):W("Station ","Gare ")+w.st}
+function draw(ok){var E=$("list");$("mh").hidden=!MK.length;
+ E.innerHTML=(ok?'<div class="ok" role="status">'+esc(ok)+'</div>':'')+MK.map(function(o){var m=o.mld,s=STX[m.st]||STX.open;
+  return '<article class="mk '+m.st+'"><header><div><b>'+esc(catTx(m.cat))+'</b><small>'+esc(waarTx(m.waar))+' · '+esc(hm(m.t))+' · <span class="mono">'+esc(m.nr)+'</span></small></div><span class="st">'+esc(F()?s[1]:s[0])+'</span></header>'+
+   '<p class="x">'+esc(m.x)+'</p>'+((m.msg||[]).length?'<div class="th">'+m.msg.map(function(x){var w=x.w==="r"?W("Jij","Vous"):W("HS-personeel","Personnel CFH")+(x.a?" · "+(STX[x.a]?(F()?STX[x.a][1]:STX[x.a][0]).toLowerCase():x.a):"");return '<div class="m '+(x.w==="r"?"me":"hs")+'"><span>'+esc(w)+' · '+esc(hm(x.t))+'</span>'+(x.x?'<p>'+esc(x.x)+'</p>':'')+'</div>'}).join("")+'</div>':'')+
+   (o.weg?'<p class="hint">'+T("Deze melding bestaat niet meer bij HS.","Ce signalement n’existe plus chez CFH.")+'</p>':'<div class="rep"><input maxlength="1000" data-nr="'+esc(m.nr)+'" placeholder="'+esc(m.st==="opgelost"?W("Toch niet opgelost? Laat het weten","Pas résolu ? Dites-le"):W("Iets toevoegen","Ajouter quelque chose"))+'" aria-label="'+esc(W("Reactie","Réponse"))+'"><button type="button" data-nr="'+esc(m.nr)+'">'+T("Stuur","Envoyer")+'</button></div>')+
+   (m.st==="opgelost"||o.weg?'<button type="button" class="lnk" data-del="'+esc(m.nr)+'">'+T("Van dit toestel verwijderen","Retirer de cet appareil")+'</button>':'')+'</article>'}).join("");
+ E.querySelectorAll(".rep button").forEach(function(b){b.onclick=function(){var nr=b.dataset.nr,i=E.querySelector('.rep input[data-nr="'+nr+'"]'),x=i.value.trim(),o=MK.filter(function(y){return y.nr===nr})[0];if(!x){i.focus();return}b.disabled=true;
+  fetch(API+"?hsmldm=1",{method:"POST",body:JSON.stringify({nr:nr,sec:o.sec,x:x})}).then(function(r){return r.json()}).then(function(j){b.disabled=false;if(j.ok){o.mld=j.mld;save();draw(W("Verstuurd.","Envoyé."))}}).catch(function(){b.disabled=false})}});
+ E.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){MK=MK.filter(function(y){return y.nr!==b.dataset.del});save();draw()}})}
+function ververs(){if(!MK.length)return Promise.resolve();return fetch(API+"?hsmlds=1",{method:"POST",body:JSON.stringify({list:MK.map(function(o){return{nr:o.nr,sec:o.sec}})})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)return;
+ j.list.forEach(function(x,i){var o=MK[i];if(!o)return;if(x.weg)o.weg=1;else{o.mld=x.mld;delete o.weg}});save();if(!document.activeElement||!document.activeElement.closest||!document.activeElement.closest(".rep"))draw()}).catch(function(){})}
+function applyLang(){document.body.className=L.nl&&L.fr?"":L.nl?"only-nl":"only-fr";document.documentElement.lang=F()?"fr":"nl";document.querySelectorAll(".lng [data-l]").forEach(function(b){b.setAttribute("aria-pressed",!!L[b.dataset.l])});
+ $("x").placeholder=W("Bijvoorbeeld: harde muziek in rijtuig 3, of de lift op perron 2 doet het niet.","Par exemple : musique forte en voiture 3, ou l’ascenseur du quai 2 est en panne.");draw()}
+document.querySelectorAll(".lng [data-l]").forEach(function(b){b.onclick=function(){var k=b.dataset.l;L[k]=!L[k];if(!L.nl&&!L.fr)L[k==="nl"?"fr":"nl"]=true;HS.ls("hsstart4",L);applyLang()}});
+applyLang();ververs();
+setInterval(function(){if(!document.hidden)ververs()},60000);document.addEventListener("visibilitychange",function(){if(!document.hidden)ververs()});
+})();
+</script>
+</body></html>

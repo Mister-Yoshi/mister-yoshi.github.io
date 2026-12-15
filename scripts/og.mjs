@@ -15,6 +15,7 @@ const PAGES = [
   ["hs_reisplanner.html", "HS Reisplanner", "Planificateur CFH", "Plan je reis over het HS-net, met overstappen en vertrektijden.", "Planifiez votre trajet sur le réseau CFH, avec correspondances et horaires.", "Reizen"],
   ["hs_reisinformatie.html", "HS Reisinformatie", "Information voyageurs CFH", "Vertrekborden en perronborden van alle HS-stations.", "Tableaux des départs et écrans de quai de toutes les gares CFH.", "Reizen"],
   ["hs_abonnement.html", "Mijn HS", "Mon CFH", "Je abonnement, kaartjes en UvB’s op je telefoon. Open deze link op je telefoon.", "Votre abonnement, vos billets et reports sur votre téléphone. Ouvrez ce lien sur votre téléphone.", "Reizen"],
+  ["hs_melden.html", "Melden", "Signaler", "Overlast of een probleem in de trein of op het station melden. HS-personeel pakt het op.", "Signalez une nuisance ou un problème à bord ou en gare. Le personnel CFH s’en occupe.", "Reizen"],
   ["kaartje.html", "HS-kaartje", "Billet CFH", "Je treinkaartje van HS. Open de link om het te tonen.", "Votre billet de train CFH. Ouvrez le lien pour l’afficher.", "Reizen"],
   ["hs_lijnkaart.html", "HS Lijnkaart", "Carte des lignes CFH", "Alle lijnen van het HS-net op één kaart.", "Toutes les lignes du réseau CFH sur une carte.", "Net"],
   ["hs_spoorboekje.html", "HS Spoorboekje", "Indicateur CFH", "Het spoorboekje van de HS, met stationsregister.", "L’indicateur horaire de CFH, avec index des gares.", "Net"],

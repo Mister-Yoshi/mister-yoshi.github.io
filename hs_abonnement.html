@@ -76,6 +76,7 @@ h2.sec{margin:4px 0 0;font-size:13px;font-weight:600;color:#9fb0cf}
 .uvk{background:#0f1a34;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px;margin:0 0 14px;border-left:5px solid #ffc917}
 .uvk.gem{border-left-color:#4d7cff}.uvk.ok{border-left-color:#1fd38a}.uvk.late{border-left-color:#ff4136}
 .uvk header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.uvk header b{font-size:26px;display:block}.uvk header small{color:#9fb0cf;font-size:13.5px}
+.mldl{display:flex;gap:12px;align-items:center;background:#0f1a34;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;color:#eef3fc;text-decoration:none;margin-top:6px}.mldl span:first-child{font-size:22px}.mldl b{display:block;font-size:15px}.mldl small{color:#9fb0cf;font-size:13px}
 .uvsx{text-decoration:line-through;opacity:.55}
 .uvs{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:rgba(255,201,23,.15);color:#ffd84d;white-space:nowrap}.uvk.gem .uvs{background:rgba(77,124,255,.18);color:#9db8ff}.uvk.ok .uvs{background:rgba(31,211,138,.15);color:#5fe5ad}.uvk.late .uvs{background:rgba(255,65,54,.16);color:#ff8a80}
 .uvk dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}.uvk dt{font-size:11.5px;color:#8fa1c2;font-weight:600}.uvk dd{margin:2px 0 0;font-weight:600;font-size:14.5px}.uvk dd small{display:block;color:#9fb0cf;font-weight:400;font-size:12.5px}
@@ -369,6 +370,7 @@ function riNow(){
      (x.x?'<small class="x">'+T("Rijdt niet","Supprimé")+'</small>':l.bus?'<small>'+T("Vervangende bus","Bus de remplacement")+'</small>':x.cut?'<small class="x">'+T("Rijdt niet verder dan ","Ne va pas plus loin que ")+esc(N.name(N.st(x.dest),fr))+'</small>':x.om?'<small class="x">'+T("Rijdt om","Dévié")+'</small>':'')+'</span><span class="tr">'+(x.tr?T("spoor ","voie ")+esc(x.tr):'')+'</span></div>'}).join(""):'<p class="note">'+T("Geen treinen meer vandaag.","Plus de trains aujourd’hui.")+'</p>')+'</section>'}).join("");
  h+=FAV.length<4?'<div class="add"><input id="sti" list="stl" autocomplete="off" placeholder="'+esc(W("Station toevoegen (naam of code)","Ajouter une gare (nom ou code)"))+'" aria-label="'+esc(W("Station toevoegen","Ajouter une gare"))+'"><button type="button" class="ghost" id="sta">'+T("Toevoegen","Ajouter")+'</button></div>':'';
  h+='<p class="note">'+T("Vertrektijden van het HS-net, met storingen en werkzaamheden verwerkt.","Horaires du réseau CFH, perturbations et travaux compris.")+'</p>';
+ h+='<a class="mldl" href="hs_melden.html"><span aria-hidden="true">📣</span><span><b>'+T("Overlast of een probleem melden","Signaler une nuisance ou un problème")+'</b><small>'+T("In de trein of op het station. HS-personeel pakt het op.","À bord ou en gare. Le personnel CFH s’en occupe.")+'</small></span></a>';
  M.innerHTML=h;
  M.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){FAV=FAV.filter(function(x){return x!==b.dataset.rm});save();riNow()}});
  var add=function(){var i=$("sti"),id=stFind(i.value);if(!id){i.classList.add("bad");return}if(FAV.indexOf(id)<0)FAV.push(id);save();riNow();var n=$("sti");if(n)n.focus()};

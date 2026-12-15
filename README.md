@@ -266,6 +266,12 @@ Daarnaast de groep **Sjablonen**: *Nieuwe dienstregeling* (nieuwe en vervallen l
 
 Elke pagina heeft Open Graph-tags (titel, beschrijving NL/FR, afbeelding) tussen `<!-- og:start -->` en `<!-- og:end -->`; de afbeeldingen (1200×630) staan in `images/og/`. Beide worden gemaakt door `node scripts/og.mjs` (Playwright nodig). Tekst aanpassen of een pagina toevoegen: de lijst `PAGES` in dat script wijzigen, het script draaien en `V` ophogen als de afbeeldingen veranderen (Discord bewaart previews een tijd).
 
+## Meldingen van reizigers (overlast en problemen)
+
+Reizigers melden op **`hs_melden.html`** (tegel *Melden* op de startpagina, en in Mijn HS → Reisinfo): soort (overlast, agressie of onveilig, vies of kapot, station, reisinformatie, anders), waar (trein met rijtuig, of station) en wat er aan de hand is. Geen naam of contactgegevens: de melding blijft op het toestel en de melder volgt daar status en berichten. Maximaal 5 meldingen per uur per adres.
+
+Elke nieuwe melding en elke reactie van een melder gaat naar het Discord-systeemkanaal én als **privébericht** van de bot naar de eigenaar (`DISCORD_OWNER_ID`; 🚨 bij agressie). Personeel handelt af in **HS Diensten → Meldingen**: oppakken (met Personeel ID uit HS In dienst), berichten aan de melder, opgelost, heropenen. Reageert de melder op een opgeloste melding, dan gaat hij weer open. Opslag: Worker-KV `hsmld:<nr>`; tests in `tests/mld.mjs`.
+
 ## UvB (Uitstel van Betaling)
 
 Personeel schrijft een UvB in **HS Diensten → UvB’s**, of vanuit **Scan** met de knop *UvB schrijven* bij een afgekeurd kaartje of abonnement (reden, abonnement en rit zijn dan al ingevuld). De reiziger is alleen een naam met de eerste letter van de achternaam, of zijn HS-abonnement; geen adres of geboortedatum. Personeel ID, trein en instapstation komen uit HS In dienst.

@@ -272,6 +272,7 @@ async function handle(req, env, ctx) {
     // HS-abonnementen (persoonlijk, wisselende Aztec): beheer via HS-Diensten, koppelen en controleren openbaar
     if (q.has("hsab") || q.has("hsabk") || q.has("hsabs") || q.has("hsabc")) return hsAbo(req, env, q, out);
     if (q.has("hsuvb") || q.has("hsuvbk") || q.has("hsuvbs") || q.has("hsuvbm")) return hsUvb(req, env, q, out);
+    if (q.has("hsmld") || q.has("hsmldn") || q.has("hsmlds") || q.has("hsmldm")) return hsMld(req, env, q, out);
     if (q.has("hsstatus")) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
       const TYPES = ["operationeel", "storing", "werkzaamheden", "staking", "nacht", "informatie"]; // informatie = alleen een bericht, treinen rijden gewoon // nacht = nachtonderbreking (geen uitval, geen afbouw)
@@ -1934,5 +1935,73 @@ async function hsUvb(req, env, q, out) {
     u.msg = (u.msg || []).concat([{ t: Date.now(), w: "p", x, pid: uvbTxt(b.pid, 12) }]).slice(-30); await put(u); return out({ ok: true, uvb: staff(u) }); }
   if (b.op === "link") { const k = await link(u); await put(u); return out({ ok: true, k, uvb: staff(u) }); }
   if (b.op === "del") { if (u.kc) await KV.delete("hsuvbk:" + u.kc); await KV.delete("hsuvb:" + u.nr); return out({ ok: true }); }
+  return out({ ok: false, error: "op" }, 400);
+}
+
+/* ================= Meldingen van reizigers (overlast en problemen) =================
+   KV: hsmld:<nr> = { nr, t, cat, waar:{t:"tr"|"st", tr, st, wg}, x, st, pid?, sec, msg:[{t,w,a?,x,pid?}] }   hsmld-seq = volgnummer
+   st: open | opgepakt (door een Personeel ID) | opgelost. Geen naam, telefoon of e-mail: de melder volgt zijn melding met de sleutel op zijn toestel.
+   Nieuwe melding: bericht in het Discord-systeemkanaal en een privébericht van de bot aan de eigenaar (DISCORD_OWNER_ID). */
+const MLDCAT = { overlast: "Overlast", agressie: "Agressie of onveilige situatie", vies: "Vies of kapot in de trein", station: "Probleem op het station", info: "Reisinformatie klopt niet", anders: "Anders" };
+const mldPub = (m) => ({ nr: m.nr, t: m.t, cat: m.cat, waar: m.waar, x: m.x, st: m.st, pid: m.pid || "", msg: m.msg || [] });
+async function dcDM(env, msg) {
+  if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_OWNER_ID) return false;
+  try {
+    let ch = env.HS_KV ? await env.HS_KV.get("dc-dm") : null;
+    if (!ch) { const r = await fetch(DC_API + "/users/@me/channels", { method: "POST", headers: dcBot(env), body: JSON.stringify({ recipient_id: String(env.DISCORD_OWNER_ID).trim() }) }); if (!r.ok) return false; ch = (await r.json()).id; if (ch && env.HS_KV) await env.HS_KV.put("dc-dm", ch); }
+    const r2 = await fetch(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, ...msg }) });
+    if (!r2.ok && env.HS_KV) await env.HS_KV.delete("dc-dm");
+    return r2.ok;
+  } catch (e) { return false; }
+}
+async function hsMld(req, env, q, out) {
+  const KV = env.HS_KV;
+  if (!KV) return out({ ok: false, error: "nokv" }, 500);
+  if (req.method !== "POST") return out({ ok: false, error: "post" }, 405);
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  const get = async (nr) => (/^HS-MLD-\d{4,6}$/.test(nr || "") ? JSON.parse((await KV.get("hsmld:" + nr)) || "null") : null);
+  const put = (m) => KV.put("hsmld:" + m.nr, JSON.stringify(m));
+  const txt = (x, n) => String(x || "").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").trim().slice(0, n);
+  const waarTx = (w) => w ? (w.t === "tr" ? "trein " + (w.tr || "?") + (w.wg ? " (rijtuig " + w.wg + ")" : "") + (w.st ? ", bij " + w.st : "") : "station " + (w.st || "?")) : "?";
+  const notify = async (m, kop, x) => { const e = { title: kop + " · " + m.nr, color: m.cat === "agressie" ? 0xff4136 : 0xffc917, description: (x || "").slice(0, 400) || undefined,
+    fields: [{ name: "Soort", value: MLDCAT[m.cat] || m.cat, inline: true }, { name: "Waar", value: waarTx(m.waar).slice(0, 200), inline: true }], footer: { text: "Afhandelen in HS Diensten → Meldingen" } };
+    try { await dcPost(env, { embeds: [e] }); } catch (err) {} await dcDM(env, { content: (m.cat === "agressie" ? "🚨 " : "📣 ") + kop + " (" + m.nr + ")", embeds: [e] }); };
+  // reiziger: nieuwe melding (max. 5 per uur per adres)
+  if (q.has("hsmldn")) {
+    const ip = req.headers.get("CF-Connecting-IP") || "?", rk = "mldip:" + ip, n0 = +(await KV.get(rk)) || 0;
+    if (n0 >= 5) return out({ ok: false, error: "veel" }, 429);
+    const cat = MLDCAT[b.cat] ? b.cat : "", x = txt(b.x, 1000), w = b.waar || {};
+    if (!cat) return out({ ok: false, error: "cat" }, 400);
+    if (x.length < 5) return out({ ok: false, error: "x" }, 400);
+    const waar = w.t === "tr" ? { t: "tr", tr: txt(w.tr, 20), wg: txt(w.wg, 8), st: txt(w.st, 60) } : { t: "st", st: txt(w.st, 60) };
+    if (waar.t === "tr" ? !waar.tr : !waar.st) return out({ ok: false, error: "waar" }, 400);
+    await KV.put(rk, String(n0 + 1), { expirationTtl: 3600 });
+    const n = (+(await KV.get("hsmld-seq")) || 0) + 1; await KV.put("hsmld-seq", String(n));
+    const m = { nr: "HS-MLD-" + String(n).padStart(4, "0"), t: Date.now(), cat, waar, x, st: "open", sec: abRand(24), msg: [] };
+    await put(m); await notify(m, "Nieuwe melding: " + MLDCAT[cat], x);
+    return out({ ok: true, sec: m.sec, mld: mldPub(m) });
+  }
+  // reiziger: eigen meldingen verversen
+  if (q.has("hsmlds")) { const R = []; for (const x of (Array.isArray(b.list) ? b.list : []).slice(0, 30)) { const m = await get(x && x.nr); R.push(m && m.sec === x.sec ? { mld: mldPub(m) } : { nr: x && x.nr, weg: 1 }); } return out({ ok: true, list: R }); }
+  // reiziger: aanvulling of reactie
+  if (q.has("hsmldm")) {
+    const m = await get(b.nr); if (!m || m.sec !== b.sec) return out({ ok: false, error: "weg" }, 404);
+    const x = txt(b.x, 1000); if (!x) return out({ ok: false, error: "x" }, 400);
+    if (m.st === "opgelost") m.st = m.pid ? "opgepakt" : "open"; // reageren op een opgeloste melding opent hem weer
+    m.msg = (m.msg || []).concat([{ t: Date.now(), w: "r", x }]).slice(-40); await put(m); await notify(m, "Reactie van de melder", x);
+    return out({ ok: true, mld: mldPub(m) });
+  }
+  // personeel
+  const code = env.DIENSTEN_CODE;
+  if (!code) return out({ ok: false, error: "nocode" }, 500);
+  if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+  if (b.op === "list") { const r = await KV.list({ prefix: "hsmld:" }), A = []; for (const k of r.keys) { const m = JSON.parse((await KV.get(k.name)) || "null"); if (m) A.push(mldPub(m)); } A.sort((a, c) => c.t - a.t); return out({ ok: true, list: A }); }
+  const m = await get(b.nr); if (!m) return out({ ok: false, error: "weg" }, 404);
+  const pid = txt(b.pid, 12).toUpperCase();
+  if (b.op === "pak") { if (!pid) return out({ ok: false, error: "pid" }, 400); m.pid = pid; if (m.st === "open") m.st = "opgepakt"; m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", a: "opgepakt", pid, x: txt(b.x, 1000) }]).slice(-40); await put(m); return out({ ok: true, mld: mldPub(m) }); }
+  if (b.op === "st") { const st = ["open", "opgepakt", "opgelost"].includes(b.st) ? b.st : ""; if (!st) return out({ ok: false, error: "st" }, 400);
+    m.st = st; if (st === "open") delete m.pid; m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", a: st, pid, x: txt(b.x, 1000) }]).slice(-40); await put(m); return out({ ok: true, mld: mldPub(m) }); }
+  if (b.op === "msg") { const x = txt(b.x, 1000); if (!x) return out({ ok: false, error: "x" }, 400); m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", pid, x }]).slice(-40); await put(m); return out({ ok: true, mld: mldPub(m) }); }
+  if (b.op === "del") { await KV.delete("hsmld:" + m.nr); return out({ ok: true }); }
   return out({ ok: false, error: "op" }, 400);
 }
