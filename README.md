@@ -256,6 +256,10 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - De nummers staan op het **perronbord groot** (onder het materieel: "Treinstel 4501"), op **Live** (tik op een trein: treinstel en "rijdt hierna als …") en in de **OBIS** (tekst rechtsonder, bij HS-net als bron).
 - Zonder treinstellen verandert er niets: dan tonen de borden alleen het materieeltype zoals eerst.
 
+## Previews bij gedeelde links (Discord, WhatsApp, Telegram…)
+
+Elke pagina heeft Open Graph-tags (titel, beschrijving NL/FR, afbeelding) tussen `<!-- og:start -->` en `<!-- og:end -->`; de afbeeldingen (1200×630) staan in `images/og/`. Beide worden gemaakt door `node scripts/og.mjs` (Playwright nodig). Tekst aanpassen of een pagina toevoegen: de lijst `PAGES` in dat script wijzigen, het script draaien en `V` ophogen als de afbeeldingen veranderen (Discord bewaart previews een tijd).
+
 ## UvB (Uitstel van Betaling)
 
 Personeel schrijft een UvB in **HS Diensten → UvB’s**, of vanuit **Scan** met de knop *UvB schrijven* bij een afgekeurd kaartje of abonnement (reden, abonnement en rit zijn dan al ingevuld). De reiziger is alleen een naam met de eerste letter van de achternaam, of zijn HS-abonnement; geen adres of geboortedatum. Personeel ID, trein en instapstation komen uit HS In dienst.
