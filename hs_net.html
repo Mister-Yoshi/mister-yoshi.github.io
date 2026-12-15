@@ -402,7 +402,9 @@ function nm(s){return s?(s.wp&&!s.n?(L.fr&&!L.nl?"point de voie":"spoorpunt"):(L
 function km(a,b){return Math.hypot(a.x-b.x,a.y-b.y)*((NET.cfg&&+NET.cfg.scale)||SCALE)}
 function segKey(a,b){return a<b?a+"|"+b:b+"|"+a}
 function segOf(a,b){var k=segKey(a,b);for(var i=0;i<NET.sp.length;i++)if(segKey(NET.sp[i].a,NET.sp[i].b)===k)return NET.sp[i];return null}
-function linesAt(id){return NET.ln.filter(function(l){return l.stops.some(function(x){return x.s===id})})}
+/* lijnen die hier stoppen: op de hoofdlijn of op een tak (afkoppelen onderweg: l.vl / l.vlx) */
+function lnStopsAt(l,id){if(l.stops.some(function(x){return x.s===id}))return true;return [l.vl].concat(l.vlx||[]).some(function(v){return v&&v.stops&&(v.at===id||v.stops.some(function(y){return y&&y.s===id}))})}
+function linesAt(id){return NET.ln.filter(function(l){return lnStopsAt(l,id)})}
 function counts(){var b=$("tabs").querySelectorAll("button b");if(b.length===3){b[0].textContent=NET.st.length;b[1].textContent=NET.sp.length;b[2].textContent=NET.ln.length}}
 /* ongedaan maken: na elke wijziging de vorige stand bewaren (max. 60 stappen) */
 var UNDO=[],REDO=[],SNAP=null,UNDOING=false;
@@ -883,7 +885,7 @@ function sysTxt(l){var segs=[];for(var i=1;i<l.stops.length;i++){var r=HS.net.ro
  return '<div style="margin-top:8px">⚡ '+E.join(" → ")+'<br>🛡 '+P.join(" → ")+((E.length>1||P.length>1)?'<br><small>'+T("Systeemwissel onderweg: het materieel moet beide systemen kunnen.","Changement de système en route : le matériel doit gérer les deux systèmes.")+'</small>':"")+'</div>'}
 /* spoor automatisch leggen: eerst de haltes van lijnen (opeenvolgend), dan een minimaal opspannende boom over alle stations
    (Kruskal, bestaand spoor telt als al verbonden), plus korte verbindingen die een grote omweg wegnemen. Geen stuk dat vlak langs een ander station loopt. */
-function autoLay(kind,what,dry){var S=what==="ln"?NET.st.filter(function(s){return NET.ln.some(function(l){return l.stops.some(function(x){return x.s===s.id})})}):NET.st.slice();
+function autoLay(kind,what,dry){var S=what==="ln"?NET.st.filter(function(s){return NET.ln.some(function(l){return lnStopsAt(l,s.id)})}):NET.st.slice();
  var hsPair={};NET.ln.forEach(function(l){if(l.cat!=="HS"&&l.cat!=="HSI")return;for(var i=1;i<l.stops.length;i++)hsPair[segKey(l.stops[i-1].s,l.stops[i].s)]=1});
  var par={};function f(x){while(par[x]&&par[x]!==x)x=par[x]=par[par[x]]||par[x];return x}S.forEach(function(s){par[s.id]=s.id});NET.sp.forEach(function(g){if(par[g.a]&&par[g.b]){var a=f(g.a),b=f(g.b);if(a!==b)par[a]=b}});
  var D=function(a,b){return Math.hypot(a.x-b.x,a.y-b.y)},out=[],have={};NET.sp.forEach(function(g){have[segKey(g.a,g.b)]=1});
