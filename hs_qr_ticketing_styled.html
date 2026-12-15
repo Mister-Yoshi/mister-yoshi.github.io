@@ -195,7 +195,7 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
 @media (prefers-reduced-motion:no-preference){.res,.tk{animation:pop .28s ease-out}@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}}
 @media (max-width:520px){.wrap{padding-left:14px;padding-right:14px}.card{padding:18px}.f{grid-template-columns:1fr}.route{grid-template-columns:1fr}.sw{justify-content:center}.swb{transform:rotate(90deg)}.tkd{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .uvbtn{background:#c8102e!important;border-color:#e0556b!important;color:#fff!important;font-weight:700}
-.abto{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}.abto select{font:inherit;background:#0a1430;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 11px;max-width:100%}#abtm{font-size:13.5px;color:#5fe5ad}
+.abto[hidden],.w[hidden]{display:none!important}.abto{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}.abto select{font:inherit;background:#0a1430;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 11px;max-width:100%}#abtm{font-size:13.5px;color:#5fe5ad}
 </style>
 </head>
 <body>
@@ -232,6 +232,7 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
    <div class="grid2" id="mk">
     <form class="card" id="tf" autocomplete="off">
      <div class="f">
+      <div class="w"><label for="fab" class="il"><span class="nl">Voor abonnementhouder (optioneel)</span><span class="fr">Pour un titulaire d’abonnement (facultatif)</span></label><select id="fab"><option value="">—</option></select><p class="hint il" style="margin:8px 0 0"><span class="nl">Kies iemand en het kaartje komt meteen in zijn Mijn HS.</span><span class="fr">Choisissez quelqu’un et le billet arrive aussitôt dans son Mon CFH.</span></p></div>
       <div class="w"><label for="fn" class="il"><span class="nl">Naam reiziger</span><span class="fr">Nom du voyageur</span></label><input id="fn" required maxlength="40" placeholder="Anna de Vries"></div>
       <div class="w"><label for="fb" class="il"><span class="nl">Geboortedatum (intern)</span><span class="fr">Date de naissance (interne)</span></label><input id="fb" type="date"><p class="hint il" id="fbh" style="margin:8px 0 0"></p></div>
       <div class="w"><label class="il"><span class="nl">Stations</span><span class="fr">Gares</span></label><div class="cls net il"><button type="button" data-n="ns" aria-pressed="true"><span class="nl">NS en buitenland</span><span class="fr">NS et étranger</span></button><button type="button" data-n="hs" aria-pressed="false"><span class="nl">HS-net</span><span class="fr">Réseau CFH</span></button></div></div>
@@ -1967,7 +1968,7 @@ if(location.hash==="#controle")tab("scan");
 
 /* ---------- Toegang: de hele pagina zit achter het Diensten-slot (code of passkey) ---------- */
 var TOK="";try{TOK=sessionStorage.getItem("hs_tok")||""}catch(e){}
-function lockUI(on){$("chk").hidden=true;$("lk").hidden=on;$("in").hidden=!on;if(on)loadStations();else camStop()}
+function lockUI(on){$("chk").hidden=true;$("lk").hidden=on;$("in").hidden=!on;if(on){loadStations();setTimeout(abHolders,0)}else camStop()}
 function relock(){TOK="";try{sessionStorage.removeItem("hs_tok")}catch(e){}lockUI(false)}
 function unlockWith(t){TOK=t;try{sessionStorage.setItem("hs_tok",TOK)}catch(e){}$("lkc").value="";$("lke").textContent="";lockUI(true)}
 $("lk").hidden=true;
@@ -2044,7 +2045,7 @@ $("tf").onsubmit=function(e){e.preventDefault();var b=$("mkb");b.disabled=true;$
   ?fetch(API+"?tuic=1",{method:"POST",body:JSON.stringify({token:TOK,t:Object.assign({lg:L.nl?"nl":"fr"},f)}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw{w:j.error};return{k:"az",b:j.b,t:HSUIC.read(ub64u(j.b)).t}})
   :getPub(true).then(function(k){var t=Object.assign({v:1,k:k.kid,id:newId(),i:Date.now()},f),p=enc(t);
     return fetch(API+"?tsign=1",{method:"POST",body:JSON.stringify({token:TOK,p:p}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw{w:j.error};return{k:"qr",t:t,p:p,s:j.s}})});
- job.then(function(x){b.disabled=false;$("mke").textContent="";showTicket(x);saveHist(x.k==="az"?{k:"az",b:x.b}:x.k==="int"?{k:"int",b:x.b,t:x.t}:{k:"qr",p:x.p,s:x.s})})
+ job.then(function(x){b.disabled=false;$("mke").textContent="";showTicket(x);if($("fab").value)abSend($("fab").value);saveHist(x.k==="az"?{k:"az",b:x.b}:x.k==="int"?{k:"int",b:x.b,t:x.t}:{k:"qr",p:x.p,s:x.s})})
  .catch(function(e){b.disabled=false;$("mke").className="msg";$("mke").innerHTML=e&&e.w==="date"?T("Kies een reisdatum vanaf vandaag (tot een jaar vooruit).","Choisissez une date à partir d’aujourd’hui (jusqu’à un an)."):errText(e);if(e&&e.w==="token")relock()})};
 
 function qrImg(text){var q=new HSQR.Model(-1,HSQR.Level.M);q.addData(unescape(encodeURIComponent(text)));q.make();var n=q.getModuleCount(),sc=8,c=document.createElement("canvas");c.width=c.height=n*sc;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.fillStyle="#0a1330";
@@ -2108,11 +2109,17 @@ $("mhs").onclick=function(){if(!CUR)return;var b=this,u=mhsLink(CUR);
  if(navigator.share)return navigator.share({title:"HS "+(CUR.t&&CUR.t.id||""),text:L.fr&&!L.nl?"Ouvrez ce lien pour ajouter votre billet à Mon CFH.":"Open deze link om je kaartje in Mijn HS te zetten.",url:u}).catch(function(){});
  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(done).catch(function(){window.open(u,"_blank")})};
 /* kaartje rechtstreeks naar de Mijn HS van een abonnementhouder (alleen met HS-Diensten-toegang) */
-var ABH=null;function abHolders(){if(!TOK){$("abto").hidden=true;return}if(ABH){abDraw();return}fetch(API+"?hsab=1",{method:"POST",body:JSON.stringify({op:"list",token:TOK})}).then(function(r){return r.json()}).then(function(j){if(!j.ok){$("abto").hidden=true;return}ABH=(j.list||[]).filter(function(p){return !p.in}).sort(function(a,b){return a.naam.localeCompare(b.naam)});abDraw()}).catch(function(){$("abto").hidden=true})}
-function abDraw(){var f=L.fr&&!L.nl;$("abto").hidden=!ABH||!ABH.length;if($("abto").hidden)return;$("abtm").textContent="";$("abts").innerHTML='<option value="">'+(f?"Envoyer vers Mon CFH de…":"Naar Mijn HS van…")+'</option>'+ABH.map(function(p){return '<option value="'+HS.esc(p.nr)+'">'+HS.esc(p.naam+" · "+p.nr+(p.gekoppeld?"":(f?" (pas encore lié)":" (nog niet gekoppeld)")))+'</option>'}).join("")}
-$("abts").onchange=function(){var nr=this.value,sl=this,m=$("abtm"),f=L.fr&&!L.nl;if(!nr||!CUR)return;sl.disabled=true;m.textContent=f?"Envoi…":"Versturen…";
- fetch(API+"?hsab=1",{method:"POST",body:JSON.stringify({op:"tk",token:TOK,nr:nr,t:mhsLink(CUR).split("#t=")[1]})}).then(function(r){return r.json()}).then(function(j){sl.disabled=false;sl.value="";m.textContent=j.ok?(f?"✓ Dans Mon CFH de "+j.naam:"✓ Staat in Mijn HS van "+j.naam):(f?"Échec de l’envoi":"Versturen lukte niet")}).catch(function(){sl.disabled=false;m.textContent=f?"Pas de connexion":"Geen verbinding"})};
-var _showTk=showTicket;showTicket=function(x){_showTk(x);abHolders()};
+var ABH=null;function abHolders(){if(!TOK){$("abto").hidden=true;return}if(ABH){abDraw();return}fetch(API+"?hsab=1",{method:"POST",body:JSON.stringify({op:"list",token:TOK})}).then(function(r){return r.json()}).then(function(j){if(!j.ok){ABH=null;return}ABH=(j.list||[]).filter(function(p){return !p.in}).sort(function(a,b){return a.naam.localeCompare(b.naam)});abDraw()}).catch(function(){$("abto").hidden=true})}
+function abDraw(){var f=L.fr&&!L.nl,fs=$("fab"),keep=fs.value;
+ fs.innerHTML='<option value="">'+(f?"— personne —":"— niemand —")+'</option>'+(ABH||[]).map(function(p){return '<option value="'+HS.esc(p.nr)+'">'+HS.esc(p.naam+" · "+p.nr)+'</option>'}).join("");fs.value=keep;fs.closest(".w").hidden=!ABH||!ABH.length;
+ $("abto").hidden=!ABH||!ABH.length||!CUR;if($("abto").hidden)return;$("abtm").textContent="";$("abts").innerHTML='<option value="">'+(f?"Envoyer vers Mon CFH de…":"Naar Mijn HS van…")+'</option>'+ABH.map(function(p){return '<option value="'+HS.esc(p.nr)+'">'+HS.esc(p.naam+" · "+p.nr+(p.gekoppeld?"":(f?" (pas encore lié)":" (nog niet gekoppeld)")))+'</option>'}).join("")}
+$("abts").onchange=function(){abSend(this.value)};
+$("fab").onchange=function(){var p=(ABH||[]).filter(function(x){return x.nr===this.value},this)[0];if(p)$("fn").value=p.naam};
+function abSend(nr){var m=$("abtm"),sl=$("abts"),f=L.fr&&!L.nl;if(!nr||!CUR)return;$("abto").hidden=false;sl.disabled=true;m.style.color="";m.textContent=f?"Envoi…":"Versturen…";
+ return fetch(API+"?hsab=1",{method:"POST",body:JSON.stringify({op:"tk",token:TOK,nr:nr,t:mhsLink(CUR).split("#t=")[1]})}).then(function(r){return r.json()}).then(function(j){sl.disabled=false;sl.value="";
+  if(j.ok)m.textContent=f?"✓ Dans Mon CFH de "+j.naam:"✓ Staat in Mijn HS van "+j.naam;else{m.style.color="#ff8a80";m.textContent=(f?"Échec de l’envoi":"Versturen lukte niet")+" ("+(j.error||"?")+")"}})
+  .catch(function(){sl.disabled=false;m.style.color="#ff8a80";m.textContent=f?"Pas de connexion avec le Worker":"Geen verbinding met de Worker"})}
+var _showTk=showTicket;showTicket=function(x){_showTk(x);$("abtm").textContent="";abHolders()};
 $("shr").onclick=function(){if(!CUR)return;ticketPNG(CUR).then(function(b){var f=new File([b],CUR.t.id+".png",{type:"image/png"});var d={title:"HS "+CUR.t.id,files:[f]};if(navigator.canShare&&navigator.canShare(d))return navigator.share(d);return navigator.share({title:"HS "+CUR.t.id,text:CUR.t.f+" → "+CUR.t.t})}).catch(function(){})};
 
 /* ---------- Controleren ---------- */
