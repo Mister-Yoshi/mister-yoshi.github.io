@@ -85,7 +85,7 @@
   function price() {
     if (!NEW) return; var a = find(NEW.van), b = find(NEW.naar), E = $("uvpx");
     if (!a || !b || a.id === b.id) { if (E) E.textContent = HSOK ? W("Kies twee HS-stations: de ritprijs volgt uit HS Net.", "Choisis deux gares CFH : le prix vient du réseau.") : ""; return; }
-    var r = HS.net.route(a.id, b.id), km = r ? r.km : HS.net.km(a, b) * 1.2, c = HS.net.get().cfg || {}, ppk = +c.ppk || 0.2, k1 = +c.k1 || 1.5, p = Math.round(km * ppk * (NEW.kl === 1 ? k1 : 1) * 100) / 100;
+    var r = HS.net.route(a.id, b.id), km = r ? r.km : HS.net.km(a, b) * 1.2, c = HS.net.get().cfg || {}, ppk = +c.ppk || 0.2, k1 = +c.k1 || 1.5, mx = c.max != null && isFinite(+c.max) ? +c.max : 33.2, vol = mx > 0 ? Math.min(km * ppk, mx) : km * ppk, p = Math.round(vol * (NEW.kl === 1 ? k1 : 1) * 100) / 100;
     var auto = p.toFixed(2).replace(".", ","); if (!NEW.rp || NEW.rp === NEW.rpa) { NEW.rp = auto; NEW.rpa = auto; if ($("uvrp")) $("uvrp").value = auto; }
     if (E) E.textContent = Math.round(km) + " km · " + W("berekend ", "calculé ") + "€ " + auto + (r ? "" : W(" (hemelsbreed)", " (à vol d’oiseau)"));
     tot();

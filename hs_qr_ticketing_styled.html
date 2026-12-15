@@ -2002,8 +2002,8 @@ document.querySelectorAll(".cls.net button").forEach(function(b){b.onclick=funct
 function eur(x){return x.toFixed(2).replace(".",",")}
 function hsPrice(){if(NETM!=="hs")return;var E=$("hsp");if(!HSOK){E.innerHTML=T("HS Net laden…","Chargement du réseau CFH…");return}
  var a=hsFind($("ff").value),b=hsFind($("ft").value);if(!a||!b||a.id===b.id){E.innerHTML=T("Kies twee HS-stations uit de lijst. Afstand en prijs volgen uit HS Net.","Choisissez deux gares CFH dans la liste. Distance et prix viennent du réseau CFH.");return}
- var r=HS.net.route(a.id,b.id),km=r?r.km:HS.net.km(a,b)*1.2,c=HS.net.get().cfg||{},ppk=+c.ppk||0.2,k1=+c.k1||1.5,ab=ABO?+ABO:0,p=Math.round(km*ppk*(CL===1?k1:1)*(1-ab/100)*100)/100;
- E.innerHTML=T("Afstand","Distance")+' <b>'+Math.round(km)+' km</b>'+(r?"":T(" (hemelsbreed, geen spoor)"," (à vol d’oiseau, pas de voie)"))+' · '+T("Prijs","Prix")+' <b>€ '+eur(p)+'</b> <small>('+(CL===1?T("1e klas","1re classe"):T("2e klas","2e classe"))+(ab?", "+aboTxt(ABO):"")+' · € '+eur(ppk)+T(" per km"," par km")+')</small>';
+ var r=HS.net.route(a.id,b.id),km=r?r.km:HS.net.km(a,b)*1.2,c=HS.net.get().cfg||{},ppk=+c.ppk||0.2,k1=+c.k1||1.5,mx=(c.max!=null&&isFinite(+c.max)?+c.max:33.2),vol=mx>0?Math.min(km*ppk,mx):km*ppk,cap=mx>0&&km*ppk>mx,ab=ABO?+ABO:0,p=Math.round(vol*(CL===1?k1:1)*(1-ab/100)*100)/100;
+ E.innerHTML=T("Afstand","Distance")+' <b>'+Math.round(km)+' km</b>'+(r?"":T(" (hemelsbreed, geen spoor)"," (à vol d’oiseau, pas de voie)"))+' · '+T("Prijs","Prix")+' <b>€ '+eur(p)+'</b> <small>('+(CL===1?T("1e klas","1re classe"):T("2e klas","2e classe"))+(ab?", "+aboTxt(ABO):"")+' · '+(cap?T("maximaal tarief","tarif maximum"):'€ '+eur(ppk)+T(" per km"," par km"))+')</small>';
  var cur=$("fpr").value.trim();if(!cur||cur===HSAUTO){HSAUTO=eur(p);$("fpr").value=HSAUTO}}
 ["ff","ft"].forEach(function(i){$(i).addEventListener("input",hsPrice)});
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".cls.abo button,.cls[class='cls il'] button,#swp"))setTimeout(hsPrice,0)});

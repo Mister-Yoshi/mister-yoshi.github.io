@@ -194,6 +194,7 @@ async function handle(req, env, ctx) {
           cfg.scale = Math.max(0.01, Math.min(20, +n.cfg.scale || 3));
           if (n.cfg.ppk != null && isFinite(+n.cfg.ppk)) cfg.ppk = Math.max(0, Math.min(5, +n.cfg.ppk)); // tarief per km (HS Ticketing)
           if (n.cfg.k1 != null && isFinite(+n.cfg.k1)) cfg.k1 = Math.max(1, Math.min(4, +n.cfg.k1)); // factor 1e klas
+          if (n.cfg.max != null && isFinite(+n.cfg.max)) cfg.max = Math.round(Math.max(0, Math.min(999, +n.cfg.max)) * 100) / 100; // maximaal tarief 2e klas (0 = geen)
           if (n.cfg.fla != null) cfg.fla = n.cfg.fla ? 1 : 0; // materieel: altijd genoeg treinstellen (automatisch aanvullen)
           if (n.cfg.flr != null && isFinite(+n.cfg.flr)) cfg.flr = Math.max(0, Math.min(30, Math.round(+n.cfg.flr))); // reserve in %
           if (typeof n.cfg.drn === "string") cfg.drn = n.cfg.drn.slice(0, 60); // naam van de geldende dienstregeling (bijv. DR 2027)
