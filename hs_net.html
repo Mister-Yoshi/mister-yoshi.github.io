@@ -90,6 +90,16 @@ button{cursor:pointer}
 .spop .form{margin:0;position:relative;background:var(--card2,#101c3c);border-color:rgba(77,124,255,.6)}
 .spop .px{position:absolute;right:8px;top:8px;border:0;background:transparent;color:var(--dim);font-size:18px;padding:4px 8px;cursor:pointer}
 .spop h3{padding-right:28px}
+.drsum{border:1px solid var(--line);border-radius:14px;padding:12px;margin:4px 0 12px;background:#0c1734}
+.drsum.bad{border-color:rgba(255,65,54,.55);background:linear-gradient(180deg,rgba(255,65,54,.1),#0c1734)}.drsum.ok{border-color:rgba(31,211,138,.5)}
+.drh{font-weight:700;font-size:15px;margin-bottom:8px}.drsum.ok .drh{color:#1fd38a}.drh small{color:var(--dim);font-weight:500}
+.drn{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.drn div{background:rgba(255,255,255,.04);border-radius:10px;padding:8px}
+.drn b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.drn span{font-size:12px;color:var(--dim);line-height:1.2;display:block}
+.drmsg{margin:10px 0 0;font-size:13px;line-height:1.45;background:rgba(77,124,255,.12);border-left:3px solid #4d7cff;border-radius:8px;padding:8px 10px}
+.drl{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:5px}
+.drl button{width:100%;text-align:left;display:flex;flex-direction:column;gap:2px;border:1px solid rgba(255,65,54,.4);background:rgba(255,65,54,.08);color:inherit;font:inherit;border-radius:10px;padding:7px 10px;cursor:pointer}
+.drl button:hover,.drl button.on{background:rgba(255,65,54,.18)}.drl button span{font-size:12.5px;color:var(--dim)}.drl .more,.cfl .more{color:var(--dim);font-size:13px;padding:4px 10px;border:0;background:none;cursor:default}
+.drtt{display:flex;justify-content:space-between;align-items:center;gap:8px}.drcf{font-size:13px;font-weight:500;color:var(--dim);display:flex;gap:6px;align-items:center}
 .okm{color:#1fd38a;font-weight:600;font-size:14px}
 .cnr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.cnr .btn{padding:5px 9px}
 .tabs button b{font-size:12px;color:var(--dim);font-weight:600;margin-left:4px}
@@ -964,26 +974,55 @@ function fixConflicts(){HS.net.use(NET);var before=conflicts(occupancy(0)).lengt
  var names=Object.keys(stuck).map(function(k){return nm(stById(k))}).slice(0,5).join(", ");
  return {msg:(changed?T(changed+" sporen aangepast. ",changed+" voies modifiées. "):T("Niets aangepast. ","Rien modifié. "))+T("Conflicten: "+before+" → "+after+".","Conflits : "+before+" → "+after+".")+(bad0!==bad1?T(" Niet-bestaande sporen: "+bad0+" → "+bad1+"."," Voies inexistantes : "+bad0+" → "+bad1+"."):"")+
   (after?" "+T("Rest kan niet met sporen alleen"+(names?" (te weinig sporen in "+names+")":"")+": geef die stations meer sporen, kies een andere vertrektijd of maak een aansluiting.","Le reste ne peut pas être résolu par les voies"+(names?" (trop peu de voies à "+names+")":"")+" : ajoutez des voies, changez l’heure de départ ou créez une correspondance."):"")+" "+T("Ongedaan maken met ↶.","Annuler avec ↶.")}}
-function renderDr(){var E=$("s-dr");if(!E)return;var F=L.fr&&!L.nl,O=occupancy(DR.we),C=conflicts(O),BT=badTracks(),S=NET.st.slice().sort(function(a,b){return nm(a).localeCompare(nm(b))});
- $("cfb").textContent=C.length+BT.length?C.length+BT.length:"";
- if(!S.length){E.innerHTML='<p class="empty">'+T("Nog geen stations.","Pas encore de gares.")+'</p>';return}
- if(!stById(DR.st)){var c=S.filter(function(x){return x.cap})[0]||S[0];DR.st=c.id}
- var h='<div class="g2"><div><label for="drs">'+T("Station","Gare")+'</label><select id="drs">'+S.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===DR.st?" selected":"")+'>'+esc(nm(x))+'</option>'}).join("")+'</select></div>'+
+/* andere versie (concept of huidige) tijdelijk actief maken, zoals bij Net controleren */
+function drOther(fn){if(!NET.nx||!NET.nx.ln)return null;var o0={st:NET.st,sp:NET.sp,ln:NET.ln},oSt,oSp;
+ if(EDNX){oSt=CURST;oSp=CURSP}else{oSt=HS.net.nxApply(NET.st,NET.nx.dst);oSp=HS.net.nxApply(NET.sp,NET.nx.dsp)}
+ try{NET.st=oSt||o0.st;NET.sp=oSp||o0.sp;NET.ln=NET.nx.ln;PSIG_N++;HS.net.use(NET);return fn()}finally{NET.st=o0.st;NET.sp=o0.sp;NET.ln=o0.ln;PSIG_N++;HS.net.use(NET)}}
+/* samenvatting per station: conflicten op werkdag en weekend, en sporen die niet bestaan */
+function drSum(){var Cw=conflicts(occupancy(0)),Ce=conflicts(occupancy(1)),BT=badTracks(),P={};
+ var add=function(sid,k){var x=P[sid]||(P[sid]={s:sid,w:0,e:0,b:0,tr:{}});x[k]++;return x};
+ Cw.forEach(function(c){add(c.s,"w").tr[c.a.trk]=1});Ce.forEach(function(c){add(c.s,"e").tr[c.a.trk]=1});BT.forEach(function(b){add(b.s,"b")});
+ var L=Object.keys(P).map(function(k){return P[k]}).sort(function(a,b){return(b.w+b.e+b.b)-(a.w+a.e+a.b)});return{w:Cw.length,e:Ce.length,b:BT.length,L:L}}
+var DRMSG="",DRN=120;
+function drFixAll(){var r1=fixConflicts(),r2=null;if(NET.nx&&NET.nx.ln)r2=drOther(function(){return fixConflicts()});
+ DRMSG=(r2?'<b>'+(EDNX?T("Concept: ","Brouillon : "):T("Huidige dienstregeling: ","Horaire actuel : "))+'</b>':'')+r1.msg+(r2?'<br><b>'+(EDNX?T("Huidige dienstregeling: ","Horaire actuel : "):T("Concept: ","Brouillon : "))+'</b>'+r2.msg:"");
+ renderDr();hint(TX("Conflicten opgelost waar het kon. Vergeet niet op te slaan.","Conflits résolus quand c’était possible. Pensez à enregistrer."))}
+function renderDr(){var E=$("s-dr");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slice().sort(function(a,b){return nm(a).localeCompare(nm(b))});
+ if(!S.length){E.innerHTML='<p class="empty">'+T("Nog geen stations.","Pas encore de gares.")+'</p>';$("cfb").textContent="";return}
+ var Z=drSum(),tot=Z.w+Z.e+Z.b,Zo=NET.nx&&NET.nx.ln?drOther(drSum):null,toto=Zo?Zo.w+Zo.e+Zo.b:0;
+ $("cfb").textContent=tot?Z.L.length:"";
+ if(!stById(DR.st)){var c0=(Z.L[0]&&stById(Z.L[0].s))||S.filter(function(x){return x.cap})[0]||S[0];DR.st=c0.id}
+ /* 1. hele net */
+ var h='<div class="drsum'+(tot?" bad":" ok")+'"><div class="drh">'+(tot?"⚠ ":"✓ ")+T("Hele net","Tout le réseau")+(EDNX?' <small>('+TX("concept","brouillon")+')</small>':'')+'</div>'+
+  '<div class="drn"><div><b>'+Z.w+'</b><span>'+T("conflicten werkdag","conflits semaine")+'</span></div><div><b>'+Z.e+'</b><span>'+T("conflicten weekend","conflits week-end")+'</span></div><div><b>'+Z.b+'</b><span>'+T("sporen die niet bestaan","voies inexistantes")+'</span></div></div>'+
+  (Zo?'<p class="note" style="margin:6px 0 0">'+(EDNX?T("Huidige dienstregeling","Horaire actuel"):T("Concept","Brouillon"))+': '+(toto?T(Zo.w+" werkdag, "+Zo.e+" weekend, "+Zo.b+" niet-bestaande sporen",Zo.w+" semaine, "+Zo.e+" week-end, "+Zo.b+" voies inexistantes"):T("geen conflicten","aucun conflit"))+'</p>':'')+
+  (tot||toto?'<div class="bt" style="margin-top:10px"><button class="btn pri" type="button" id="drfix">🔧 '+T("Hele net oplossen","Résoudre tout le réseau")+'</button></div><p class="note" style="margin:6px 0 0">'+T("Verdeelt de sporen opnieuw op alle stations, voor werkdag en weekend"+(Zo?", in beide versies":"")+". Lijnen en tijden blijven gelijk.","Redistribue les voies dans toutes les gares, semaine et week-end"+(Zo?", dans les deux versions":"")+". Lignes et horaires inchangés.")+'</p>':'')+
+  (DRMSG?'<p class="drmsg">'+DRMSG+'</p>':'')+'</div>';
+ /* 2. stations met problemen */
+ if(Z.L.length)h+='<div class="ttl">'+T("Stations met problemen","Gares avec problèmes")+' ('+Z.L.length+')</div><ul class="drl">'+Z.L.slice(0,40).map(function(x){var s=stById(x.s);
+  return '<li><button type="button" data-go="'+esc(x.s)+'" class="'+(x.s===DR.st?"on":"")+'"><b>'+esc(s?nm(s):x.s)+'</b><span>'+[x.w?x.w+" "+TX("werkdag","sem."):"",x.e?x.e+" "+TX("weekend","w-e"):"",x.b?x.b+" "+TX("spoor bestaat niet","voie inexistante"):""].filter(Boolean).join(" · ")+(Object.keys(x.tr).length?" · "+TX("spoor ","voie ")+Object.keys(x.tr).sort(function(a,b){return a-b}).join(", "):"")+'</span></button></li>'}).join("")+(Z.L.length>40?'<li class="more">…</li>':'')+'</ul>';
+ /* 3. één station */
+ h+='<div class="ttl" style="margin-top:14px">'+T("Station bekijken","Voir une gare")+'</div><div class="g2"><div><label for="drs">'+T("Station","Gare")+'</label><select id="drs">'+S.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===DR.st?" selected":"")+'>'+esc(nm(x))+'</option>'}).join("")+'</select></div>'+
   '<div><label for="drw">'+T("Dag","Jour")+'</label><select id="drw"><option value="0">'+TX("Werkdag","Jour ouvrable")+'</option><option value="1"'+(DR.we?" selected":"")+'>'+TX("Weekend","Week-end")+'</option></select></div></div>';
- if(C.length||BT.length)h+='<div class="bt" style="margin:8px 0"><button class="btn pri" type="button" id="drfix">🔧 '+T("Conflicten automatisch oplossen","Résoudre automatiquement")+'</button></div><p class="note" id="drfm"></p>';
- h+=C.length?'<div class="ttl" style="color:#ff8a80">⚠ '+C.length+' '+T(C.length===1?"spoorconflict":"spoorconflicten",C.length===1?"conflit de voie":"conflits de voie")+'</div><ul class="cfl">'+C.slice(0,30).map(function(c){return '<li data-go="'+esc(c.s)+'"><b>'+esc(nm(stById(c.s)))+'</b> · '+T("spoor","voie")+' '+esc(c.a.trk)+': '+lab(c.a.l)+' '+hhmm(c.a.t)+' '+T("en","et")+' '+lab(c.b.l)+' '+hhmm(c.b.t)+'</li>'}).join("")+(C.length>30?'<li>…</li>':"")+'</ul>'
-  :'<p class="okm">✓ '+T("Geen spoorconflicten: geen twee treinen tegelijk op hetzelfde spoor (2 min marge).","Aucun conflit : jamais deux trains en même temps sur la même voie (marge 2 min).")+'</p>';
- if(BT.length)h+='<div class="ttl" style="color:#ff8a80">⚠ '+T("Spoor bestaat niet","Voie inexistante")+'</div><ul class="cfl">'+BT.map(function(b){return '<li data-go="'+esc(b.s)+'"><b>'+esc(nm(stById(b.s)))+'</b> '+T("heeft "+b.mx+" sporen, maar ","a "+b.mx+" voies, mais ")+lab(b.l)+T(" gebruikt spoor "," utilise la voie ")+esc(b.t)+'</li>'}).join("")+'</ul>';
- var st0=stById(DR.st);if(st0){var used={};(O[DR.st]||[]).forEach(function(o){if(o.trk)used[o.trk]=1});var nU=Object.keys(used).length;h+='<p class="note">'+T("Sporen in gebruik: ","Voies utilisées : ")+(nU?Object.keys(used).sort(function(a,b){return a-b}).join(", "):"–")+(+st0.sp?" · "+T("station heeft "+st0.sp+" sporen","la gare a "+st0.sp+" voies"):" · "+T("aantal sporen niet ingevuld (tabblad Stations)","nombre de voies non indiqué (onglet Gares)"))+'</p>'}
- var R=(O[DR.st]||[]).slice().sort(function(a,b){return a.t-b.t});
- h+='<div class="ttl">'+T("Alle treinen in ","Tous les trains à ")+esc(nm(stById(DR.st)))+' ('+R.length+')</div>';
- h+=R.length?'<table class="drt"><tbody>'+R.map(function(o){var dest=o.tr.stops[o.n-1].s,from=o.tr.stops[0].s,end=o.j===o.n-1,st0=o.j===0;
-  return '<tr'+(o.cf?' class="cf"':"")+'><td class="t">'+(st0?"":hhmm(o.arr))+(st0||end?"":"<br>")+(end?"":'<small>'+hhmm(o.dep)+'</small>')+'</td><td>'+lab(o.l)+'</td><td>'+(end?T("uit ","de ")+esc(nm(stById(from)))+' <small>('+T("eindpunt","terminus")+')</small>':T("naar ","vers ")+esc(nm(stById(dest))))+(o.tr.nr?' <small>· '+esc(o.tr.nr)+'</small>':"")+'</td><td class="k">'+(o.trk?'<span class="trk">'+esc(o.trk)+'</span>':'<small>–</small>')+'</td></tr>'}).join("")+'</tbody></table>'
+ var O=occupancy(DR.we),C=conflicts(O).filter(function(c){return c.s===DR.st}),st0=stById(DR.st),BTs=badTracks().filter(function(b){return b.s===DR.st});
+ if(C.length){var pr={};C.forEach(function(c){var k=c.a.trk+"|"+hhmm(Math.min(c.a.t,c.b.t));(pr[k]=pr[k]||{trk:c.a.trk,t:Math.min(c.a.t,c.b.t),L:{}});pr[k].L[lab(c.a.l)]=1;pr[k].L[lab(c.b.l)]=1});
+  var PK=Object.keys(pr).map(function(k){return pr[k]}).sort(function(a,b){return a.t-b.t});
+  h+='<ul class="cfl">'+PK.slice(0,12).map(function(x){return '<li>'+T("spoor","voie")+' <b>'+esc(x.trk)+'</b> · '+hhmm(x.t)+' · '+Object.keys(x.L).join(" ")+'</li>'}).join("")+(PK.length>12?'<li class="more">+ '+(PK.length-12)+' '+TX("andere momenten","autres moments")+'</li>':'')+'</ul>'}
+ if(BTs.length)h+='<ul class="cfl">'+BTs.map(function(b){return '<li>'+T("heeft "+b.mx+" sporen, maar ","a "+b.mx+" voies, mais ")+lab(b.l)+T(" gebruikt spoor "," utilise la voie ")+'<b>'+esc(b.t)+'</b></li>'}).join("")+'</ul>';
+ if(st0){var used={};(O[DR.st]||[]).forEach(function(o){if(o.trk)used[o.trk]=1});var nU=Object.keys(used).length;h+='<p class="note">'+T("Sporen in gebruik: ","Voies utilisées : ")+(nU?Object.keys(used).sort(function(a,b){return a-b}).join(", "):"–")+(+st0.sp?" · "+T("station heeft "+st0.sp+" sporen","la gare a "+st0.sp+" voies"):" · "+T("aantal sporen niet ingevuld (tabblad Stations)","nombre de voies non indiqué (onglet Gares)"))+'</p>'}
+ var R=(O[DR.st]||[]).slice().sort(function(a,b){return a.t-b.t}),only=DR.cf&&C.length;if(only)R=R.filter(function(o){return o.cf});
+ h+='<div class="ttl drtt"><span>'+T("Treinen","Trains")+' ('+R.length+')</span>'+(C.length?'<label class="drcf"><input type="checkbox" id="drcf"'+(only?" checked":"")+'> '+T("alleen conflicten","conflits seulement")+'</label>':'')+'</div>';
+ h+=R.length?'<table class="drt"><tbody>'+R.slice(0,DRN).map(function(o){var dest=o.tr.stops[o.n-1].s,from=o.tr.stops[0].s,end=o.j===o.n-1,beg=o.j===0;
+  return '<tr'+(o.cf?' class="cf"':"")+'><td class="t">'+(beg?"":hhmm(o.arr))+(beg||end?"":"<br>")+(end?"":'<small>'+hhmm(o.dep)+'</small>')+'</td><td>'+lab(o.l)+'</td><td>'+(end?T("uit ","de ")+esc(nm(stById(from)))+' <small>('+T("eindpunt","terminus")+')</small>':T("naar ","vers ")+esc(nm(stById(dest))))+(o.tr.nr?' <small>· '+esc(o.tr.nr)+'</small>':"")+'</td><td class="k">'+(o.trk?'<span class="trk">'+esc(o.trk)+'</span>':'<small>–</small>')+'</td></tr>'}).join("")+'</tbody></table>'+
+  (R.length>DRN?'<div class="bt" style="margin-top:8px"><button class="btn" type="button" id="drmore">'+T("Meer tonen","Afficher plus")+' ('+(R.length-DRN)+')</button></div>':'')
   :'<p class="empty">'+T("Hier stoppen nog geen treinen.","Aucun train ne s’arrête ici pour l’instant.")+'</p>';
- h+='<p class="note">'+T("Rood = twee treinen tegelijk op hetzelfde spoor. Los het op met een ander spoor bij de halte, een andere vertrektijd of een aansluiting in de lijneditor.","Rouge = deux trains en même temps sur la même voie. Corrigez avec une autre voie, une autre heure de départ ou une correspondance dans l’éditeur de ligne.")+'</p>';
- E.innerHTML=h;$("drs").onchange=function(){DR.st=this.value;renderDr()};
- if($("drfix"))$("drfix").onclick=function(){var r=fixConflicts();renderDr();var m=$("drfm");if(m)m.innerHTML=r.msg;hint(r.msg)};$("drw").onchange=function(){DR.we=+this.value;renderDr()};
- E.querySelectorAll("[data-go]").forEach(function(li){li.onclick=function(){DR.st=li.dataset.go;renderDr()}})}
+ h+='<p class="note">'+T("Rood = twee treinen tegelijk op hetzelfde spoor (2 min marge). Lukt het niet met sporen alleen: geef het station meer sporen, kies een andere vertrektijd of maak een aansluiting in de lijneditor.","Rouge = deux trains en même temps sur la même voie (marge 2 min). Si les voies ne suffisent pas : ajoutez des voies, changez l’heure de départ ou créez une correspondance.")+'</p>';
+ E.innerHTML=h;
+ $("drs").onchange=function(){DR.st=this.value;DRN=120;renderDr()};$("drw").onchange=function(){DR.we=+this.value;DRN=120;renderDr()};
+ if($("drcf"))$("drcf").onchange=function(){DR.cf=this.checked;renderDr()};
+ if($("drmore"))$("drmore").onclick=function(){DRN+=300;renderDr()};
+ if($("drfix"))$("drfix").onclick=function(){var b=this;b.disabled=true;b.textContent="…";setTimeout(drFixAll,30)};
+ E.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){DR.st=b.dataset.go;DRN=120;DR.cf=1;renderDr();var s=$("drs");if(s)s.scrollIntoView({block:"start",behavior:"smooth"})}})}
 
 /* ================= aansluitingen: vertrektijd afstemmen op een aanvoerende trein ================= */
 function cnCand(l){var out=[];l.stops.forEach(function(x){NET.ln.forEach(function(o){if(o===l||!o.stops.some(function(y){return y.s===x.s}))return;[1,-1].forEach(function(d){var e=d===1?o.stops[0]:o.stops[o.stops.length-1];if(e.s===x.s)return; /* begint hier: komt niet aan */out.push({at:x.s,ln:o.id,dir:d})})})});return out}
