@@ -256,6 +256,14 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - De nummers staan op het **perronbord groot** (onder het materieel: "Treinstel 4501"), op **Live** (tik op een trein: treinstel en "rijdt hierna als …") en in de **OBIS** (tekst rechtsonder, bij HS-net als bron).
 - Zonder treinstellen verandert er niets: dan tonen de borden alleen het materieeltype zoals eerst.
 
+## UvB (Uitstel van Betaling)
+
+Personeel schrijft een UvB in **HS Diensten → UvB’s**, of vanuit **Scan** met de knop *UvB schrijven* bij een afgekeurd kaartje of abonnement (reden, abonnement en rit zijn dan al ingevuld). De reiziger is alleen een naam met de eerste letter van de achternaam, of zijn HS-abonnement; geen adres of geboortedatum. Personeel ID, trein en instapstation komen uit HS In dienst.
+
+Bedrag = ritprijs (uit HS Net, zoals bij Kaartjes) + toeslag: **50 euro**, **70 euro** bij een tweede UvB voor dezelfde persoon binnen een jaar (kwijtgescholden UvB’s tellen niet). Betalen binnen 14 dagen.
+
+De reiziger ziet de UvB in **Mijn HS / Mon CFH** (tabblad UvB): via de QR-code of link (`hs_abonnement.html#u=…`, werkt één keer), of vanzelf als de UvB aan zijn abonnement hangt. Afhandelen = seinen naar HS-Personeel: *ik heb betaald*, *bezwaar* of *vraag*, met reden. Personeel antwoordt, zet hem op betaald of scheldt hem kwijt; nieuwe UvB’s en reacties gaan ook naar het Discord-systeemkanaal (zonder naam van de reiziger). Opslag: Worker-KV `hsuvb:<nr>`; tests in `tests/uvb.mjs`.
+
 ## Regionale dochter (merknaam) per gewest
 
 In **HS Net → Instellingen → Regionale dochter** stel je één merk in: naam (NL en FR) en kleur, en per gewest (Nederlands-Vlaams, Frans, Rutledge) of de regionale treinen door **HS** of door **het merk** worden gereden. Een lijn wordt regionaal met het vinkje *Regionaal* in de lijneditor.

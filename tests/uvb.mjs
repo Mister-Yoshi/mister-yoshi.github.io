@@ -1,0 +1,55 @@
+// UvB (Uitstel van Betaling) in de Worker: node tests/uvb.mjs (na het bundelen naar /tmp/worker.mjs, zoals tests/abo.mjs)
+const W = (await import(process.env.WORKER || "/tmp/worker.mjs")).default;
+const M = new Map();
+const KV = { get: async (k) => (M.has(k) ? M.get(k) : null), put: async (k, v) => { M.set(k, v); }, delete: async (k) => { M.delete(k); }, list: async ({ prefix }) => ({ keys: [...M.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) };
+const env = { HS_KV: KV, DIENSTEN_CODE: "geheim" }, ctx = { waitUntil() {} };
+const call = async (qs, body) => (await W.fetch(new Request("https://x/?" + qs, { method: "POST", body: JSON.stringify(body || {}) }), env, ctx)).json();
+let n = 0, fails = 0;
+const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
+const token = (await (await W.fetch(new Request("https://x/?unlock=1", { method: "POST", body: "geheim" }), env, ctx)).json()).token;
+const b64 = (u) => Buffer.from(u).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const mac = async (sec, msg) => { const k = await crypto.subtle.importKey("raw", Buffer.from(sec.replace(/-/g, "+").replace(/_/g, "/"), "base64"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return b64(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg))).slice(0, 12)); };
+const rit = { van: "Adlersteen Centraal", naar: "Rutledge Centraal", tr: "IC 2000", kl: 2, rp: 1240, pid: "40217", pnm: "Sam J.", red: "geen" };
+
+ok((await call("hsuvb=1", { token: "fout", op: "list" })).error === "token", "personeel: zonder toegang geweigerd");
+ok((await call("hsuvb=1", { token, op: "save", ...rit, naam: "" })).error === "naam", "naam verplicht");
+ok((await call("hsuvb=1", { token, op: "save", ...rit, naam: "Kim B.", red: "anders" })).error === "red", "reden ‘anders’ vraagt een toelichting");
+ok((await call("hsuvb=1", { token, op: "save", ...rit, naam: "Kim B.", pid: "" })).error === "pid", "Personeel ID verplicht");
+ok((await call("hsuvb=1", { token, op: "herh", naam: "Kim B." })).ts === 5000, "vooraf: eerste keer 50 euro");
+let r = await call("hsuvb=1", { token, op: "save", ...rit, naam: "Kim B." });
+ok(r.ok && r.uvb.nr === "HS-UVB-0001" && r.uvb.ts === 5000 && !r.uvb.herh && r.uvb.st === "open" && r.k, "eerste UvB: ritprijs + 50 euro, code voor de reiziger");
+const u1 = r.uvb.nr, k1 = r.k;
+r = await call("hsuvb=1", { token, op: "save", ...rit, naam: "kim b." });
+ok(r.ok && r.uvb.ts === 7000 && r.uvb.herh, "tweede UvB voor dezelfde persoon: 70 euro");
+await call("hsuvb=1", { token, op: "st", nr: r.uvb.nr, st: "kwijt", x: "dubbel" });
+ok((await call("hsuvb=1", { token, op: "herh", naam: "Kim B." })).ts === 7000, "kwijtgescholden telt niet, de eerste wel: nog steeds 70");
+ok((await call("hsuvb=1", { token, op: "herh", naam: "Lou P." })).ts === 5000, "ander persoon: 50");
+// reiziger
+let c = await call("hsuvbk=1", { k: k1 });
+ok(c.ok && c.sec && c.uvb.nr === u1 && c.uvb.rp === 1240, "reiziger wisselt de code in");
+ok((await call("hsuvbk=1", { k: k1 })).error === "verlopen", "code werkt maar één keer");
+ok((await call("hsuvbm=1", { nr: u1, sec: "fout", a: "bezwaar", x: "x" })).error === "weg", "seinen zonder sleutel geweigerd");
+ok((await call("hsuvbm=1", { nr: u1, sec: c.sec, a: "bezwaar", x: "" })).error === "x", "bezwaar vraagt een reden");
+r = await call("hsuvbm=1", { nr: u1, sec: c.sec, a: "bezwaar", x: "Ik had een geldig abonnement" });
+ok(r.ok && r.uvb.st === "gemeld" && r.uvb.msg[0].w === "r", "reiziger seint bezwaar met reden");
+r = await call("hsuvb=1", { token, op: "msg", nr: u1, x: "We kijken ernaar", pid: "40217" });
+ok(r.ok && r.uvb.msg.length === 2, "personeel antwoordt");
+r = await call("hsuvbs=1", { list: [{ nr: u1, sec: c.sec }] });
+ok(r.ok && r.list[0].uvb.msg.length === 2 && r.list[0].uvb.st === "gemeld", "reiziger ziet het antwoord");
+r = await call("hsuvb=1", { token, op: "st", nr: u1, st: "kwijt", x: "Abonnement was geldig", pid: "40217" });
+ok(r.ok && r.uvb.st === "kwijt", "personeel scheldt kwijt");
+ok((await call("hsuvbm=1", { nr: u1, sec: c.sec, a: "vraag", x: "nog iets" })).error === "klaar", "afgehandelde UvB: geen nieuwe reactie");
+// via abonnement
+const ab = (await call("hsab=1", { token, op: "save", naam: "Noor V.", prod: ["vrij"], van: "2026-01-01", tot: "2099-12-31" })), kp = await call("hsabk=1", { k: ab.k });
+r = await call("hsuvb=1", { token, op: "save", ...rit, ab: ab.pass.nr, naam: "genegeerd", red: "kl" });
+ok(r.ok && r.uvb.naam === "Noor V." && r.uvb.ab === ab.pass.nr, "UvB aan een abonnement: naam van het abonnement");
+const st = Math.floor(Date.now() / 30000), m = await mac(kp.sec, "HSAB1." + ab.pass.nr + "." + st);
+r = await call("hsuvbs=1", { list: [], ab: { nr: ab.pass.nr, s: st, m } });
+ok(r.ok && r.list.length === 1 && r.list[0].sec && r.list[0].uvb.ab === ab.pass.nr, "abonnementhouder ziet de UvB vanzelf in Mijn HS");
+ok((await call("hsuvbs=1", { list: [], ab: { nr: ab.pass.nr, s: st, m: "fout" } })).list.length === 0, "zonder geldige abonnementscode niets");
+r = await call("hsuvbm=1", { nr: r.list[0].uvb.nr, sec: r.list[0].sec, a: "betaald" });
+ok(r.ok && r.uvb.st === "gemeld", "‘ik heb betaald’ mag zonder toelichting");
+r = await call("hsuvb=1", { token, op: "list" });
+ok(r.ok && r.list.length === 3 && r.list.some((x) => x.gekoppeld), "lijst voor personeel");
+console.log("\n" + (n - fails) + " van " + n + " UvB-tests geslaagd");
+process.exit(fails ? 1 : 0);

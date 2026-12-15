@@ -60,6 +60,21 @@ h2.sec{margin:4px 0 0;font-size:13px;font-weight:600;color:#9fb0cf}
 .pl div{padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}.pl div:first-child{border-top:0}
 .pl b{display:block;font-size:14.5px}.pl span{font-size:13px;color:#9fb0cf}
 .foot{font-size:12.5px;color:#9fb0cf;text-align:center;line-height:1.5;margin:0}
+.uvk{background:#0f1a34;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px;margin:0 0 14px;border-left:5px solid #ffc917}
+.uvk.gem{border-left-color:#4d7cff}.uvk.ok{border-left-color:#1fd38a}.uvk.late{border-left-color:#ff4136}
+.uvk header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.uvk header b{font-size:26px;display:block}.uvk header small{color:#9fb0cf;font-size:13.5px}
+.uvsx{text-decoration:line-through;opacity:.55}
+.uvs{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:rgba(255,201,23,.15);color:#ffd84d;white-space:nowrap}.uvk.gem .uvs{background:rgba(77,124,255,.18);color:#9db8ff}.uvk.ok .uvs{background:rgba(31,211,138,.15);color:#5fe5ad}.uvk.late .uvs{background:rgba(255,65,54,.16);color:#ff8a80}
+.uvk dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}.uvk dt{font-size:11.5px;color:#8fa1c2;font-weight:600}.uvk dd{margin:2px 0 0;font-weight:600;font-size:14.5px}.uvk dd small{display:block;color:#9fb0cf;font-weight:400;font-size:12.5px}
+.uvth{display:flex;flex-direction:column;gap:6px;margin:14px 0 0}.uvm{border-radius:12px;padding:8px 11px;max-width:88%}.uvm span{font-size:11.5px;color:#9fb0cf}.uvm p{margin:3px 0 0;white-space:pre-wrap;font-size:14px}
+.uvm.me{align-self:flex-end;background:rgba(77,124,255,.16);border:1px solid rgba(77,124,255,.35)}.uvm.hs{align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.uvopen,.uvgo{margin-top:14px;width:100%;background:#c8102e;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:700;cursor:pointer}
+.uvf{margin-top:14px;border-top:1px solid rgba(255,255,255,.1);padding-top:12px}.uvf>b{display:block;margin-bottom:8px}
+.uva{display:flex;gap:6px;flex-wrap:wrap}.uva button{flex:1 1 auto;background:rgba(255,255,255,.05);color:#dfe7f6;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:8px 12px;font:inherit;font-size:13.5px;cursor:pointer}.uva button[aria-checked=true]{background:#1f4e8c;border-color:#4d7cff;color:#fff;font-weight:600}
+.uvf textarea{width:100%;margin-top:10px;font:inherit;background:#071022;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:10px;resize:vertical}
+.uvbt{display:flex;gap:8px}.uvbt .uvgo{margin-top:8px;flex:2}.uvx2{margin-top:8px;flex:1;background:transparent;color:#cfd9ec;border:1px solid rgba(255,255,255,.18);border-radius:12px;font:inherit;cursor:pointer}
+.uvn{margin:8px 0 0;color:#9fb0cf;font-size:13.5px;line-height:1.45}.uvn.bad{color:#ff8a80}
+.tabs button[hidden]{display:none}
 .msg{background:#0f1a34;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:22px 18px;text-align:center}
 .msg h2{margin:0 0 6px;font-size:19px}.msg p{margin:0;color:#9fb0cf;line-height:1.5;font-size:14.5px}
 .msg.bad{border-color:rgba(255,65,54,.45)}
@@ -163,6 +178,7 @@ h2.sec{margin:4px 0 0;font-size:13px;font-weight:600;color:#9fb0cf}
  <button type="button" role="tab" data-t="abo"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16c.6-1.4 1.6-2 2.7-2s2.1.6 2.7 2M14 10h4M14 13.5h3"/></svg><span><span class="nl">Abonnement</span><span class="fr">Abonnement</span></span></button>
  <button type="button" role="tab" data-t="tk"><svg viewBox="0 0 24 24"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4z"/><path d="M14.5 6v12" stroke-dasharray="2 2"/></svg><span><span class="nl">Kaartjes</span><span class="fr">Billets</span></span><b class="cnt" id="tkc" hidden></b></button>
  <button type="button" role="tab" data-t="ri"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="13" rx="3"/><path d="M5 11h14M9 16.5 7 20M15 16.5l2 3.5"/><circle cx="9" cy="13.8" r=".6"/><circle cx="15" cy="13.8" r=".6"/></svg><span><span class="nl">Reisinfo</span><span class="fr">Infos trafic</span></span><b class="cnt" id="ric" hidden>!</b></button>
+<button type="button" role="tab" data-t="uv" hidden><svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg><span><span class="nl">UvB</span><span class="fr">Report</span></span><b class="cnt" id="uvc" hidden></b></button>
 </div></nav>
 <datalist id="stl"></datalist>
 <script src="hs-aztec.js?v=20261214a"></script>
@@ -202,6 +218,53 @@ function kaartje(s){
   var id=o.t.id||String(Date.now());o.t.id=id;TK=TK.filter(function(x){return x.t.id!==id});TK.unshift({k:o.k,b:o.b,q:o.q,t:o.t,add:Date.now()});TK=TK.slice(0,30);TAB="tk";OPEN[id]=1;save();toast(W("Kaartje toegevoegd","Billet ajouté"))}
  catch(e){TAB="tk";save();toast(W("Dit kaartje kon niet worden gelezen","Ce billet est illisible"))}}
 
+/* ---------- UvB (Uitstel van Betaling): zien en afhandelen ----------
+   Via de link #u=<code> van HS-Personeel, of vanzelf als de UvB aan je HS-abonnement hangt.
+   Afhandelen = seinen naar HS-Personeel (betaald, bezwaar of vraag, met reden); HS-Personeel zet hem op betaald of scheldt kwijt. */
+var UV=HS.ls("hs_mijn_uvb")||[],UVF={};
+var UVRED={geen:["Geen geldig vervoerbewijs","Pas de titre de transport valable"],kl:["Reisde in de verkeerde klasse","Voyage dans la mauvaise classe"],dal:["Abonnement gold op dat moment niet","Abonnement non valable à ce moment"],"in":["Abonnement ingetrokken of verlopen","Abonnement retiré ou expiré"],anders:["Anders","Autre"]};
+var UVST={open:["Te betalen","À payer","open"],gemeld:["In behandeling","En traitement","gem"],betaald:["Betaald","Payé","ok"],kwijt:["Kwijtgescholden","Annulé","ok"]};
+function uvSave(){HS.ls("hs_mijn_uvb",UV)}
+function eurc(c){return "€ "+(c/100).toFixed(2).replace(".",",")}
+function uvClaim(k){return fetch(API+"?hsuvbk=1",{method:"POST",body:JSON.stringify({k:k})}).then(function(r){return r.json()}).then(function(j){
+  if(!j.ok){TAB="uv";toast(W("Deze UvB-code werkt niet meer. Vraag HS-Personeel om een nieuwe.","Ce code ne fonctionne plus. Demandez-en un nouveau au personnel CFH."));return}
+  UV=UV.filter(function(x){return x.nr!==j.uvb.nr});UV.unshift({nr:j.uvb.nr,sec:j.sec,uvb:j.uvb,t:Date.now()});TAB="uv";uvSave();save();toast(W("UvB toegevoegd","Report ajouté"))}).catch(function(){TAB="uv";toast(W("Geen verbinding","Pas de connexion"))})}
+function uvVervers(){var Ab=AB.filter(function(a){return a.sec&&!a.los}),st=Math.floor(Date.now()/3e4);
+ var calls=(Ab.length?Ab:[null]).map(function(a,i){var body={list:i?[]:UV.map(function(x){return{nr:x.nr,sec:x.sec}})};
+  var go=a?A.code(a.nr,a.sec,st).then(function(c){body.ab={nr:a.nr,s:st,m:c.mac}}):Promise.resolve();
+  return go.then(function(){if(!body.ab&&!body.list.length)return null;return fetch(API+"?hsuvbs=1",{method:"POST",body:JSON.stringify(body)}).then(function(r){return r.json()})}).catch(function(){return null})});
+ return Promise.all(calls).then(function(R){var ch=false;R.forEach(function(j){if(!j||!j.ok)return;j.list.forEach(function(x){
+   if(x.weg){UV.forEach(function(u){if(u.nr===x.nr&&!u.weg){u.weg=1;ch=true}});return}
+   var u=UV.filter(function(y){return y.nr===x.uvb.nr})[0];if(!u){UV.unshift({nr:x.uvb.nr,sec:x.sec,uvb:x.uvb,t:Date.now()});ch=true}else{if(JSON.stringify(u.uvb)!==JSON.stringify(x.uvb))ch=true;u.uvb=x.uvb;u.sec=x.sec;u.t=Date.now();delete u.weg}})});
+  if(ch){uvSave();draw()}else uvTab()})}
+function uvTab(){var n=UV.filter(function(u){return!u.weg&&(u.uvb.st==="open"||u.uvb.st==="gemeld")}).length,b=document.querySelector('.tabs [data-t="uv"]');if(b)b.hidden=!UV.length;document.querySelector(".tabs div").style.gridTemplateColumns="repeat("+(UV.length?4:3)+",1fr)";$("uvc").hidden=!n;$("uvc").textContent=n}
+function drawUv(){var M=$("main"),fr=F();
+ if(!UV.length){M.innerHTML='<div class="msg"><h2>'+T("Geen UvB’s","Aucun report")+'</h2><p>'+T("Hier staan Uitstel-van-Betalingen die HS-Personeel je geeft.","Les reports de paiement établis par le personnel CFH apparaissent ici.")+'</p></div>';return}
+ M.innerHTML='<h2 class="sec">'+T("Uitstel van Betaling","Report de paiement")+'</h2>'+UV.map(function(x){var u=x.uvb,s=UVST[u.st]||UVST.open,dn=u.st==="betaald"||u.st==="kwijt",late=!dn&&u.tot<today();
+  return '<article class="uvk '+s[2]+(late?" late":"")+'"><header><div><b'+(u.st==="kwijt"?' class="uvsx"':'')+'>'+eurc(u.rp+u.ts)+'</b><small>'+(dn?(u.st==="kwijt"?T("Je hoeft niets te betalen.","Vous n’avez rien à payer."):T("Betaald. Bedankt!","Payé. Merci !")):u.st==="gemeld"?T("HS-Personeel bekijkt je reactie","Le personnel CFH examine votre réponse"):late?T("Termijn verstreken op "+A.fdate(u.tot),"Délai dépassé le "+A.fdate(u.tot,1)):T("Betalen vóór "+A.fdate(u.tot),"À payer avant le "+A.fdate(u.tot,1)))+'</small></div><span class="uvs">'+T(s[0],s[1])+'</span></header>'+
+   '<dl><div><dt>'+T("Rit","Trajet")+'</dt><dd>'+esc(u.rit.van+" → "+u.rit.naar)+'<small>'+esc([u.rit.tr,new Date(u.t).toLocaleDateString(fr?"fr-BE":"nl-NL",{day:"numeric",month:"long"})+" "+hm(u.t)].filter(Boolean).join(" · "))+'</small></dd></div>'+
+   '<div><dt>'+T("Reden","Motif")+'</dt><dd>'+esc((UVRED[u.red]||UVRED.anders)[fr?1:0])+(u.rx?'<small>'+esc(u.rx)+'</small>':'')+'</dd></div>'+
+   '<div><dt>'+T("Bedrag","Montant")+'</dt><dd>'+eurc(u.rp+u.ts)+'<small>'+T("rit ","trajet ")+eurc(u.rp)+' + '+T("toeslag ","supplément ")+eurc(u.ts)+(u.herh?" · "+T("tweede UvB","deuxième report"):"")+'</small></dd></div>'+
+   '<div><dt>'+T("Nummer","Numéro")+'</dt><dd class="mono">'+esc(u.nr)+'<small>'+T("Geschreven door ","Établi par ")+esc(u.pid||"")+'</small></dd></div></dl>'+
+   ((u.msg||[]).length?'<div class="uvth">'+u.msg.map(function(m){var t=m.w==="r"?T("Jij","Vous"):T("HS-Personeel","Personnel CFH");if(m.w==="r"&&m.a)t+=" · "+({betaald:T("betaald","payé"),bezwaar:T("bezwaar","contestation"),vraag:T("vraag","question")})[m.a];if(m.w==="p"&&m.a)t+=" · "+T((UVST[m.a]||UVST.open)[0].toLowerCase(),(UVST[m.a]||UVST.open)[1].toLowerCase());
+     return '<div class="uvm '+(m.w==="r"?"me":"hs")+'"><span>'+t+' · '+hm(m.t)+'</span>'+(m.x?'<p>'+esc(m.x)+'</p>':'')+'</div>'}).join("")+'</div>':'')+
+   (x.weg?'<p class="uvn bad">'+T("Deze UvB bestaat niet meer bij HS.","Ce report n’existe plus chez CFH.")+'</p>':dn?'':
+    (UVF[u.nr]?'<div class="uvf" data-nr="'+esc(u.nr)+'"><b>'+T("Afhandelen","Régler")+'</b><div class="uva" role="radiogroup">'+[["betaald","Ik heb betaald","J’ai payé"],["bezwaar","Bezwaar maken","Contester"],["vraag","Vraag stellen","Poser une question"]].map(function(a,i){return '<button type="button" role="radio" data-a="'+a[0]+'" aria-checked="'+(i===0)+'">'+T(a[1],a[2])+'</button>'}).join("")+'</div>'+
+      '<textarea rows="3" maxlength="500" placeholder="'+esc(W("Reden of toelichting (verplicht bij bezwaar of vraag)","Motif ou précision (obligatoire pour une contestation ou une question)"))+'"></textarea><p class="uvn" role="status"></p><div class="uvbt"><button type="button" class="uvx2">'+T("Annuleren","Annuler")+'</button><button type="button" class="uvgo">'+T("Versturen naar HS","Envoyer à CFH")+'</button></div></div>'
+     :'<button type="button" class="uvopen" data-nr="'+esc(u.nr)+'">'+T("Afhandelen","Régler")+'</button>'+(u.st==="open"?'<p class="uvn">'+T("Betaal binnen 14 dagen. Heb je betaald, of ben je het er niet mee eens? Laat het HS-Personeel hier weten.","Payez sous 14 jours. Vous avez payé ou vous contestez ? Signalez-le ici au personnel CFH.")+'</p>':''))
+   )+(dn||x.weg?'<button type="button" class="lnk uvdel" data-nr="'+esc(u.nr)+'">'+T("Van dit toestel verwijderen","Retirer de cet appareil")+'</button>':'')+'</article>'}).join("");
+ M.querySelectorAll(".uvopen").forEach(function(b){b.onclick=function(){UVF[b.dataset.nr]=1;drawUv()}});
+ M.querySelectorAll(".uvdel").forEach(function(b){b.onclick=function(){UV=UV.filter(function(x){return x.nr!==b.dataset.nr});uvSave();draw()}});
+ M.querySelectorAll(".uvf").forEach(function(f){var a="betaald",nr=f.dataset.nr,ta=f.querySelector("textarea"),msg=f.querySelector(".uvn");
+  f.querySelectorAll("[data-a]").forEach(function(b){b.onclick=function(){a=b.dataset.a;f.querySelectorAll("[data-a]").forEach(function(x){x.setAttribute("aria-checked",x===b)});msg.textContent=""}});
+  f.querySelector(".uvx2").onclick=function(){delete UVF[nr];drawUv()};
+  f.querySelector(".uvgo").onclick=function(){var t=ta.value.trim(),b=this,x=UV.filter(function(y){return y.nr===nr})[0];
+   if(a!=="betaald"&&!t){msg.className="uvn bad";msg.textContent=W("Schrijf erbij waarom.","Indiquez pourquoi.");ta.focus();return}
+   b.disabled=true;msg.className="uvn";msg.textContent=W("Versturen…","Envoi…");
+   fetch(API+"?hsuvbm=1",{method:"POST",body:JSON.stringify({nr:nr,sec:x.sec,a:a,x:t})}).then(function(r){return r.json()}).then(function(j){
+    if(!j.ok){b.disabled=false;msg.className="uvn bad";msg.textContent=j.error==="klaar"?W("Deze UvB is al afgehandeld.","Ce report est déjà réglé."):W("Versturen lukte niet. Probeer het opnieuw.","L’envoi a échoué. Réessayez.");return}
+    x.uvb=j.uvb;x.t=Date.now();delete UVF[nr];uvSave();toast(W("Verstuurd. HS-Personeel handelt het af.","Envoyé. Le personnel CFH s’en occupe."));draw()}).catch(function(){b.disabled=false;msg.className="uvn bad";msg.textContent=W("Geen verbinding.","Pas de connexion.")})}})}
+
 /* ---------- abonnementen verversen (ingetrokken? aangepast? ander toestel?) ---------- */
 function ververs(){
  return Promise.all(AB.filter(function(a){return a.sec&&!a.los}).map(function(a){var st=Math.floor(Date.now()/3e4);
@@ -213,7 +276,8 @@ function draw(){
  if(!TAB)TAB=AB.length?"abo":TK.length?"tk":"ri";
  document.querySelectorAll(".tabs [data-t]").forEach(function(b){b.setAttribute("aria-selected",b.dataset.t===TAB)});
  var nt=TK.filter(function(x){return x.t.d>=today()}).length;$("tkc").hidden=!nt;$("tkc").textContent=nt;
- ST=-1;if(TAB==="tk")return drawTk();if(TAB==="ri")return drawRi();drawAbo()}
+ uvTab();if(TAB==="uv"&&!UV.length)TAB=AB.length?"abo":"tk";document.querySelectorAll('.tabs [data-t]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===TAB)});
+ ST=-1;if(TAB==="uv")return drawUv();if(TAB==="tk")return drawTk();if(TAB==="ri")return drawRi();drawAbo()}
 function drawAbo(){
  var M=$("main"),fr=F();
  if(ERR&&!AB.length){M.innerHTML='<div class="msg bad"><h2>'+(ERR==="link"?T("Deze link werkt niet meer","Ce lien ne fonctionne plus"):ERR==="net"?T("Geen verbinding","Pas de connexion"):T("Koppelen mislukt","Échec de la liaison"))+'</h2><p>'+
@@ -300,19 +364,19 @@ function riNow(){
 
 setInterval(function(){if(!document.hidden&&TAB==="abo")tick()},1000);
 setInterval(function(){if(!document.hidden&&TAB==="ri"&&NETP)HS.net.load(true).then(function(){STAT=HS.net.dis&&HS.net.dis();riNow()}).catch(function(){})},60000);
-setInterval(function(){if(!document.hidden)ververs()},10*6e4);
+setInterval(function(){if(!document.hidden)ververs().then(uvVervers)},10*6e4);
 document.addEventListener("visibilitychange",function(){if(!document.hidden){draw();ververs();lock()}});
 function lock(){try{if(navigator.wakeLock&&!WL&&TAB!=="ri"&&AB.length)navigator.wakeLock.request("screen").then(function(w){WL=w;w.addEventListener("release",function(){WL=null})}).catch(function(){})}catch(e){}}
 
 /* links: #k=<koppelcode> (abonnement) en #t=<kaartje>; ook als Mijn HS al open staat (hashchange) */
 function fromHash(){
- var h=location.hash,m=/[#&]k=([A-Za-z0-9_-]{20,40})/.exec(h),t=/[#&]t=([A-Za-z0-9_-]+)/.exec(h);
+ var h=location.hash,m=/[#&]k=([A-Za-z0-9_-]{20,40})/.exec(h),t=/[#&]t=([A-Za-z0-9_-]+)/.exec(h),u=/[#&]u=([A-Za-z0-9_-]{16,40})/.exec(h);
  if(t)kaartje(t[1]);
- var go=m?koppel(m[1]):Promise.resolve();
- if(m||t)go=go.then(function(){try{history.replaceState(null,"",location.pathname)}catch(e){}});
+ var go=m?koppel(m[1]):Promise.resolve();if(u)go=go.then(function(){return uvClaim(u[1])});
+ if(m||t||u)go=go.then(function(){try{history.replaceState(null,"",location.pathname)}catch(e){}});
  return go}
-window.addEventListener("hashchange",function(){if(/[#&][kt]=/.test(location.hash))fromHash().then(draw)});
+window.addEventListener("hashchange",function(){if(/[#&][ktu]=/.test(location.hash))fromHash().then(draw)});
 applyLang();
-fromHash().then(function(){draw();return ververs()}).then(lock);
+fromHash().then(function(){draw();return ververs()}).then(uvVervers).then(lock);
 </script>
 </body></html>

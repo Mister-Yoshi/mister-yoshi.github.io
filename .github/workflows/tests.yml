@@ -29,4 +29,4 @@ jobs:
       - name: Testset draaien
         run: node tests/run.js
       - name: Abonnementen (Worker)
-        run: cat worker/hs-shim.js hs-net.js hs-abo.js worker/ns-worker.js > /tmp/worker.mjs && node tests/abo.mjs
+        run: cat worker/hs-shim.js hs-net.js hs-abo.js worker/ns-worker.js > /tmp/worker.mjs && node tests/abo.mjs && node tests/uvb.mjs

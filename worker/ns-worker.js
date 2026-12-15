@@ -271,6 +271,7 @@ async function handle(req, env, ctx) {
 
     // HS-abonnementen (persoonlijk, wisselende Aztec): beheer via HS-Diensten, koppelen en controleren openbaar
     if (q.has("hsab") || q.has("hsabk") || q.has("hsabs") || q.has("hsabc")) return hsAbo(req, env, q, out);
+    if (q.has("hsuvb") || q.has("hsuvbk") || q.has("hsuvbs") || q.has("hsuvbm")) return hsUvb(req, env, q, out);
     if (q.has("hsstatus")) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
       const TYPES = ["operationeel", "storing", "werkzaamheden", "staking", "nacht", "informatie"]; // informatie = alleen een bericht, treinen rijden gewoon // nacht = nachtonderbreking (geen uitval, geen afbouw)
@@ -1842,3 +1843,96 @@ async function hsAbo(req, env, q, out) {
   return out({ ok: false, error: "op" }, 400);
 }
 
+/* ================= UvB (Uitstel van Betaling) =================
+   KV: hsuvb:<nr> = { nr, t, by:{pid,nm}, naam, ab?, rit:{van,naar,tr,kl}, red, rp, ts, herh, tot, st, sec?, kc?, msg:[{t,w,a?,x}] }
+       hsuvbk:<code> = nr (code voor de reiziger, 30 dagen)     hsuvb-seq = volgnummer
+   Bedragen in centen. Toeslag 50 euro, 70 euro bij een tweede UvB voor dezelfde persoon binnen 365 dagen (niet kwijtgescholden).
+   Persoon: naam en eerste letter van de achternaam, of het abonnement van de reiziger. Geen adres, geboortedatum of e-mail.
+   st: open | gemeld (reiziger heeft gereageerd) | betaald | kwijt (kwijtgescholden). Alleen personeel zet betaald/kwijt. */
+const UVBRED = ["geen", "kl", "dal", "in", "anders"], UVBA = ["betaald", "bezwaar", "vraag"];
+const uvbPub = (u) => ({ nr: u.nr, t: u.t, pid: (u.by && u.by.pid) || "", naam: u.naam, ab: u.ab || "", rit: u.rit, red: u.red, rx: u.rx || "", rp: u.rp, ts: u.ts, herh: !!u.herh, tot: u.tot, st: u.st, msg: u.msg || [] });
+const uvbTxt = (x, n) => String(x || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+const uvbEur = (c) => "€ " + (c / 100).toFixed(2).replace(".", ",");
+async function hsUvb(req, env, q, out) {
+  const KV = env.HS_KV;
+  if (!KV) return out({ ok: false, error: "nokv" }, 500);
+  if (req.method !== "POST") return out({ ok: false, error: "post" }, 405);
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  const get = async (nr) => (/^HS-UVB-\d{4,6}$/.test(nr || "") ? JSON.parse((await KV.get("hsuvb:" + nr)) || "null") : null);
+  const put = (u) => KV.put("hsuvb:" + u.nr, JSON.stringify(u));
+  const all = async () => { const r = await KV.list({ prefix: "hsuvb:" }), A = []; for (const k of r.keys) { const u = JSON.parse((await KV.get(k.name)) || "null"); if (u) A.push(u); } return A; };
+  const dc = (txt) => { try { return dcPost(env, { content: txt }); } catch (e) { return null; } };
+  // reiziger: code inwisselen voor een sleutel op dit toestel (werkt één keer)
+  if (q.has("hsuvbk")) {
+    const code = String(b.k || "");
+    if (!/^[A-Za-z0-9_-]{16,40}$/.test(code)) return out({ ok: false, error: "code" }, 400);
+    const nr = await KV.get("hsuvbk:" + code), u = nr && (await get(nr));
+    if (!u || u.kc !== code) return out({ ok: false, error: "verlopen" });
+    u.sec = u.sec || abRand(24); delete u.kc; await put(u); await KV.delete("hsuvbk:" + code);
+    return out({ ok: true, sec: u.sec, uvb: uvbPub(u) });
+  }
+  // reiziger: eigen UvB's verversen (met sleutel), en die van het eigen abonnement (bewezen met de abonnementscode)
+  if (q.has("hsuvbs")) {
+    const R = [], seen = {};
+    for (const x of (Array.isArray(b.list) ? b.list : []).slice(0, 20)) { const u = await get(x && x.nr); if (u && u.sec && u.sec === x.sec) { R.push({ sec: u.sec, uvb: uvbPub(u) }); seen[u.nr] = 1; } else R.push({ nr: x && x.nr, weg: 1 }); }
+    const A = b.ab; if (A && /^HS-AB-\d{4,6}$/.test(A.nr || "")) {
+      const a = JSON.parse((await KV.get("hsab:" + A.nr)) || "null"), st = +A.s;
+      if (a && a.sec && Math.abs(Math.floor(Date.now() / 30000) - st) <= 4 && A.m === await abMac(a.sec, "HSAB1." + a.nr + "." + st))
+        for (const u of await all()) if (u.ab === a.nr && !seen[u.nr]) { if (!u.sec) { u.sec = abRand(24); await put(u); } R.push({ sec: u.sec, uvb: uvbPub(u) }); }
+    }
+    return out({ ok: true, list: R });
+  }
+  // reiziger: seint naar HS-personeel (betaald, bezwaar of vraag) met een reden
+  if (q.has("hsuvbm")) {
+    const u = await get(b.nr);
+    if (!u || !u.sec || u.sec !== b.sec) return out({ ok: false, error: "weg" }, 404);
+    if (u.st === "betaald" || u.st === "kwijt") return out({ ok: false, error: "klaar" }, 409);
+    const a = UVBA.includes(b.a) ? b.a : "", x = uvbTxt(b.x, 500);
+    if (!a) return out({ ok: false, error: "a" }, 400);
+    if (!x && a !== "betaald") return out({ ok: false, error: "x" }, 400);
+    u.msg = (u.msg || []).concat([{ t: Date.now(), w: "r", a, x }]).slice(-30); u.st = "gemeld"; await put(u);
+    await dc("🧾 Reactie op **" + u.nr + "**: " + ({ betaald: "reiziger meldt dat er betaald is", bezwaar: "bezwaar", vraag: "vraag" })[a] + ". Afhandelen in HS Diensten → UvB's.");
+    return out({ ok: true, uvb: uvbPub(u) });
+  }
+  // personeel (HS-Diensten-toegang)
+  const code = env.DIENSTEN_CODE;
+  if (!code) return out({ ok: false, error: "nocode" }, 500);
+  if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+  const staff = (u) => Object.assign(uvbPub(u), { by: u.by || {}, gekoppeld: !!u.sec, k: u.kc || "" });
+  const link = async (u) => { if (u.kc) await KV.delete("hsuvbk:" + u.kc); u.kc = abRand(18); await KV.put("hsuvbk:" + u.kc, u.nr, { expirationTtl: 30 * 86400 }); return u.kc; };
+  if (b.op === "list") { const A = (await all()).map(staff).sort((x, y) => y.t - x.t); return out({ ok: true, list: A }); }
+  if (b.op === "herh") { // vooraf: wordt het 50 of 70 euro?
+    const ab = /^HS-AB-\d{4,6}$/.test(b.ab || "") ? b.ab : "", nm = uvbTxt(b.naam, 40).toLowerCase(), now = Date.now();
+    const h = (await all()).some((u) => u.st !== "kwijt" && now - u.t < 365 * 864e5 && (ab ? u.ab === ab : !u.ab && u.naam.toLowerCase() === nm));
+    return out({ ok: true, herh: h, ts: h ? 7000 : 5000 });
+  }
+  if (b.op === "save") {
+    let naam = uvbTxt(b.naam, 40), ab = "";
+    if (b.ab) { const a = JSON.parse((await KV.get("hsab:" + b.ab)) || "null"); if (!a) return out({ ok: false, error: "ab" }, 400); ab = a.nr; naam = a.naam; }
+    if (!naam) return out({ ok: false, error: "naam" }, 400);
+    const red = UVBRED.includes(b.red) ? b.red : "", rx = uvbTxt(b.rx, 140);
+    if (!red || (red === "anders" && !rx)) return out({ ok: false, error: "red" }, 400);
+    const rp = Math.round(+b.rp); if (!(rp >= 0 && rp <= 100000)) return out({ ok: false, error: "rp" }, 400);
+    const rit = { van: uvbTxt(b.van, 60), naar: uvbTxt(b.naar, 60), tr: uvbTxt(b.tr, 20), kl: b.kl === 1 ? 1 : 2 };
+    if (!rit.van || !rit.naar) return out({ ok: false, error: "rit" }, 400);
+    const by = { pid: uvbTxt(b.pid, 12).toUpperCase(), nm: uvbTxt(b.pnm, 40) };
+    if (!by.pid) return out({ ok: false, error: "pid" }, 400);
+    const now = Date.now(), nm = naam.toLowerCase();
+    const herh = (await all()).some((u) => u.st !== "kwijt" && now - u.t < 365 * 864e5 && (ab ? u.ab === ab : !u.ab && u.naam.toLowerCase() === nm));
+    const n = (+(await KV.get("hsuvb-seq")) || 0) + 1; await KV.put("hsuvb-seq", String(n));
+    const tot = new Date(Date.parse(hsToday() + "T12:00:00Z") + 14 * 864e5).toISOString().slice(0, 10);
+    const u = { nr: "HS-UVB-" + String(n).padStart(4, "0"), t: now, by, naam, ...(ab ? { ab } : {}), rit, red, ...(rx ? { rx } : {}), rp, ts: herh ? 7000 : 5000, herh, tot, st: "open", msg: [] };
+    const k = await link(u); await put(u);
+    await dc("🧾 Nieuwe UvB **" + u.nr + "** geschreven door " + by.pid + ": " + rit.van + " → " + rit.naar + (rit.tr ? " (" + rit.tr + ")" : "") + ", " + uvbEur(rp + u.ts) + (herh ? " (herhaling)" : "") + ".");
+    return out({ ok: true, uvb: staff(u), k });
+  }
+  const u = await get(b.nr);
+  if (!u) return out({ ok: false, error: "weg" }, 404);
+  if (b.op === "st") { const st = ["open", "betaald", "kwijt"].includes(b.st) ? b.st : ""; if (!st) return out({ ok: false, error: "st" }, 400);
+    const x = uvbTxt(b.x, 500); u.st = st; u.msg = (u.msg || []).concat([{ t: Date.now(), w: "p", a: st, x, pid: uvbTxt(b.pid, 12) }]).slice(-30); await put(u); return out({ ok: true, uvb: staff(u) }); }
+  if (b.op === "msg") { const x = uvbTxt(b.x, 500); if (!x) return out({ ok: false, error: "x" }, 400);
+    u.msg = (u.msg || []).concat([{ t: Date.now(), w: "p", x, pid: uvbTxt(b.pid, 12) }]).slice(-30); await put(u); return out({ ok: true, uvb: staff(u) }); }
+  if (b.op === "link") { const k = await link(u); await put(u); return out({ ok: true, k, uvb: staff(u) }); }
+  if (b.op === "del") { if (u.kc) await KV.delete("hsuvbk:" + u.kc); await KV.delete("hsuvb:" + u.nr); return out({ ok: true }); }
+  return out({ ok: false, error: "op" }, 400);
+}

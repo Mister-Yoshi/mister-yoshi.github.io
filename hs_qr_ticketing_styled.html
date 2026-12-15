@@ -181,6 +181,7 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
 .out .go{display:inline-block;width:auto;padding:16px 26px;text-decoration:none;margin-top:22px}
 @media (prefers-reduced-motion:no-preference){.res,.tk{animation:pop .28s ease-out}@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}}
 @media (max-width:520px){.wrap{padding-left:14px;padding-right:14px}.card{padding:18px}.f{grid-template-columns:1fr}.route{grid-template-columns:1fr}.sw{justify-content:center}.swb{transform:rotate(90deg)}.tkd{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.uvbtn{background:#c8102e!important;border-color:#e0556b!important;color:#fff!important;font-weight:700}
 </style>
 </head>
 <body>
@@ -2160,10 +2161,11 @@ function foreignResult(x){var s=x.s||UICSUM(x.t,x.k&&x.k.n),C=s.issuerName?esc(s
 var ACX=null;
 function beep(ok){try{var a=ACX||(ACX=new(window.AudioContext||window.webkitAudioContext)());if(a.state==="suspended")a.resume();var o=a.createOscillator(),g=a.createGain();o.frequency.value=ok?880:220;o.type=ok?"sine":"square";g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+(ok?.18:.45));o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.5)}catch(e){}
  try{navigator.vibrate&&navigator.vibrate(ok?60:[120,80,120])}catch(e){}}
-function result(kind,title,sub,t){var ic=kind==="ok"?CHK:kind==="bad"?XX:WW;
+function result(kind,title,sub,t,uv){var ic=kind==="ok"?CHK:kind==="bad"?XX:WW;
  $("sres").innerHTML='<div class="res '+kind+'" role="status"><div class="st"><div class="ic">'+ic+'</div><div><h2 class="il">'+title+'</h2><p>'+sub+'</p></div></div>'+
  (t?'<div class="rt">'+esc(t.f)+' <i>→</i> '+esc(t.t)+'</div><div class="tkd"><div><small class="il">'+T("Reiziger","Voyageur")+'</small><span>'+esc(t.n)+'</span></div><div><small class="il">'+T("Datum","Date")+'</small><span>'+esc(fdate(t.d))+'</span></div><div><small class="il">'+T("Klasse","Classe")+'</small><span class="il">'+cls(t.c)+'</span></div><div><small class="il">'+T("Trein","Train")+'</small><span>'+(t.tr?esc(t.tr):"—")+'</span></div><div><small>Ticket</small><span class="mono">'+esc(t.id)+'</span></div>'+(t.cat?'<div><small class="il">'+T("Categorie","Catégorie")+'</small><span class="il">'+catTxt(t.cat)+'</span></div>':'')+(t.ab?'<div><small class="il">'+T("Abonnement","Abonnement")+'</small><span class="il">'+aboTxt(t.ab)+'</span></div>':'')+'</div>':'')+
- '<div class="scanacts il"><button class="ghost" id="nxt">'+T("Volgende scannen","Scanner le suivant")+'</button></div></div>';
+ '<div class="scanacts il">'+(kind!=="ok"&&!/Kan niet controleren|Kan dit kaartje niet lezen|Onleesbaar/.test(title)?'<button class="uvbtn" id="uvw">🧾 '+T("UvB schrijven","Établir un report")+'</button>':'')+'<button class="ghost" id="nxt">'+T("Volgende scannen","Scanner le suivant")+'</button></div></div>';
+ if($("uvw"))$("uvw").onclick=function(){var o=uv||{},q=new URLSearchParams({na:"uvb",red:o.red||"geen"});if(o.ab)q.set("ab",o.ab);if(t){if(t.f)q.set("van",t.f);if(t.t)q.set("naar",t.t);if(t.tr)q.set("tr",t.tr);if(t.c===1||t.c==="1")q.set("kl","1")}window.open("hs_diensten.html?"+q.toString(),"_blank")}; /* UvB schrijven in HS Diensten, met wat de scan al weet */
  $("nxt").onclick=function(){$("sres").innerHTML='<div class="res idle"><p>'+T("Klaar voor het volgende kaartje.","Prêt pour le billet suivant.")+'</p></div>';if(stream)scanning=true,loop()};
  beep(kind==="ok");if(innerWidth<820)$("sres").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})}
 function handle(txt){try{return handle2(txt)}catch(e){result("bad",T("Kan dit kaartje niet lezen","Lecture impossible"),T("Er ging iets mis bij het lezen. Probeer het opnieuw.","Une erreur est survenue. Réessayez."))}}
@@ -2178,12 +2180,12 @@ function abCheck(code){
    if(j.error==="mac")return abRes("bad",T("Ongeldig","Invalide"),T("De code klopt niet: nagemaakt of van een oude koppeling.","Le code ne correspond pas : falsifié ou d’une ancienne liaison."));
    return abRes("bad",T("Onbekend abonnement","Abonnement inconnu"),T("Dit abonnement bestaat niet of is niet (meer) aan een telefoon gekoppeld.","Cet abonnement n’existe pas ou n’est plus lié à un téléphone."))}
   var n=j.nu||{},u=A.uitleg(n,p.kl);
-  if(!n.ok)return abRes(n.w==="in"?"bad":"warn",T(u[0],u[1]),n.w==="in"?T("HS-Personeel heeft dit abonnement ingetrokken.","Le personnel CFH a retiré cet abonnement."):T("Geldig van "+A.fdate(p.van)+" tot en met "+A.fdate(p.tot)+".","Valable du "+A.fdate(p.van,1)+" au "+A.fdate(p.tot,1)+"."),p);
+  if(!n.ok)return abRes(n.w==="in"?"bad":"warn",T(u[0],u[1]),n.w==="in"?T("HS-Personeel heeft dit abonnement ingetrokken.","Le personnel CFH a retiré cet abonnement."):T("Geldig van "+A.fdate(p.van)+" tot en met "+A.fdate(p.tot)+".","Valable du "+A.fdate(p.van,1)+" au "+A.fdate(p.tot,1)+"."),p,"in");
   if(n.w==="vrij")return abRes("ok",T("Geldig abonnement","Abonnement valable"),T(u[0]+".",u[1]+"."),p);
   if(n.w==="k40")return abRes("ok",T("Geldig: 40% korting","Valable : 40 % de réduction"),T("De reiziger heeft een kaartje met 40% korting nodig ("+(p.kl===1?"1e":"2e")+" klas).","Le voyageur doit avoir un billet à 40 % de réduction ("+(p.kl===1?"1re":"2e")+" classe)."),p);
-  return abRes("warn",T("Nu geen voordeel","Pas d’avantage maintenant"),T("Buiten de daluren of het weekend geeft dit abonnement geen korting. De reiziger heeft een gewoon kaartje nodig.","Hors heures creuses ou week-end, cet abonnement ne donne pas de réduction. Le voyageur doit avoir un billet normal."),p);
+  return abRes("warn",T("Nu geen voordeel","Pas d’avantage maintenant"),T("Buiten de daluren of het weekend geeft dit abonnement geen korting. De reiziger heeft een gewoon kaartje nodig.","Hors heures creuses ou week-end, cet abonnement ne donne pas de réduction. Le voyageur doit avoir un billet normal."),p,"dal");
  }).catch(function(){abRes("warn",T("Kan niet controleren","Contrôle impossible"),T("Abonnementen worden online gecontroleerd. Maak verbinding met internet en scan opnieuw.","Les abonnements sont vérifiés en ligne. Connectez-vous à Internet et scannez à nouveau."))})}
-function abRes(kind,title,sub,p){result(kind,title,sub);if(!p)return;var A=window.HSABO,fr=L.fr&&!L.nl,r=document.querySelector("#sres .res"),acts=r&&r.querySelector(".scanacts");if(!r)return;
+function abRes(kind,title,sub,p,red){result(kind,title,sub,null,p?{ab:p.nr,red:red||"geen"}:{red:"geen"});if(!p)return;var A=window.HSABO,fr=L.fr&&!L.nl,r=document.querySelector("#sres .res"),acts=r&&r.querySelector(".scanacts");if(!r)return;
  var prod=A.ORDER.filter(function(k){return(p.prod||[]).indexOf(k)>=0}).map(function(k){return fr?A.PROD[k].fr:A.PROD[k].nl}).join(", ");
  var d=document.createElement("div");d.innerHTML='<div class="rt">'+esc(p.naam)+'</div><div class="tkd"><div><small class="il">'+T("Abonnement","Abonnement")+'</small><span>'+esc(prod)+'</span></div><div><small class="il">'+T("Klasse","Classe")+'</small><span class="il">'+(p.kl===1?T("1e klas","1re classe"):T("2e klas","2e classe"))+'</span></div><div><small class="il">'+T("Geldig t/m","Valable jusqu’au")+'</small><span>'+esc(A.fdate(p.tot,fr))+'</span></div><div><small class="il">'+T("Nummer","Numéro")+'</small><span>'+esc(p.nr)+'</span></div></div>';
  while(d.firstChild)r.insertBefore(d.firstChild,acts)}
