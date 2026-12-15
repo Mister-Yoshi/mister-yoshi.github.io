@@ -1971,17 +1971,17 @@ async function hsMld(req, env, q, out) {
     try { await dcPost(env, { embeds: [e] }); } catch (err) {}
     const u = Number(new Date().toLocaleString("en-GB", { timeZone: "Europe/Amsterdam", hour: "numeric", hour12: false })), groet = u < 6 ? "Goedenacht" : u < 12 ? "Goedemorgen" : u < 18 ? "Goedemiddag" : "Goedenavond";
     const tijd = new Date(reactie ? Date.now() : m.t).toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-    const quote = (x || "").slice(0, 600).split("\n").map((r) => "> " + r).join("\n");
     const stappen = m.st === "open"
-      ? "**Zo pak je hem op**\n1. Open de melding met de knop hieronder (HS Diensten, inloggen als personeel).\n2. Tik op **Oppakken**: je Personeel ID uit HS In dienst wordt erbij gezet en de melder ziet dat iemand ermee bezig is.\n3. Stuur de melder een bericht als je meer wilt weten of wilt laten weten wat er gebeurt.\n4. Klaar? Tik op **Opgelost**."
-      : "**Wat nu?**\nLees de reactie in HS Diensten en stuur de melder een bericht. " + (m.pid ? "De melding is opgepakt door **" + m.pid + "**." : "De melding is nog niet opgepakt.") + " Is het klaar, tik dan op **Opgelost**.";
-    const content = [groet + "! 👋", "",
-      reactie ? "De melder van **" + m.nr + "** heeft gereageerd." : "Er is een nieuwe melding binnengekomen bij HS.", "",
-      (urgent ? "🚨" : "📣") + " **" + (MLDCAT[m.cat] || m.cat) + "** · `" + m.nr + "`",
-      "📍 " + waarTx(m.waar), "🕐 " + tijd, quote, "",
-      urgent && !reactie ? "⚠️ **Agressie of een onveilige situatie:** waarschuw meteen de conducteur of de hulpdiensten als dat nodig is, en pak de melding daarna op.\n" : "",
-      stappen].filter((r, i, A) => r !== "" || (A[i - 1] !== "" && i > 0)).join("\n").slice(0, 1900);
-    await dcDM(env, { content, components: [{ type: 1, components: [{ type: 2, style: 5, label: "Melding openen", url, emoji: { name: urgent ? "🚨" : "📣" } }] }] });
+      ? "1. Open de melding met de knop hieronder (HS Diensten, inloggen als personeel).\n2. Tik op **Oppakken**: je Personeel ID uit HS In dienst wordt erbij gezet en de melder ziet dat iemand ermee bezig is.\n3. Stuur de melder een bericht als je meer wilt weten of wilt laten weten wat er gebeurt.\n4. Klaar? Tik op **Opgelost**."
+      : "Lees de reactie in HS Diensten en stuur de melder een bericht. " + (m.pid ? "De melding is opgepakt door **" + m.pid + "**." : "De melding is nog niet opgepakt.") + " Is het klaar, tik dan op **Opgelost**.";
+    const fields = [{ name: "Soort", value: (urgent ? "🚨 " : "📣 ") + (MLDCAT[m.cat] || m.cat), inline: true }, { name: "Nummer", value: "`" + m.nr + "`", inline: true }, { name: "Wanneer", value: tijd, inline: true },
+      { name: "📍 Waar", value: waarTx(m.waar).slice(0, 200), inline: false }, { name: reactie ? "💬 Reactie van de melder" : "💬 Melding", value: ">>> " + ((x || "").slice(0, 900) || "–"), inline: false }];
+    if (urgent && !reactie) fields.push({ name: "⚠️ Eerst", value: "Waarschuw meteen de conducteur of de hulpdiensten als dat nodig is, en pak de melding daarna op.", inline: false });
+    fields.push({ name: reactie ? "Wat nu?" : "Zo pak je hem op", value: stappen, inline: false });
+    const emb = { author: { name: "HS Systeem · Meldingen" }, title: groet + "! 👋", url, color: urgent ? 0xff4136 : 0xffc917,
+      description: reactie ? "De melder van **" + m.nr + "** heeft gereageerd." : "Er is een nieuwe melding binnengekomen bij HS.",
+      fields, footer: { text: "Hoggynesische Spoorwegen · HS Diensten → Meldingen" }, timestamp: new Date(reactie ? Date.now() : m.t).toISOString() };
+    await dcDM(env, { content: (urgent ? "🚨 " : "📣 ") + (reactie ? "Reactie op melding " : "Nieuwe melding ") + m.nr, embeds: [emb], components: [{ type: 1, components: [{ type: 2, style: 5, label: "Melding openen", url, emoji: { name: urgent ? "🚨" : "📣" } }] }] });
   };
   // reiziger: nieuwe melding (max. 5 per uur per adres)
   if (q.has("hsmldn")) {
