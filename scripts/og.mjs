@@ -29,7 +29,7 @@ const PAGES = [
   ["hs_obis.html", "HS OBIS", "OBIS CFH", "Reizigersinformatie aan boord: volgende halte, overstappen en meer.", "Information voyageurs à bord : prochain arrêt, correspondances et plus.", "Schermen"],
   ["hs_obis_bus.html", "HS OBIS bus", "OBIS bus CFH", "Het scherm in de vervangende bus, of een echte buslijn.", "L’écran du bus de remplacement, ou une vraie ligne de bus.", "Schermen"],
   ["HS_DMI.html", "HS DMI", "DMI CFH", "Het cabinescherm van de machinist: ETCS en HTC.", "L’écran de cabine du conducteur : ETCS et HTC.", "Schermen"],
-  ["hs_insta.html", "HS Insta-generator", "Générateur Insta CFH", "Posts en verhalen in HS-stijl maken.", "Créer des publications et stories au style CFH.", "Personeel"],
+  ["hs_insta.html", "HS Insta-generator", "Générateur Insta CFH", "Posts en verhalen in HS-stijl: storingen, werkzaamheden en nieuwe stations of sporen.", "Publications et stories au style CFH : perturbations, travaux et nouvelles gares ou voies.", "Personeel"],
   ["hs_omloop_generator_v5.html", "HS Omloopgenerator", "Générateur de roulements CFH", "Omlopen van materieel en personeel plannen.", "Planifier les roulements du matériel et du personnel.", "Personeel"],
   ["HS_MentaleBijstand.html", "HS Bijstand", "Soutien CFH", "Steun voor HS-personeel na een ingrijpend voorval.", "Soutien au personnel CFH après un événement marquant.", "Personeel"],
 ];

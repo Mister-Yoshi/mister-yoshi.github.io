@@ -256,6 +256,10 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - De nummers staan op het **perronbord groot** (onder het materieel: "Treinstel 4501"), op **Live** (tik op een trein: treinstel en "rijdt hierna als …") en in de **OBIS** (tekst rechtsonder, bij HS-net als bron).
 - Zonder treinstellen verandert er niets: dan tonen de borden alleen het materieeltype zoals eerst.
 
+## Insta-generator: nieuw op het net
+
+In `hs_insta.html` staat naast storingen en werkzaamheden de groep **Nieuw op het net**: nieuwe stations uit het concept verschijnen vanzelf (met de ingangsdatum), en met *Nieuw station of spoor, of vernieuwd* kies je zelf een station of een stuk spoor (van – tot), nieuw of vernieuwd, en de datum. Teksten (lijnen die stoppen of erover rijden, rechtstreekse bestemmingen, km en reistijd) komen uit HS Net zoals het op die datum is. Beeld: kaartje met het nieuwe stuk in groen (vernieuwd in blauw), een eigen foto (blijft op het toestel) of geen. NL/FR, post en story.
+
 ## Previews bij gedeelde links (Discord, WhatsApp, Telegram…)
 
 Elke pagina heeft Open Graph-tags (titel, beschrijving NL/FR, afbeelding) tussen `<!-- og:start -->` en `<!-- og:end -->`; de afbeeldingen (1200×630) staan in `images/og/`. Beide worden gemaakt door `node scripts/og.mjs` (Playwright nodig). Tekst aanpassen of een pagina toevoegen: de lijst `PAGES` in dat script wijzigen, het script draaien en `V` ophogen als de afbeeldingen veranderen (Discord bewaart previews een tijd).
