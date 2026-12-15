@@ -72,6 +72,8 @@ h2.sec{margin:4px 0 0;font-size:13px;font-weight:600;color:#9fb0cf}
 .pl{background:#0f1a34;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:4px 14px}
 .pl div{padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}.pl div:first-child{border-top:0}
 .pl b{display:block;font-size:14.5px}.pl span{font-size:13px;color:#9fb0cf}
+.pu{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 0}.pu small{font-size:12.5px;color:#9fb0cf;text-align:center;max-width:34ch}
+.pub{font:600 14.5px Outfit,system-ui,sans-serif;color:#eef3fc;background:#13213f;border:1px solid #2a3d66;border-radius:12px;padding:10px 16px;cursor:pointer}.pub.on{background:#123c2c;border-color:#2f7a57;color:#c9f5df}.pub:disabled{opacity:.6}
 .foot{font-size:12.5px;color:#9fb0cf;text-align:center;line-height:1.5;margin:0}
 .uvk{background:#0f1a34;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px;margin:0 0 14px;border-left:5px solid #ffc917}
 .uvk.gem{border-left-color:#4d7cff}.uvk.ok{border-left-color:#1fd38a}.uvk.late{border-left-color:#ff4136}
@@ -215,7 +217,7 @@ function ub64(s){s=String(s).replace(/-/g,"+").replace(/_/g,"/");return Uint8Arr
 function draw2(c,get,n){var sc=Math.floor(c.width/n),o=Math.floor((c.width-n*sc)/2),x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.fillStyle="#000";for(var i=0;i<n;i++)for(var j=0;j<n;j++)if(get(i,j))x.fillRect(o+i*sc,o+j*sc,sc,sc)}
 function applyLang(){document.body.className=L.nl&&L.fr?"":L.nl?"only-nl":"only-fr";document.documentElement.lang=F()?"fr":"nl";
  document.querySelectorAll(".lng [data-l]").forEach(function(b){b.setAttribute("aria-pressed",!!L[b.dataset.l])});draw()}
-document.querySelectorAll(".lng [data-l]").forEach(function(b){b.onclick=function(){var k=b.dataset.l;L[k]=!L[k];if(!L.nl&&!L.fr)L[k==="nl"?"fr":"nl"]=true;HS.ls("hsstart4",L);applyLang()}});
+document.querySelectorAll(".lng [data-l]").forEach(function(b){b.onclick=function(){var k=b.dataset.l;L[k]=!L[k];if(!L.nl&&!L.fr)L[k==="nl"?"fr":"nl"]=true;HS.ls("hsstart4",L);applyLang();if(PU&&PSUB)AB.forEach(function(x){if(x.sec&&!x.los)puPost(x,PSUB,false).catch(function(){})})}});
 document.querySelectorAll(".tabs [data-t]").forEach(function(b){b.onclick=function(){TAB=b.dataset.t;save();draw();scrollTo(0,0)}});
 $("lg").innerHTML=HS.logo(22);
 function today(){return A.nu(Date.now()).ymd}
@@ -285,7 +287,8 @@ function ververs(){
   return A.code(a.nr,a.sec,st).then(function(c){return fetch(API+"?hsabs=1",{method:"POST",body:JSON.stringify({nr:a.nr,s:st,m:c.mac})})}).then(function(r){return r.json()}).then(function(j){
    if(j.ok){a.pass=j.pass;a.t=Date.now();if(j.cal){HS.ls("hs_abo_cal",j.cal);A.setCal(j.cal)}
     /* kaartjes die HS-personeel naar dit abonnement stuurde: elk maar één keer toevoegen (ook niet terug na verwijderen) */
-    var GOT=HS.ls("hs_mijn_tkin")||[];(j.tk||[]).forEach(function(x){if(GOT.indexOf(x.id)<0){GOT.push(x.id);kaartje(x.s)}});HS.ls("hs_mijn_tkin",GOT.slice(-100))}else if(j.error==="ontkoppeld"||j.error==="weg")a.los=j.error}).catch(function(){})})).then(function(){save();if(TAB==="abo")draw()})}
+    var GOT=HS.ls("hs_mijn_tkin")||[];(j.tk||[]).forEach(function(x){if(GOT.indexOf(x.id)<0){GOT.push(x.id);kaartje(x.s)}});HS.ls("hs_mijn_tkin",GOT.slice(-100));
+    if(PU&&PSUB&&(j.push||[]).indexOf(PSUB.endpoint)<0)puPost(a,PSUB,false)}else if(j.error==="ontkoppeld"||j.error==="weg")a.los=j.error}).catch(function(){})})).then(function(){save();if(TAB==="abo")draw()})}
 
 /* ---------- tekenen ---------- */
 function draw(){
@@ -320,7 +323,9 @@ function drawAbo(){
   '<p class="hint2">'+T("De code wisselt elke 30 seconden en de klok loopt mee: een screenshot werkt niet.","Le code change toutes les 30 secondes et l’horloge tourne : une capture d’écran ne fonctionne pas.")+'</p>'+
   '<section class="incl"><h2 class="sec">'+T("Wat je abonnement inhoudt","Ce que comprend votre abonnement")+'</h2>'+P.map(function(k){var x=A.PROD[k];return '<div style="--c:'+x.c+'"><b>'+esc(fr?x.fr:x.nl)+'</b><span>'+esc(fr?x.sfr:x.snl)+'</span></div>'}).join("")+'</section>'+
   '<p class="foot">'+T("Gekoppeld aan dit toestel. Wijzigen kan alleen via HS-Personeel.","Lié à cet appareil. Seul le personnel CFH peut le modifier.")+(S.t?' '+T("Bijgewerkt om ","Mis à jour à ")+hm(S.t)+'.':'')+'</p>'+
+  (los?'':'<div class="pu"><button type="button" class="pub'+(PU?' on':'')+'" id="pub" aria-pressed="'+PU+'">'+(PU?'🔔 '+T("Meldingen staan aan","Notifications activées"):'🔕 '+T("Meldingen aanzetten","Activer les notifications"))+'</button><small id="pum">'+T("Bij intrekken, aanpassen of een kaartje dat klaarstaat.","En cas de retrait, de modification ou d’un billet prêt.")+'</small></div>')+
   '<button type="button" class="lnk" id="wis">'+T("Van dit toestel verwijderen","Retirer de cet appareil")+'</button>';
+ if($("pub"))$("pub").onclick=puKlik;
  M.querySelectorAll(".pick [data-nr]").forEach(function(b){b.onclick=function(){SEL=b.dataset.nr;save();draw()}});
  $("wis").onclick=function(){if(!(ARMD.w&&Date.now()-ARMD.w<5000)){ARMD.w=Date.now();this.classList.add("arm");this.innerHTML=T("Tik nogmaals: je hebt dan een nieuwe link nodig","Touchez encore : il faudra un nouveau lien");return}ARMD.w=0;AB=AB.filter(function(a){return a.nr!==SEL});SEL="";save();draw()};
  if(!los&&g.ok)tick();else{var c=$("cv");if(c){var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,300,300)}}
@@ -387,12 +392,30 @@ function lock(){try{if(navigator.wakeLock&&!WL&&TAB!=="ri"&&AB.length)navigator.
 
 /* links: #k=<koppelcode> (abonnement) en #t=<kaartje>; ook als Mijn HS al open staat (hashchange) */
 function fromHash(){
+ if(/[#&]tab=tk/.test(location.hash)){TAB="tk";try{history.replaceState(null,"",location.pathname)}catch(e){}}
  var h=location.hash,m=/[#&]k=([A-Za-z0-9_-]{20,40})/.exec(h),t=/[#&]t=([A-Za-z0-9_-]+)/.exec(h),u=/[#&]u=([A-Za-z0-9_-]{16,40})/.exec(h);
  if(t)kaartje(t[1]);
  var go=m?koppel(m[1]):Promise.resolve();if(u)go=go.then(function(){return uvClaim(u[1])});
  if(m||t||u)go=go.then(function(){try{history.replaceState(null,"",location.pathname)}catch(e){}});
  return go}
-window.addEventListener("hashchange",function(){if(/[#&][ktu]=/.test(location.hash))fromHash().then(draw)});
+window.addEventListener("hashchange",function(){if(/[#&]([ktu]|tab)=/.test(location.hash))fromHash().then(draw)});
+/* pushmeldingen voor je abonnement: intrekken, aanpassen, kaartje klaar (dezelfde pushsleutel als de storingsmeldingen) */
+var PU=!!HS.ls("hs_mijn_push"),PSUB=null;
+if("serviceWorker"in navigator&&isSecureContext){navigator.serviceWorker.register("sw.js").catch(function(){});
+ if("PushManager"in window)navigator.serviceWorker.ready.then(function(g){return g.pushManager.getSubscription()}).then(function(x){PSUB=x;if(PU&&!x){PU=false;HS.ls("hs_mijn_push",false);if(TAB==="abo")draw()}}).catch(function(){})}
+function puLang(){return L.nl&&L.fr?"both":L.fr?"fr":"nl"}
+function puPost(a,sub,uit){var st=Math.floor(Date.now()/3e4);return A.code(a.nr,a.sec,st).then(function(c){return fetch(API+"?hsabp=1",{method:"POST",body:JSON.stringify({nr:a.nr,s:st,m:c.mac,sub:sub.toJSON?sub.toJSON():sub,endpoint:sub.endpoint,lang:puLang(),uit:!!uit})})}).then(function(r){return r.json()})}
+function puKlik(){var b=this,m=$("pum"),mine=AB.filter(function(a){return a.sec&&!a.los});
+ var ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ if(!("PushManager"in window)||!("Notification"in window)||!("serviceWorker"in navigator)){m.textContent=ios?T("Op iPhone: tik op Delen → Zet op beginscherm, open Mijn HS vanaf daar en probeer opnieuw.","Sur iPhone : Partager → Sur l’écran d’accueil, ouvrez Mon CFH depuis là et réessayez."):T("Deze browser kan geen meldingen ontvangen.","Ce navigateur ne peut pas recevoir de notifications.");return}
+ b.disabled=true;
+ var go=PU?Promise.all(mine.map(function(a){return PSUB?puPost(a,PSUB,true).catch(function(){}):0})).then(function(){PU=false}):
+  Notification.requestPermission().then(function(p){if(p!=="granted")throw"denied";return PSUB||fetch(API+"?push=key").then(function(r){return r.json()}).then(function(j){if(!j.ok)throw 0;
+   var k=j.k.replace(/-/g,"+").replace(/_/g,"/");k+="===".slice((k.length+3)%4);var raw=atob(k),u=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);
+   return navigator.serviceWorker.ready.then(function(g){return g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u})})})})
+  .then(function(x){PSUB=x;return Promise.all(mine.map(function(a){return puPost(a,x,false)}))}).then(function(r){if(!r.length||!r.every(function(j){return j&&j.ok}))throw 0;PU=true});
+ go.then(function(){HS.ls("hs_mijn_push",PU);draw();toast(PU?W("Meldingen staan aan","Notifications activées"):W("Meldingen staan uit","Notifications désactivées"))},
+  function(e){b.disabled=false;m.textContent=e==="denied"?T("Meldingen zijn geblokkeerd. Sta ze toe in de instellingen van je browser.","Les notifications sont bloquées. Autorisez-les dans les réglages du navigateur."):T("Aanzetten lukte niet. Probeer het straks opnieuw.","Échec de l’activation. Réessayez plus tard.")})}
 applyLang();
 fromHash().then(function(){draw();return ververs()}).then(uvVervers).then(lock);
 </script>

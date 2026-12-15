@@ -270,7 +270,7 @@ async function handle(req, env, ctx) {
     }
 
     // HS-abonnementen (persoonlijk, wisselende Aztec): beheer via HS-Diensten, koppelen en controleren openbaar
-    if (q.has("hsab") || q.has("hsabk") || q.has("hsabs") || q.has("hsabc")) return hsAbo(req, env, q, out);
+    if (q.has("hsab") || q.has("hsabk") || q.has("hsabs") || q.has("hsabc") || q.has("hsabp")) return hsAbo(req, env, q, out);
     if (q.has("hsuvb") || q.has("hsuvbk") || q.has("hsuvbs") || q.has("hsuvbm")) return hsUvb(req, env, q, out);
     if (q.has("hsmld") || q.has("hsmldn") || q.has("hsmlds") || q.has("hsmldm")) return hsMld(req, env, q, out);
     if (q.has("hsstatus")) {
@@ -1771,6 +1771,28 @@ async function abMac(sec, msg) {
    Bijzondere dagen uit HS Net (net.cal) tellen ook als dal. */
 async function abCal(KV) { try { const n = JSON.parse((await KV.get("hsnet-v1")) || "null"); globalThis.HSABO.setCal((n && n.cal) || []); } catch (e) { globalThis.HSABO.setCal([]); } }
 const abGeldig = (a, t) => globalThis.HSABO.geldig(a, t);
+// pushmelding naar de telefoon(s) van de abonnementhouder; verlopen aanmeldingen gaan eruit
+async function abPush(KV, a, soort, x) {
+  const P = (a.push || []).slice(0, 3);
+  if (!P.length) return 0;
+  const tx = {
+    in: ["Abonnement ingetrokken", "Abonnement retiré", "Je abonnement " + a.nr + " is ingetrokken. Neem contact op met HS-Personeel als dit niet klopt.", "Votre abonnement " + a.nr + " a été retiré. Contactez le personnel CFH en cas d’erreur."],
+    uit: ["Abonnement weer geldig", "Abonnement de nouveau valable", "Je abonnement " + a.nr + " is weer geldig.", "Votre abonnement " + a.nr + " est de nouveau valable."],
+    upd: ["Abonnement aangepast", "Abonnement modifié", "Je abonnement " + a.nr + " is bijgewerkt. Open Mijn HS voor de nieuwe gegevens.", "Votre abonnement " + a.nr + " a été mis à jour. Ouvrez Mon CFH pour les détails."],
+    tk: ["Kaartje klaar", "Billet prêt", "Er staat een kaartje voor je klaar" + (x ? ": " + x : "") + ".", "Un billet vous attend" + (x ? " : " + x : "") + "."],
+  }[soort];
+  const v = await vapidKeys(KV), gone = [];
+  let ok = 0;
+  await Promise.all(P.map(async (s) => {
+    const nl = { title: "HS · " + tx[0], body: tx[2] }, fr = { title: "CFH · " + tx[1], body: tx[3] };
+    const m = s.lang === "fr" ? fr : s.lang === "both" ? { title: nl.title + " / " + tx[1], body: nl.body + "\n" + fr.body } : nl;
+    try { const r = await pushOne(v, s, JSON.stringify({ ...m, tag: "hsab-" + soort + "-" + a.nr, url: "hs_abonnement.html" + (soort === "tk" ? "#tab=tk" : "") }));
+      if (r === 404 || r === 410) gone.push(s.endpoint); else if (r >= 200 && r < 300) ok++; } catch (e) { /* volgende */ }
+  }));
+  if (gone.length) { a.push = (a.push || []).filter((s) => !gone.includes(s.endpoint)); await KV.put("hsab:" + a.nr, JSON.stringify(a)); }
+  return ok;
+}
+const abTkTx = (t) => { try { const o = JSON.parse(atob(t.replace(/-/g, "+").replace(/_/g, "/"))); const k = o.t || {}; return k.f && k.t ? String(k.f).slice(0, 30) + " → " + String(k.t).slice(0, 30) : ""; } catch (e) { return ""; } };
 const abPub = (a) => ({ nr: a.nr, naam: a.naam, ...(a.pid ? { pid: a.pid } : {}), prod: a.prod, kl: a.kl, van: a.van, tot: a.tot, in: !!a.in, gekoppeld: !!a.sec, t: a.t });
 async function hsAbo(req, env, q, out) {
   const KV = env.HS_KV;
@@ -1808,14 +1830,31 @@ async function hsAbo(req, env, q, out) {
     if (!a.sec || Math.abs(Math.floor(Date.now() / 30000) - st) > 4 || b.m !== await abMac(a.sec, "HSAB1." + a.nr + "." + st)) return out({ ok: false, error: "ontkoppeld" });
     let cal = []; try { const n = JSON.parse((await KV.get("hsnet-v1")) || "null"); cal = ((n && n.cal) || []).map((c) => ({ d: c.d, d2: c.d2 || "", n: c.n || "" })); } catch (e) {}
     const tk = JSON.parse((await KV.get("hsabtk:" + a.nr)) || "[]").map((x) => ({ id: x.id, s: x.s }));
-    return out({ ok: true, pass: abPub(a), nu: abGeldig(a, Date.now()), cal, tk });
+    return out({ ok: true, pass: abPub(a), nu: abGeldig(a, Date.now()), cal, tk, push: (a.push || []).map((x) => x.endpoint) });
+  }
+  // houder zet pushmeldingen aan of uit voor dit abonnement (zelfde bewijs als ?hsabs)
+  if (q.has("hsabp")) {
+    const a = await get(b.nr), st = +b.s;
+    if (!a) return out({ ok: false, error: "weg" });
+    if (!a.sec || Math.abs(Math.floor(Date.now() / 30000) - st) > 4 || b.m !== await abMac(a.sec, "HSAB1." + a.nr + "." + st)) return out({ ok: false, error: "ontkoppeld" });
+    const sub = b.sub || {}, ep = String(sub.endpoint || b.endpoint || "");
+    if (!pushHostOk(ep)) return out({ ok: false, error: "endpoint" }, 400);
+    a.push = (a.push || []).filter((x) => x.endpoint !== ep);
+    if (!b.uit) {
+      const k = sub.keys || {};
+      if (!k.p256dh || !k.auth || ub64u(k.p256dh).length !== 65 || ub64u(k.auth).length !== 16) return out({ ok: false, error: "keys" }, 400);
+      a.push.push({ endpoint: ep, p256dh: k.p256dh, auth: k.auth, lang: ["nl", "fr", "both"].includes(b.lang) ? b.lang : "nl" });
+      a.push = a.push.slice(-3);
+    }
+    await KV.put("hsab:" + a.nr, JSON.stringify(a));
+    return out({ ok: true, n: a.push.length });
   }
   // beheer: alleen met HS-Diensten-toegang
   const code = env.DIENSTEN_CODE;
   if (!code) return out({ ok: false, error: "nocode" }, 500);
   if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
   const list = async () => { const r = await KV.list({ prefix: "hsab:" }), A = []; for (const k of r.keys) { const a = JSON.parse((await KV.get(k.name)) || "null"); if (a) A.push(abPub(a)); } return A.sort((x, y) => x.nr.localeCompare(y.nr)); };
-  const link = async (a) => { if (a.kc) await KV.delete("hsabk:" + a.kc); a.kc = abRand(18); delete a.sec; await KV.put("hsabk:" + a.kc, a.nr, { expirationTtl: 7 * 86400 }); return a.kc; };
+  const link = async (a) => { if (a.kc) await KV.delete("hsabk:" + a.kc); a.kc = abRand(18); delete a.sec; delete a.push; await KV.put("hsabk:" + a.kc, a.nr, { expirationTtl: 7 * 86400 }); return a.kc; };
   const ymd = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "");
   if (b.op === "list") return out({ ok: true, list: await list() });
   if (b.op === "save") {
@@ -1835,16 +1874,18 @@ async function hsAbo(req, env, q, out) {
     if (pid && prod.includes("pers")) a.pid = pid; else delete a.pid;
     if (!a.sec && !a.kc) kc = await link(a);
     await KV.put("hsab:" + a.nr, JSON.stringify(a));
+    if (b.nr && a.sec) await abPush(KV, a, "upd");
     return out({ ok: true, pass: abPub(a), k: kc });
   }
   const a = await get(b.nr);
   if (!a) return out({ ok: false, error: "weg" }, 404);
   if (b.op === "link") { const kc = await link(a); await KV.put("hsab:" + a.nr, JSON.stringify(a)); return out({ ok: true, k: kc, pass: abPub(a) }); }
-  if (b.op === "intrek") { a.in = !!b.in; await KV.put("hsab:" + a.nr, JSON.stringify(a)); return out({ ok: true, pass: abPub(a) }); }
+  if (b.op === "intrek") { const was = !!a.in; a.in = !!b.in; await KV.put("hsab:" + a.nr, JSON.stringify(a)); if (was !== a.in && a.sec) await abPush(KV, a, a.in ? "in" : "uit"); return out({ ok: true, pass: abPub(a) }); }
   // kaartje naar de abonnementhouder: komt bij de volgende verversing vanzelf in zijn Mijn HS (max. 20, oudste eruit)
   if (b.op === "tk") { const t = String(b.t || ""); if (!/^[A-Za-z0-9_-]{20,8000}$/.test(t)) return out({ ok: false, error: "tk" }, 400);
     const L = JSON.parse((await KV.get("hsabtk:" + a.nr)) || "[]"); L.push({ id: abRand(9), s: t, t: Date.now() }); await KV.put("hsabtk:" + a.nr, JSON.stringify(L.slice(-20)), { expirationTtl: 90 * 86400 });
-    return out({ ok: true, naam: a.naam }); }
+    const ps = a.sec ? await abPush(KV, a, "tk", abTkTx(t)) : 0;
+    return out({ ok: true, naam: a.naam, push: ps }); }
   if (b.op === "del") { if (a.kc) await KV.delete("hsabk:" + a.kc); await KV.delete("hsab:" + a.nr); await KV.delete("hsabtk:" + a.nr); return out({ ok: true }); }
   return out({ ok: false, error: "op" }, 400);
 }

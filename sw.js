@@ -1,7 +1,7 @@
 // HS Startpagina – service worker
 // Pagina's: eerst netwerk, bij geen verbinding de laatst bewaarde versie.
 // Live data (Worker, NS, kaarttegels, weer) wordt nooit bewaard: alleen eigen bestanden.
-const CACHE = 'hs-v53';
+const CACHE = 'hs-v54';
 const SHELL = ['./', 'index.html', 'hs_diensten.html', 'start/start.css', 'start/1-kern.js', 'start/2-status-zoeken.js', 'start/3-reisplanner.js', 'start/4-storingen.js', 'start/5-bus.js', 'start/6-vertrek.js', 'start/7-instellingen-weer.js', 'start/8-ovapi-busrit.js', 'start/9-start.js', 'images/hs-logo.png', 'hs.css', 'hs.js', 'hs-net.js', 'hs-materieel.js', 'hs_materieel.html', 'images/nimbus-tgv.jpg', 'manifest.json', 'images/icon-192.png', 'images/icon-512.png', 'images/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -51,13 +51,16 @@ self.addEventListener('push', e => {
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'HS', {
     body: d.body || '', tag: d.tag || 'hs-status', renotify: true,
-    icon: 'images/icon-192.png', badge: 'images/icon-192.png', data: { url: './' },
+    icon: 'images/icon-192.png', badge: 'images/icon-192.png', data: { url: d.url || './' },
   }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    for (const c of cs) if ('focus' in c) return c.focus();
-    return self.clients.openWindow(e.notification.data && e.notification.data.url || './');
+    const url = e.notification.data && e.notification.data.url || './', want = new URL(url, self.registration.scope);
+    // melding voor een bepaalde pagina (Mijn HS): die openen; anders het open HS-venster naar voren halen
+    for (const c of cs) if (new URL(c.url).pathname === want.pathname && 'focus' in c) { if (want.hash) c.navigate(want.href).catch(() => {}); return c.focus(); }
+    if (url === './') for (const c of cs) if ('focus' in c) return c.focus();
+    return self.clients.openWindow(want.href);
   }));
 });
