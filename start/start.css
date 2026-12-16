@@ -1053,3 +1053,41 @@ body.only-nl .matc .mv small .fr,body.only-fr .matc .mv small .nl{display:none}
 .vs .vt2 tr.cx .vln{opacity:.5}
 .vs .vt2 tr.em2 td{height:66px}
 @media(max-width:700px){.vs .vt2 .c5{display:none}.vs .vt2 .c6{width:78px;padding-left:4px;padding-right:4px}.vs .vt2 .c1{width:66px}.vs .vt2 .c4{width:58px}.vs .vt2 .c1 .t{font-size:17px}.vs .vt2 .d{font-size:16px}.vs .vln{font-size:13px;min-width:38px;padding:3px 6px}.vs .vln.tn{font-size:10.5px;padding:4px 5px;white-space:normal;line-height:1.15}}
+/* ===== NS-vertrekbord, ontwerp A "klassiek bord" (2026-12): één donkerblauwe tabel, HS-kleuren. Stil: geen animatie. ===== */
+#vstaat.vs{border:0;background:transparent;overflow:visible;border-radius:0}
+.va{background:#0b2a6b;border-radius:10px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.45);color:#fff;font-variant-numeric:tabular-nums}
+.vah{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 22px;background:#082053}
+.vat{display:flex;align-items:center;gap:14px;min-width:0}.vat b{font-size:28px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vat .nl+.fr{display:none}
+.vak{display:flex;gap:4px;flex:none}.vak i{display:block;width:10px;height:28px;transform:skewX(-18deg);border-radius:1px}.vak i:nth-child(1){background:#ff4136}.vak i:nth-child(2){background:#4d7cff}.vak i:nth-child(3){background:#a5a8ab}
+.vab{display:flex;align-items:center;gap:10px}.vab .vgb{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)}
+.vac{font:700 28px "IBM Plex Mono",ui-monospace,monospace;color:#ffc917;margin-left:6px}
+.vat2{width:100%;border-collapse:collapse;table-layout:fixed}
+.vat2 th{padding:9px 12px;text-align:left;font-size:13px;font-weight:600;color:#b9c8ea;border-bottom:2px solid #ffc917;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vat2 th .nl+.fr{display:none}
+.vat2 td{padding:0 12px;height:64px;border-bottom:1px solid rgba(255,255,255,.13);vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vat2 tbody tr:nth-child(odd) td{background:rgba(255,255,255,.035)}
+.vat2 .a1{width:96px;padding-left:22px}.vat2 .a2{width:56px}.vat2 .a3{width:118px}.vat2 .a5{width:84px;text-align:center}.vat2 .a6{width:190px;padding-right:22px}
+.vat2 .t{font:700 24px "IBM Plex Mono",ui-monospace,monospace}.vat2 .dl{font:700 18px "IBM Plex Mono",monospace;color:#ffc917}.vat2 .dlm{display:none}
+.vat2 .d{display:block;font-size:24px;font-weight:800;line-height:1.15;overflow:hidden;text-overflow:ellipsis}
+.vat2 .a4 small{display:block;margin-top:2px;font-size:14px;font-weight:500;color:#b9c8ea;overflow:hidden;text-overflow:ellipsis}.vat2 .a4 small.w{color:#ffc917}
+.val{display:inline-block;background:#ffc917;color:#082053;font:800 18px "IBM Plex Mono",ui-monospace,monospace;padding:3px 9px;border-radius:4px;letter-spacing:.02em}
+.val.tn{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #fff;font-size:14px;padding:3px 7px}
+.vasp{display:inline-block;min-width:44px;box-sizing:border-box;background:#fff;color:#082053;border-radius:4px;padding:2px 6px;font:800 24px "IBM Plex Mono",ui-monospace,monospace;line-height:1.15}.vasp.ch{background:#ffc917}
+.vat2 .a6 .ty{display:block;font-size:16px;font-weight:700;color:#b9c8ea}.vat2 .a6 small{display:block;font-size:12.5px;font-weight:600;color:#b9c8ea;opacity:.9;overflow:hidden;text-overflow:ellipsis}
+.vat2 tr.rw{cursor:pointer}.vat2 tr.rw:hover td{background:rgba(255,255,255,.08)}.vat2 tr.rw:focus-visible{outline:2px solid #ffc917;outline-offset:-2px}
+.vat2 tr.x td{color:#8ea0c9}.vat2 tr.x .d{text-decoration:line-through}.vat2 tr.x .t{opacity:.7}.vat2 tr.x .val,.vat2 tr.x .vasp{opacity:.6}
+.vat2 tr.e td{height:64px}.vat2 tr.e small{color:#b9c8ea;font-size:15px}
+.vaf{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 22px;font-size:13px;color:#b9c8ea;background:#082053}.vaf a{color:#b9c8ea;text-decoration:none}.vaf a.warn{color:#ffc917;font-weight:600}
+.vae{text-align:center;padding:52px 20px}.vae b{font-size:30px;font-weight:800}.vae p{color:#b9c8ea;margin:8px 0 0}.vaei{font-size:42px}
+.vaef{display:inline-flex;align-items:center;gap:12px;margin-top:20px;padding:12px 18px;border:1px solid rgba(255,255,255,.2);border-radius:10px;flex-wrap:wrap;justify-content:center}.vaef .t{font:700 20px "IBM Plex Mono",monospace}.vaef .d{font-weight:800;font-size:18px}.vaef .vasp{font-size:18px;min-width:34px}.vaef .mt{color:#b9c8ea;font-size:13px}
+@media(max-width:820px){.vat2 .a6{display:none}.vat2 .a5{padding-right:16px}}
+@media(max-width:560px){.vah{padding:12px 14px}.vat b{font-size:20px}.vak i{height:22px;width:8px}.vac{font-size:20px}
+ .vat2 .a2{display:none}.vat2 .dlm{display:block;font:700 12.5px "IBM Plex Mono",monospace;color:#ffc917}
+ .vat2 .a1{width:62px;padding-left:12px}.vat2 .a3{width:72px;padding:0 4px}.vat2 .a5{width:52px;padding:0 10px 0 4px}
+ .vat2 td{height:58px}.vat2 .t{font-size:17px}.vat2 .d{font-size:16px}.vat2 .a4 small{font-size:12px}.vasp{font-size:17px;min-width:32px}
+ .val{font-size:13px;padding:2px 6px}.val.tn{font-size:10.5px;padding:3px 4px;white-space:normal;line-height:1.15}.vaf{padding:9px 14px;font-size:11.5px}}
+#vstaat .vat2 th{height:auto;font:600 13px Outfit,"Segoe UI",Arial,sans-serif;letter-spacing:0;text-transform:none;background:transparent;line-height:1.2}
+#vstaat .vat2 td,#vstaat .vat2 th{border-top:0}
+#vstaat .vat2 .a1{width:118px;padding-left:22px;padding-right:6px}
+#vstaat .vat2 .att{display:block;font-size:16px;font-weight:700;color:#b9c8ea}
+@media(max-width:560px){#vstaat .vat2 .a1{width:70px;padding-left:12px;padding-right:2px}#vstaat .vat2 th{font-size:11.5px;padding:8px 4px}#vstaat .vat2 th.a1{padding-left:12px}#vstaat .vat2 .a4{padding-left:8px}}
