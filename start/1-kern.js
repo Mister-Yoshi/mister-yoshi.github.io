@@ -86,7 +86,7 @@ function stk(x){var k=x.stock;if(!k)return"";var P=k.parts||[],N=k.nrs||[];if(!P
 function tnr(x){return x.product&&x.product.number?String(x.product.number):""}
 /* lijnnummer bij NS-treinen: alleen wat NS meegeeft (product.lineNumber, sinds dienstregeling 2027); zonder lijnnummer het treinnummer */
 function nsLine(x){return x&&x.product&&x.product.lineNumber?String(x.product.lineNumber).slice(0,8):""}
-function nsLab(x){var l=nsLine(x),n=tnr(x);return l?'<span class="lnr" title="'+both("Lijnnummer (NS)","Numéro de ligne (NS)")+'">'+esc(l)+'</span>':n?'<span class="lnr tnr" title="'+both("Treinnummer (geen lijnnummer)","Numéro de train (pas de numéro de ligne)")+'">'+esc(n)+'</span>':""}
+function nsLab(x){var l=nsLine(x),n=tnr(x);return l?'<span class="lnr" title="'+both("Lijnnummer (NS)","Numéro de ligne (NS)")+'">'+esc(l)+'</span>':n?'<span class="lnr tnr" title="'+both("Treinnummer (geen lijnnummer)","Numéro de train (pas de numéro de ligne)")+'">'+esc(((x.product&&x.product.categoryCode)?x.product.categoryCode+" ":"")+n)+'</span>':""}
 function over(list){if(!tdata)return null;var f=list.length?list[0]:tdata.first||null;if(list.length&&new Date(f.actualDateTime)-Date.now()<3*36e5)return null;return{f:f}}
 function firstTxt(f){if(!f)return T("De eerste trein is nog niet bekend.","Le premier train n'est pas encore connu.");var tr=esc(f.actualTrack||f.plannedTrack||"–"),st=stk(f);
  return T("Eerste trein: "+hm(f.plannedDateTime)+" naar "+esc(f.direction)+", spoor "+tr+".","Premier train : "+hm(f.plannedDateTime)+" vers "+esc(f.direction)+", voie "+tr+".")}
