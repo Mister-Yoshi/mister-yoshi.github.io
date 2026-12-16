@@ -211,7 +211,7 @@ const server = http.createServer((req, res) => {
     });
     await check("Diensten: goede code → animatie → tegels", async () => {
       await pg.keyboard.type("1234"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(2600);
-      ok(await pg.isVisible("#dash"), "dashboard niet zichtbaar"); ok((await pg.$$("#g-diensten .tile")).length >= 10, "te weinig tegels");
+      ok(await pg.isVisible("#dash"), "dashboard niet zichtbaar"); ok((await pg.$$("#g-diensten .t2, #g-diensten .tile")).length >= 10, "te weinig tegels");
       ok(!errs.length, errs.join(" | "));
     });
     await check("Diensten: tegel HS Storingen opent het storingsbeheer op deze pagina", async () => {
