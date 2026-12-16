@@ -121,13 +121,13 @@ const server = http.createServer((req, res) => {
     });
     await check("Start: treintje telt af", async () => ok(/vertrekt over|vertrekt nu/.test(await pg.textContent(".rail .rlb")), await pg.textContent(".rail .rlb")));
     await check("Taalwissel naar FR zonder fouten en kaarten in het Frans", async () => {
-      await Promise.all([pg.waitForNavigation(), pg.locator(".hslsel:visible").first().selectOption("fr")]); /* keuzelijst: altijd één taal, laadt de pagina opnieuw */
+      await Promise.all([pg.waitForNavigation(), pg.locator(".hslsel:visible").first().click().then(()=>pg.locator('.hslm:visible button[data-v="fr"]').click())]); /* keuzelijst: altijd één taal, laadt de pagina opnieuw */
       await pg.waitForSelector("#mtr .mtw", { timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(1500);
       const t = await pg.textContent("#mtr");
       ok(!errs.length, errs.join(" | ")); ok(/Circule normalement|dans \d+ min/.test(t), "Mijn trajecten niet in het Frans: " + t.slice(0, 80));
     });
     await check("Taalwissel naar Deutsch: startpagina in het Duits", async () => {
-      await Promise.all([pg.waitForNavigation(), pg.locator(".hslsel:visible").first().selectOption("de")]); await pg.waitForTimeout(2500);
+      await Promise.all([pg.waitForNavigation(), pg.locator(".hslsel:visible").first().click().then(()=>pg.locator('.hslm:visible button[data-v="de"]').click())]); await pg.waitForTimeout(2500);
       const t = await pg.textContent("body"); ok(await pg.evaluate(() => document.documentElement.lang) === "de", "lang niet de");
       ok(/Abfahrt/.test(t) && /Fahrkarten/.test(t) && !/Alle vertrektijden/.test(t), "startpagina niet in het Duits");
       ok(!errs.length, errs.join(" | "));
