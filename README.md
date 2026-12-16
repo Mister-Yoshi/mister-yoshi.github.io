@@ -459,6 +459,10 @@ Op de vertrekborden (HS Reisinformatie, startpagina → Vertrek → HS) en het g
 
 - **Perronbord groot: scrollende haltes**: bij een lange route staan alle haltes op het bord en scrollt de lijst langzaam omhoog (eerst 3,5 s stil bovenaan, ± één halte per seconde, 3,5 s stil bij de eindhalte, vervagen en opnieuw), ook bij splitsende treinen met hun aftakking. Past de route, dan staat hij stil. De verversing laat de lijst niet opnieuw beginnen; alleen een nieuwe trein begint bovenaan. Met "minder beweging" aan blijft de korte lijst met "…".
 
+## Talen: Nederlands, Français, Deutsch
+
+Alle HS-pagina's (behalve de DMI) hebben een keuzelijst **Nederlands / Français / Deutsch**; er staat altijd precies één taal aan (`hsstart4`, gedeeld door alle pagina's; Duits = `{nl:true, fr:false, de:true}`). In het Duits bouwt een pagina gewoon haar Nederlandse tekst op en vertaalt `hs.js` die met het woordenboek `hs-de.js` (`x` = hele tekst, `p` = patronen met getallen/namen, `w` = merknamen binnen een tekst), ook alles wat later verschijnt. Wat er niet in staat blijft Nederlands. Merk in het Duits: Hoggynesische Eisenbahnen (HE), Meine HE, HE-Dienste, HE-Reiseplaner; hogesnelheid heet TGV. Borden (`hs_reisinformatie.html`, `data-hsnotr`) volgen hun eigen taal per bord/gewest.
+
 ## Gewesten en talen (verenigde kaart)
 
 De HSR heeft zes gewesten uit de Azgaar-kaart (`data/hsr-geo.json`, gemaakt met `data/azgaar-extract.py` uit een volledige JSON-export): Nederlands-Vlaamse, Française, Rutledge, **Adlersteen Hoofdstad Gewest / Région de la capitale d’Adlersteen**, **Süd-Hoggynesien** (Zuid-Hoggynesië, Hoch-Hoggynesisch) en **Hoggynésie du Nord**. HS-net geeft elk station bij laden en opslaan zijn gewest.
