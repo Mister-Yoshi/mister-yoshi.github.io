@@ -531,7 +531,8 @@ async function handle(req, env, ctx) {
       const all = (j.payload && j.payload.stops) || [];
       const fp = all.map((s) => ((s.departures || [])[0] || {}).product).find(Boolean) || {};
       const last = all[all.length - 1] || {};
-      return out({ stops, cat: fp.categoryCode || "", nr: fp.number || nr, op: fp.operatorName || "", dest: (last.stop && last.stop.name) || "" }, 200, 30);
+      const fl = all.map((s) => ((s.departures || [])[0] || {}).product).find((p) => p && p.lineNumber) || {};
+      return out({ stops, cat: fp.categoryCode || "", cl: fp.longCategoryName || "", ln: fl.lineNumber || "", nr: fp.number || nr, op: fp.operatorName || "", dest: (last.stop && last.stop.name) || "" }, 200, 30);
     }
 
     // Storingen en werkzaamheden (?disruptions=1): actieve meldingen, ingekort

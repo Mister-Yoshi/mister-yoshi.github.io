@@ -83,17 +83,30 @@ function psSet(v){psCur=v==="hs"?"hs":"ov";try{localStorage.setItem("hs_psrc",ps
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#psrc button");if(b)psSet(b.dataset.ps)});
 /* ---------- tussenhaltes (klik op een trein) ---------- */
 var VROWS=[];
-function jOpen(x){var nr=tnr(x),ty=(x.product&&x.product.categoryCode)||"",tr=x.actualTrack||x.plannedTrack||"";
- $("jdt").innerHTML=esc(ty+(nr?" "+nr:""))+" → "+esc(x.direction||"");
- $("jds").innerHTML=T("Vertrek "+esc(VST.n)+" "+hm(x.plannedDateTime)+(tr?" · spoor "+esc(tr):""),"Départ de "+esc(VST.n)+" "+hm(x.plannedDateTime)+(tr?" · voie "+esc(tr):""));
- $("jdb").innerHTML='<p class="jm">'+T("Tussenhaltes ophalen…","Chargement des arrêts…")+'</p>';$("jd").showModal();
+/* kop van het ritvenster: lijnnummer (NS) of soort + treinnummer, bestemming groot; daaronder één regel uitleg in de gekozen taal */
+function jHead(o){var chip=o.ln?'<span class="jln" title="'+both("Lijnnummer (NS)","Numéro de ligne (NS)")+'">'+esc(o.ln)+'</span>':'<span class="jln tn">'+esc((o.cat?o.cat+" ":"")+(o.nr||""))+'</span>';
+ $("jdt").innerHTML=chip+'<span class="jto"><i>→</i> '+esc(o.dest||"")+'</span>';
+ var a=[o.cl||(o.cat==="SPR"?"Sprinter":o.cat==="IC"?"Intercity":o.cat),o.ln&&o.nr?TX("trein ","train ")+o.nr:"",o.op&&o.op!=="NS"?o.op:"",o.parts&&o.parts.length?(o.parts.length>1?TX("treinstellen ","rames "):TX("treinstel ","rame "))+o.parts.join(" + "):""].filter(Boolean);
+ $("jds").innerHTML='<span class="jsub">'+esc(a.join(" · "))+'</span>'+(o.dep?'<span class="jdep">'+o.dep+'</span>':'')}
+/* tijdlijn; hi = de halte waar je bent (of de eerstvolgende). Haltes ervoor zijn ingeklapt. */
+function jList(S,hi,here){var past=hi>0?hi:0,P=function(s){return s.pd||s.pa},A=function(s){return s.ad||s.aa},dl=function(s){var p=P(s),a=A(s);return p&&a?Math.round((new Date(a)-new Date(p))/6e4):0};
+ var last=S[S.length-1],h0=S[hi>-1?hi:0],t0=h0&&(h0.ad||h0.pd),t1=last&&(last.aa||last.pa),min=t0&&t1?Math.round((new Date(t1)-new Date(t0))/6e4):null,nst=S.length-1-(hi>-1?hi:0);
+ var sum=h0&&last&&h0!==last?'<div class="jsum"><span><b>'+esc(h0.n)+'</b> '+hm(h0.pd||h0.pa)+'</span><span class="jar">→</span><span><b>'+esc(last.n)+'</b> '+hm(last.pa||last.pd)+'</span><span class="jmn">'+(min!=null?min+" min":"")+(nst>1?" · "+(nst-1)+(nst===2?TX(" tussenhalte"," arrêt intermédiaire"):TX(" tussenhaltes"," arrêts intermédiaires")):nst===1?TX(" · zonder stops"," · sans arrêt"):"")+'</span></div>':'';
+ var row=function(s,i){var p=P(s),l=dl(s),k=s.atr||s.ptr,ch=s.atr&&s.ptr&&s.atr!==s.ptr,end=i===S.length-1,t=end?(s.pa||s.pd):(s.pd||s.pa);
+  return '<li class="js'+(i<hi?" past":"")+(i===hi?" here":"")+(end?" end":"")+(i===0?" first":"")+(s.x?" x":"")+'"><span class="jt">'+(t?hm(t):"")+(l>0?'<s>+'+l+'</s>':'')+'</span><span class="jd"></span><span class="jn">'+esc(s.n)+(i===hi&&here?'<small class="jhere">'+here+'</small>':'')+(s.x?' <em>'+TX("vervalt","supprimé")+'</em>':'')+'</span>'+(k?'<span class="jk'+(ch?" ch":"")+'" title="'+(ch?esc(TX("Ander spoor (was "+s.ptr+")","Autre voie (était "+s.ptr+")")):TX("Spoor","Voie"))+'">'+esc(k)+'</span>':'<span></span>')+'</li>'};
+ return sum+(past>0?'<button type="button" class="jfold" data-jfold="1">'+TX(past+(past>1?" eerdere haltes tonen":" eerdere halte tonen"),"Afficher "+past+(past>1?" arrêts précédents":" arrêt précédent"))+'</button>':'')+'<ol class="jl'+(past>0?" fold":"")+'">'+S.map(row).join("")+'</ol><p class="jm small">'+TX("Bron: NS","Source : NS")+'</p>'}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-jfold]");if(!b)return;var L2=b.nextElementSibling;L2.classList.toggle("fold");b.hidden=true});
+function jOpen(x){var nr=tnr(x),ty=(x.product&&x.product.categoryCode)||"",tr=x.actualTrack||x.plannedTrack||"",ln=nsLine(x),dlx=info(x).dl;
+ var dep=TX("Vertrek "+esc(VST.n)+" "+hm(x.plannedDateTime),"Départ de "+esc(VST.n)+" "+hm(x.plannedDateTime))+(dlx>0?' <s class="jdl">+'+dlx+'</s>':'')+(tr?TX(" · spoor "," · voie ")+'<span class="jk">'+esc(tr)+'</span>':'');
+ jHead({ln:ln,cat:ty,cl:x.product&&x.product.longCategoryName,nr:nr,dest:x.direction,dep:dep});
+ $("jdb").innerHTML='<p class="jm">'+TX("Tussenhaltes ophalen…","Chargement des arrêts…")+'</p>';$("jd").showModal();
  var fb=function(){var rs=(x.routeStations||[]).map(function(r){return r.mediumName||r.name||""}).filter(Boolean);
-  $("jdb").innerHTML=rs.length?'<p class="jm">'+T("Alleen de belangrijkste stations zijn beschikbaar:","Seules les gares principales sont disponibles :")+'</p><ol class="jl"><li class="js here"><span class="jt">'+hm(x.plannedDateTime)+'</span><span class="jd"></span><span class="jn">Assen</span><span></span></li>'+rs.map(function(n){return '<li class="js"><span class="jt"></span><span class="jd"></span><span class="jn">'+esc(n)+'</span><span></span></li>'}).join("")+'<li class="js end"><span class="jt"></span><span class="jd"></span><span class="jn">'+esc(x.direction||"")+'</span><span></span></li></ol>':'<p class="jm">'+T("De tussenhaltes zijn nu niet beschikbaar.","Les arrêts ne sont pas disponibles pour le moment.")+'</p>'};
+  $("jdb").innerHTML=rs.length?'<p class="jm">'+TX("Alleen de belangrijkste stations zijn beschikbaar:","Seules les gares principales sont disponibles :")+'</p>'+jList([{n:VST.n,pd:x.plannedDateTime,ptr:tr}].concat(rs.map(function(n){return{n:n}})).concat([{n:x.direction||""}]),0,""):'<p class="jm">'+TX("De tussenhaltes zijn nu niet beschikbaar.","Les arrêts ne sont pas disponibles pour le moment.")+'</p>'};
  if(!nr)return fb();
  fetch(TRAIN_API+"?journey="+encodeURIComponent(nr)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var S=j.stops||[];if(!S.length)return fb();
   var hi=-1;S.forEach(function(s,i){if(hi<0&&nrm(s.n)===nrm(VST.n))hi=i});
-  $("jdb").innerHTML='<ol class="jl">'+S.map(function(s,i){var p=s.pd||s.pa,a=s.ad||s.aa,l=p&&a?Math.round((new Date(a)-new Date(p))/6e4):0,k=s.atr||s.ptr,ch=s.atr&&s.ptr&&s.atr!==s.ptr;
-   return '<li class="js'+(i<hi?" past":"")+(i===hi?" here":"")+(i===S.length-1?" end":"")+(s.x?" x":"")+'"><span class="jt">'+(p?hm(p):"")+(l>0?'<s>+'+l+'</s>':'')+'</span><span class="jd"></span><span class="jn">'+esc(s.n)+(s.x?' <em>'+T("vervalt","supprimé")+'</em>':'')+'</span>'+(k?'<span class="jk'+(ch?" ch":"")+'">'+esc(k)+'</span>':'<span></span>')+'</li>'}).join("")+'</ol><p class="jm small">'+T("Bron: NS · grijze haltes liggen vóór Assen","Source : NS · les arrêts en gris sont avant Assen")+'</p>'}).catch(fb)}
+  if(!ln&&j.ln)jHead({ln:j.ln,cat:ty,cl:j.cl,nr:nr,dest:x.direction,dep:dep});
+  $("jdb").innerHTML=jList(S,hi,TX("hier vertrek je","vous partez d’ici"))}).catch(fb)}
 document.addEventListener("click",function(e){var r=e.target.closest&&e.target.closest("#vstaat tr.rw");if(r&&VROWS[+r.dataset.k])jOpen(VROWS[+r.dataset.k])});
 document.addEventListener("keydown",function(e){if(e.key!=="Enter")return;var r=e.target.closest&&e.target.closest("#vstaat tr.rw");if(r&&VROWS[+r.dataset.k])jOpen(VROWS[+r.dataset.k])});
 $("jdx").onclick=function(){$("jd").close()};$("jd").addEventListener("click",function(e){if(e.target.id==="jd")$("jd").close()});

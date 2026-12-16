@@ -1000,3 +1000,40 @@ body.only-nl .matc .mv small .fr,body.only-fr .matc .mv small .nl{display:none}
 .lnr{display:inline-block;vertical-align:.12em;margin-right:8px;padding:1px 7px;border-radius:5px;background:#4d7cff;color:#fff;font:700 .72em "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.02em;line-height:1.45}
 .lnr.tnr{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);font-weight:600}
 .sdr .ty.ln{background:#4d7cff;color:#fff;font-family:"IBM Plex Mono",ui-monospace,monospace}.sdr .ty.tn2{background:transparent;color:var(--ink,#eef3fc);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);font:600 11.5px "IBM Plex Mono",ui-monospace,monospace}
+/* ritvenster (tussenhaltes): lijnnummer-kop, samenvatting, ingeklapte eerdere haltes */
+#jd{width:min(520px,94vw);border-radius:18px;background:#0b1430;border:1px solid #23325c;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.jdh{padding:18px 18px 14px 22px;background:linear-gradient(180deg,#12204a,#0b1430);border-bottom:1px solid #1f2c4f;position:relative}
+.jdh::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:linear-gradient(90deg,#ff4136 0 45%,transparent 45% 46%,#4d7cff 46% 80%,transparent 80% 81%,#a5a8ab 81%)}
+#jdt{display:flex;align-items:center;gap:12px;font-size:24px;line-height:1.15;font-weight:800;min-width:0}
+.jln{flex:none;display:inline-block;background:#4d7cff;color:#fff;font:800 18px "IBM Plex Mono",ui-monospace,monospace;padding:4px 10px;border-radius:8px;letter-spacing:.02em}
+.jln.tn{background:transparent;color:#eef3fc;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);font-size:15px;font-weight:700}
+.jto{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jto i{font-style:normal;color:#8fa6d8;font-weight:600}
+#jds{display:block;margin-top:8px}
+.jsub{display:block;font-size:13.5px;color:#a9b7d6}
+.jdep{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:14.5px;color:#eef3fc;font-weight:600}
+.jdep .jk{font-size:13px}.jdl{text-decoration:none;color:#ff6b5e;font-weight:700}
+#jdx{border-radius:12px;background:rgba(255,255,255,.07)}
+#jdb{padding:14px 18px 16px}
+.jsum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 12px;margin:0 0 10px;border-radius:12px;background:#111d40;border:1px solid #1f2c4f;font-size:14px;color:#dbe4f6}
+.jsum b{font-weight:700;color:#fff}.jar{color:#8fa6d8}.jmn{flex-basis:100%;font-size:12.5px;color:#9fb0d6}
+.jfold{display:block;margin:0 0 4px 72px;font:inherit;font-size:13px;color:#a9c0ff;background:none;border:0;padding:6px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.jl.fold .js.past{display:none}
+.jl.fold .js.here .jd::before{top:50%}
+.js{grid-template-columns:52px 24px 1fr auto;min-height:44px}
+.jt{font-size:15px;color:#eef3fc}.jt s{color:#ff6b5e;font-weight:700}
+.jd::before{width:4px;margin-left:-2px;background:#4d7cff}
+.js.past .jd::before{background:#3a4a74}
+.js.here .jd::before{background:linear-gradient(#3a4a74 0 50%,#4d7cff 50%)}
+.js.first .jd::before{top:50%}
+.jd::after{width:12px;height:12px;margin:-6px 0 0 -6px;background:#0b1430;border:3px solid #4d7cff}
+.js.past .jd::after{border-color:#3a4a74}
+.js.here .jd::after{width:18px;height:18px;margin:-9px 0 0 -9px;background:#ffc917;border:3px solid #0b1430;box-shadow:0 0 0 2px #ffc917}
+.js.end .jd::after{width:16px;height:16px;margin:-8px 0 0 -8px;background:#4d7cff;border-color:#0b1430;box-shadow:0 0 0 2px #4d7cff}
+.js.past{opacity:.55}
+.jn{font-size:15.5px;min-width:0}.jhere{display:block;font-size:11.5px;font-weight:600;color:#ffc917;margin-top:1px}
+.js.here .jn{font-size:16.5px}
+.jk{font-size:12.5px;padding:2px 8px;min-width:14px;text-align:center}
+.js.past .jk{background:#4a4320;color:#d9cf9a}
+.jk.ch{background:#fff;color:#c8102e;outline:2px solid #ff4136;outline-offset:-2px}
+.jm.small{margin:12px 0 0;opacity:.75}
+.jdh .jto{font-size:inherit;color:#fff}.jdh .jln{color:#fff;font-size:18px}.jdh .jln.tn{color:#eef3fc;font-size:15px}.jdh .jk{color:#1a1400;font-size:13px}.jdh .jsub{font-size:13.5px;color:#a9b7d6}.jdh .jdep{font-size:14.5px;color:#eef3fc}.jdh .jdl{font-size:14.5px}

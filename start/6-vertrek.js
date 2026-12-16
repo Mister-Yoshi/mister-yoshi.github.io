@@ -22,10 +22,9 @@ function vtSet(v){vtCur=v;try{localStorage.setItem("hs_vt",v)}catch(e){}if(v==="
  document.querySelectorAll("#bd .vtab button").forEach(function(b){var on=b.dataset.v===v;b.setAttribute("aria-selected",on);b.classList.toggle("on",on)});
  document.querySelectorAll("#bd>.bgrp").forEach(function(g){g.hidden=(g.dataset.v||"trn")!==v});var al=$("vtal");if(al)al.classList.toggle("off",v==="sto")}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#bd .vtab button,#vtal button");if(b){vtSet(b.dataset.v);if(b.dataset.v==="sto")stoUp()}var r=e.target.closest&&e.target.closest("[data-sto]");if(r){sTry=0;stoUp(true);stoDraw()}});
-function trainStops(nr,ty){$("jdt").innerHTML=esc((ty?ty+" ":"")+nr);$("jds").innerHTML="";$("jdb").innerHTML='<p class="jm">'+T("Tussenhaltes ophalen…","Chargement des arrêts…")+'</p>';$("jd").showModal();
+function trainStops(nr,ty){jHead({cat:ty,nr:nr,dest:""});$("jdb").innerHTML='<p class="jm">'+TX("Tussenhaltes ophalen…","Chargement des arrêts…")+'</p>';$("jd").showModal();
  fetch(TRAIN_API+"?journey="+encodeURIComponent(nr)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var S=j.stops||[];if(!S.length)throw 0;var now=Date.now(),hi=-1;
   S.forEach(function(s,i){var t=new Date(s.ad||s.pd||s.aa||s.pa).getTime();if(hi<0&&t>=now-3e4)hi=i});
-  $("jdt").innerHTML=esc((j.cat||ty||"")+" "+nr)+" → "+esc(j.dest||S[S.length-1].n);var pk=(S[hi>-1?hi:0]||{}).parts||[];$("jds").innerHTML=[j.op?esc(j.op):"",pk.length?TX((pk.length>1?"treinstellen ":"treinstel ")+esc(pk.join(" + ")),(pk.length>1?"rames ":"rame ")+esc(pk.join(" + "))):""].filter(Boolean).join(" · ");
-  $("jdb").innerHTML='<ol class="jl">'+S.map(function(s,i){var p=s.pd||s.pa,a=s.ad||s.aa,l=p&&a?Math.round((new Date(a)-new Date(p))/6e4):0,k=s.atr||s.ptr,ch=s.atr&&s.ptr&&s.atr!==s.ptr;
-   return '<li class="js'+(hi>-1&&i<hi?" past":"")+(i===hi?" here":"")+(i===S.length-1?" end":"")+(s.x?" x":"")+'"><span class="jt">'+(p?hm(p):"")+(l>0?'<s>+'+l+'</s>':'')+'</span><span class="jd"></span><span class="jn">'+esc(s.n)+'</span>'+(k?'<span class="jk'+(ch?" ch":"")+'">'+esc(k)+'</span>':'<span></span>')+'</li>'}).join("")+'</ol><p class="jm small">'+T("Bron: NS · gele halte = volgende halte","Source : NS · arrêt jaune = prochain arrêt")+'</p>'})
- .catch(function(){$("jdb").innerHTML='<p class="jm">'+T("De rit is nu niet beschikbaar.","Le trajet n’est pas disponible pour le moment.")+'</p>'})}
+  var pk=(S[hi>-1?hi:0]||{}).parts||[];jHead({ln:j.ln,cat:j.cat||ty,cl:j.cl,nr:nr,op:j.op,dest:j.dest||S[S.length-1].n,parts:pk});
+  $("jdb").innerHTML=jList(S,hi,TX("volgende halte","prochain arrêt"))})
+ .catch(function(){$("jdb").innerHTML='<p class="jm">'+TX("De rit is nu niet beschikbaar.","Le trajet n’est pas disponible pour le moment.")+'</p>'})}
