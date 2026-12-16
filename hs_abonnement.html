@@ -30,6 +30,7 @@ body{min-height:100vh;padding:env(safe-area-inset-top) 0 calc(84px + env(safe-ar
 body.only-nl .fr,body.only-fr .nl{display:none}
 .wrap{max-width:480px;margin:0 auto;padding:14px 16px;display:flex;flex-direction:column;gap:14px}
 .top{display:flex;align-items:center;gap:10px}
+.top .bk{flex:none;display:grid;place-items:center;width:38px;height:38px;margin-left:-6px;border-radius:10px;text-decoration:none;color:#eef3fc;font-size:26px;line-height:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}.top .bk:hover{background:rgba(255,255,255,.13)}.top .bk:focus-visible{outline:2px solid #ffc917;outline-offset:2px}
 .top .lg{background:#fff;border-radius:8px;padding:4px 7px;display:grid;place-items:center}
 .top h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em;flex:1}
 .lng{display:flex}.lng button{font:700 12.5px Outfit,system-ui,sans-serif;color:#9fb0cf;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);padding:7px 10px;cursor:pointer}
@@ -186,7 +187,7 @@ h2.sec{margin:4px 0 0;font-size:13px;font-weight:600;color:#9fb0cf}
 </style></head>
 <body>
 <div class="wrap">
- <header class="top"><span class="lg" id="lg"></span><h1><span class="nl">Mijn HS</span><span class="fr">Mon CFH</span></h1>
+ <header class="top"><a class="bk" href="index.html" aria-label="Terug naar de startpagina / Retour à l’accueil" title="Startpagina / Accueil">‹</a><span class="lg" id="lg"></span><h1><span class="nl">Mijn HS</span><span class="fr">Mon CFH</span></h1>
   <div class="lng" role="group" aria-label="Taal / Langue"><button type="button" data-l="nl">NL</button><button type="button" data-l="fr">FR</button></div></header>
  <main id="main" aria-live="polite"></main>
 </div>
