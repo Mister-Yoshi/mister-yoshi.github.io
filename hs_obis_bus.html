@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261216c"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-de.js?v=20261216j"></script><script src="hs-net.js?v=20261216c"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--bord:#8e1f33;--blu:#1f4e8c;--gry:#8b8d8f;--rose:#e0556b}
 *{box-sizing:border-box}
@@ -174,7 +174,7 @@ label.f{display:block;font-size:13px;color:var(--dim);margin:8px 0 4px}
    <div class="row" id="stepc"><button type="button" id="prv">← <span class="nl">Vorige</span><span class="fr">Précédent</span></button><button type="button" id="nxt"><span class="nl">Volgende</span><span class="fr">Suivant</span> →</button></div>
   </div>
   <div class="box"><h2><span class="nl">Taal op het scherm</span><span class="fr">Langue de l’écran</span></h2>
-   <div class="seg" id="sl"><button type="button" data-v="nl">NL</button><button type="button" data-v="fr">FR</button><button type="button" data-v="nf">NL + FR</button></div>
+   <div class="seg" id="sl"><button type="button" data-v="nl">NL</button><button type="button" data-v="fr">FR</button><button type="button" data-v="de">DE</button><button type="button" data-v="nf">NL + FR</button></div>
   </div>
  </div>
 </div>
@@ -192,7 +192,7 @@ function save(){HS.ls("hs_obisbus",{ovl:S.ovl,ovk:S.ovk,ovj:S.ovj,src:S.src,clk:
 if(S.man)$("mst").value=S.man;if(S.mvv)$("mvv").value=S.mvv;if(S.mwy)$("mwy").value=S.mwy;if(S.spd)$("spd").value=S.spd;
 
 /* schermtekst in de gekozen taal: NL, FR, of NL met FR kleiner eronder */
-function B(nl,frt){return S.sl==="fr"?frt:S.sl==="nl"?nl:nl+'<span class="f2">'+frt+'</span>'}
+function B(nl,frt){return S.sl==="fr"?frt:(S.sl==="nl"||S.sl==="de")?nl:nl+'<span class="f2">'+frt+'</span>'}
 function BB(nl,frt){return B(nl,frt)}
 var p2=function(n){return String(n).padStart(2,"0")},hm=function(t){var d=new Date(t);return p2(d.getHours())+":"+p2(d.getMinutes())};
 function nm(id){var x=N.st(id);return x?(S.sl==="fr"?(x.nf||x.n):x.n):id}
@@ -270,7 +270,10 @@ var CC={};
 function conns(id,t){if(!id||!READY)return null;var k=id+"|"+Math.round(t/6e4);if(CC[k])return CC[k];var D=[];try{D=N.departures(id,new Date(t+4*6e4),16)}catch(e){}
  var R=D.filter(function(d){return !d.pass&&!d.np&&!d.bus&&!d.x&&d.t<=t+75*6e4}).slice(0,4);CC={};CC[k]=R;return R}
 
-function render(){var E=$("scr"),T=curTrip();
+/* scherm in het Duits (Süd-Hoggynesien): opbouwen als NL, daarna vertalen; andere talen nooit laten vertalen */
+function scrDe(){var E=$("scr");if(!E)return;E.classList.toggle("notr",S.sl!=="de");if(S.sl!=="de"||!window.HSDE||!HS.de)return;var w=document.createTreeWalker(E,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode()){var v=HS.de(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}}
+try{new MutationObserver(function(){if(S.sl==="de")scrDe()}).observe(document.getElementById("scr")||document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
+function render(){var E=$("scr"),T=curTrip();if(E)E.classList.toggle("notr",S.sl!=="de");
  if(!T){E.innerHTML=top(null,null)+'<div class="emp"><div><b>'+B("Geen ritinformatie","Pas d’information de trajet")+'</b>'+B("Deze bus heeft op dit moment geen rit.","Ce bus n’a pas de trajet pour le moment.")+'</div></div><div></div>'+foot("");return}
  var t=nowFor(T),st=T.st,n=st.length,last=st[n-1],k=0,state="dep";
  if(t<st[0].d){state="dep";k=0}else if(t>=last.a){state="end";k=n-1}else{for(var i=1;i<n;i++){if(t<st[i].a){state="go";k=i;break}if(t<st[i].d){state="at";k=i;break}}}
@@ -290,7 +293,7 @@ function top(T,t){var last=T?T.st[T.st.length-1].n:"";
  if(S.src==="ov"){var Ro=ovRoute();return '<div class="st"><span class="bdg">'+esc(T?T.l:(Ro?Ro.l:"BUS"))+'</span><div class="t">'+(T?esc(T.dst||last):"Bus")+'<small>'+esc(T?ovOp(T.op):"")+(T&&!T.live?" · "+(S.sl==="fr"?"simulation":"simulatie"):"")+'</small></div><div class="clk">'+hm(t||Date.now())+'</div></div>'}
  return '<div class="st"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#e8213f"/><path d="M24 2h12l-8 26H16z" fill="#4d82e0"/><path d="M38 2h8l-8 26h-8z" fill="#9aa2ad"/></svg><span class="bdg">BUS</span>'+
   '<div class="t">'+(T?(S.sl==="fr"?"Vers ":"Naar ")+esc(last):(S.sl==="fr"?"Bus de remplacement":"Treinvervangende bus"))+
-  '<small>'+(S.sl==="fr"?"Bus de remplacement":S.sl==="nl"?"Treinvervangende bus":"Treinvervangende bus · Bus de remplacement")+(T&&T.vv?" · "+(S.sl==="fr"?"remplace ":"vervangt ")+esc(T.vv):"")+'</small></div><div class="clk">'+hm(t||Date.now())+'</div></div>'}
+  '<small>'+(S.sl==="fr"?"Bus de remplacement":(S.sl==="nl"||S.sl==="de")?"Treinvervangende bus":"Treinvervangende bus · Bus de remplacement")+(T&&T.vv?" · "+(S.sl==="fr"?"remplace ":"vervangt ")+esc(T.vv):"")+'</small></div><div class="clk">'+hm(t||Date.now())+'</div></div>'}
 function foot(why,brand){return '<div class="ft"><span>'+esc(why||"")+'</span><b>'+esc(brand||"HS Touring")+'</b></div>'}
 function cnHtml(C){if(C==null)return '<div></div>';return '<div class="cn"><h4>'+(S.sl==="fr"?"Correspondances":"Verder met de trein")+(S.sl==="nf"?'<span class="f2">Correspondances</span>':'')+'</h4>'+(C.length?C.map(function(d){var l=d.line.of||d.line;return '<div class="cr"><span class="tm">'+hm(d.pt||d.t)+(d.dl>0?'<s>+'+d.dl+'</s>':'')+'</span><span class="ty'+(l.cat==="HS"?" hs":"")+'">'+esc(l.cat||"")+'</span><span class="dn">'+esc(nm(d.dest))+'</span><span class="pl">'+(d.tr?(S.sl==="fr"?"voie ":"spoor ")+esc(d.tr):"")+'</span></div>'}).join(""):'<div class="no">'+B("Geen treinen in het komende uur.","Pas de train dans l’heure.")+'</div>')+'</div>'}
 function ovBody(T,t,st,k,state,cur,last,mins){var n=st.length,L,big;

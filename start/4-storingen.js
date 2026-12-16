@@ -19,7 +19,7 @@ function nsAlert(){var el=$("nst"),bx=$("nsa");if(!el)return;var c,t;
   var top=K[0]||near[0]||A.slice().sort(function(a,b){return(b.impact||0)-(a.impact||0)})[0];
   c=K.length?"#ff4136":A.length?"#f5941f":"#1fd38a";
   var wN=W?" · "+W+" "+(W>1?"werkzaamheden":"werkzaamheid"):"",wF=W?" · "+W+" "+(W>1?"chantiers":"chantier"):"";
-  t=!A.length?T("NS · geen actuele storingen"+wN,"NS · aucune perturbation en cours"+wF):T("NS · "+A.length+(A.length>1?" storingen":" storing")+" · "+esc(top.title||"")+(top.sit?" · "+esc(top.sit):""),"NS · "+A.length+(A.length>1?" perturbations":" perturbation")+" · "+esc(top.title||"")+(top.sit?" · "+esc(top.sit):""))}
+  t=!A.length?T("NS · geen actuele storingen"+wN,"NS · aucune perturbation en cours"+wF):T("NS · "+A.length+(A.length>1?" storingen":" storing")+" · <span class=\"notr\">"+esc(top.title||"")+(top.sit?" · "+esc(top.sit):"")+"</span>","NS · "+A.length+(A.length>1?" perturbations":" perturbation")+" · <span class=\"notr\">"+esc(top.title||"")+(top.sit?" · "+esc(top.sit):"")+"</span>")}
  bx.style.setProperty("--nc",c);el.innerHTML=t}
 $("hsa").onclick=function(){stCur="hs";go("storingen")};
 $("nsa").onclick=function(){stCur="ns";go("storingen")};
@@ -27,7 +27,7 @@ function dt(x){if(!x)return"";var d=new Date(x);return isNaN(d)?"":d.toLocaleDat
 function stoItem(d){var w=d.type==="MAINTENANCE",near=d.st.indexOf("ASN")>-1,when=d.period||(d.start||d.end?(dt(d.start)+(d.end?" – "+dt(d.end):"")):"");
  var meta=[d.cause,d.dur||(!w?"":"")].filter(Boolean).join(" · ");
  var det=[d.extra?'<p><b>'+T("Extra reistijd","Temps de trajet supplémentaire")+'</b> '+esc(d.extra)+'</p>':"",d.alt?'<p><b>'+T("Vervangend vervoer","Transport de remplacement")+'</b> '+esc(d.alt)+'</p>':"",when?'<p><b>'+T("Wanneer","Quand")+'</b> '+esc(when)+'</p>':"",d.desc?'<p>'+esc(d.desc)+'</p>':"",(d.advice||[]).length?'<ul>'+d.advice.map(function(a){return '<li>'+esc(a)+'</li>'}).join("")+'</ul>':""].join("");
- return '<details class="si '+(w?"w":d.type==="CALAMITY"?"c":"x")+(near?" near":"")+'"><summary><span class="sti"><span class="sty" aria-hidden="true">'+(w?"🚧":d.type==="CALAMITY"?"⛔":"⚠️")+'</span>'+esc(d.title||T("Melding","Avis"))+(near?'<i class="asn">Assen</i>':'')+(d.type==="CALAMITY"?'<i class="cal">'+T("Landelijk","National")+'</i>':'')+'</span>'+(d.sit?'<span class="sts">'+esc(d.sit)+'</span>':'')+(meta?'<span class="stm">'+esc(meta)+'</span>':'')+'</summary><div class="sdd">'+(det||'<p>'+T("Geen extra informatie.","Pas d’informations supplémentaires.")+'</p>')+(d.url?'<p><a href="'+esc(d.url)+'" target="_blank" rel="noopener">ns.nl ↗</a></p>':'')+'</div></details>'}
+ return '<details class="si '+(w?"w":d.type==="CALAMITY"?"c":"x")+(near?" near":"")+'"><summary><span class="sti"><span class="sty" aria-hidden="true">'+(w?"🚧":d.type==="CALAMITY"?"⛔":"⚠️")+'</span><span class="notr">'+esc(d.title||"")+'</span>'+(d.title?"":T("Melding","Avis"))+(near?'<i class="asn">Assen</i>':'')+(d.type==="CALAMITY"?'<i class="cal">'+T("Landelijk","National")+'</i>':'')+'</span>'+(d.sit?'<span class="sts">'+esc(d.sit)+'</span>':'')+(meta?'<span class="stm">'+esc(meta)+'</span>':'')+'</summary><div class="sdd">'+(det||'<p>'+T("Geen extra informatie.","Pas d’informations supplémentaires.")+'</p>')+(d.url?'<p><a href="'+esc(d.url)+'" target="_blank" rel="noopener">ns.nl ↗</a></p>':'')+'</div></details>'}
 function stoDraw(err){if(!$("sto"))return;if(!sdata){setH("sto",'<div class="card pms">'+(sErr?T("Storingsinformatie laden lukt nog niet. Ik probeer het automatisch opnieuw…","Chargement des perturbations impossible pour l’instant. Nouvel essai automatique…"):T("Storingen ophalen…","Chargement des perturbations…"))+' <button class="pbt" data-sto="1">'+T("Nu opnieuw","Réessayer")+'</button></div>');return}
  var srt=function(a,b){return(b.type==="CALAMITY")-(a.type==="CALAMITY")||(b.st.indexOf("ASN")>-1)-(a.st.indexOf("ASN")>-1)||(b.impact||0)-(a.impact||0)};
  var A=sdata.filter(function(d){return d.type!=="MAINTENANCE"}).sort(srt),W=sdata.filter(function(d){return d.type==="MAINTENANCE"}).sort(srt),MAX=8;
@@ -38,7 +38,7 @@ function stoDraw(err){if(!$("sto"))return;if(!sdata){setH("sto",'<div class="car
  var b=$("stx");if(b)b.onclick=function(){sAll=true;stoDraw()}
  var n=$("vtn");if(n)n.textContent=A.length?A.length:"";nvBadge();
  var near=A.filter(function(d){return d.st.indexOf("ASN")>-1||d.type==="CALAMITY"}),al=$("vtal");
- if(al){al.hidden=!near.length;al.innerHTML=near.length?'<button data-v="sto">⚠️ <b>'+esc(near[0].title||"")+'</b>'+(near[0].sit?' · '+esc(near[0].sit):'')+(near.length>1?' <span>+'+(near.length-1)+'</span>':'')+'<i>'+T("Bekijk storingen","Voir les perturbations")+' ›</i></button>':''}}
+ if(al){al.hidden=!near.length;al.innerHTML=near.length?'<button data-v="sto">⚠️ <b class="notr">'+esc(near[0].title||"")+'</b><span class="notr">'+(near[0].sit?' · '+esc(near[0].sit):'')+'</span>'+(near.length>1?' <span>+'+(near.length-1)+'</span>':'')+'<i>'+T("Bekijk storingen","Voir les perturbations")+' ›</i></button>':''}}
 
 /* ---------- tab Storingen: NS en HS gescheiden; HS ook met geplande werkzaamheden ---------- */
 var stCur="ns";try{stCur=localStorage.getItem("hs_stab")||"ns"}catch(e){}
