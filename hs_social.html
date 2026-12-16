@@ -98,7 +98,7 @@ var CATS=[["st","alert","Storing en werkzaamheden","Perturbations et travaux","U
  ["cij","chart","HS in cijfers","La CFH en chiffres","Uit HS-net berekend","Calculé depuis le réseau"],["rz","card","Reizigers","Voyageurs","Mijn HS, tarief, melden","Mon CFH, tarif, signaler"],
  ["pers","users","Personeel","Personnel","Vacatures en functies","Offres d’emploi"],["gr","spark","Groet en wist-je-dat","Vœux et le saviez-vous","Feestdagen, weetjes","Fêtes, anecdotes"]];
 var FMT={sq:[1080,1080,"Post 1:1"],st:[1080,1920,"Story 9:16"],wd:[1600,900,"Breed 16:9","Large 16:9"]};
-var S=HS.ls("hs_social1")||{};S.c=S.c||"stn";S.f=S.f||"sq";S.tl=S.tl||"nl";S.o=S.o||{};
+var S=HS.ls("hs_social1")||{};S.c=S.c||"stn";try{var QC=new URLSearchParams(location.search).get("c");if(QC&&/^[a-z]{1,5}$/.test(QC)){S.c=QC;history.replaceState(null,"","hs_social.html")}}catch(e){}S.f=S.f||"sq";S.tl=S.tl||"nl";S.o=S.o||{};
 function save(){HS.ls("hs_social1",S)}
 function O(k,d){var o=S.o[S.c]=S.o[S.c]||{};return o[k]!=null?o[k]:d}
 function setO(k,v){var o=S.o[S.c]=S.o[S.c]||{};o[k]=v;save()}
