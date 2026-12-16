@@ -72,8 +72,8 @@ h3{margin:0 0 10px;font-size:12.5px;color:var(--dm);font-weight:700;letter-spaci
  </div>
 </main>
 <div class="lock" id="lock" hidden><span class="hsk" style="justify-content:center" aria-hidden="true"><i></i><i></i><i></i></span><h1>HS Social</h1><p id="lockp"></p><a class="btn" href="hs_diensten.html" id="lockb"></a></div>
-<script src="hs-de.js?v=20261216n"></script>
-<script src="hs-net.js?v=20261216c"></script>
+<script src="hs-de.js?v=20261217d"></script>
+<script src="hs-net.js?v=20261217b"></script>
 <script>
 /* HS Social: beeldstudio voor sociale media (HS-dienst, achter de personeelslogin van HS Diensten).
    Alles wordt getekend op een <canvas> (betrouwbaar opslaan als PNG). Gegevens: HS-net (stations, lijnen, materieel, dienstregeling) en de HS-status. */
@@ -101,7 +101,9 @@ var CATS=[["st","alert","Storing en werkzaamheden","Perturbations et travaux","U
 var FMT={sq:[1080,1080,"Post 1:1"],st:[1080,1920,"Story 9:16"],wd:[1600,900,"Breed 16:9","Large 16:9"]};
 var S=HS.ls("hs_social1")||{};S.c=S.c||"stn";try{var QC=new URLSearchParams(location.search).get("c");if(QC&&/^[a-z]{1,5}$/.test(QC)){S.c=QC;history.replaceState(null,"","hs_social.html")}}catch(e){}S.f=S.f||"sq";S.tl=S.tl||"nl";S.o=S.o||{};
 function save(){HS.ls("hs_social1",S)}
-function O(k,d){var o=S.o[S.c]=S.o[S.c]||{};return o[k]!=null?o[k]:d}
+/* Duits op het plaatje: eigen velden (ti → tid enz.); niets ingevuld = de standaardtekst, nooit de Nederlandse tekst */
+var DEK={tx:1,fn:1,kk:1,sub:1,ti:1};
+function O(k,d){var o=S.o[S.c]=S.o[S.c]||{};if(S.tl==="de"&&DEK[k])return o[k+"d"]?o[k+"d"]:d;return o[k]!=null?o[k]:d}
 function setO(k,v){var o=S.o[S.c]=S.o[S.c]||{};o[k]=v;save()}
 /* taal op het plaatje: nl, fr of beide (NL groot, FR eronder) */
 function P(nl,fr){return S.tl==="fr"?fr:S.tl==="de"&&window.HS&&HS.de&&window.HSDE?HS.de(nl):nl}
@@ -155,7 +157,7 @@ var TPL={};
 /* 1. storing en werkzaamheden (uit de HS-status) */
 var STT={operationeel:["HS rijdt normaal","La CFH circule normalement","#3fd99a","Goed nieuws","Bonne nouvelle"],storing:["Storing","Perturbation","#ff5a4e","Storing","Perturbation"],werkzaamheden:["Werkzaamheden","Travaux","#ffc917","Werkzaamheden","Travaux"],staking:["Staking","Grève","#ff5a4e","Staking","Grève"],nacht:["Nachtonderbreking","Interruption de nuit","#6f97ff","Let op","Attention"],informatie:["Informatie","Information","#6f97ff","Informatie","Information"]};
 TPL.st={opts:function(){var s=HST||{},t=s.type||"operationeel";return sel("type",TX("Soort","Type"),Object.keys(STT).map(function(k){return[k,TX(STT[k][0],STT[k][1])]}),O("type",t))+inp("ti",TX("Titel (NL)","Titre (NL)"),O("ti",""),TX(STT[O("type",t)][0],""),"nl")+inp("tif",TX("Titel (FR)","Titre (FR)"),O("tif",""),STT[O("type",t)][1],"fr")+
-  area("tx",TX("Tekst (NL)","Texte (NL)"),O("tx",""),s.nl||TX("Bijvoorbeeld: tussen A en B rijden geen treinen.",""),"nl")+area("txf",TX("Tekst (FR)","Texte (FR)"),O("txf",""),s.fr||"","fr")+'<small class="h">'+esc(TX("Leeg = de tekst uit de HS-status.","Vide = le texte du statut CFH."))+'</small>'},
+  area("tx",TX("Tekst (NL)","Texte (NL)"),O("tx",""),(S.tl==="de"&&HS.deFree?(s.de||HS.deFree(s.type||"informatie","",true)):s.nl)||TX("Bijvoorbeeld: tussen A en B rijden geen treinen.",""),"nl")+area("txf",TX("Tekst (FR)","Texte (FR)"),O("txf",""),s.fr||"","fr")+'<small class="h">'+esc(TX("Leeg = de tekst uit de HS-status.","Vide = le texte du statut CFH."))+'</small>'},
  cap:function(){var t=O("type",(HST||{}).type||"operationeel");return P((O("ti","")||STT[t][0])+": "+(O("tx","")||(S.tl==="de"&&HS.deFree?HS.deFree((HST&&HST.type)||"informatie","",true,HST&&HST.de):"")||(HST&&HST.nl)||""),(O("tif","")||STT[t][1])+" : "+(O("txf","")||(HST&&HST.fr)||""))+" #HS #Hoggynesië"},
  draw:function(){var t=O("type",(HST||{}).type||"operationeel"),c=STT[t],ti=P(O("ti","")||c[0],O("tif","")||c[1]),tx=P(O("tx","")||(S.tl==="de"&&HS.deFree?HS.deFree((HST&&HST.type)||"informatie","",true,HST&&HST.de):"")||(HST&&HST.nl)||"",O("txf","")||(HST&&HST.fr)||""),tx2=P2(O("tx","")||(S.tl==="de"&&HS.deFree?HS.deFree((HST&&HST.type)||"informatie","",true,HST&&HST.de):"")||(HST&&HST.nl)||"",O("txf","")||(HST&&HST.fr)||"");
   var lim=base(P("Kijk voor je reis altijd in Mijn HS","Consultez toujours Mon CFH avant de voyager"));kicker(P(c[3],c[4]),70*K,110*K,c[2]);var y=150*K+90*K;y+=title(ti,70*K,y,W-420*K,110,3);
@@ -306,8 +308,8 @@ TPL.gr={facts:function(){var c=TPL.cij.calc(),A=[];if(c.cap)A.push([P("Vanuit "+
  draw:function(){var g=O("m","wist")==="groet",t=TPL.gr.text(),lim=base(g?"":P("Weetjes uit het HS-net","Anecdotes du réseau CFH"));kicker(g?P("Van ons allemaal","De nous tous"):P("Wist je dat…","Le saviez-vous…"),70*K,110*K,g?"#ff8ab0":"#ffc917");
   var y=g?H*.38:300*K;y+=title(t[0],70*K,y,W-(g?140:180)*K,g?(H>W*1.4?150:124):(H>W*1.4?84:70),g?3:6);if(t[1]){font("500",H>W*1.4?42:34);X.fillStyle="#c3d0ee";lines(t[1],70*K,y+30*K,W-160*K,46*K,3)}}};
 /* ---------- formulier ---------- */
-function inp(k,lb,v,ph,lang){if(lang&&S.tl!=="both"&&S.tl!==lang)return"";return '<label for="o_'+k+'">'+esc(lb)+'</label><input id="o_'+k+'" data-k="'+k+'" value="'+esc(v)+'" placeholder="'+esc(ph||"")+'" maxlength="160">'}
-function area(k,lb,v,ph,lang){if(lang&&S.tl!=="both"&&S.tl!==lang)return"";return '<label for="o_'+k+'">'+esc(lb)+'</label><textarea id="o_'+k+'" data-k="'+k+'" placeholder="'+esc(ph||"")+'" maxlength="600">'+esc(v)+'</textarea>'}
+function inp(k,lb,v,ph,lang){if(lang==="nl"&&S.tl==="de"&&DEK[k]){k=k+"d";lb=(HS.de?HS.de(lb):lb).replace("(NL","(DE");ph=HS.de?HS.de(ph||""):ph}else if(lang&&S.tl!=="both"&&S.tl!==lang)return"";return '<label for="o_'+k+'">'+esc(lb)+'</label><input id="o_'+k+'" data-k="'+k+'" value="'+esc(v)+'" placeholder="'+esc(ph||"")+'" maxlength="160">'}
+function area(k,lb,v,ph,lang){if(lang==="nl"&&S.tl==="de"&&DEK[k]){k=k+"d";lb=(HS.de?HS.de(lb):lb).replace("(NL","(DE");ph=HS.de?HS.de(ph||""):ph}else if(lang&&S.tl!=="both"&&S.tl!==lang)return"";return '<label for="o_'+k+'">'+esc(lb)+'</label><textarea id="o_'+k+'" data-k="'+k+'" placeholder="'+esc(ph||"")+'" maxlength="600">'+esc(v)+'</textarea>'}
 function sel(k,lb,A,v){return '<label for="o_'+k+'">'+esc(lb)+'</label><select id="o_'+k+'" data-k="'+k+'">'+A.map(function(a){return '<option value="'+esc(a[0])+'"'+(String(a[0])===String(v)?" selected":"")+'>'+esc(a[1])+'</option>'}).join("")+'</select>'}
 function drawCats(){$("cats").innerHTML='<h3>'+esc(TX("Waarover?","Sur quoi ?"))+'</h3>'+CATS.map(function(c){return '<button type="button" class="cat'+(S.c===c[0]?" on":"")+'" data-c="'+c[0]+'" aria-pressed="'+(S.c===c[0])+'"><span class="i">'+ic(c[1],19)+'</span><span><b>'+esc(TX(c[2],c[3]))+'</b><small>'+esc(TX(c[4],c[5]))+'</small></span></button>'}).join("")}
 function drawOpts(){var c=CATS.filter(function(x){return x[0]===S.c})[0];$("seth").textContent=TX(c[2],c[3]);$("opts").innerHTML=TPL[S.c].opts();

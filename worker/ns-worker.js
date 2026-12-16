@@ -220,7 +220,7 @@ async function handle(req, env, ctx) {
           id: sid(p.id) ? p.id : "p" + Math.random().toString(36).slice(2, 9), type: p.type, from: Math.round(+p.from), until: Math.round(+p.until),
           w: ["tr", "st", "ln", "hsl"].includes(p.w) ? p.w : "tr", hsl: (Array.isArray(p.hsl) ? p.hsl : []).filter((h) => typeof h === "string" && /^[A-Za-z0-9 _-]{1,10}$/.test(h)).slice(0, 12), dis: (Array.isArray(p.dis) ? p.dis : []).filter((d) => d && sid(d.a) && sid(d.b)).slice(0, 20).map((d) => ({ a: d.a, b: d.b })),
           at: sid(p.at) ? p.at : "", ln: (Array.isArray(p.ln) ? p.ln : []).filter(sid).slice(0, 60), mode: ["", "vt", "ds", "ux"].includes(p.mode) ? p.mode : "",
-          dl: Math.max(0, Math.min(180, Math.round(+p.dl || 0))), vr: p.vr ? 1 : 0, r: txt2(p.r, 30), nl: txt2(p.nl, 600), fr: txt2(p.fr, 600) }));
+          dl: Math.max(0, Math.min(180, Math.round(+p.dl || 0))), vr: p.vr ? 1 : 0, r: txt2(p.r, 30), nl: txt2(p.nl, 600), fr: txt2(p.fr, 600), de: txt2(p.de, 600) }));
         // bijzondere dagen: per datum werkdag-/weekenddienst of geen treinen, eventueel extra treinen
         const cal = (Array.isArray(n.cal) ? n.cal : []).filter((c) => c && /^\d{4}-\d{2}-\d{2}$/.test(c.d) && ["wk", "we", "x"].includes(c.t)).slice(0, 400).map((c) => ({
           d: c.d, t: c.t, n: txt2(c.n, 60), x2: c.x2 ? 1 : 0, ln: (Array.isArray(c.ln) ? c.ln : []).filter(sid).slice(0, 60),

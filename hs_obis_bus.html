@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-de.js?v=20261216n"></script><script src="hs-net.js?v=20261216c"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-de.js?v=20261217d"></script><script src="hs-net.js?v=20261217b"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--bord:#8e1f33;--blu:#1f4e8c;--gry:#8b8d8f;--rose:#e0556b}
 *{box-sizing:border-box}
@@ -187,7 +187,7 @@ function applyLang(){document.body.classList.toggle("only-nl",L.nl&&!L.fr);docum
 function setLang(nl){L={nl:nl,fr:!nl};var o=HS.ls("hsstart4")||{};o.nl=L.nl;o.fr=L.fr;HS.ls("hsstart4",o);applyLang()}
 $("bnl").onclick=function(){setLang(true)};$("bfr").onclick=function(){setLang(false)};
 
-var S=HS.ls("hs_obisbus")||{};S.src=S.src||"hs";S.clk=S.clk||"live";S.sl=S.sl||"nf";S.sel=S.sel||"auto";S.ovj=S.ovj||"auto";
+var S=HS.ls("hs_obisbus")||{};S.src=S.src||"hs";S.clk=S.clk||"live";S.sl=S.sl||(HS.isDE&&HS.isDE()?"de":"nf");S.sel=S.sel||"auto";S.ovj=S.ovj||"auto";
 function save(){HS.ls("hs_obisbus",{ovl:S.ovl,ovk:S.ovk,ovj:S.ovj,src:S.src,clk:S.clk,sl:S.sl,sel:S.sel,spd:S.spd,man:$("mst").value,mvv:$("mvv").value,mwy:$("mwy").value})}
 if(S.man)$("mst").value=S.man;if(S.mvv)$("mvv").value=S.mvv;if(S.mwy)$("mwy").value=S.mwy;if(S.spd)$("spd").value=S.spd;
 

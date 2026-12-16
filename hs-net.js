@@ -24,7 +24,7 @@
      DIS/DSEG/LX wijzen naar de context die nu wordt toegepast, of anders naar de hoofdstoring (live status, of een geplande die nu loopt). */
   var CTX = [], PRIM = null, INCTX = false, NEXTB = 0;
   function planStat(p) {
-    return { type: p.type || "werkzaamheden", nl: p.nl || "", fr: p.fr || "", t: +p.from || 0, from: +p.from || 0, until: +p.until || 0, plan: p.id || 1,
+    return { type: p.type || "werkzaamheden", nl: p.nl || "", fr: p.fr || "", de: p.de || "", t: +p.from || 0, from: +p.from || 0, until: +p.until || 0, plan: p.id || 1,
       dis: p.w === "tr" ? (p.dis || []) : [], hsl: p.w === "hsl" ? (p.hsl || []) : [], ln: p.ln || [], at: p.w === "st" ? (p.at || "") : "", ats: p.w === "st" && Array.isArray(p.ats) ? p.ats : [], mode: p.mode || "", dl: +p.dl || 0, vr: p.vr ? 1 : 0, r: p.r || "" };
   }
   function mkCtx(s) {

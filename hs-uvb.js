@@ -47,7 +47,7 @@
     $("uvnew").onclick = function () { startNew({}); };
     $("uvq").oninput = function () { Q = this.value.trim().toLowerCase(); list(); };
   }
-  function netReady() { if (window.HS && HS.net) return Promise.resolve(); return new Promise(function (ok, bad) { var x = document.querySelector('script[src^="hs-net.js"]'); if (x) { x.addEventListener("load", ok); x.addEventListener("error", bad); return; } var s = document.createElement("script"); s.src = "hs-net.js?v=20261216b"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
+  function netReady() { if (window.HS && HS.net) return Promise.resolve(); return new Promise(function (ok, bad) { var x = document.querySelector('script[src^="hs-net.js"]'); if (x) { x.addEventListener("load", ok); x.addEventListener("error", bad); return; } var s = document.createElement("script"); s.src = "hs-net.js?v=20261217b"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
   function startNew(p) {
     var m = me() || {};
     NEW = { wie: p.ab ? "ab" : "naam", naam: "", ab: p.ab || "", van: p.van || m.at || "", naar: p.naar || "", tr: p.tr || m.tr || "", kl: p.kl === 1 ? 1 : 2, red: p.red || "geen", rx: "", rp: "", rpa: "", pid: m.pid || "", pnm: m.nm || "", ts: 5000, herh: false };

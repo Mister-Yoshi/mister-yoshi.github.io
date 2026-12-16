@@ -2,6 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
+<script src="hs.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#160609">
 <meta name="robots" content="noindex">
@@ -77,6 +78,7 @@ body.only-fr h1 .fr{font-size:1em;margin-top:0}
  // ticketnummer tonen, de rest van het kaartje niet; daarna de gegevens uit de adresbalk halen
  var m=location.hash.match(/^#T=([A-Za-z0-9_-]+)\./),id="—";
  if(m){try{var s=m[1].replace(/-/g,"+").replace(/_/g,"/");s+="===".slice((s.length+3)%4);var t=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})));if(t&&typeof t.id==="string")id=t.id.slice(0,24)}catch(e){}}
+ try{if(id!=="—")sessionStorage.setItem("hs_kid",id);else id=sessionStorage.getItem("hs_kid")||id}catch(e){} /* blijft staan na wisselen van taal (pagina herlaadt) */
  document.getElementById("tid").textContent=id;
  try{history.replaceState(null,"",location.pathname)}catch(e){}
  // taal: zoals op de startpagina, anders die van de telefoon

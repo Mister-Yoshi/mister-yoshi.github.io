@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261216c"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261217b"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -327,9 +327,9 @@ function disParts(l){var D=H.dis(),P=[];if(!D)return P;
  var a=-1;for(var i=1;i<l.stops.length;i++){var hit=H.legHit(l,l.stops[i-1].s,l.stops[i].s);if(hit&&a<0)a=i-1;if(!hit&&a>=0){P.push([a,i-1]);a=-1}}if(a>=0)P.push([a,l.stops.length-1]);return P}
 function untilTx(D){var t=D.rec?D.norm:D.until;return t?TT("Verwacht tot ","Prévu jusqu’à ")+hm(t):TT("Eindtijd onbekend","Fin inconnue")}
 function liveBox(){var D=H.dis();if(!D)return"";var ty=D.rec?"werkzaamheden":D.type,LL=disLines();
- return '<div class="lv '+esc(ty)+'"><div class="lvh"><span class="dot"></span>'+esc(w("st_"+(D.rec?"rec":D.type)))+'</div><p>'+esc(fr()?(D.fr||D.nl||""):(D.nl||""))+'</p><small>'+esc(untilTx(D))+'</small>'+
+ return '<div class="lv '+esc(ty)+'"><div class="lvh"><span class="dot"></span>'+esc(w("st_"+(D.rec?"rec":D.type)))+'</div><p>'+esc(fr()?(D.fr||D.nl||""):(HS.isDE&&HS.isDE()?HS.deFree(D.rec?"werkzaamheden":D.type,D.nl||"",true,D.de):D.nl||""))+'</p><small>'+esc(untilTx(D))+'</small>'+
   (LL.length?'<div class="lvl">'+LL.map(function(l){return '<button type="button" data-gl="'+esc(l.id)+'" title="'+esc(TT("Bekijk gevolgen","Voir les conséquences"))+'">'+lab(l)+'</button>'}).join("")+'</div><small>'+esc(TT("Tik op een lijn (of op de gestreepte lijn op de kaart) voor de gevolgen en het alternatief.","Touchez une ligne (ou la ligne en pointillé sur la carte) pour les conséquences et l’alternative."))+'</small>':'')+'</div>'}
-function effectBox(l){var D=H.dis();if(!D)return"";var P=disParts(l);if(!P.length)return"";var h='<div class="ef"><h4>'+esc(TT("Wat is er aan de hand?","Que se passe-t-il ?"))+'</h4><p>'+esc(fr()?(D.fr||D.nl||""):(D.nl||""))+'</p><p style="color:var(--dim)!important;font-size:13px">'+esc(untilTx(D))+'</p>';
+function effectBox(l){var D=H.dis();if(!D)return"";var P=disParts(l);if(!P.length)return"";var h='<div class="ef"><h4>'+esc(TT("Wat is er aan de hand?","Que se passe-t-il ?"))+'</h4><p>'+esc(fr()?(D.fr||D.nl||""):(HS.isDE&&HS.isDE()?HS.deFree(D.rec?"werkzaamheden":D.type,D.nl||"",true,D.de):D.nl||""))+'</p><p style="color:var(--dim)!important;font-size:13px">'+esc(untilTx(D))+'</p>';
  var bus=D.type!=="staking"&&D.mode!=="vt"&&D.type!=="nacht";
  h+='<h4 style="margin-top:10px">'+esc(TT("Gevolgen voor deze lijn","Conséquences pour cette ligne"))+'</h4>';
  P.forEach(function(p){var A=nm(l.stops[p[0]].s),B=nm(l.stops[p[1]].s),tx;
@@ -441,7 +441,7 @@ $("side").addEventListener("click",function(e){var b=e.target.closest("[data-x],
 
 /* ---------- storing ---------- */
 function loadStatus(){fetch(H.API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var s=j.status,b=$("bar"),up=false;if(!s||!s.type||s.type==="operationeel"){s=null;var pn=H.planNow?H.planNow():[];if(pn.length)s=H.planStat(pn[0]);else{var nx=H.planNext?H.planNext(Date.now(),2):[];if(nx.length){s=H.planStat(nx[0]);up=true}}}if(!s){b.classList.add("hid");return}
- b.className="bar "+(up||s.rec?"werkzaamheden":s.type==="informatie"?"info informatie":s.type);b.innerHTML='<b>'+esc(up?(fr()?"Prévu":"Gepland"):w("st_"+(s.rec?"rec":s.type)))+'</b><span>'+esc(fr()?(s.fr||s.nl||""):(s.nl||""))+'</span>'}).catch(function(){})}
+ b.className="bar "+(up||s.rec?"werkzaamheden":s.type==="informatie"?"info informatie":s.type);b.innerHTML='<b>'+esc(up?(fr()?"Prévu":"Gepland"):w("st_"+(s.rec?"rec":s.type)))+'</b><span>'+esc(fr()?(s.fr||s.nl||""):(HS.isDE&&HS.isDE()?HS.deFree(s.rec?"werkzaamheden":s.type,s.nl||"",true,s.de):s.nl||""))+'</span>'}).catch(function(){})}
 
 /* ---------- start ---------- */
 if(/[?&]embed=1/.test(location.search))document.body.classList.add("emb");
