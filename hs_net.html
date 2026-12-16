@@ -498,7 +498,7 @@ function draw(){zlnUpd();if(!G)return;var k=px(),h="";
  h+=baseMap(k,"hn");try{var mr=$("map").getBoundingClientRect();scaleBar($("map").parentNode,mr.width/VB.w,+(NET.cfg&&NET.cfg.scale)||3)}catch(e){}
  /* plaatsen */
  var used={};NET.st.forEach(function(s){if(s.b!=null)used[s.b]=1});(NET.wp||[]).forEach(function(w){if(w.b!=null)used[w.b]=1}); /* plaats met spoorpunt: naam staat bij het spoorpunt */
- var BIG={"Merkzavelhazendal":1,"Tourcillesse":1,"Nouvelle Tourcillesse":1,"Gendtricht":1};
+ var BIG={"Merkzavelhazendal":1,"Tourcillesse":1,"Nouvelle Tourcillesse":1,"Gendtricht":1,"Katana":1,"Königsreihe":1};
  /* namen van alle plaatsen: zoveel als er passen zonder overlap (hoofdstad en grote plaatsen eerst); inzoomen toont ze allemaal */
  var boxes=[],mg=40*k,vx0=VB.x-mg,vx1=VB.x+VB.w+mg,vy0=VB.y-mg,vy1=VB.y+VB.h+mg;
  function free(x0,y0,x1,y1){for(var i=0;i<boxes.length;i++){var q=boxes[i];if(x0<q[2]&&x1>q[0]&&y0<q[3]&&y1>q[1])return false}return true}
