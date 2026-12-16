@@ -368,7 +368,7 @@ function riNow(){
  if(TAB!=="ri")return;var M=$("main"),N=HS.net,fr=F(),s=STAT||{},ty=s.type||"operationeel",now=Date.now();
  var act=ty!=="operationeel"&&!(s.until&&now>s.until&&!s.rec),cls=!act?"ok":ty==="informatie"?"info":"warn";
  var lab=(act&&{storing:["Storing","Perturbation"],werkzaamheden:["Werkzaamheden","Travaux"],staking:["Staking","Grève"],informatie:["Informatie","Information"],nacht:["Nachtonderbreking","Interruption de nuit"]}[ty])||["Alles rijdt volgens dienstregeling","Tout circule selon l’horaire"];
- var txt=act?(fr?s.fr||s.nl:s.nl||s.fr):"";$("ric").hidden=!(act&&ty!=="informatie");
+ var txt=act?(fr?s.fr||s.nl:HS.deFree(ty,s.nl||s.fr)):"";$("ric").hidden=!(act&&ty!=="informatie");
  var h='<div class="st '+cls+'" role="status"><span class="d"></span><div><b>'+T(lab[0],lab[1])+'</b>'+(txt?'<p>'+esc(txt)+'</p>':'')+(act&&s.until?'<p>'+T("Verwacht tot ","Prévu jusqu’à ")+hm(s.until)+'</p>':'')+'</div></div>';
  h+='<h2 class="sec">'+T("Mijn stations","Mes gares")+'</h2>';
  h+=FAV.map(function(id){var st=N.st(id);if(!st)return"";var D=[];try{D=N.nightTrim?N.nightTrim(N.departures(id,new Date(now-3e4),6),now-3e4,id).list:N.departures(id,new Date(now-3e4),6)}catch(e){}D=(D||[]).slice(0,5);

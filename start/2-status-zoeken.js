@@ -21,7 +21,7 @@ function matDraw(){var E=$("g-mat");if(!E||E.children.length||!window.HSMAT)retu
  E.innerHTML=h+'</div>'}
 /* status */
 var STI={operationeel:"✓",storing:"⚠",werkzaamheden:"🚧",staking:"✊",informatie:"ℹ"};
-function applyStatus(){setTimeout(function(){if(window.nvBadge)nvBadge()},0);var c=ST[cfg.type],n=cfg.nl||c.nl,f=cfg.fr||cfg.nl||c.fr;document.documentElement.style.setProperty("--sc",c.c);var nb=document.querySelector('#nv button[data-t="lijnkaart"]');if(nb){nb.classList.toggle("hsd",cfg.type!=="operationeel");nb.style.setProperty("--dc",c.c)}
+function applyStatus(){setTimeout(function(){if(window.nvBadge)nvBadge()},0);var c=ST[cfg.type],n=HS.deFree?HS.deFree(cfg.type,cfg.nl||c.nl):cfg.nl||c.nl,f=cfg.fr||cfg.nl||c.fr;document.documentElement.style.setProperty("--sc",c.c);var nb=document.querySelector('#nv button[data-t="lijnkaart"]');if(nb){nb.classList.toggle("hsd",cfg.type!=="operationeel");nb.style.setProperty("--dc",c.c)}
  $("at").innerHTML=T("HS · "+esc(n),"CFH · "+esc(f));$("hsa").title="HS · "+n+(f&&f!==n?"\nCFH · "+f:"");$("sl").innerHTML=T(c.l,c.lf);$("sd").innerHTML=T("HS-storingen","Perturbations CFH")}
 
 /* Status staat centraal in de Worker (KV): geldt voor iedereen, in elke browser. localStorage is alleen een snelle cache. */

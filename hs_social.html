@@ -72,7 +72,7 @@ h3{margin:0 0 10px;font-size:12.5px;color:var(--dm);font-weight:700;letter-spaci
  </div>
 </main>
 <div class="lock" id="lock" hidden><span class="hsk" style="justify-content:center" aria-hidden="true"><i></i><i></i><i></i></span><h1>HS Social</h1><p id="lockp"></p><a class="btn" href="hs_diensten.html" id="lockb"></a></div>
-<script src="hs-de.js?v=20261216d"></script>
+<script src="hs-de.js?v=20261216i"></script>
 <script src="hs-net.js?v=20261216c"></script>
 <script>
 /* HS Social: beeldstudio voor sociale media (HS-dienst, achter de personeelslogin van HS Diensten).
@@ -156,8 +156,8 @@ var TPL={};
 var STT={operationeel:["HS rijdt normaal","La CFH circule normalement","#3fd99a","Goed nieuws","Bonne nouvelle"],storing:["Storing","Perturbation","#ff5a4e","Storing","Perturbation"],werkzaamheden:["Werkzaamheden","Travaux","#ffc917","Werkzaamheden","Travaux"],staking:["Staking","Grève","#ff5a4e","Staking","Grève"],nacht:["Nachtonderbreking","Interruption de nuit","#6f97ff","Let op","Attention"],informatie:["Informatie","Information","#6f97ff","Informatie","Information"]};
 TPL.st={opts:function(){var s=HST||{},t=s.type||"operationeel";return sel("type",TX("Soort","Type"),Object.keys(STT).map(function(k){return[k,TX(STT[k][0],STT[k][1])]}),O("type",t))+inp("ti",TX("Titel (NL)","Titre (NL)"),O("ti",""),TX(STT[O("type",t)][0],""),"nl")+inp("tif",TX("Titel (FR)","Titre (FR)"),O("tif",""),STT[O("type",t)][1],"fr")+
   area("tx",TX("Tekst (NL)","Texte (NL)"),O("tx",""),s.nl||TX("Bijvoorbeeld: tussen A en B rijden geen treinen.",""),"nl")+area("txf",TX("Tekst (FR)","Texte (FR)"),O("txf",""),s.fr||"","fr")+'<small class="h">'+esc(TX("Leeg = de tekst uit de HS-status.","Vide = le texte du statut CFH."))+'</small>'},
- cap:function(){var t=O("type",(HST||{}).type||"operationeel");return P((O("ti","")||STT[t][0])+": "+(O("tx","")||(HST&&HST.nl)||""),(O("tif","")||STT[t][1])+" : "+(O("txf","")||(HST&&HST.fr)||""))+" #HS #Hoggynesië"},
- draw:function(){var t=O("type",(HST||{}).type||"operationeel"),c=STT[t],ti=P(O("ti","")||c[0],O("tif","")||c[1]),tx=P(O("tx","")||(HST&&HST.nl)||"",O("txf","")||(HST&&HST.fr)||""),tx2=P2(O("tx","")||(HST&&HST.nl)||"",O("txf","")||(HST&&HST.fr)||"");
+ cap:function(){var t=O("type",(HST||{}).type||"operationeel");return P((O("ti","")||STT[t][0])+": "+(O("tx","")||(S.tl==="de"&&HS.deFree?HS.deFree((HST&&HST.type)||"informatie","",true):"")||(HST&&HST.nl)||""),(O("tif","")||STT[t][1])+" : "+(O("txf","")||(HST&&HST.fr)||""))+" #HS #Hoggynesië"},
+ draw:function(){var t=O("type",(HST||{}).type||"operationeel"),c=STT[t],ti=P(O("ti","")||c[0],O("tif","")||c[1]),tx=P(O("tx","")||(S.tl==="de"&&HS.deFree?HS.deFree((HST&&HST.type)||"informatie","",true):"")||(HST&&HST.nl)||"",O("txf","")||(HST&&HST.fr)||""),tx2=P2(O("tx","")||(S.tl==="de"&&HS.deFree?HS.deFree((HST&&HST.type)||"informatie","",true):"")||(HST&&HST.nl)||"",O("txf","")||(HST&&HST.fr)||"");
   var lim=base(P("Kijk voor je reis altijd in Mijn HS","Consultez toujours Mon CFH avant de voyager"));kicker(P(c[3],c[4]),70*K,110*K,c[2]);var y=150*K+90*K;y+=title(ti,70*K,y,W-420*K,110,3);
   /* groot statusbord */
   textCard(tx,tx2,y+40*K,lim,c[2])}};
