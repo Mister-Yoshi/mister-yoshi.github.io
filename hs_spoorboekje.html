@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- og:end -->
 <link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
-<script src="hs-net.js?v=20261216c"></script>
+<script src="hs-de.js?v=20261216d"></script><script src="hs-net.js?v=20261216c"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -87,7 +87,7 @@ table.tt{width:100%;border-collapse:collapse;font-size:8.5pt;font-variant-numeri
   <a href="hs_net.html" aria-label="Terug naar HS Net">‹</a><b>HS Spoorboekje</b>
   <label>Dienstregeling <select id="ver"></select></label>
   <label>Dagen <select id="dag"><option value="both">Werkdagen en weekend</option><option value="wk">Alleen werkdagen</option><option value="we">Alleen weekend</option></select></label>
-  <label>Taal <select id="tal"><option value="b">NL + FR</option><option value="nl">NL</option><option value="fr">FR</option></select></label>
+  <label>Taal <select id="tal"><option value="b">NL + FR</option><option value="nl">NL</option><option value="fr">FR</option><option value="de">DE</option></select></label>
   <span class="sp"></span>
   <button type="button" class="go" id="pdf">PDF maken</button>
   <div class="lns" id="lns"></div>
@@ -95,12 +95,14 @@ table.tt{width:100%;border-collapse:collapse;font-size:8.5pt;font-variant-numeri
 </div>
 <div class="pages" id="pages"></div>
 <script>
+try{if(HS.lang().de)document.addEventListener("DOMContentLoaded",function(){var t=document.getElementById("tal");if(t)t.value="de"})}catch(e){}
+
 (function(){"use strict";
 var $=function(i){return document.getElementById(i)},esc=HS.esc,H=HS.net,RAW=null,ROWS=46,COLS=10,TOCN=40,REGN=84;
 function pad(n){return String(n).padStart(2,"0")}
 function hm(m){if(m==null)return"";m=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(m/60))+"."+pad(m%60)}
-function L(){return $("tal").value}
-function W(nl,fr){var l=L();return l==="nl"?nl:l==="fr"?fr:nl+" · "+fr}
+function L(){var v=$("tal").value,P=$("pages");if(P)P.classList.toggle("notr",v!=="de");return v==="de"?"nl":v} /* DE: logica zoals NL, teksten via het Duitse woordenboek; andere talen niet laten vertalen */
+function W(nl,fr){var l=L();if($("tal").value==="de"&&window.HSDE&&HS.de)return HS.de(nl);return l==="nl"?nl:l==="fr"?fr:nl+" · "+fr}
 function W2(nl,fr){var l=L();return l==="nl"?esc(nl):l==="fr"?esc(fr):esc(nl)+'<small>'+esc(fr)+'</small>'}
 function F(){return L()==="fr"}
 function dTx(d,fr){return new Date(d+"T12:00").toLocaleDateString(fr?"fr-BE":"nl-NL",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}

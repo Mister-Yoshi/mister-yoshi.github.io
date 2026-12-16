@@ -384,7 +384,7 @@ async function handle(req, env, ctx) {
       const tt = { id, n: t.n.trim(), f: t.f.trim(), t: t.t.trim(), d: t.d, tr: (t.tr || "").trim(), c: t.c, ab: t.ab || "", pr: t.pr || "", cat: t.cat || "volw" };
       if (q.has("t9183")) {
         // internationaal kaartje: UIC 918.3 v2 (U_HEAD + U_TLAY/RCT2), tekst in NL, FR of EN
-        const lg = ["nl", "fr", "en"].includes(t.lg) ? t.lg : "nl";
+        const lg = ["nl", "fr", "en", "de"].includes(t.lg) ? t.lg : "nl";
         const recs = HSUIC.records9183(tt, lg);
         const comp = new Uint8Array(await new Response(new Blob([recs]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
         const raw9 = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, comp));
@@ -1001,6 +1001,7 @@ var HSUIC=(function(){
  var TX={
   nl:{title:"VERVOERBEWIJS",sub:"BILLET",pax:"01 VOLWASSENE",paxc:{kind:"01 KIND",jong:"01 JONGERE",volw:"01 VOLWASSENE","65":"01 SENIOR"},prodc:{kind:"STANDAARD KIND (4-11J)",jong:"STANDAARD JONGERE (12-25J)",volw:"STANDAARD VOLWASSENE (26-64J)","65":"STANDAARD SENIOR (65+)"},valid:"Geldig:",train:"TREIN",c1:"GELDIG IN ALLE TREINEN VAN HS OP DIT TRAJECT",c2:"ALLEEN GELDIG OP DE AANGEGEVEN DATUM",prod:"STANDAARD",nt:"NIET OVERDRAAGBAAR",disc:"KORTING HS",free:"VRIJ REIZEN",price:"Prijs"},
   fr:{title:"BILLET",sub:"VERVOERBEWIJS",pax:"01 ADULTE",paxc:{kind:"01 ENFANT",jong:"01 JEUNE",volw:"01 ADULTE","65":"01 SENIOR"},prodc:{kind:"STANDARD ENFANT (4-11 ANS)",jong:"STANDARD JEUNE (12-25 ANS)",volw:"STANDARD ADULTE (26-64 ANS)","65":"STANDARD SENIOR (65+)"},valid:"Valable:",train:"TRAIN",c1:"VALABLE DANS TOUS LES TRAINS CFH SUR CE TRAJET",c2:"VALABLE UNIQUEMENT A LA DATE INDIQUEE",prod:"STANDARD",nt:"NON CESSIBLE",disc:"RÉDUCTION CFH",free:"VOYAGE LIBRE",price:"Prix"},
+  de:{title:"FAHRKARTE",sub:"BILLET",pax:"01 ERWACHSENER",paxc:{kind:"01 KIND",jong:"01 JUGENDLICHER",volw:"01 ERWACHSENER","65":"01 SENIOR"},prodc:{kind:"STANDARD KIND (4-11J)",jong:"STANDARD JUGENDLICHER (12-25J)",volw:"STANDARD ERWACHSENER (26-64J)","65":"STANDARD SENIOR (65+)"},valid:"Gültig:",train:"ZUG",c1:"GÜLTIG IN ALLEN ZÜGEN DER HE AUF DIESER STRECKE",c2:"NUR AM ANGEGEBENEN DATUM GÜLTIG",prod:"STANDARD",nt:"NICHT ÜBERTRAGBAR",disc:"ERMÄSSIGUNG HE",free:"FREIE FAHRT",price:"Preis"},
   en:{title:"TICKET",sub:"BILLET",pax:"01 ADULT",paxc:{kind:"01 CHILD",jong:"01 YOUTH",volw:"01 ADULT","65":"01 SENIOR"},prodc:{kind:"STANDARD CHILD (4-11Y)",jong:"STANDARD YOUTH (12-25Y)",volw:"STANDARD ADULT (26-64Y)","65":"STANDARD SENIOR (65+)"},valid:"Valid:",train:"TRAIN",c1:"VALID ON ALL HS TRAINS ON THIS ROUTE",c2:"ONLY VALID ON THE DATE SHOWN",prod:"STANDARD",nt:"NOT TRANSFERABLE",disc:"DISCOUNT HS",free:"FREE TRAVEL",price:"Price"}};
  function up(x){return String(x||"").toUpperCase()}
  function cut(x,n){x=String(x||"");return x.length>n?x.slice(0,n):x}

@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- og:end -->
 <link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
-<script src="hs-net.js?v=20261216c"></script>
+<script src="hs-de.js?v=20261216d"></script><script src="hs-net.js?v=20261216c"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style id="pgsz">@page{size:A4 portrait;margin:0}</style>
@@ -69,7 +69,7 @@ html,body{margin:0;background:#2a3046;font-family:Outfit,system-ui,sans-serif;co
   <label>Station <select id="stn"></select></label>
   <label>Dienstregeling <select id="ver"></select></label>
   <label>Dag <select id="dag"><option value="wk">Maandag t/m vrijdag</option><option value="we">Zaterdag en zondag</option></select></label>
-  <label>Taal <select id="tal"><option value="b">NL + FR</option><option value="nl">NL</option><option value="fr">FR</option></select></label>
+  <label>Taal <select id="tal"><option value="b">NL + FR</option><option value="nl">NL</option><option value="fr">FR</option><option value="de">DE</option></select></label>
   <label>Formaat <select id="fmt"><option value="A4">A4</option><option value="A3">A3</option></select></label>
   <span class="sp"></span>
   <button type="button" class="go" id="pdf">PDF maken</button>
@@ -78,12 +78,14 @@ html,body{margin:0;background:#2a3046;font-family:Outfit,system-ui,sans-serif;co
 <div class="pages" id="pages"></div>
 <div id="meas"></div>
 <script>
+try{if(HS.lang().de)document.addEventListener("DOMContentLoaded",function(){var t=document.getElementById("tal");if(t)t.value="de"})}catch(e){}
+
 (function(){"use strict";
 var $=function(i){return document.getElementById(i)},esc=HS.esc,H=HS.net,RAW=null,LCNT={};
 function pad(n){return String(n).padStart(2,"0")}
-function L(){return $("tal").value}
+function L(){var v=$("tal").value,P=$("pages");if(P)P.classList.toggle("notr",v!=="de");return v==="de"?"nl":v} /* DE: logica zoals NL, teksten via het Duitse woordenboek; andere talen niet laten vertalen */
 function F(){return L()==="fr"}
-function W(nl,fr){var l=L();return l==="nl"?nl:l==="fr"?fr:nl+" · "+fr}
+function W(nl,fr){var l=L();if($("tal").value==="de"&&window.HSDE&&HS.de)return HS.de(nl);return l==="nl"?nl:l==="fr"?fr:nl+" · "+fr}
 function dTx(d,fr){return new Date(d+"T12:00").toLocaleDateString(fr?"fr-BE":"nl-NL",{day:"numeric",month:"long",year:"numeric"})}
 function pickDay(from,we){var d=new Date(from+"T12:00");for(var i=0;i<40;i++){var w=d.getDay(),isWe=w===0||w===6,k=H.ymd(d);if(isWe===we&&!(RAW.cal||[]).some(function(c){return c&&(c.d===k||(c.d2&&k>c.d&&k<=c.d2))}))return new Date(d);d.setDate(d.getDate()+1)}return new Date(from+"T12:00")}
 /* het net van de gekozen versie, alleen de dienstregeling (geen storingen, werkzaamheden of extra ritten) */

@@ -72,6 +72,7 @@ h3{margin:0 0 10px;font-size:12.5px;color:var(--dm);font-weight:700;letter-spaci
  </div>
 </main>
 <div class="lock" id="lock" hidden><span class="hsk" style="justify-content:center" aria-hidden="true"><i></i><i></i><i></i></span><h1>HS Social</h1><p id="lockp"></p><a class="btn" href="hs_diensten.html" id="lockb"></a></div>
+<script src="hs-de.js?v=20261216d"></script>
 <script src="hs-net.js?v=20261216c"></script>
 <script>
 /* HS Social: beeldstudio voor sociale media (HS-dienst, achter de personeelslogin van HS Diensten).
@@ -103,7 +104,7 @@ function save(){HS.ls("hs_social1",S)}
 function O(k,d){var o=S.o[S.c]=S.o[S.c]||{};return o[k]!=null?o[k]:d}
 function setO(k,v){var o=S.o[S.c]=S.o[S.c]||{};o[k]=v;save()}
 /* taal op het plaatje: nl, fr of beide (NL groot, FR eronder) */
-function P(nl,fr){return S.tl==="fr"?fr:nl}
+function P(nl,fr){return S.tl==="fr"?fr:S.tl==="de"&&window.HS&&HS.de&&window.HSDE?HS.de(nl):nl}
 function P2(nl,fr){return S.tl==="both"&&fr&&fr!==nl?fr:""}
 /* ---------- HS-net ---------- */
 var NET=null,READY=false,HST=null,LOGO=new Image();LOGO.src="images/hs-logo.png";
@@ -111,7 +112,7 @@ function st(id){return NET.st.filter(function(s){return s.id===id})[0]||(NET.wp|
 function stN(s){return s?(S.tl==="fr"&&s.nf?s.nf:s.n):""}
 function stops(l){return(l.stops||[]).map(function(x){return x.s})}
 function linesAt(id){return NET.ln.filter(function(l){if(stops(l).indexOf(id)>=0)return true;return[l.vl].concat(l.vlx||[]).some(function(v){return v&&(v.stops||[]).some(function(x){return x.s===id})})})}
-function lab(l){return HS.net.lab(l,S.tl==="fr")}
+function lab(l){return HS.net.lab(l,S.tl==="fr"||S.tl==="de")} /* in het Duits heet hogesnelheid ook TGV */
 function catOrd(c){return["HS","HST","IC","S","ST","NT"].indexOf(c)<0?9:["HS","HST","IC","S","ST","NT"].indexOf(c)}
 function nextWorkday(){var d=new Date();d.setHours(12,0,0,0);do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6);return d}
 function hm(min){min=((min%1440)+1440)%1440;return String(Math.floor(min/60)).padStart(2,"0")+":"+String(min%60).padStart(2,"0")}
@@ -127,7 +128,7 @@ function wrap(t,maxW,maxL){var w=String(t||"").split(/\s+/),out=[],cur="";w.forE
  if(maxL&&out.length>maxL){out=out.slice(0,maxL);out[maxL-1]=fit(out[maxL-1]+" …",maxW)}return out}
 function lines(t,x,y,maxW,lh,maxL){var a=wrap(t,maxW,maxL);a.forEach(function(s,i){X.fillText(s,x,y+i*lh)});return a.length*lh}
 /* titel die in de breedte past: verkleint tot hij in maxL regels past */
-function title(t,x,y,maxW,px,maxL,col){var p=px;do{font("800",p);var a=wrap(t,maxW*K/K);if(a.length<=maxL)break;p-=4}while(p>px*.55);font("800",p);X.fillStyle=col||"#fff";var a2=wrap(t,maxW,maxL);a2.forEach(function(s,i){X.fillText(s,x,y+i*p*K*.98)});return a2.length*p*K*.98}
+function title(t,x,y,maxW,px,maxL,col){var p=px;do{font("800",p);var a=wrap(t,maxW*K/K);if(a.length<=maxL&&a.every(function(z){return X.measureText(z).width<=maxW}))break;p-=4}while(p>px*.4);font("800",p);X.fillStyle=col||"#fff";var a2=wrap(t,maxW,maxL);a2.forEach(function(s,i){X.fillText(s,x,y+i*p*K*.98)});return a2.length*p*K*.98}
 function kicker(t,x,y,col){col=col||"#ffc917";X.fillStyle=col;para(x,y-13*K,34*K,12*K,4*K);X.fill();font("800",23);X.fillStyle=col;X.save();X.letterSpacing=(3.4*K)+"px";X.fillText(String(t).toUpperCase(),x+48*K,y);X.restore()}
 function chip(t,x,y,col,h,px,minW){h=h||48*K;font("800",px||22,1);var w=Math.max(minW||132*K,X.measureText(t).width+34*K);X.fillStyle=col;para(x,y,w,h,10*K);X.fill();X.fillStyle=lum(col)>.6?"#1a1400":"#fff";X.textBaseline="middle";X.textAlign="center";X.fillText(t,x+w/2,y+h/2+1);X.textAlign="left";X.textBaseline="alphabetic";return w}
 function lum(c){var m=/^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(c||"");if(!m)return 0;return(.299*parseInt(m[1],16)+.587*parseInt(m[2],16)+.114*parseInt(m[3],16))/255}
@@ -245,7 +246,7 @@ TPL.mat={opts:function(){var T=HS.net.TYPES,R=HS.net.RTG||{};var o=sel("t",TX("T
    X.fillStyle="#0b1a3a";var rows=dbl?[ty+22*K,ty+82*K]:[ty+62*K],nw=Math.max(2,Math.floor((cw-24*K)/26*K/K));rows.forEach(function(ry){for(var k=0;k<nw;k++)rr(x+14*K+k*((cw-28*K)/nw),ry,(cw-28*K)/nw-6*K,34*K,3*K),X.fill()});
    X.fillStyle=t.loc?"#4d7cff":"#ffc917";X.fillRect(x,ty+th-40*K,cw,10*K);wheel(x+28*K);wheel(x+cw-28*K);x+=cw+6*K}
   /* gegevens */
-  var E={"25":"25 kV","3":"3 kV","0":"diesel"},Pp={hcts:"HCTS",htc:"HTC"},D=[[String(t.v),P("km/u","km/h")],t.kw?[(t.kw>=1000?(t.kw/1000).toLocaleString(S.tl==="fr"?"fr-FR":"nl-NL")+" MW":t.kw+" kW"),P("vermogen","puissance")]:null,[(t.e||[]).map(function(e){return E[e]||e}).join(" · ")||"–",P("spanning","tension")],[(t.p||[]).map(function(p){return Pp[p]||p}).join(" · ")||"–",P("beveiliging","signalisation")]].filter(Boolean);
+  var E={"25":"25 kV","3":"3 kV","0":"diesel"},Pp={hcts:"HCTS",htc:"HTC"},D=[[String(t.v),P("km/u","km/h")],t.kw?[(t.kw>=1000?(t.kw/1000).toLocaleString((S.tl==="fr"?"fr-FR":S.tl==="de"?"de-DE":"nl-NL"))+" MW":t.kw+" kW"),P("vermogen","puissance")]:null,[(t.e||[]).map(function(e){return E[e]||e}).join(" · ")||"–",P("spanning","tension")],[(t.p||[]).map(function(p){return Pp[p]||p}).join(" · ")||"–",P("beveiliging","signalisation")]].filter(Boolean);
   var gy=ty+th+60*K,gh=lim-gy;if(gh>90*K){var n=D.length,cw2=(W-140*K-(n-1)*16*K)/n;D.forEach(function(d,j){var gx=70*K+j*(cw2+16*K),hh=Math.min(gh,150*K);card(gx,gy,cw2,hh,20);var fp=44;do{font("800",fp,1);fp-=2}while(X.measureText(d[0]).width>cw2-44*K&&fp>18);X.fillStyle="#fff";X.fillText(fit(d[0],cw2-40*K),gx+22*K,gy+hh/2+4*K);font("500",21);X.fillStyle="#9fb0d6";X.fillText(d[1],gx+22*K,gy+hh/2+40*K)})}}};
 /* 6. dienstregelingswissel */
 TPL.dr={auto:function(){var X2=NET.nx,out=[];if(!X2||!X2.ln)return out;var A={},B={};NET.ln.forEach(function(l){A[l.id]=l});X2.ln.forEach(function(l){B[l.id]=l});
@@ -255,7 +256,7 @@ TPL.dr={auto:function(){var X2=NET.nx,out=[];if(!X2||!X2.ln)return out;var A={},
  opts:function(){var X2=NET.nx,a=TPL.dr.auto();return '<small class="h" style="margin:0 0 6px">'+esc(X2&&X2.d?TX("Concept-dienstregeling vanaf ","Horaire en préparation à partir du ")+new Date(X2.d).toLocaleDateString(L.fr&&!L.nl?"fr-BE":"nl-NL",{day:"numeric",month:"long",year:"numeric"})+": "+a.length+TX(" wijzigingen gevonden."," changements trouvés."):TX("Er staat geen nieuwe dienstregeling klaar in HS-net. Schrijf de wijzigingen zelf.","Aucun nouvel horaire n’est prêt dans le réseau CFH. Écrivez les changements vous-même."))+'</small>'+
   inp("dt",TX("Datum","Date"),O("dt",""),X2&&X2.d?new Date(X2.d).toLocaleDateString("nl-NL",{day:"numeric",month:"long"}):"13 december","")+area("it",TX("Wijzigingen, één per regel (+ nieuw, ↑ vaker, − minder/weg, ◷ tijden)","Changements, un par ligne (+ nouveau, ↑ plus, − moins/supprimé, ◷ horaires)"),O("it",""),a.join("\n")||"+ Nieuwe lijn …\n↑ … vaker\n◷ Eerste trein 05:30","")},
  items:function(){var t=O("it","");var a=t?t.split(/\n/):TPL.dr.auto();a=a.map(function(s){return s.trim()}).filter(Boolean);if(!a.length)a=[P("◷ Nieuwe dienstregeling: kijk in Mijn HS","◷ Nouvel horaire : consultez Mon CFH")];return a.slice(0,H>W*1.4?7:5)},
- dt:function(){var X2=NET.nx;return O("dt","")||(X2&&X2.d?new Date(X2.d).toLocaleDateString(S.tl==="fr"?"fr-BE":"nl-NL",{day:"numeric",month:"long"}):"")},
+ dt:function(){var X2=NET.nx;return O("dt","")||(X2&&X2.d?new Date(X2.d).toLocaleDateString((S.tl==="fr"?"fr-BE":S.tl==="de"?"de-DE":"nl-NL"),{day:"numeric",month:"long"}):"")},
  cap:function(){return P("Dit verandert er"+(TPL.dr.dt()?" op "+TPL.dr.dt():"")+": ","Ce qui change"+(TPL.dr.dt()?" le "+TPL.dr.dt():"")+" : ")+TPL.dr.items().map(function(s){return s.replace(/^[−\-+↑◷⏱]\s*/,"")}).join("; ")+" #HS"},
  draw:function(){var lim=base(P("Plan je reis in Mijn HS","Planifiez votre voyage dans Mon CFH")),dn=(NET.cfg&&NET.cfg.drn)||"";kicker(P("Nieuwe dienstregeling","Nouvel horaire"),70*K,110*K);var y=240*K;
   y+=title(P("Dit verandert er"+(TPL.dr.dt()?" op "+TPL.dr.dt():""),"Ce qui change"+(TPL.dr.dt()?" le "+TPL.dr.dt():"")),70*K,y,W-420*K,H>W*1.4?118:96,3);if(dn){font("500",28);X.fillStyle="#c3d0ee";X.fillText(S.tl==="fr"&&NET.cfg.drnf?NET.cfg.drnf:dn,70*K,y+10*K);y+=40*K}
@@ -265,8 +266,8 @@ TPL.cij={calc:function(){if(TPL.cij._)return TPL.cij._;var d=nextWorkday(),n=0,h
   var cap=NET.st.filter(function(s){return s.cap})[0];return(TPL.cij._={st:NET.st.filter(function(s){return!s.wp}).length,ln:NET.ln.length,tr:n,hr:hr,cap:cap,capn:cap?linesAt(cap.id).length:0})},
  opts:function(){var c=TPL.cij.calc();return '<small class="h" style="margin:0">'+esc(TX(c.st+" stations · "+c.ln+" lijnen · "+c.tr+" ritten op een werkdag · berekend uit HS-net.",c.st+" gares · "+c.ln+" lignes · "+c.tr+" trajets un jour ouvrable · calculé depuis le réseau."))+'</small>'+inp("ti",TX("Titel (NL)","Titre (NL)"),O("ti",""),"Zo groot is ons net","nl")+inp("tif",TX("Titel (FR)","Titre (FR)"),O("tif",""),"Voici notre réseau","fr")},
  cap:function(){var c=TPL.cij.calc();return P("HS in cijfers: "+c.st+" stations, "+c.ln+" lijnen en "+c.tr.toLocaleString("nl-NL")+" ritten op een werkdag 🚆","La CFH en chiffres : "+c.st+" gares, "+c.ln+" lignes et "+c.tr.toLocaleString("fr-FR")+" trajets par jour ouvrable 🚆")+" #HS"},
- draw:function(){var c=TPL.cij.calc(),tall=H>W*1.4,wide=W>H*1.4,lim=base(P("stand ","état : ")+new Date().toLocaleDateString(S.tl==="fr"?"fr-BE":"nl-NL",{month:"long",year:"numeric"}));kicker(P("HS in cijfers","La CFH en chiffres"),70*K,110*K);
-  var y=240*K;y+=title(P(O("ti","")||"Zo groot is ons net",O("tif","")||"Voici notre réseau"),70*K,y,W-420*K,104,2);var gy=y+40*K,gh=lim-gy,gap=20*K,loc=S.tl==="fr"?"fr-FR":"nl-NL";
+ draw:function(){var c=TPL.cij.calc(),tall=H>W*1.4,wide=W>H*1.4,lim=base(P("stand ","état : ")+new Date().toLocaleDateString((S.tl==="fr"?"fr-BE":S.tl==="de"?"de-DE":"nl-NL"),{month:"long",year:"numeric"}));kicker(P("HS in cijfers","La CFH en chiffres"),70*K,110*K);
+  var y=240*K;y+=title(P(O("ti","")||"Zo groot is ons net",O("tif","")||"Voici notre réseau"),70*K,y,W-420*K,104,2);var gy=y+40*K,gh=lim-gy,gap=20*K,loc=(S.tl==="fr"?"fr-FR":S.tl==="de"?"de-DE":"nl-NL");
   function box(x,yy,w,h,col,num,lb,big){card(x,yy,w,h);X.fillStyle=col;para(x,yy,120*K,12*K,6*K);X.fill();font("800",big||96,1);X.fillStyle="#fff";X.fillText(num,x+30*K,yy+h-62*K);font("500",27);X.fillStyle="#c3d0ee";X.fillText(lb,x+32*K,yy+h-24*K)}
   var lw=wide?(W-140*K)*.48:(W-140*K-gap)*.55,rw=(W-140*K)-lw-gap;if(tall){lw=W-140*K;rw=(W-140*K-gap)/2}
   var bh=tall?gh*.5:gh,bx=70*K;card(bx,gy,lw,bh);X.fillStyle="#ffc917";para(bx,gy,120*K,12*K,6*K);X.fill();
@@ -311,14 +312,14 @@ function sel(k,lb,A,v){return '<label for="o_'+k+'">'+esc(lb)+'</label><select i
 function drawCats(){$("cats").innerHTML='<h3>'+esc(TX("Waarover?","Sur quoi ?"))+'</h3>'+CATS.map(function(c){return '<button type="button" class="cat'+(S.c===c[0]?" on":"")+'" data-c="'+c[0]+'" aria-pressed="'+(S.c===c[0])+'"><span class="i">'+ic(c[1],19)+'</span><span><b>'+esc(TX(c[2],c[3]))+'</b><small>'+esc(TX(c[4],c[5]))+'</small></span></button>'}).join("")}
 function drawOpts(){var c=CATS.filter(function(x){return x[0]===S.c})[0];$("seth").textContent=TX(c[2],c[3]);$("opts").innerHTML=TPL[S.c].opts();
  $("fmts").innerHTML=Object.keys(FMT).map(function(k){return '<button type="button" class="tab'+(S.f===k?" on":"")+'" role="tab" aria-selected="'+(S.f===k)+'" data-f="'+k+'">'+esc(TX(FMT[k][2],FMT[k][3]||FMT[k][2]))+'</button>'}).join("");
- $("tl").innerHTML=[["nl","NL"],["fr","FR"],["both","NL + FR"]].map(function(x){return '<button type="button" data-t="'+x[0]+'" class="'+(S.tl===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("")}
+ $("tl").innerHTML=[["nl","NL"],["fr","FR"],["de","DE"],["both","NL + FR"]].map(function(x){return '<button type="button" data-t="'+x[0]+'" class="'+(S.tl===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("")}
 function uiText(){$("sub").textContent=TX("beeldstudio voor sociale media","studio d’images pour les réseaux sociaux");$("back").textContent="← "+TX("HS Diensten","Services CFH");$("tlab").textContent=TX("Taal op het plaatje","Langue sur l’image");$("caplab").textContent=TX("Bijschrift voor de post","Légende de la publication");
  $("dl").textContent="⬇ "+TX("Download PNG","Télécharger le PNG");$("cpy").textContent=TX("Bijschrift kopiëren","Copier la légende");$("pvn").textContent=TX("Gegevens komen uit HS-net en de HS-status. Alles wat je invult blijft op dit apparaat bewaard.","Les données viennent du réseau CFH et du statut CFH. Vos saisies restent sur cet appareil.");
  $("lockp").textContent=TX("HS Social is een dienst voor HS-personeel. Ontgrendel eerst HS Diensten.","CFH Social est réservé au personnel CFH. Déverrouillez d’abord les services CFH.");$("lockb").textContent=TX("Naar HS Diensten","Vers les services CFH")}
 var CAPED=false;
 function draw(){var f=FMT[S.f];W=f[0];H=f[1];K=Math.min(W,H)/1080;cv.width=W;cv.height=H;X.setTransform(1,0,0,1,0,0);X.clearRect(0,0,W,H);
  try{TPL[S.c].draw()}catch(e){console.error(e);X.fillStyle="#ff8a80";font("600",30);X.fillText(TX("Dit plaatje lukte niet: ","Échec : ")+e.message,70,H/2)}
- if(!CAPED)$("cap").value=TPL[S.c].cap()}
+ if(!CAPED){var cp=TPL[S.c].cap();$("cap").value=S.tl==="de"&&window.HSDE&&HS.de?HS.de(cp):cp}}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-c],[data-f],[data-t],#grm [data-v]");if(!t||!READY)return;
  if(t.dataset.c){S.c=t.dataset.c;CAPED=false;save();drawCats();drawOpts();draw();if(matchMedia("(max-width:760px)").matches)$("cv").scrollIntoView({block:"start"})}
  else if(t.dataset.f){S.f=t.dataset.f;save();drawOpts();draw()}else if(t.dataset.t){S.tl=t.dataset.t;CAPED=false;save();drawOpts();draw()}

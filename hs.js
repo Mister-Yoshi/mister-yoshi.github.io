@@ -22,7 +22,7 @@
   var DE = !!lang().de;
   function langCode() { return DE ? "de" : lang().fr ? "fr" : "nl"; }
   function setLang(c) { ls("hsstart4", c === "de" ? { nl: true, fr: false, de: true } : c === "fr" ? { nl: false, fr: true } : { nl: true, fr: false }); location.reload(); }
-  if (DE && !document.documentElement.hasAttribute("data-hsnotr")) { try { document.write('<script src="hs-de.js?v=20261216b"><\/script>'); } catch (e) {} }
+  if (DE && !document.documentElement.hasAttribute("data-hsnotr")) { try { document.write('<script src="hs-de.js?v=20261216d"><\/script>'); } catch (e) {} }
   /* ---- Duits: tekst en attributen vertalen, ook alles wat later verschijnt ---- */
   function deOne(v) {
     var D = w.HSDE; if (!D || v == null) return v; var k = String(v).trim(); if (!k) return v;
@@ -46,7 +46,7 @@
   /* ---- keuzelijst: vervangt de NL/FR-knoppen op elke pagina ---- */
   function langSelect() {
     var seen = [], C = [];
-    document.querySelectorAll(".lng, #bnl, #lnl, #bnl2, [data-l=nl]").forEach(function (e) { var g = e.classList && e.classList.contains("lng") ? e : (e.closest(".lng") || e.parentNode); if (g && seen.indexOf(g) < 0) { seen.push(g); C.push(g); } });
+    document.querySelectorAll(".lng, #bnl, #lnl, #bnl2").forEach(function (e) { var g = e.classList && e.classList.contains("lng") ? e : (e.closest(".lng") || e.parentNode); if (g && seen.indexOf(g) < 0) { seen.push(g); C.push(g); } });
     C.forEach(function (g) {
       if (g.dataset.hsl) return; g.dataset.hsl = 1; var sl = document.createElement("select"); sl.className = "hslsel"; sl.setAttribute("aria-label", "Taal / Langue / Sprache");
       [["nl", "Nederlands"], ["fr", "Français"], ["de", "Deutsch"]].forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sl.appendChild(op); });
