@@ -536,6 +536,17 @@ test("combinatietest: alle soorten × plekken × gevolgen × filters × eindtijd
   console.log("    (" + r.n + " combinaties gecontroleerd)");
 });
 
+test("push-pull: loc + rijtuigen, snelheid van de loc, spanning en beveiliging van de loc", () => {
+  const a = N.tyOf({ mt: "vectron", rtt: "m7", rtn: 6 });
+  eq([a.n, a.v, a.rt, a.e, a.p, !!a.nohsl], ["Vectron + 6× M7", 200, 6, ["25", "3"], ["hcts", "htc"], false]);
+  eq(N.tyOf({ mt: "traxx", rtt: "viaggio", rtn: 7 }).v, 160, "TRAXX + Viaggio (230) rijdt 160: de loc bepaalt");
+  eq(N.tyOf({ mt: "hle18", rtt: "ddar", rtn: 4 }).v, 200, "HLE 18 + DD-AR (160) rijdt 200: altijd loc-snelheid");
+  const d = N.tyOf({ mt: "vectron" }); eq([d.n, d.rt], ["Vectron + 7× ICRm", 7], "zonder keuze: ICRm, standaardaantal");
+  eq(N.tyOf({ mt: "vectron", rtt: "m6", rtn: 99 }).rt, 14, "hoogstens 14 rijtuigen");
+  eq(N.tyOf({ mt: "vectron", rtt: "m7", rtn: 6 }), a, "zelfde samenstelling = zelfde object (cache)");
+  eq(Object.keys(N.RTG).sort(), ["ddar", "icrm", "m6", "m7", "viaggio"]);
+});
+
 /* ---------- draaien ---------- */
 let fail = 0;
 for (const t of tests) {

@@ -181,13 +181,31 @@
     flirt: { n: "FLIRT 3 (NS)", v: 160, e: ["25", "3"], p: ["htc"], nohsl: 1, mk: "Stadler", real: "NS 2200/2500, 3- en 4-delig, origineel 1,5 kV DC", hs: 1 },
     gtw26: { n: "GTW 2/6", v: 140, e: ["0", "25", "3"], p: ["htc"], nohsl: 1, kw: 600, mk: "Stadler", seats: "115", dsl: 1, real: "Arriva, 2-delig, diesel-elektrisch", hs: 1 },
     gtw28: { n: "GTW 2/8", v: 140, e: ["0", "25", "3"], p: ["htc"], nohsl: 1, kw: 600, mk: "Stadler", seats: "178", dsl: 1, real: "Arriva, 3-delig, diesel-elektrisch", hs: 1 },
-    wink: { n: "WINK", v: 140, e: ["0", "25", "3"], p: ["htc"], nohsl: 1, kw: 1000, mk: "Stadler", seats: "135 + 16 klapstoelen", dsl: 2, real: "Arriva, 2-delig, HVO-diesel + batterij + pantograaf", hs: 1 }
+    wink: { n: "WINK", v: 140, e: ["0", "25", "3"], p: ["htc"], nohsl: 1, kw: 1000, mk: "Stadler", seats: "135 + 16 klapstoelen", dsl: 2, real: "Arriva, 2-delig, HVO-diesel + batterij + pantograaf", hs: 1 },
+    /* push-pull: locomotief + rijtuigen met stuurstand (rijtuigsoort en aantal kies je per lijn, zie RTG). De trein rijdt altijd de snelheid
+       van de loc; spanning en beveiliging zijn die van de loc. Alle locs omgebouwd naar het HS-systeem: 25 kV AC + 3 kV DC, HCTS + HTC. */
+    vectron: { n: "Vectron", v: 200, e: ["25", "3"], p: ["hcts", "htc"], loc: 1, maxU: 1, kw: 6400, mk: "Siemens", real: "Vectron MS, 6,4 MW, 160/200 km/u (230 km/u als optie)", hs: 1 },
+    traxx: { n: "TRAXX (186)", v: 160, e: ["25", "3"], p: ["hcts", "htc"], loc: 1, maxU: 1, kw: 5600, mk: "Bombardier (nu Alstom)", real: "NS 186 / NMBS 28, TRAXX F140 MS, 5,6 MW, 160 km/u op de HSL", hs: 1 },
+    hle18: { n: "HLE 18", v: 200, e: ["25", "3"], p: ["hcts", "htc"], loc: 1, maxU: 1, kw: 6000, mk: "Siemens (EuroSprinter ES60U3)", real: "NMBS HLE 18, 25 kV AC + 3 kV DC, 6 MW", hs: 1 }
+  };
+  /* rijtuigen voor push-pull, altijd met stuurstandrijtuig aan het eind; v = echte maximumsnelheid (alleen ter info: de trein volgt de loc) */
+  var RTG = {
+    icrm: { n: "ICRm", v: 160, dd: 0, st: "ICRm-stuurstand (Bfmhs)", mk: "Talbot / NS", real: "NS ICR(m), enkeldeks, Benelux-trein, 160 km/u", def: 7 },
+    ddar: { n: "DD-AR / DDZ", v: 160, dd: 1, st: "stuurstand Bvk", mk: "Talbot (later Bombardier)", real: "NS dubbeldeks, oorspronkelijk DD-AR met loc 1700 en stuurstand", def: 4 },
+    m6: { n: "M6", v: 160, dd: 1, st: "stuurstand Bx", mk: "Bombardier / Alstom", real: "NMBS M6 dubbeldeks, 160 km/u", def: 6 },
+    m7: { n: "M7", v: 200, dd: 1, st: "stuurstand Bx", mk: "Alstom (Bombardier)", real: "NMBS M7 dubbeldeks, 200 km/u, koppelbaar met M6", def: 6 },
+    viaggio: { n: "Viaggio Comfort", v: 230, dd: 0, st: "stuurwagen (Railjet)", mk: "Siemens", real: "Siemens Viaggio Comfort (Railjet), 230 km/u met stuurwagen", def: 7 }
   };
   /* materieel van een lijn of extra rit: één soort (mt, mtn stuks) of twee gekoppelde soorten (mt + mt2), bijv. ICNG 8 + ICNG 5.
      Gekoppeld rijdt de trein met de laagste snelheid en alleen waar beide soorten mogen (spanning, beveiliging, HSL). */
   var TYC = {};
   function tyOf(o) {
-    var A = o && TYPES[o.mt]; if (!A) return null; var B = o.mt2 && TYPES[o.mt2]; if (!B || B === A) return A; var k = o.mt + "+" + o.mt2; if (TYC[k]) return TYC[k];
+    var A = o && TYPES[o.mt]; if (!A) return null;
+    if (A.loc) { var Rr = RTG[o.rtt] || RTG.icrm, nr = Math.max(2, Math.min(14, +o.rtn || Rr.def)), kl = "loc|" + o.mt + "|" + (RTG[o.rtt] ? o.rtt : "icrm") + "|" + nr; if (TYC[kl]) return TYC[kl];
+      var C = {}; for (var q in A) C[q] = A[q];
+      C.n = A.n + " + " + nr + "× " + Rr.n; C.rt = nr; C.pp = 1; C.rtt = RTG[o.rtt] ? o.rtt : "icrm"; C.mk = A.mk + " + " + Rr.mk;
+      C.real = A.real + " · " + nr + " rijtuigen " + Rr.real + ", met " + Rr.st; return (TYC[kl] = C); } var B = o.mt2 && TYPES[o.mt2]; if (!B || B === A) return A; var k = o.mt + "+" + o.mt2; if (TYC[k]) return TYC[k];
+    if (B.loc) B = tyOf({ mt: o.mt2 }); /* een loc koppelen gaat niet (maxU 1), maar voor de zekerheid */
     var both = function (x, y) { return (x || []).filter(function (v) { return (y || []).indexOf(v) >= 0; }); };
     return (TYC[k] = { n: A.n + " + " + B.n, v: Math.min(A.v, B.v), e: both(A.e, B.e), p: both(A.p, B.p), nohsl: A.nohsl || B.nohsl ? 1 : 0, dsl: A.dsl && B.dsl ? Math.min(A.dsl, B.dsl) : 0, combo: [o.mt, o.mt2] });
   }
@@ -940,7 +958,7 @@
 
   w.HS = w.HS || {};
   w.HS.net = { API: API, ats: ats, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, km: km, segKey: segKey, bundle: bundle, busNeed: busNeed, tdFind: tdFind, tdLid: tdLid, segMin: segMin,
-    brand: brand, ms: ms, nxApply: nxApply, nxNew: nxNew, nxSt: nxSt, withNx: withNx, nxDiff: nxDiff, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
+    brand: brand, ms: ms, nxApply: nxApply, nxNew: nxNew, nxSt: nxSt, withNx: withNx, nxDiff: nxDiff, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, RTG: RTG, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },
