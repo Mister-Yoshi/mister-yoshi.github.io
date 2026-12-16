@@ -184,6 +184,7 @@ h2.sec{margin:4px 0 0;font-size:13px;font-weight:600;color:#9fb0cf}
 @keyframes ping{0%{box-shadow:0 0 0 0 rgba(31,163,107,.55)}100%{box-shadow:0 0 0 9px rgba(31,163,107,0)}}
 @keyframes pin{from{opacity:0;transform:translateY(12px) scale(.98)}}
 @media(prefers-reduced-motion:reduce){.sheen,.pst i,.ldot,.pass{animation:none}.ring #rg{transition:none}}
+.pul{display:flex;flex-direction:column;gap:6px;margin-top:10px}.pul>small{opacity:.8}
 </style></head>
 <body>
 <div class="wrap">
@@ -324,9 +325,9 @@ function drawAbo(){
   '<p class="hint2">'+T("De code wisselt elke 30 seconden en de klok loopt mee: een screenshot werkt niet.","Le code change toutes les 30 secondes et l’horloge tourne : une capture d’écran ne fonctionne pas.")+'</p>'+
   '<section class="incl"><h2 class="sec">'+T("Wat je abonnement inhoudt","Ce que comprend votre abonnement")+'</h2>'+P.map(function(k){var x=A.PROD[k];return '<div style="--c:'+x.c+'"><b>'+esc(fr?x.fr:x.nl)+'</b><span>'+esc(fr?x.sfr:x.snl)+'</span></div>'}).join("")+'</section>'+
   '<p class="foot">'+T("Gekoppeld aan dit toestel. Wijzigen kan alleen via HS-Personeel.","Lié à cet appareil. Seul le personnel CFH peut le modifier.")+(S.t?' '+T("Bijgewerkt om ","Mis à jour à ")+hm(S.t)+'.':'')+'</p>'+
-  (los?'':'<div class="pu"><button type="button" class="pub'+(PU?' on':'')+'" id="pub" aria-pressed="'+PU+'">'+(PU?'🔔 '+T("Meldingen staan aan","Notifications activées"):'🔕 '+T("Meldingen aanzetten","Activer les notifications"))+'</button><small id="pum">'+T("Bij intrekken, aanpassen of een kaartje dat klaarstaat.","En cas de retrait, de modification ou d’un billet prêt.")+'</small></div>')+
+  (los?'':'<div class="pu"><button type="button" class="pub'+(PU?' on':'')+'" id="pub" aria-pressed="'+PU+'">'+(PU?'🔔 '+T("Meldingen staan aan","Notifications activées"):'🔕 '+T("Meldingen aanzetten","Activer les notifications"))+'</button><small id="pum">'+T("Bij intrekken, aanpassen of een kaartje dat klaarstaat.","En cas de retrait, de modification ou d’un billet prêt.")+'</small><div class="pul"><small>'+T("Taal van de meldingen","Langue des notifications")+'</small><span id="puls"></span></div></div>')+
   '<button type="button" class="lnk" id="wis">'+T("Van dit toestel verwijderen","Retirer de cet appareil")+'</button>';
- if($("pub"))$("pub").onclick=puKlik;
+ if($("pub"))$("pub").onclick=puKlik;if($("puls")&&HS.nfSeg)$("puls").appendChild(HS.nfSeg(puRelang));
  M.querySelectorAll(".pick [data-nr]").forEach(function(b){b.onclick=function(){SEL=b.dataset.nr;save();draw()}});
  $("wis").onclick=function(){if(!(ARMD.w&&Date.now()-ARMD.w<5000)){ARMD.w=Date.now();this.classList.add("arm");this.innerHTML=T("Tik nogmaals: je hebt dan een nieuwe link nodig","Touchez encore : il faudra un nouveau lien");return}ARMD.w=0;AB=AB.filter(function(a){return a.nr!==SEL});SEL="";save();draw()};
  if(!los&&g.ok)tick();else{var c=$("cv");if(c){var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,300,300)}}
@@ -404,7 +405,8 @@ window.addEventListener("hashchange",function(){if(/[#&]([ktu]|tab)=/.test(locat
 var PU=!!HS.ls("hs_mijn_push"),PSUB=null;
 if("serviceWorker"in navigator&&isSecureContext){navigator.serviceWorker.register("sw.js").catch(function(){});
  if("PushManager"in window)navigator.serviceWorker.ready.then(function(g){return g.pushManager.getSubscription()}).then(function(x){PSUB=x;if(PU&&!x){PU=false;HS.ls("hs_mijn_push",false);if(TAB==="abo")draw()}}).catch(function(){})}
-function puLang(){return L.nl&&L.fr?"both":L.fr?"fr":"nl"}
+function puLang(){return HS.nfLang?HS.nfLang():L.fr?"fr":"nl"}
+function puRelang(){if(PU&&PSUB)AB.forEach(function(x){if(x.sec&&!x.los)puPost(x,PSUB,false).catch(function(){})})}
 function puPost(a,sub,uit){var st=Math.floor(Date.now()/3e4);return A.code(a.nr,a.sec,st).then(function(c){return fetch(API+"?hsabp=1",{method:"POST",body:JSON.stringify({nr:a.nr,s:st,m:c.mac,sub:sub.toJSON?sub.toJSON():sub,endpoint:sub.endpoint,lang:puLang(),uit:!!uit})})}).then(function(r){return r.json()})}
 function puKlik(){var b=this,m=$("pum"),mine=AB.filter(function(a){return a.sec&&!a.los});
  var ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);

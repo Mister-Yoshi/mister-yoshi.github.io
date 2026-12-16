@@ -282,6 +282,17 @@ async function handle(req, env, ctx) {
     if (q.has("hsab") || q.has("hsabk") || q.has("hsabs") || q.has("hsabc") || q.has("hsabp")) return hsAbo(req, env, q, out);
     if (q.has("hsuvb") || q.has("hsuvbk") || q.has("hsuvbs") || q.has("hsuvbm")) return hsUvb(req, env, q, out);
     if (q.has("hsmld") || q.has("hsmldn") || q.has("hsmlds") || q.has("hsmldm")) return hsMld(req, env, q, out);
+    // taal van de Discord-berichten over de HS-status (één taal): lezen mag iedereen, wijzigen met de HS-Diensten-token
+    if (q.has("hsdclang")) {
+      if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
+      if (req.method === "POST") {
+        let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+        if (!env.DIENSTEN_CODE || b.token !== await dienstTok(env.DIENSTEN_CODE)) return out({ ok: false, error: "token" }, 401);
+        if (!["nl", "fr", "de"].includes(b.lang)) return out({ ok: false, error: "lang" }, 400);
+        await env.HS_KV.put("dc:lang", b.lang); return out({ ok: true, lang: b.lang });
+      }
+      return out({ ok: true, lang: (await env.HS_KV.get("dc:lang")) || "nl" });
+    }
     if (q.has("hsstatus")) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
       const TYPES = ["operationeel", "storing", "werkzaamheden", "staking", "nacht", "informatie"]; // informatie = alleen een bericht, treinen rijden gewoon // nacht = nachtonderbreking (geen uitval, geen afbouw)
@@ -321,7 +332,7 @@ async function handle(req, env, ctx) {
         }
         await env.HS_KV.put("hs-status", JSON.stringify(st));
         let sent = null;
-        if (prev.type !== st.type || prev.nl !== st.nl || prev.fr !== st.fr || JSON.stringify(prev.dis || []) !== JSON.stringify(st.dis || [])) { sent = await pushAll(env.HS_KV, st); await dcHsStatus(env, st, prev).catch(() => {}); }
+        if (prev.type !== st.type || prev.nl !== st.nl || prev.fr !== st.fr || (prev.de || "") !== (st.de || "") || JSON.stringify(prev.dis || []) !== JSON.stringify(st.dis || [])) { sent = await pushAll(env.HS_KV, st); await dcHsStatus(env, st, prev).catch(() => {}); }
         return out({ ok: true, status: st, sent });
       }
       let st = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "", t: 0 };
@@ -346,7 +357,7 @@ async function handle(req, env, ctx) {
         const k = sub.keys || {};
         if (!k.p256dh || !k.auth || ub64u(k.p256dh).length !== 65 || ub64u(k.auth).length !== 16) return out({ ok: false, error: "keys" }, 400);
         if (subs.length >= 500) return out({ ok: false, error: "full" }, 507);
-        subs.push({ endpoint: ep, p256dh: k.p256dh, auth: k.auth, lang: ["nl", "fr", "both"].includes(b.lang) ? b.lang : "nl", t: Date.now() });
+        subs.push({ endpoint: ep, p256dh: k.p256dh, auth: k.auth, lang: ["nl", "fr", "de", "both"].includes(b.lang) ? b.lang : "nl", t: Date.now() });
         await env.HS_KV.put("push-subs", JSON.stringify(subs));
         return out({ ok: true, n: subs.length });
       }
@@ -355,6 +366,7 @@ async function handle(req, env, ctx) {
         if (!me) return out({ ok: false, error: "nosub" }, 404);
         const v = await vapidKeys(env.HS_KV);
         const st = me.lang === "fr" ? { title: "CFH · Test", body: "Les notifications fonctionnent." }
+          : me.lang === "de" ? { title: "HE · Test", body: "Benachrichtigungen funktionieren." }
           : me.lang === "both" ? { title: "HS · Test", body: "Meldingen werken. / Les notifications fonctionnent." }
           : { title: "HS · Test", body: "Meldingen werken." };
         const r = await pushOne(v, me, JSON.stringify({ ...st, tag: "hs-test" }));
@@ -1061,17 +1073,18 @@ async function vapidKeys(KV) {
   return k;
 }
 const PUSH_ST = {
-  operationeel: ["Operationeel", "Opérationnel", "Geen actuele storingen op het netwerk", "Aucune perturbation sur le réseau"],
-  storing: ["Storing", "Perturbation", "Vertragingen op het netwerk", "Retards sur le réseau"],
-  werkzaamheden: ["Werkzaamheden", "Travaux", "Aangepaste dienstregeling", "Horaires adaptés"],
-  staking: ["Staking", "Grève", "Minder of geen treinen", "Trafic réduit ou interrompu"],
-  nacht: ["Nachtonderbreking", "Interruption de nuit", "Vannacht rijden er geen treinen", "Pas de trains cette nuit"],
-  informatie: ["Informatie", "Information", "Reisinformatie voor HS-reizigers", "Information voyageurs CFH"],
+  operationeel: ["Operationeel", "Opérationnel", "Geen actuele storingen op het netwerk", "Aucune perturbation sur le réseau", "In Betrieb", "Keine aktuellen Störungen im Netz"],
+  storing: ["Storing", "Perturbation", "Vertragingen op het netwerk", "Retards sur le réseau", "Störung", "Verspätungen im HE-Netz"],
+  werkzaamheden: ["Werkzaamheden", "Travaux", "Aangepaste dienstregeling", "Horaires adaptés", "Bauarbeiten", "Geänderter Fahrplan"],
+  staking: ["Staking", "Grève", "Minder of geen treinen", "Trafic réduit ou interrompu", "Streik", "Weniger oder keine Züge"],
+  nacht: ["Nachtonderbreking", "Interruption de nuit", "Vannacht rijden er geen treinen", "Pas de trains cette nuit", "Nachtunterbrechung", "In dieser Nacht fahren keine Züge"],
+  informatie: ["Informatie", "Information", "Reisinformatie voor HS-reizigers", "Information voyageurs CFH", "Information", "Reiseinformation für HE-Reisende"],
 };
 function pushText(st, lang) {
   const d = PUSH_ST[st.type] || PUSH_ST.operationeel;
   const nl = { title: "HS · " + d[0], body: st.nl || d[2] }, fr = { title: "CFH · " + d[1], body: st.fr || st.nl || d[3] };
   if (lang === "fr") return fr;
+  if (lang === "de") return { title: "HE · " + d[4], body: st.de || d[5] };
   if (lang === "both") return { title: nl.title + " / " + d[1], body: nl.body + (fr.body && fr.body !== nl.body ? "\n" + fr.body : "") };
   return nl;
 }
@@ -1447,33 +1460,41 @@ async function dcCheck(env) {
 
 // HS-storing / werkzaamheden / staking / opgelost als bericht in Discord (kanaal DISCORD_INFO_CHANNEL_ID, anders het systeemkanaal)
 const DC_HS = {
-  storing: ["🔴 Storing", 0xf23f43], werkzaamheden: ["🟠 Werkzaamheden", 0xf0b232], staking: ["🟣 Staking", 0x9b59b6],
-  nacht: ["🌙 Nachtonderbreking", 0x5865f2], informatie: ["🔵 Informatie", 0x1f4e8c], operationeel: ["🟢 Weer normaal", 0x23a55a],
+  storing: ["🔴 Storing", 0xf23f43, "🔴 Perturbation", "🔴 Störung"], werkzaamheden: ["🟠 Werkzaamheden", 0xf0b232, "🟠 Travaux", "🟠 Bauarbeiten"], staking: ["🟣 Staking", 0x9b59b6, "🟣 Grève", "🟣 Streik"],
+  nacht: ["🌙 Nachtonderbreking", 0x5865f2, "🌙 Interruption de nuit", "🌙 Nachtunterbrechung"], informatie: ["🔵 Informatie", 0x1f4e8c, "🔵 Information", "🔵 Information"], operationeel: ["🟢 Weer normaal", 0x23a55a, "🟢 Retour à la normale", "🟢 Wieder normal"],
 };
+/* Discord-berichten over de HS-status in één taal (nl | fr | de), in te stellen in HS-Diensten › Instellingen */
+const DC_TX = {
+  nl: { rec: "🟡 Opgelost · vertraging neemt af", vv: "⚪ Informatie vervallen", st: "Station", sts: "Stations", tr: "Traject", ln: "Lijnen", hsl: "HSL dicht", vt: "Vertraging", ds: "Treinen rijden door zonder te stoppen", van: "Vanaf", tot: "Verwacht tot", gt: "Geldt tot", wn: "Weer normaal", rond: "rond ", ok: "Geen actuele storingen op het HS-net.", net: "HS-net", loc: "nl-NL" },
+  fr: { rec: "🟡 Résolu · les retards diminuent", vv: "⚪ Information expirée", st: "Gare", sts: "Gares", tr: "Tronçon", ln: "Lignes", hsl: "LGV fermée", vt: "Retard", ds: "Les trains passent sans s’arrêter", van: "À partir de", tot: "Prévu jusqu’à", gt: "Valable jusqu’à", wn: "Retour à la normale", rond: "vers ", ok: "Aucune perturbation sur le réseau CFH.", net: "Réseau CFH", loc: "fr-BE" },
+  de: { rec: "🟡 Behoben · Verspätungen nehmen ab", vv: "⚪ Information abgelaufen", st: "Bahnhof", sts: "Bahnhöfe", tr: "Strecke", ln: "Linien", hsl: "SFS gesperrt", vt: "Verspätung", ds: "Die Züge fahren ohne Halt durch", van: "Ab", tot: "Voraussichtlich bis", gt: "Gilt bis", wn: "Wieder normal", rond: "gegen ", ok: "Keine aktuellen Störungen im HE-Netz.", net: "HE-Netz", loc: "de-DE" },
+};
+const DC_DEF = { storing: "Störung im HE-Netz.", werkzaamheden: "Bauarbeiten im HE-Netz.", staking: "Streik bei der HE: Es fahren weniger oder keine Züge.", nacht: "Nachtunterbrechung: In dieser Nacht fahren keine Züge.", informatie: "Information der HE." };
 async function dcHsStatus(env, st, prev) {
   const ch = String(env.DISCORD_INFO_CHANNEL_ID || env.DISCORD_CHANNEL_ID || "").trim();
   if (!env.DISCORD_BOT_TOKEN || !ch || !env.HS_KV) return;
   const net = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null") || { st: [], ln: [] };
   const sn = (id) => ((net.st || []).find((x) => x.id === id) || {}).n || id;
   const lnm = (id) => { const l = (net.ln || []).find((x) => x.id === id); return l ? ((l.cat || "") + " " + (l.nr || l.n || "")).trim() : id; };
-  const when = (ms) => { const d = new Date(ms), same = d.toDateString() === new Date().toDateString(); return (same ? "" : d.toLocaleDateString("nl-NL", { timeZone: "Europe/Amsterdam", weekday: "short", day: "numeric", month: "short" }) + " ") + dcHM(ms); };
-  let [title, color] = DC_HS[st.type] || DC_HS.storing;
-  if (st.rec) { title = "🟡 Opgelost · vertraging neemt af"; color = 0xf0b232; }
+  const when = (ms) => { const d = new Date(ms), same = d.toDateString() === new Date().toDateString(); return (same ? "" : d.toLocaleDateString(X.loc, { timeZone: "Europe/Amsterdam", weekday: "short", day: "numeric", month: "short" }) + " ") + dcHM(ms); };
+  const lg = ["nl", "fr", "de"].includes(await env.HS_KV.get("dc:lang")) ? await env.HS_KV.get("dc:lang") : "nl", X = DC_TX[lg];
+  const hs = DC_HS[st.type] || DC_HS.storing; let title = lg === "fr" ? hs[2] : lg === "de" ? hs[3] : hs[0], color = hs[1];
+  if (st.rec) { title = X.rec; color = 0xf0b232; }
   if (st.type === "operationeel" && prev && prev.type === "operationeel") return; // niets veranderd
-  if (st.type === "operationeel" && prev && prev.type === "informatie") { title = "⚪ Informatie vervallen"; color = 0x8b8d8f; }
+  if (st.type === "operationeel" && prev && prev.type === "informatie") { title = X.vv; color = 0x8b8d8f; }
   const f = [];
-  if ((st.ats || []).length > 1) f.push({ name: "Stations", value: st.ats.map(sn).join(", ").slice(0, 1000), inline: true });
-  else if (st.at) f.push({ name: "Station", value: sn(st.at), inline: true });
-  if ((st.dis || []).length) f.push({ name: "Traject", value: st.dis.map((d) => sn(d.a) + " ↔ " + sn(d.b)).join("\n").slice(0, 1000), inline: true });
-  if ((st.ln || []).length) f.push({ name: "Lijnen", value: st.ln.map(lnm).join(", ").slice(0, 1000), inline: true });
-  if ((st.hsl || []).length) f.push({ name: "HSL dicht", value: st.hsl.join(", "), inline: true });
-  if (st.mode === "vt") f.push({ name: "Vertraging", value: "± " + st.dl + " min", inline: true });
-  if (st.mode === "ds") f.push({ name: "Station", value: "Treinen rijden door zonder te stoppen", inline: true });
-  if (st.from) f.push({ name: "Vanaf", value: when(st.from), inline: true });
-  if (st.until) f.push({ name: st.type === "informatie" ? "Geldt tot" : "Verwacht tot", value: when(st.until), inline: true });
-  if (st.rec && st.norm) f.push({ name: "Weer normaal", value: "rond " + dcHM(st.norm), inline: true });
-  const desc = (st.nl || (DC_HS[st.type] ? "" : "")) + (st.fr && st.fr !== st.nl ? "\n*" + st.fr + "*" : "");
-  const msg = { allowed_mentions: { parse: [] }, embeds: [{ title, color, description: desc.slice(0, 3000) || (st.type === "operationeel" ? "Geen actuele storingen op het HS-net." : ""), fields: f, footer: { text: "HS-net · " + dcHM(Date.now()) }, timestamp: new Date().toISOString() }] };
+  if ((st.ats || []).length > 1) f.push({ name: X.sts, value: st.ats.map(sn).join(", ").slice(0, 1000), inline: true });
+  else if (st.at) f.push({ name: X.st, value: sn(st.at), inline: true });
+  if ((st.dis || []).length) f.push({ name: X.tr, value: st.dis.map((d) => sn(d.a) + " ↔ " + sn(d.b)).join("\n").slice(0, 1000), inline: true });
+  if ((st.ln || []).length) f.push({ name: X.ln, value: st.ln.map(lnm).join(", ").slice(0, 1000), inline: true });
+  if ((st.hsl || []).length) f.push({ name: X.hsl, value: st.hsl.join(", "), inline: true });
+  if (st.mode === "vt") f.push({ name: X.vt, value: "± " + st.dl + " min", inline: true });
+  if (st.mode === "ds") f.push({ name: X.st, value: X.ds, inline: true });
+  if (st.from) f.push({ name: X.van, value: when(st.from), inline: true });
+  if (st.until) f.push({ name: st.type === "informatie" ? X.gt : X.tot, value: when(st.until), inline: true });
+  if (st.rec && st.norm) f.push({ name: X.wn, value: X.rond + dcHM(st.norm), inline: true });
+  const desc = lg === "fr" ? (st.fr || st.nl || "") : lg === "de" ? (st.de || (st.type === "operationeel" ? "" : DC_DEF[st.type] || "")) : (st.nl || "");
+  const msg = { allowed_mentions: { parse: [] }, embeds: [{ title, color, description: desc.slice(0, 3000) || (st.type === "operationeel" ? X.ok : ""), fields: f, footer: { text: X.net + " · " + dcHM(Date.now()) }, timestamp: new Date().toISOString() }] };
   // opgelost / weer normaal: als antwoord op het bericht van de storing, zodat je de draad ziet
   const last = await env.HS_KV.get("dc:hsmsg");
   if (last && (st.rec || st.type === "operationeel")) msg.message_reference = { message_id: last, fail_if_not_exists: false };
@@ -1789,16 +1810,16 @@ async function abPush(KV, a, soort, x) {
   const P = (a.push || []).slice(0, 3);
   if (!P.length) return 0;
   const tx = {
-    in: ["Abonnement ingetrokken", "Abonnement retiré", "Je abonnement " + a.nr + " is ingetrokken. Neem contact op met HS-Personeel als dit niet klopt.", "Votre abonnement " + a.nr + " a été retiré. Contactez le personnel CFH en cas d’erreur."],
-    uit: ["Abonnement weer geldig", "Abonnement de nouveau valable", "Je abonnement " + a.nr + " is weer geldig.", "Votre abonnement " + a.nr + " est de nouveau valable."],
-    upd: ["Abonnement aangepast", "Abonnement modifié", "Je abonnement " + a.nr + " is bijgewerkt. Open Mijn HS voor de nieuwe gegevens.", "Votre abonnement " + a.nr + " a été mis à jour. Ouvrez Mon CFH pour les détails."],
-    tk: ["Kaartje klaar", "Billet prêt", "Er staat een kaartje voor je klaar" + (x ? ": " + x : "") + ".", "Un billet vous attend" + (x ? " : " + x : "") + "."],
+    in: ["Abonnement ingetrokken", "Abonnement retiré", "Je abonnement " + a.nr + " is ingetrokken. Neem contact op met HS-Personeel als dit niet klopt.", "Votre abonnement " + a.nr + " a été retiré. Contactez le personnel CFH en cas d’erreur.", "Abonnement entzogen", "Ihr Abonnement " + a.nr + " wurde entzogen. Wenden Sie sich an das HE-Personal, falls das nicht stimmt."],
+    uit: ["Abonnement weer geldig", "Abonnement de nouveau valable", "Je abonnement " + a.nr + " is weer geldig.", "Votre abonnement " + a.nr + " est de nouveau valable.", "Abonnement wieder gültig", "Ihr Abonnement " + a.nr + " ist wieder gültig."],
+    upd: ["Abonnement aangepast", "Abonnement modifié", "Je abonnement " + a.nr + " is bijgewerkt. Open Mijn HS voor de nieuwe gegevens.", "Votre abonnement " + a.nr + " a été mis à jour. Ouvrez Mon CFH pour les détails.", "Abonnement geändert", "Ihr Abonnement " + a.nr + " wurde aktualisiert. Öffnen Sie Meine HE für die neuen Angaben."],
+    tk: ["Kaartje klaar", "Billet prêt", "Er staat een kaartje voor je klaar" + (x ? ": " + x : "") + ".", "Un billet vous attend" + (x ? " : " + x : "") + ".", "Fahrkarte bereit", "Eine Fahrkarte liegt für Sie bereit" + (x ? ": " + x : "") + "."],
   }[soort];
   const v = await vapidKeys(KV), gone = [];
   let ok = 0;
   await Promise.all(P.map(async (s) => {
     const nl = { title: "HS · " + tx[0], body: tx[2] }, fr = { title: "CFH · " + tx[1], body: tx[3] };
-    const m = s.lang === "fr" ? fr : s.lang === "both" ? { title: nl.title + " / " + tx[1], body: nl.body + "\n" + fr.body } : nl;
+    const m = s.lang === "fr" ? fr : s.lang === "de" ? { title: "HE · " + tx[4], body: tx[5] } : s.lang === "both" ? { title: nl.title + " / " + tx[1], body: nl.body + "\n" + fr.body } : nl;
     try { const r = await pushOne(v, s, JSON.stringify({ ...m, tag: "hsab-" + soort + "-" + a.nr, url: "hs_abonnement.html" + (soort === "tk" ? "#tab=tk" : "") }));
       if (r === 404 || r === 410) gone.push(s.endpoint); else if (r >= 200 && r < 300) ok++; } catch (e) { /* volgende */ }
   }));
@@ -1856,7 +1877,7 @@ async function hsAbo(req, env, q, out) {
     if (!b.uit) {
       const k = sub.keys || {};
       if (!k.p256dh || !k.auth || ub64u(k.p256dh).length !== 65 || ub64u(k.auth).length !== 16) return out({ ok: false, error: "keys" }, 400);
-      a.push.push({ endpoint: ep, p256dh: k.p256dh, auth: k.auth, lang: ["nl", "fr", "both"].includes(b.lang) ? b.lang : "nl" });
+      a.push.push({ endpoint: ep, p256dh: k.p256dh, auth: k.auth, lang: ["nl", "fr", "de", "both"].includes(b.lang) ? b.lang : "nl" });
       a.push = a.push.slice(-3);
     }
     await KV.put("hsab:" + a.nr, JSON.stringify(a));

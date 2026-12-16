@@ -123,7 +123,8 @@ setInterval(tick,1000);trainUp();setInterval(trainUp,6e4);bdUp();setInterval(bdU
  check();setInterval(check,9e5);document.addEventListener("visibilitychange",check)})();
 /* ---------- Pushmeldingen bij HS-storingen ---------- */
 var NF={sub:null};
-function nfLang(){return L.nl&&L.fr?"both":L.fr?"fr":"nl"}
+function nfLang(){return HS.nfLang?HS.nfLang():L.fr?"fr":"nl"}
+(function(){var e=document.getElementById("nfls");if(e&&HS.nfSeg)e.appendChild(HS.nfSeg(function(){nfRelang()}))})();
 function nfB64(s){s=s.replace(/-/g,"+").replace(/_/g,"/");var b=atob(s+"===".slice((s.length+3)%4)),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
 function nfPost(a,o){return fetch(TRAIN_API+"?push="+a,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.json()})}
 function nfMsg(h,bad){var m=$("nfm");m.style.color=bad?"#ff8a80":"";m.innerHTML=h||""}

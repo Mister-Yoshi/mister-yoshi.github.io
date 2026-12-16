@@ -21,8 +21,18 @@
   (function () { var l = ls("hsstart4"), n = lang(); if (!l || !!l.nl !== n.nl || !!l.fr !== n.fr) ls("hsstart4", n); })(); /* oude keuze NL + FR samen wordt Nederlands */
   var DE = !!lang().de;
   function langCode() { return DE ? "de" : lang().fr ? "fr" : "nl"; }
+  /* taal van de meldingen (push op de telefoon): altijd één taal, los van de taal van de site te kiezen */
+  function nfLang() { var v = ls("hs_nflang"); return v === "nl" || v === "fr" || v === "de" ? v : langCode(); }
+  function nfSeg(cb) {
+    if (!document.getElementById("hsnfcss")) { var st = document.createElement("style"); st.id = "hsnfcss"; st.textContent = ".hsnfs{display:inline-flex;gap:3px;padding:3px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);flex-wrap:wrap}.hsnfs button{font:inherit;font-size:13px;font-weight:600;color:#c9d3e6!important;background:transparent!important;border:0!important;border-radius:9px!important;padding:6px 11px!important;margin:0!important;cursor:pointer;box-shadow:none!important}.hsnfs button:hover{color:#fff!important;background:rgba(255,255,255,.08)!important}.hsnfs button[aria-checked=true]{color:#fff!important;background:#2b4a85!important}.hsnfs button:focus-visible{outline:2px solid #8fb0ff;outline-offset:1px}"; document.head.appendChild(st); }
+    var w = document.createElement("div"); w.className = "hsnfs notr"; w.setAttribute("role", "radiogroup"); w.setAttribute("aria-label", "Taal van de meldingen / Langue des notifications / Sprache der Benachrichtigungen");
+    function draw() { var c = nfLang(); [].forEach.call(w.children, function (b) { b.setAttribute("aria-checked", b.dataset.k === c); }); }
+    [["nl", "Nederlands"], ["fr", "Français"], ["de", "Deutsch"]].forEach(function (o) { var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.k = o[0]; b.textContent = o[1];
+      b.onclick = function (e) { if (e) e.stopPropagation(); if (nfLang() === o[0] && ls("hs_nflang")) return; ls("hs_nflang", o[0]); draw(); if (cb) cb(o[0]); }; w.appendChild(b); });
+    draw(); return w;
+  }
   function setLang(c) { ls("hsstart4", c === "de" ? { nl: true, fr: false, de: true } : c === "fr" ? { nl: false, fr: true } : { nl: true, fr: false }); location.reload(); }
-  if (DE && !document.documentElement.hasAttribute("data-hsnotr")) { try { document.write('<script src="hs-de.js?v=20261216k"><\/script>'); } catch (e) {} }
+  if (DE && !document.documentElement.hasAttribute("data-hsnotr")) { try { document.write('<script src="hs-de.js?v=20261216l"><\/script>'); } catch (e) {} }
   /* ---- Duits: tekst en attributen vertalen, ook alles wat later verschijnt ---- */
   function deOne(v) {
     var D = w.HSDE; if (!D || v == null) return v; var k = String(v).trim(); if (!k) return v;
@@ -75,7 +85,7 @@
   function logo(h) {
     return '<svg viewBox="0 0 48 30" height="' + (h || 30) + '" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg>';
   }
-  w.HS = { T: T, esc: esc, ls: ls, lang: lang, logo: logo, langCode: langCode, setLang: setLang, de: deOne, deNode: deNode, deFree: deFree, isDE: function () { return DE; } };
+  w.HS = { T: T, esc: esc, ls: ls, lang: lang, logo: logo, langCode: langCode, setLang: setLang, nfLang: nfLang, nfSeg: nfSeg, de: deOne, deNode: deNode, deFree: deFree, isDE: function () { return DE; } };
   if (!w.T) w.T = T;
   if (!w.esc) w.esc = esc;
   if (!w.ls) w.ls = ls;
