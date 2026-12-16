@@ -47,7 +47,7 @@
     L0.sort(function (a, b) { return rk(a) - rk(b) || b.t - a.t; });
     E.innerHTML = L0.map(function (m) { var s = STX[m.st] || STX.open, on = CUR && CUR.nr === m.nr;
       return '<button type="button" class="abrow' + (on ? " on" : "") + '" data-nr="' + esc(m.nr) + '" aria-pressed="' + on + '"><span class="abr1"><b>' + esc(cat(m.cat)) + '</b><span class="abst ' + s[2] + '">' + esc(fr ? s[1] : s[0]) + '</span></span><span class="abr2 uvr2">' + esc(waar(m.waar)) + '</span><span class="abr3 mono">' + esc(m.nr) + ' · ' + esc(when(m.t)) + (m.pid ? ' · ' + esc(m.pid) : '') + '</span></button>';
-    }).join("") || '<div class="abempty"><b>' + (FLT === "act" ? T("Niets te doen", "Rien à traiter") : T("Nog geen meldingen", "Pas encore de signalements")) + '</b><p>' + T("Reizigers melden via hs_melden.html (tegel Melden op de startpagina).", "Les voyageurs signalent via hs_melden.html (tuile Signaler de l’accueil).") + '</p></div>';
+    }).join("") || '<div class="abempty"><b>' + (FLT === "act" ? T("Niets te doen", "Rien à traiter") : T("Nog geen meldingen", "Pas encore de signalements")) + '</b><p>' + T("Nieuwe meldingen van reizigers (via de tegel Melden op de startpagina) verschijnen hier.", "Les nouveaux signalements des voyageurs (tuile Signaler de l’accueil) apparaissent ici.") + '</p></div>';
     E.querySelectorAll("[data-nr]").forEach(function (b) { b.onclick = function () { CUR = LIST.filter(function (x) { return x.nr === b.dataset.nr; })[0]; ARM = {}; list(); edit(); }; });
   }
   function edit(msg, bad) {
