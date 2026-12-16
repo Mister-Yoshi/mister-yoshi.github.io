@@ -52,8 +52,11 @@ geo["prov"]=[]
 for pr in [x for x in p['provinces'] if x and isinstance(x,dict) and x.get('state')==S]:
     geo["prov"].append({"i":pr['i'],"n":pr['name'],"d":path(simp(loops(lambda c,pi=pr['i']:c.get('province')==pi and c.get('state')==S and land(c)),.6))})
 geo["nb"]=[]
+# buurlanden; na een hereniging (staat opgeheven of leeg) vallen ze vanzelf weg
 for si in (46,47):
-    s=p['states'][si];geo["nb"].append({"n":s['name'],"d":path(simp(loops(lambda c,si=si:c.get('state')==si and land(c)),.8))})
+    s=p['states'][si]
+    if not s or s.get('removed') or not any(c.get('state')==si for c in C):continue
+    geo["nb"].append({"n":s['name'],"d":path(simp(loops(lambda c,si=si:c.get('state')==si and land(c)),.8))})
 inS=set(c['i'] for c in C if c.get('state')==S)
 rv=[]
 for r in p['rivers']:
@@ -71,7 +74,11 @@ for b in p['burgs']:
 B.sort(key=lambda b:(-b['cap'],-b['p']))
 caps=[]
 for si,land in ((47,"Hoggynésie du Nord"),(46,"Hoggynésie du Sud")):
-    cb=p['burgs'][p['states'][si]['capital']];caps.append({"i":cb['i'],"n":cb['name'],"x":round(cb['x'],1),"y":round(cb['y'],1),"land":land})
+    s=p['states'][si]
+    if not s or s.get('removed') or not s.get('capital'):continue
+    cb=p['burgs'][s['capital']]
+    if not cb or cb.get('removed') or cb.get('state')==S:continue
+    caps.append({"i":cb['i'],"n":cb['name'],"x":round(cb['x'],1),"y":round(cb['y'],1),"land":land})
 geo["nbcap"]=caps
 geo["name"]="Hoggynesië/Hoggynésie"
 geo["burgs"]=B
