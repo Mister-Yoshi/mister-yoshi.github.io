@@ -72,7 +72,7 @@ h3{margin:0 0 10px;font-size:12.5px;color:var(--dm);font-weight:700;letter-spaci
  </div>
 </main>
 <div class="lock" id="lock" hidden><span class="hsk" style="justify-content:center" aria-hidden="true"><i></i><i></i><i></i></span><h1>HS Social</h1><p id="lockp"></p><a class="btn" href="hs_diensten.html" id="lockb"></a></div>
-<script src="hs-de.js?v=20261217g"></script>
+<script src="hs-de.js?v=20261217h"></script>
 <script src="hs-net.js?v=20261217b"></script>
 <script>
 /* HS Social: beeldstudio voor sociale media (HS-dienst, achter de personeelslogin van HS Diensten).
@@ -99,7 +99,7 @@ var CATS=[["st","alert","Storing en werkzaamheden","Perturbations et travaux","U
  ["cij","chart","HS in cijfers","La CFH en chiffres","Uit HS-net berekend","Calculé depuis le réseau"],["rz","card","Reizigers","Voyageurs","Mijn HS, tarief, melden","Mon CFH, tarif, signaler"],
  ["pers","users","Personeel","Personnel","Vacatures en functies","Offres d’emploi"],["gr","spark","Groet en wist-je-dat","Vœux et le saviez-vous","Feestdagen, weetjes","Fêtes, anecdotes"]];
 var FMT={sq:[1080,1080,"Post 1:1"],st:[1080,1920,"Story 9:16"],wd:[1600,900,"Breed 16:9","Large 16:9"]};
-var S=HS.ls("hs_social1")||{};S.c=S.c||"stn";try{var QC=new URLSearchParams(location.search).get("c");if(QC&&/^[a-z]{1,5}$/.test(QC)){S.c=QC;history.replaceState(null,"","hs_social.html")}}catch(e){}S.f=S.f||"sq";S.tl=S.tl||"nl";S.o=S.o||{};
+var S=HS.ls("hs_social1")||{};S.c=S.c||"stn";try{var QC=new URLSearchParams(location.search).get("c");if(QC&&/^[a-z]{1,5}$/.test(QC)){S.c=QC;history.replaceState(null,"","hs_social.html")}}catch(e){}S.f=S.f||"sq";S.tl=S.tl||(HS.isDE&&HS.isDE()?"de":"nl");S.o=S.o||{};
 function save(){HS.ls("hs_social1",S)}
 /* Duits op het plaatje: eigen velden (ti → tid enz.); niets ingevuld = de standaardtekst, nooit de Nederlandse tekst */
 var DEK={tx:1,fn:1,kk:1,sub:1,ti:1};
