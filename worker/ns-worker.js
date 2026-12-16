@@ -293,6 +293,7 @@ async function handle(req, env, ctx) {
         if (!TYPES.includes(b.type)) return out({ ok: false, error: "type" }, 400);
         const clean = (v) => String(v || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 600); // was 160: lange (gegenereerde) storingsteksten werden midden in een woord afgekapt
         const st = { type: b.type, nl: clean(b.nl), fr: clean(b.fr), t: Date.now() };
+        if (clean(b.de)) st.de = clean(b.de); // Duits (Hoch-Hoggynesisch), optioneel
         // HS-net: getroffen trajecten (station-ids), lijnen en einde. Oude meldingen zonder deze velden blijven werken.
         const id = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v);
         if (b.type === "informatie") { const u = +b.until; if (u && u > Date.now() && u < Date.now() + 90 * 864e5) st.until = Math.round(u); }
@@ -1135,7 +1136,8 @@ function hsRecover(st, end) {
   const hm = (lang) => new Date(norm).toLocaleTimeString(lang, { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit" });
   const nl = (st.type === "staking" ? "De staking is voorbij. De treinen komen weer op gang" : st.type === "werkzaamheden" ? "De werkzaamheden zijn klaar. De vertraging neemt af" : "De storing is voorbij. De vertraging neemt af") + "; de treinen rijden weer normaal rond " + hm("nl-NL") + ".";
   const fr = (st.type === "staking" ? "La grève est terminée. Les trains reprennent progressivement" : st.type === "werkzaamheden" ? "Les travaux sont terminés. Les retards diminuent" : "La perturbation est terminée. Les retards diminuent") + " ; retour à la normale vers " + hm("fr-BE").replace(":", "h") + ".";
-  const o = Object.assign({}, st, { rec: 1, end, norm, nl, fr });
+  const de = (st.type === "staking" ? "Der Streik ist vorbei. Die Züge kommen wieder in Gang" : st.type === "werkzaamheden" ? "Die Bauarbeiten sind beendet. Die Verspätungen nehmen ab" : "Die Störung ist vorbei. Die Verspätungen nehmen ab") + "; die Züge fahren gegen " + hm("de-DE") + " wieder normal.";
+  const o = Object.assign({}, st, { rec: 1, end, norm, nl, fr, de });
   delete o.until;
   return o;
 }

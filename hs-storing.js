@@ -45,7 +45,7 @@
       '<aside class="sbp"><h3 class="sbph">' + T("Zo zien reizigers het", "Ce que voient les voyageurs") + '</h3>' +
       '<div class="sbb" id="sbb"><div class="sbbh"><i id="sbbi"></i><span id="sbbl"></span><button type="button" class="sbre" id="sbre" title="' + both("Tekst opnieuw maken", "Refaire le texte") + '">↻ ' + T("Opnieuw maken", "Refaire") + '</button></div>' +
       '<label class="sbtx"><span>NL</span><textarea id="sbmn" rows="4" placeholder="Bericht in het Nederlands"></textarea></label>' +
-      '<label class="sbtx sbfrx"><span>FR</span><textarea id="sbmf" rows="4" placeholder="Message en français"></textarea></label></div>' +
+      '<label class="sbtx sbfrx"><span>FR</span><textarea id="sbmf" rows="4" placeholder="Message en français"></textarea></label><label class="sbtx sbdex"><span>DE</span><textarea id="sbmd" rows="4" placeholder="Nachricht auf Deutsch (Süd-Hoggynesien, Meine HE)"></textarea></label></div>' +
       '<p class="sbhint" id="sbhint"></p><div class="sbi" id="sbi"></div></aside></div>' +
       '<footer class="sbft"><div class="sbq" id="sbq"></div><p class="sbe" id="sbe" role="status"></p>' +
       '<div class="sbgo"><button type="button" class="sbg" id="sbx">' + T("Annuleren", "Annuler") + '</button><button type="button" class="sbpub" id="sbok"></button></div></footer>';
@@ -58,7 +58,7 @@
       var i = TYPES.indexOf(sel) + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1); i = (i + TYPES.length) % TYPES.length;
       keep(); sel = TYPES[i]; DHS.man = false; types(); draw(); gen(); var b = $("sbt").querySelector('[data-k="' + sel + '"]'); if (b) b.focus();
     };
-    ["sbmn", "sbmf"].forEach(function (k) { $(k).addEventListener("input", function () { DHS.man = true; grow(); }); });
+    ["sbmn", "sbmf", "sbmd"].forEach(function (k) { $(k).addEventListener("input", function () { DHS.man = true; grow(); }); });
     $("sbre").onclick = function () { keep(); gen(true); };
     $("sbok").onclick = publish;
     d.querySelectorAll(".sblng [data-l]").forEach(function (b) { b.onclick = function () { if (window.tog) tog(b.dataset.l); }; });
@@ -123,8 +123,8 @@
   function fill() {
     var c = cur; sel = ST[c.type] && c.type !== "nacht" ? c.type : "operationeel";
     var u = c.until && c.until > Date.now() ? new Date(c.until) : null;
-    DHS = { w: "", hsl: (c.hsl || []).slice(), dis: (c.dis || []).map(function (d) { return { a: d.a, b: d.b }; }), ln: (c.ln || []).slice(), r: c.r || "", mo: c.mode || "", dl: c.dl || 0, vr: !!c.vr, ats: (Array.isArray(c.ats) && c.ats.length ? c.ats : c.at ? [c.at] : []).slice(), u: u ? loc(u) : "", man: !!(c.nl || c.fr) && c.type !== "nacht" };
-    $("sbmn").value = c.type === "nacht" ? "" : c.nl || ""; $("sbmf").value = c.type === "nacht" ? "" : c.fr || "";
+    DHS = { w: "", hsl: (c.hsl || []).slice(), dis: (c.dis || []).map(function (d) { return { a: d.a, b: d.b }; }), ln: (c.ln || []).slice(), r: c.r || "", mo: c.mode || "", dl: c.dl || 0, vr: !!c.vr, ats: (Array.isArray(c.ats) && c.ats.length ? c.ats : c.at ? [c.at] : []).slice(), u: u ? loc(u) : "", man: !!(c.nl || c.fr || c.de) && c.type !== "nacht" };
+    $("sbmn").value = c.type === "nacht" ? "" : c.nl || ""; $("sbmf").value = c.type === "nacht" ? "" : c.fr || ""; $("sbmd").value = c.type === "nacht" ? "" : c.de || "";
   }
 
   /* ---------- formulier ---------- */
@@ -352,10 +352,33 @@
       if (!T0) return head + (fr ? " : retards possibles" + (L0 ? " sur " + L0 : "") + why + "." : ": mogelijk vertraging" + (L0 ? " op " + L0 : "") + why + ".") + ut(fr);
       return head + (fr ? " : pas de trains" + (L0 ? " " + L0 : "") + " " + T0 + why + ". Des bus de remplacement circulent." : ": geen treinen" + (L0 ? " (" + L0 + ")" : "") + " " + T0 + why + ". Er rijden vervangende bussen.") + ut(fr);
     };
-    return { nl: mk(false), fr: mk(true) };
+    /* Duits (Hoch-Hoggynesisch): zelfde gevallen als hierboven */
+    var RDE = { sein: "wegen einer Signalstörung", wissel: t === "werkzaamheden" ? "wegen Erneuerung von Weichen" : "wegen einer Weichenstörung", bovenl: t === "werkzaamheden" ? "wegen Arbeiten an der Oberleitung" : "wegen einer Oberleitungsstörung", trein: "wegen eines defekten Zuges", aanr: "wegen eines Unfalls", pers: t === "staking" ? "wegen eines Streiks des Zugpersonals" : "wegen einer Person im Gleis", koper: "wegen Kupferdiebstahls", weer: "wegen der Wetterbedingungen", brand: "wegen eines Brandes am Gleis", pol: "wegen eines Polizeieinsatzes", brug: t === "werkzaamheden" ? "wegen Arbeiten an einer Brücke" : "wegen einer defekten Brücke", stroom: "wegen eines Stromausfalls", spoor: "wegen Arbeiten am Gleis", station: "wegen Arbeiten am Bahnhof", hsl: "wegen Wartung der Schnellfahrstrecke", mach: "wegen eines Streiks der Lokführer", alg: "wegen eines Generalstreiks", onderh: "wegen eines Streiks beim Instandhaltungspersonal" };
+    if (t === "werkzaamheden" && DHS.r === "sein") RDE.sein = "wegen Erneuerung der Signale (HCTS)";
+    var mkDe = function () {
+      var nmD = function (id) { return nmS(id, false); }, lstD = function (a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " und " + a[a.length - 1]; };
+      var T0 = DHS.w === "hsl" && (DHS.hsl || []).length ? "auf " + DHS.hsl.map(function (n) { return NN.hslName(n, false); }).join(" und ") : DHS.dis.filter(function (d) { return d.a && d.b && d.a !== d.b; }).map(function (d) { return "zwischen " + nmD(d.a) + " und " + nmD(d.b); }).join(" und ");
+      var L0 = DHS.ln.map(function (id) { var l = NN.line(id); return l ? NN.lab(l, true) : ""; }).filter(Boolean).join(", "), why = r && RDE[DHS.r] ? " " + RDE[DHS.r] : "";
+      var utD = function () { if (!u) return " Dauer unbekannt."; var dd = u.toDateString() === new Date().toDateString(); return " Voraussichtlich bis " + (dd ? "" : u.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + " ") + p2(u.getHours()) + ":" + p2(u.getMinutes()) + "."; };
+      var noBus = " Es fahren keine Ersatzbusse.", head = t === "storing" ? "Störung" : "Bauarbeiten";
+      var mmD = function () { var m = +DHS.dl || 10; return DHS.vr ? "bis etwa " + Math.round(m * 1.5) + " Minuten" : "von etwa " + m + " Minuten"; };
+      if (DHS.w === "st" && atsOk().length) {
+        var S0 = lstD(atsOk().map(nmD)), H0 = t === "storing" ? "Störung in " : t === "werkzaamheden" ? "Bauarbeiten in " : "Streik in ", B0 = t === "staking" ? noBus : " Ersatzbusse fahren von und nach " + S0 + ".";
+        if (DHS.mo === "vt" && t !== "staking") return H0 + S0 + why + ". Züge, die in " + S0 + " halten oder durchfahren, haben eine Verspätung " + mmD() + ". Anschlüsse können verpasst werden." + utD();
+        if (DHS.mo === "ux") return H0 + S0 + why + ". Züge, die in " + S0 + " halten oder durchfahren, fallen aus." + (t === "staking" ? noBus : " Es fahren Ersatzbusse.") + utD();
+        if (DHS.mo === "ds") return H0 + S0 + why + ". Die Züge fahren ohne Halt durch " + S0 + "." + B0 + utD();
+        return H0 + S0 + why + ". Die Züge halten nicht in " + S0 + ": Sie werden umgeleitet oder enden am Halt davor, und manche Züge beginnen am nächsten Halt." + B0 + utD();
+      }
+      if (DHS.w === "hsl" && (DHS.hsl || []).length && t !== "staking" && DHS.mo !== "vt") return head + ": " + DHS.hsl.map(function (n) { return NN.hslName(n, false); }).join(" und ") + " ist gesperrt" + why + ". Die Züge werden über die normale Strecke umgeleitet und haben Verspätung; wo das nicht geht, fahren Ersatzbusse." + utD();
+      if (t === "staking") return (L0 ? "Streik: " + L0 + (DHS.ln.length > 1 ? " fahren" : " fährt") + " nicht" : "Streik: wenige oder keine HE-Züge") + (T0 ? " " + T0 : "") + why + "." + utD() + noBus;
+      if (DHS.mo === "vt") return head + ": Verspätungen " + mmD() + (L0 ? " für " + L0 : "") + (T0 ? " " + T0 : "") + why + ". Anschlüsse können verpasst werden." + utD();
+      if (!T0) return head + ": mögliche Verspätungen" + (L0 ? " auf " + L0 : "") + why + "." + utD();
+      return head + ": keine Züge" + (L0 ? " (" + L0 + ")" : "") + " " + T0 + why + ". Es fahren Ersatzbusse." + utD();
+    };
+    return { nl: mk(false), fr: mk(true), de: mkDe() };
   }
-  function gen(force) { setTimeout(prev, 0); if (DHS.man && !force) return; var x = text(); if (!x) { if (sel === "operationeel" || sel === "informatie") { $("sbmn").value = ""; $("sbmf").value = ""; grow(); } return; } $("sbmn").value = x.nl; $("sbmf").value = x.fr; DHS.man = false; grow(); }
-  function grow() { ["sbmn", "sbmf"].forEach(function (k) { var t = $(k); if (!t) return; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 320) + "px"; }); }
+  function gen(force) { setTimeout(prev, 0); if (DHS.man && !force) return; var x = text(); if (!x) { if (sel === "operationeel" || sel === "informatie") { $("sbmn").value = ""; $("sbmf").value = ""; $("sbmd").value = ""; grow(); } return; } $("sbmn").value = x.nl; $("sbmf").value = x.fr; $("sbmd").value = x.de || ""; DHS.man = false; grow(); }
+  function grow() { ["sbmn", "sbmf", "sbmd"].forEach(function (k) { var t = $(k); if (!t) return; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 320) + "px"; }); }
 
   /* ---------- gevolgen: hoeveel ritten de komende 3 uur anders lopen ---------- */
   function prev() {
@@ -381,16 +404,16 @@
   /* ---------- opslaan ---------- */
   function publish() {
     var x = read(); if (x.err) { msg("⚠ " + esc(x.err), 1); return; }
-    var nl = $("sbmn").value.trim(), fr = $("sbmf").value.trim();
+    var nl = $("sbmn").value.trim(), fr = $("sbmf").value.trim(), de = $("sbmd").value.trim();
     if (sel === "informatie" && !nl && !fr) { msg("⚠ " + W("Schrijf eerst een bericht.", "Rédigez d’abord un message."), 1); $("sbmn").focus(); return; }
     var A = sel !== "operationeel" && sel !== "informatie" && DHS.w === "st" ? atsOk() : [], at = A[0] || "", mo = mode();
-    save({ at: at, ats: A, type: sel, nl: nl, fr: fr, dis: x.dis, hsl: x.hsl || [], ln: x.ln, until: x.until, r: DHS.r || "", mode: at || mo === "vt" ? mo : "", dl: mo === "vt" ? (+DHS.dl || 10) : 0, vr: mo === "vt" && DHS.vr ? 1 : 0 },
+    save({ at: at, ats: A, type: sel, nl: nl, fr: fr, de: de, dis: x.dis, hsl: x.hsl || [], ln: x.ln, until: x.until, r: DHS.r || "", mode: at || mo === "vt" ? mo : "", dl: mo === "vt" ? (+DHS.dl || 10) : 0, vr: mo === "vt" && DHS.vr ? 1 : 0 },
       sel === "operationeel" ? W("Gepubliceerd: alles rijdt normaal.", "Publié : tout circule normalement.") : W("Gepubliceerd. Borden en reisplanner volgen binnen een minuut.", "Publié. Écrans et planificateur suivent dans la minute."));
   }
   function busy(on) { document.querySelectorAll("#sb .sbft button").forEach(function (b) { b.disabled = on; }); }
   function save(c, done) {
     msg(W("Opslaan voor iedereen…", "Enregistrement pour tous…")); busy(true);
-    fetch(TRAIN_API + "?hsstatus=1", { method: "POST", body: JSON.stringify({ token: TOK, at: c.at || "", ats: c.ats || [], now: c.now ? 1 : 0, type: c.type, nl: c.nl, fr: c.fr, dis: c.dis || [], hsl: c.hsl || [], ln: c.ln || [], until: c.until || 0, from: c.from || 0, r: c.r || "", mode: c.mode || "", dl: c.dl || 0, vr: c.vr || 0 }) })
+    fetch(TRAIN_API + "?hsstatus=1", { method: "POST", body: JSON.stringify({ token: TOK, at: c.at || "", ats: c.ats || [], now: c.now ? 1 : 0, type: c.type, nl: c.nl, fr: c.fr, de: c.de || "", dis: c.dis || [], hsl: c.hsl || [], ln: c.ln || [], until: c.until || 0, from: c.from || 0, r: c.r || "", mode: c.mode || "", dl: c.dl || 0, vr: c.vr || 0 }) })
       .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); }).then(function (x) {
         busy(false);
         if (x.j && x.j.ok) { cur = x.j.status || c; try { HS.ls("hs_status3", cur); } catch (e) {} msg(""); $("sb").close(); toast(done); if (window.dzStatus) dzStatus(cur); return; }

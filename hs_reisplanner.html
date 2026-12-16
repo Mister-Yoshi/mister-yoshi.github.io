@@ -229,7 +229,7 @@ function drawMap(j){var E=$("mp");if(!E||!G)return;var pts=[];j.legs.forEach(fun
 
 /* ---------- storing ---------- */
 function loadStatus(){if(H.dis())$("bar").title=w("x");fetch(API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var s=j.status,b=$("bar"),up=false;if(!s||!s.type||s.type==="operationeel"){s=null;var pn=H.planNow?H.planNow():[];if(pn.length)s=H.planStat(pn[0]);else{var nx=H.planNext?H.planNext(Date.now(),2):[];if(nx.length){s=H.planStat(nx[0]);up=true}}}if(!s){b.classList.add("hid");return}
- b.className="bar "+(up||s.rec?"werkzaamheden":s.type==="informatie"?"info informatie":s.type);b.innerHTML='<b>'+esc(up?(fr()?"Prévu":"Gepland"):w("st_"+(s.rec?"rec":s.type)))+'</b><span>'+esc(fr()?(s.fr||s.nl||""):HS.deFree(s.rec?"werkzaamheden":s.type,s.nl||""))+'</span>'}).catch(function(){})}
+ b.className="bar "+(up||s.rec?"werkzaamheden":s.type==="informatie"?"info informatie":s.type);b.innerHTML='<b>'+esc(up?(fr()?"Prévu":"Gepland"):w("st_"+(s.rec?"rec":s.type)))+'</b><span>'+esc(fr()?(s.fr||s.nl||""):HS.deFree(s.rec?"werkzaamheden":s.type,s.nl||"",false,s.de))+'</span>'}).catch(function(){})}
 
 /* ---------- start ---------- */
 applyLang();setNow();loadStatus();

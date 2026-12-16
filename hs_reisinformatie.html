@@ -678,7 +678,7 @@ function statusBar(){var b=$("hsbar"),cs=curStat(),S=cs.S,up=cs.up;
    requestAnimationFrame(function(){var W=b.querySelector(".mqw"),I=b.querySelector(".mqi");if(!W||!I)return;if(I.scrollWidth<=W.clientWidth+2){W.classList.remove("run");return}
     var gap="\u00a0\u00a0\u00a0\u00a0\u00a0•\u00a0\u00a0\u00a0\u00a0\u00a0";I.textContent=t2+gap+t2+gap;W.classList.add("run");I.style.animationDuration=Math.max(8,I.scrollWidth/2/110)+"s"});return}}
  if(!HSM||!S){if(b)b.classList.add("hid");document.body.classList.remove("sbar");SBK="";return}
- var ty=up?"plan":S.rec?"rec":S.type,both=(CFG.l==="w"&&!GWL),nl=(up?"":shortTxt(S,false))||S.nl||"",fr=(up?"":shortTxt(S,true))||S.fr||nl,t=both?(nl&&fr&&nl!==fr?nl+"   •   "+fr:nl||fr):(lang==="fr"?fr:nl),lab=w("st_"+ty)||"";
+ var ty=up?"plan":S.rec?"rec":S.type,both=(CFG.l==="w"&&!GWL),nl=(up?"":shortTxt(S,false))||(lang==="de"&&S.de)||S.nl||"",fr=(up?"":shortTxt(S,true))||S.fr||nl,t=both?(nl&&fr&&nl!==fr?nl+"   •   "+fr:nl||fr):(lang==="fr"?fr:nl),lab=w("st_"+ty)||"";
  if(both){var o=lang;lang="nl";var a=w("st_"+ty);lang="fr";var c=w("st_"+ty);lang=o;lab=a===c?a:a+" / "+c}
  var key=ty+"|"+t+"|"+lab;document.body.classList.add("sbar");b.className="hsbar "+(up||S.rec?"werkzaamheden":S.type);if(key===SBK)return;SBK=key;
  var ico={storing:"⚠",werkzaamheden:"🚧",staking:"✊",nacht:"🌙",rec:"↻",plan:"📅"}[ty]||"⚠";b.innerHTML='<b><i class="hsi">'+ico+'</i>'+esc(lab)+'</b><span class="mqw"><span class="mqi">'+esc(t)+'</span></span>';
@@ -829,7 +829,7 @@ function inMsgs(){var F=lang==="fr",now=Date.now(),out=[],I=window.HS&&HS.impact
    if(D.type==="info"){var ot=F?(D.fr||D.nl||""):(D.nl||D.fr||"");if(ot&&(nw||+D.from<=now+7*864e5))CALO.push({k:"inf:"+it.id+ot,ty:"info",h:L3("Informatie","Information"),p:ot,tag:nw?(L3("Nu","En cours")):inIn(+D.from,F),now:nw,meta:inPer(+D.from,+D.until,F)});return}
    var ck=it.id+"|"+(+D.from||+D.t||0)+"|"+(+D.until||0)+"|"+(D.at||"")+"|"+(D.mode||"")+"|"+JSON.stringify(D.dis||[])+(D.hsl||[]).join()+(D.ln||[]).join();
    var c=IN.cache[ck];if(!c||now-c.t>3e5){var A=null;try{A=I.analyze(it)}catch(e){}c=IN.cache[ck]={t:now,A:A}}
-   var t=ITY[D.type]||ITY.storing,txt=c.A?I.para(c.A,L3("nl","fr")):"",own=lang==="de"?"":F?(D.fr||D.nl||""):(D.nl||D.fr||"") /* eigen tekst van het personeel is alleen NL/FR: op Duitse borden alleen de gemaakte tekst */;
+   var t=ITY[D.type]||ITY.storing,txt=c.A?I.para(c.A,L3("nl","fr")):"",own=lang==="de"?(D.de||""):F?(D.fr||D.nl||""):(D.nl||D.fr||"") /* eigen tekst van het personeel is alleen NL/FR: op Duitse borden alleen de gemaakte tekst */;
    out.push({k:ck,ty:ITY[D.type]?D.type:"storing",h:({werkzaamheden:L3("Werkzaamheden","Travaux"),storing:L3("Storing","Perturbation"),staking:L3("Staking","Grève"),nacht:L3("Nachtonderbreking","Interruption de nuit")})[D.type]||(L3("Storing","Perturbation")),
     wh:I.where(D,L3("nl","fr")),p:it.k==="stat"&&own&&txt?own.replace(/\.?\s*$/,".")+" "+txt:txt||own,tag:nw?(L3("Nu","En cours")):(L3("Gepland","Prévu"))+" · "+inIn(+D.from,F),now:nw,meta:inPer(+D.from||+D.t||now,+D.until||0,F),from:+D.from||+D.t||0})})}
 

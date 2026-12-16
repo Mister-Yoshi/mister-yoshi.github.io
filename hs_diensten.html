@@ -183,8 +183,8 @@ body:not(.only-nl):not(.only-fr) #sb .nl+.fr::before{content:" / ";opacity:.5}
 #sb .sbtx textarea{display:block;width:100%;resize:vertical;min-height:84px;background:transparent;border:1px dashed transparent;border-radius:8px;padding:4px 6px 6px;margin:2px -6px 0;width:calc(100% + 12px);font-size:15.5px;line-height:1.45;color:#fff}
 #sb .sbtx textarea:hover{border-color:rgba(255,255,255,.16)}
 #sb .sbtx textarea:focus{border-color:#4d7cff;background:rgba(0,0,0,.2);outline:0}
-#sb .sbtx.sbfrx textarea{color:#cfd9ee;font-size:14.5px}
-.sbtx.sbfrx{border-top:1px solid rgba(255,255,255,.08);padding-bottom:10px}
+#sb .sbtx.sbfrx textarea,#sb .sbtx.sbdex textarea{color:#cfd9ee;font-size:14.5px}
+.sbtx.sbfrx,.sbtx.sbdex{border-top:1px solid rgba(255,255,255,.08);padding-bottom:10px}
 .sbhint{font-size:12.5px;color:var(--dm)!important}
 .sbi:empty{display:none}
 .sbi{border-radius:14px;padding:14px;background:var(--pn);border:1px solid var(--ln);font-size:13.5px}
@@ -471,7 +471,7 @@ button.k,a.k{cursor:pointer}button.k:hover,a.k:hover{border-color:#34488a}.k:foc
  </div>
  <nav class="mb" id="mb" aria-label="Menu"></nav>
 </main>
-<script src="hs-storing.js?v=20261215a"></script>
+<script src="hs-storing.js?v=20261216a"></script>
 <script src="hs-abo.js?v=20261214b"></script>
 <script src="hs-abonnementen.js?v=20261215a"></script>
 <script src="hs-qr.js?v=20261215a"></script>
@@ -591,7 +591,7 @@ function dzWait(){var E=$("wq");if(!E)return;if(ML===null&&UL===null){E.innerHTM
   R.push('<button type="button" class="q" data-act="uv"><span class="tgl p">UVB</span><span class="qt"><b>'+esc(u.nr)+' · '+esc(TX("reactie reiziger","réponse du voyageur"))+'</b><small>'+(r?'“'+esc(String(r).slice(0,80))+'”':esc(u.naam||""))+'</small></span><span class="qa">'+esc(TX("Beoordelen","Examiner"))+' →</span></button>')});
  var W=$("wqs");if(W)W.hidden=!R.length;E.innerHTML=R.length?R.slice(0,6).join("")+(R.length>6?'<p class="pcm">+ '+(R.length-6)+T(" meer"," de plus")+'</p>':''):'<div class="pce">'+ic("spark",22)+'<span>'+T("Niets dat op je wacht. Fijne dienst!","Rien en attente. Bon service !")+'</span></div>'}
 var BTY={storing:["#ff4136","alert","STORING","PERTURBATION"],staking:["#ff4136","alert","STAKING","GRÈVE"],werkzaamheden:["#ffc917","alert","WERKZAAMHEDEN","TRAVAUX","#1a1400"],nacht:["#6f97ff","clock","NACHT","NUIT"],informatie:["#6f97ff","spark","INFORMATIE","INFORMATION"]};
-function dzToday(){var E=$("vd"),B=$("ban");if(!E||!B)return;var s=HST,t=s&&s.type||"operationeel",msg=s&&(L.fr&&!L.nl?s.fr||s.nl:HS.deFree(t,s.nl||s.fr)),fr=L.fr&&!L.nl,loc=fr?"fr-BE":"nl-NL";
+function dzToday(){var E=$("vd"),B=$("ban");if(!E||!B)return;var s=HST,t=s&&s.type||"operationeel",msg=s&&(L.fr&&!L.nl?s.fr||s.nl:HS.deFree(t,s.nl||s.fr,false,s&&s.de)),fr=L.fr&&!L.nl,loc=fr?"fr-BE":"nl-NL";
  if(!HST)B.innerHTML='<div class="ban ok" style="--bc:#5c6c94"><span class="bi">'+ic("spark",20)+'</span><span><b>'+esc(TX("Status laden…","Chargement du statut…"))+'</b></span></div>';
  else if(t==="operationeel")B.innerHTML='<div class="ban ok" style="--bc:#1fd38a;--bt:#04261a"><span class="bi">'+ic("check",20)+'</span><span><b>'+esc(stTx(s))+'</b>'+(s.t?'<small>'+esc(TX("bijgewerkt ","mis à jour ")+ago(s.t))+'</small>':'')+'</span><span class="bacts"><button type="button" data-act="sb">'+esc(TX("Storing melden","Signaler"))+'</button></span></div>';
  else{var c=s.rec?["#1fd38a","check","HERSTEL","REPRISE","#04261a"]:BTY[t]||BTY.informatie,hm2=function(x){return new Date(x).toLocaleTimeString(loc,{hour:"2-digit",minute:"2-digit"})},tdy=function(x){return new Date(x).toDateString()===new Date().toDateString()},wh=function(x){return(tdy(x)?"":new Date(x).toLocaleDateString(loc,{day:"numeric",month:"short"})+" ")+hm2(x)};
