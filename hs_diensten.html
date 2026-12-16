@@ -402,7 +402,7 @@ button.k,a.k{cursor:pointer}button.k:hover,a.k:hover{border-color:#34488a}.k:foc
 .wqs{margin-top:12px}
 .rec{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:20px;color:var(--dm);font-size:13px}.rec>span{margin-right:4px}
 .rec a,.rec button{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:var(--p);border:1px solid var(--ln);color:#dbe4f7;font:inherit;font-weight:600;font-size:13px;text-decoration:none;cursor:pointer}.rec a:hover,.rec button:hover{border-color:#34488a}.rec svg{color:#a9c0ff}
-.h2r{margin:22px 0 0}#alh[hidden],#rec[hidden],#wqs[hidden]{display:none}
+.h2r{margin:22px 0 0}#alh[hidden],#rec[hidden],#wqs[hidden]{display:none}:is(.sdb,.who,.mtop) b span{display:inline;margin:0;font-size:inherit;opacity:1}body:not(.only-nl):not(.only-fr) :is(.sdb,.who,.mtop) b .fr{display:none}
 .pnl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-top:20px}
 .pn{position:relative;overflow:hidden;background:rgba(13,23,51,.55);border:1px solid var(--ln);border-radius:20px;padding:16px;min-width:0}
 .pn::before{content:"";position:absolute;left:0;top:0;height:4px;width:110px;background:var(--gc);clip-path:polygon(0 0,100% 0,94% 100%,0 100%)}
@@ -443,16 +443,16 @@ button.k,a.k{cursor:pointer}button.k:hover,a.k:hover{border-color:#34488a}.k:foc
 <div class="sw" id="sw" aria-hidden="true"><i></i><i></i><i></i><div class="swc"><div><svg class="swk" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/><circle class="rg" cx="50" cy="50" r="45"/><path class="ck" d="M30 52l13 13 27-29"/></svg><div class="wlt" id="swt">Welkom</div><div class="wls" id="sws"></div></div></div></div>
 <main class="dash dz2" id="dash" hidden>
  <aside class="sd" id="sd" aria-label="HS Diensten">
-  <div class="sdb"><span class="hsk" aria-hidden="true"><i></i><i></i><i></i></span><div><b>HS Diensten</b><small><span class="nl">Personeel</span><span class="fr">Personnel</span></small></div><button type="button" class="sdx" id="sdx" aria-label="Sluiten / Fermer">✕</button></div>
+  <div class="sdb"><span class="hsk" aria-hidden="true"><i></i><i></i><i></i></span><div><b><span class="nl">HS Diensten</span><span class="fr">Services CFH</span></b><small><span class="nl">Personeel</span><span class="fr">Personnel</span></small></div><button type="button" class="sdx" id="sdx" aria-label="Sluiten / Fermer">✕</button></div>
   <nav class="sdn" id="sdn"></nav>
   <span class="sdsp"></span>
   <nav class="sdn" id="sdn2"></nav>
-  <div class="who"><span class="wok" aria-hidden="true">✓</span><div><b>HS-Personeel</b><small id="whos"></small></div></div>
+  <div class="who"><span class="wok" aria-hidden="true">✓</span><div><b><span class="nl">HS-Personeel</span><span class="fr">Personnel CFH</span></b><small id="whos"></small></div></div>
   <div class="sdf"><a class="sdl" id="sdhome" href="index.html">← Startpagina</a><div class="lng"><button type="button" id="bnl2">NL</button><button type="button" id="bfr2">FR</button></div><button class="sdl lkx" id="lkx">Vergrendel</button></div>
  </aside>
  <div class="sdo" id="sdo" hidden></div>
  <div class="mn">
-  <div class="mtop"><span class="hsk" aria-hidden="true"><i></i><i></i><i></i></span><b>HS Diensten</b></div>
+  <div class="mtop"><span class="hsk" aria-hidden="true"><i></i><i></i><i></i></span><b><span class="nl">HS Diensten</span><span class="fr">Services CFH</span></b></div>
   <section id="v-home">
    <div class="hd"><div class="hi"><h1 id="hig"></h1><p id="hid"></p></div><div class="hclk" aria-hidden="true"><span class="hsk"><i></i><i></i><i></i></span><b id="hclk"></b></div></div>
    <div class="srw"><label class="srch"><span class="srci" id="srci"></span><input id="q" type="search" autocomplete="off" placeholder="" aria-label="Zoeken / Rechercher"><kbd>/</kbd></label><div class="srr" id="qr" hidden role="listbox"></div></div>
@@ -566,7 +566,7 @@ function dzNav(){var c=cnt(),b=function(n){return n?'<i class="cn">'+n+'</i>':''
  var V=$("v-set").hidden?"home":"set";
  $("sdn").innerHTML=A.map(function(x){var on=(x[0]==="v"&&V==="home"&&!FLT)||(x[0]==="g"&&FLT===x[1]&&V==="home");
   return x[0]==="u"?'<a class="nv" href="'+x[1]+'">'+ic(x[2],19)+'<span>'+esc(x[3])+'</span></a>':'<button type="button" class="nv'+(on?" on":"")+'" data-'+x[0]+'="'+x[1]+'"'+(x[0]==="a"?' data-act="'+x[1]+'"':'')+'>'+ic(x[2],19)+'<span>'+esc(x[3])+'</span>'+b(x[4])+'</button>'}).join("");
- dzTx();$("sdn2").innerHTML='<a class="nv" href="HS_MentaleBijstand.html">'+ic("heart",19)+'<span>HS Bijstand</span></a><button type="button" class="nv'+(V==="set"?" on":"")+'" data-v="set">'+ic("key",19)+'<span>'+esc(TX("Instellingen","Réglages"))+'</span></button>';
+ dzTx();$("sdn2").innerHTML='<a class="nv" href="HS_MentaleBijstand.html">'+ic("heart",19)+'<span>'+esc(TX("HS Bijstand","Assistance CFH"))+'</span></a><button type="button" class="nv'+(V==="set"?" on":"")+'" data-v="set">'+ic("key",19)+'<span>'+esc(TX("Instellingen","Réglages"))+'</span></button>';
  $("mb").innerHTML=[["v","home","home",TX("Overzicht","Aperçu")],["a","md","bell",TX("Meldingen","Signal."),c.md],["a","uv","receipt",TX("UvB’s","Reports"),c.uv],["s","q","search",TX("Zoeken","Chercher")],["m","1","menu",TX("Meer","Plus")]].map(function(x){
   return '<button type="button" class="'+(x[0]==="v"&&V==="home"?"on":"")+'" data-'+x[0]+'="'+x[1]+'"'+(x[0]==="a"?' data-act="'+x[1]+'"':'')+'>'+ic(x[2],21)+'<span>'+esc(x[3])+'</span>'+b(x[4])+'</button>'}).join("")}
 function dzTx(){$("sdhome").textContent="← "+TX("Startpagina","Accueil");$("lkx").textContent=TX("Vergrendel","Verrouiller")}
