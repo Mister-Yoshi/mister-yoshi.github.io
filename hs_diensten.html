@@ -461,7 +461,7 @@ var DIENST=[
 {n:"HS Spoorboekje",nf:"Indicateur CFH",ic:"📖",u:"hs_spoorboekje.html",c:"#1f4e8c",nl:"Alle lijnen als spoorboekje, op te slaan als PDF",fr:"Toutes les lignes en indicateur, à enregistrer en PDF"},
 {n:"HS Net",nf:"Réseau CFH",ic:"🗺️",u:"hs_net.html",c:"#ff4136",nl:"Eigen HS-netwerk: stations, spoor en HSL, lijnen en dienstregeling",fr:"Réseau CFH : gares, voies et LGV, lignes et horaires"},
 {n:"HS Reisinformatie",nf:"Information voyageurs CFH",ic:"🚉",u:"hs_reisinformatie.html",c:"#4d7cff",nl:"Vertrek-, perron- en informatieborden voor op het station, live (NL/FR)",fr:"Écrans de départs, de quai et d’information pour la gare, en direct (NL/FR)"},
-{n:"HS Insta-generator",nf:"Générateur Insta CFH",ic:"📸",u:"hs_insta.html",c:"#ffc917",nl:"Plaatjes van werkzaamheden en storingen voor Instagram",fr:"Images des travaux et perturbations pour Instagram"},
+{n:"HS Social",nf:"CFH Social",ic:"🖼️",u:"hs_social.html",c:"#ffc917",nl:"Plaatjes voor sociale media over alles van HS tot HS-net",fr:"Images pour les réseaux sociaux, de la CFH au réseau"},{n:"HS Insta-generator",nf:"Générateur Insta CFH",ic:"📸",u:"hs_insta.html",c:"#ffc917",nl:"Plaatjes van werkzaamheden en storingen voor Instagram",fr:"Images des travaux et perturbations pour Instagram"},
 {n:"Treinstatistieken",nf:"Statistiques de trains",ic:"📊",u:"hs_treinstats.html",c:"#1fd38a",nl:"Jouw ritten van treinposities.nl (CSV) als deelbaar plaatje",fr:"Vos trajets treinposities.nl (CSV) en image à partager"},
 {n:"HS OBIS",nf:"CFH OBIS",ic:"🖥️",u:"hs_obis.html",c:"#a5a8ab",nl:"Reizigersscherm in de trein, ook live met een NS-treinnummer",fr:"Écran voyageurs à bord, aussi en direct avec un numéro de train NS"},
 {n:"HS OBIS vervangbus",nf:"OBIS bus de remplacement CFH",ic:"🚌",u:"hs_obis_bus.html",c:"#ffc917",nl:"Reizigersscherm in de vervangende bussen van HS Touring",fr:"Écran voyageurs dans les bus de remplacement CFH Touring"},
@@ -506,7 +506,7 @@ var GRP={rz:["Reizigers","Voyageurs","#ff4136"],ow:["Onderweg","En route","#4d7c
 var TMAP={"#abonnementen":["rz","card"],"hs_qr_ticketing_styled.html":["rz","ticket"],"#uvb":["rz","receipt"],"#meldingen":["rz","bell"],"#beheer":["rz","alert"],
  "hs_in_dienst.html":["ow","clock"],"HS_DMI.html":["ow","cab"],"hs_obis.html":["ow","screen"],"hs_obis_bus.html":["ow","bus"],
  "hs_net.html":["net","net"],"hs_lijnkaart.html":["net","map"],"hs_spoorboekje.html":["net","book"],"hs_vertrekstaat.html":["net","poster"],
- "hs_reisinformatie.html":["sta","board"],"hs_insta.html":["com","camera"],"hs_treinstats.html":["com","chart"],
+ "hs_reisinformatie.html":["sta","board"],"hs_social.html":["com","camera"],"hs_insta.html":["com","camera"],"hs_treinstats.html":["com","chart"],
  "https://gemini.google.com":["ext","spark"],"https://github.com":["ext","code"],"HS_MentaleBijstand.html":["bij","heart"]};
 var FLT="",ML=null,UL=null,AL=null,HST=null;
 function tm(x){return TMAP[x.u]||["ext","spark"]}
@@ -531,7 +531,7 @@ IC.menu='<path d="M4 7h16M4 12h16M4 17h16"/>';
 function dzStatic(){var h=new Date().getHours();$("hig").textContent=h<6?TX("Goedenacht","Bonne nuit"):h<12?TX("Goedemorgen","Bonjour"):h<18?TX("Goedemiddag","Bon après-midi"):TX("Goedenavond","Bonsoir");
  $("hid").textContent=new Date().toLocaleDateString(L.fr&&!L.nl?"fr-BE":"nl-NL",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,function(c){return c.toUpperCase()})+(HST?" · "+stTx(HST,1):"");
  $("srci").innerHTML=ic("search",22);$("q").placeholder=matchMedia("(max-width:860px)").matches?TX("Zoek een tool, abonnement, melding…","Outil, abonnement, signalement…"):TX("Wat wil je doen? Zoek een tool, abonnement of melding…","Que veux-tu faire ? Cherche un outil, un abonnement ou un signalement…");
- $("chips").innerHTML=[["u","hs_qr_ticketing_styled.html","ticket",TX("Kaartje maken","Créer un billet")],["a","uvn","receipt",TX("UvB schrijven","Rédiger un report")],["a","sb","alert",TX("Storing melden","Signaler une perturbation")],["u","hs_in_dienst.html","clock",TX("In dienst melden","Prendre son service")]].map(function(x){
+ $("chips").innerHTML=[["u","hs_qr_ticketing_styled.html","ticket",TX("Kaartje maken","Créer un billet")],["a","uvn","receipt",TX("UvB schrijven","Rédiger un report")],["a","sb","alert",TX("Storing melden","Signaler une perturbation")],["u","hs_in_dienst.html","clock",TX("In dienst melden","Prendre son service")],["u","hs_social.html","camera",TX("Social-plaatje maken","Créer une image")]].map(function(x){
   return x[0]==="u"?'<a class="chip" href="'+x[1]+'">'+ic(x[2],17)+esc(x[3])+'</a>':'<button type="button" class="chip" data-act="'+x[1]+'">'+ic(x[2],17)+esc(x[3])+'</button>'}).join("");
  var on=null;try{on=JSON.parse(localStorage.getItem("hsdienst")||"null")}catch(e){}$("whos").textContent=on&&on.on?TX("in dienst sinds ","en service depuis ")+hm(on.t):TX("ontgrendeld","déverrouillé");
  dzWait();dzToday()}

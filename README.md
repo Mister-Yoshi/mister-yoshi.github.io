@@ -459,6 +459,12 @@ Op de vertrekborden (HS Reisinformatie, startpagina → Vertrek → HS) en het g
 
 - **Perronbord groot: scrollende haltes**: bij een lange route staan alle haltes op het bord en scrollt de lijst langzaam omhoog (eerst 3,5 s stil bovenaan, ± één halte per seconde, 3,5 s stil bij de eindhalte, vervagen en opnieuw), ook bij splitsende treinen met hun aftakking. Past de route, dan staat hij stil. De verversing laat de lijst niet opnieuw beginnen; alleen een nieuwe trein begint bovenaan. Met "minder beweging" aan blijft de korte lijst met "…".
 
+## HS Social (`hs_social.html`)
+
+Beeldstudio voor sociale media, als HS-dienst (tegel en snelknop in HS Diensten; alleen open na de personeelslogin). Kies links een onderwerp, in het midden het formaat (Post 1:1, Story 9:16, Breed 16:9) en rechts de gegevens, de taal op het plaatje (NL, FR of NL + FR) en het bijschrift. *Download PNG* slaat het plaatje op.
+
+Onderwerpen: Storing en werkzaamheden (uit de HS-status), Nieuw op het net, Station in beeld (lijnen, eerste en laatste trein), Lijn op de kaart (route, rijtijd, frequentie, materieel), Materieel (ook push-pull loc + rijtuigen), Dienstregelingswissel (verschil met de concept-dienstregeling), HS in cijfers, Reizigers (Mijn HS, maximumtarief, melden, abonnement), Personeel (vacature HS of HSInfra) en Groet / wist-je-dat. Alle cijfers komen uit HS-net; ingevulde teksten blijven op het apparaat.
+
 ## HS Insta-generator (`hs_insta.html`)
 
 Maakt Instagram-plaatjes van meldingen op het HS-net. Tegel bij Diensten op de startpagina.
