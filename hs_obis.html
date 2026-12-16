@@ -827,6 +827,8 @@ $('auto').onclick=()=>timer?stopAuto():startAuto();
 $('spd').onchange=()=>{if(timer)startAuto()};
 $('rst').onclick=()=>{stopAuto();i=0;stopped=false;parse();sync();render()};
 ['lnl','lfr'].forEach(id=>$(id).addEventListener('input',e=>{if(e.target.checked)$('lde').checked=false;else if(!$('lnl').checked&&!$('lfr').checked&&!$('lde').checked)e.target.checked=true}));
+/* elke latere herteken (live-rit, lege staat, andere schermvormen) ook vertalen */
+try{new MutationObserver(()=>{if(LG().de)deTx()}).observe($('screen'),{childList:true,subtree:true,characterData:true})}catch(e){}
 $('lde').addEventListener('input',e=>{if(e.target.checked){$('lnl').checked=false;$('lfr').checked=false}else if(!$('lnl').checked&&!$('lfr').checked)$('lnl').checked=true});
 ['stops','delay','manual','ttype','view','storing','smsg','lnl','lfr','lde','sty','rdark','rtxt','lnum'].forEach(id=>$(id).addEventListener('input',render));
 $('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():$('screen').requestFullscreen()}catch(x){}};
