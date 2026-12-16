@@ -316,7 +316,7 @@ html,body{background-color:#060b18}
 <a class="hm" id="hmb" href="index.html#diensten" aria-label="Hoofdmenu">‹</a>
 <svg viewBox="0 0 44 30" aria-hidden="true"><polygon points="8,0 22,0 14,30 0,30" fill="#e8213f"/><polygon points="20,0 34,0 26,30 12,30" fill="#4d82e0" transform="translate(4,0)"/><polygon points="32,0 46,0 38,30 24,30" fill="#9aa2ad" transform="translate(-2,0)"/></svg>
 <div class="br"><b id="brand">HS</b><small id="sub"></small></div>
-<div class="lg"><button id="bn" class="on">NL</button><button id="bf">FR</button></div>
+<div class="lg notr"><button id="bn" class="on">NL</button><button id="bf">FR</button><button id="bd">DE</button></div>
 </header>
 <main>
 <section class="card"><div class="stripe"></div>
@@ -368,6 +368,7 @@ fn:["Conducteur de train","Chef de train","Employé de gare","Autre"],err:"Veuil
 let cf=0,lang="nl",S={on:false,t:0,nr:"",nm:"",fn:0,s0:"",log:[]},LAST=null,HIST=[];
 const $=id=>document.getElementById(id);
 try{const x=JSON.parse(localStorage.getItem("hsdienst")||"null");if(x){S=Object.assign(S,x.S);lang=x.lang||"nl";LAST=x.last||null}try{HIST=JSON.parse(localStorage.getItem("hsdienst_hist")||"[]")}catch(e){HIST=[]}if(!Array.isArray(HIST))HIST=[];if(LAST&&!HIST.some(h=>h.t===LAST.t))HIST.push(LAST);}catch(e){}
+if(window.HS&&HS.langCode)lang=HS.langCode()==="fr"?"fr":"nl";
 function save(){try{localStorage.setItem("hsdienst",JSON.stringify({S,lang,last:LAST}))}catch(e){}try{localStorage.setItem("hsdienst_hist",JSON.stringify(HIST.slice(-200)))}catch(e){}}
 const f=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
 const hm=t=>new Date(t).toLocaleTimeString(lang==="fr"?"fr-BE":"nl-NL",{hour:"2-digit",minute:"2-digit"});
@@ -384,7 +385,7 @@ function psLoad(){const tk=psTok();if(!tk)return;fetch(API+"?hsab=1",{method:"PO
 function render(){
 const t=T[lang];document.documentElement.lang=lang;document.title=t.brand+" – "+(lang==="fr"?"Service":"In dienst");
 $("brand").textContent=t.brand;$("sub").textContent=t.sub;
-$("bn").classList.toggle("on",lang==="nl");$("bf").classList.toggle("on",lang==="fr");
+var LC=HS.langCode?HS.langCode():lang;$("bn").classList.toggle("on",LC==="nl");$("bf").classList.toggle("on",LC==="fr");$("bd").classList.toggle("on",LC==="de");
 ["h1","l1","l2","l3","l4","l6","l7","h2","l5"].forEach(k=>$(k).textContent=t[k]);psDraw();
 $("bin").textContent=t.bin;$("bt0").textContent=t.bt0;$("os0").textContent=t.later;p0Draw();$("l8").textContent=t.l8;$("shc").textContent="📤 "+t.shr;$("shl").textContent="📤 "+t.shrl;$("shl").classList.toggle("hid",S.on||!LAST);$("offx").placeholder=lang==="fr"?"Autre gare…":"Andere halte…";$("offs").textContent=t.later;$("lgt").textContent=S.log.length?t.tap:"";$("esv").textContent=t.sv;$("ecn").textContent=t.cancel;$("el1").textContent=t.et;$("el2").textContent=t.etr;$("el3").textContent=t.eoff;$("el4").textContent=t.edur;if(!edDel)$("edel").textContent=t.del;$("bnb").textContent=t.bnb;$("mans").textContent=t.mans;$("lgh").textContent=t.lgh;$("bnb").disabled=!!S.p;$("hmb").setAttribute("aria-label",t.home);$("bov").textContent=t.bov;$("bpz").textContent=S.p?t.bpe:t.bpz;$("bov").disabled=$("pl").disabled=$("mn").disabled=!!S.p;$("bout").textContent=t.bout;
 const sel=$("fn"),cur=S.on?S.fn:sel.selectedIndex>=0?sel.selectedIndex:0;
@@ -485,7 +486,8 @@ $("esv").onclick=()=>{const e=S.log[ED];if(!e)return edClose();const v=$("et").v
  recalc();save();edClose();render()};
 $("edel").onclick=()=>{if(!edDel){edDel=1;$("edel").classList.add("sure");$("edel").textContent=T[lang].sure;setTimeout(()=>{if(edDel){edDel=0;$("edel").classList.remove("sure");$("edel").textContent=T[lang].del}},4000);return}
  S.log.splice(ED,1);recalc();save();edClose();render()};
-$("bn").onclick=()=>{lang="nl";save();render()};$("bf").onclick=()=>{lang="fr";save();render()};
+/* taal volgt de site (één taal: NL, FR of DE; Duits via de vertaallaag van hs.js) */
+["nl","fr","de"].forEach(c=>{$(c==="nl"?"bn":c==="fr"?"bf":"bd").onclick=()=>{if((HS.langCode?HS.langCode():lang)===c)return;lang=c==="fr"?"fr":"nl";save();if(HS.setLang)HS.setLang(c);else render()}});
 $("bin").onclick=()=>{const nr=$("nr").value.trim(),nm=$("nm").value.trim(),s0=$("s0").value.trim();
 if(!nr||!nm||!s0||!$("t0").value){$("er").textContent=T[lang].err;return}
 $("er").textContent="";const tv=$("t0").value.split(":"),d=new Date();d.setHours(+tv[0],+tv[1],0,0);if(d>Date.now()+60000)d.setDate(d.getDate()-1);$("sm").textContent="";S={on:true,t:d.getTime(),nr,nm,fn:+$("fn").value,s0,log:Array.from({length:Math.min(99,Math.max(0,+$("c0").value||0))},()=>({t:d.getTime(),s:""})),p:0,pt:0};if(P0){S.tr=P0.s;if(P0.off)S.troff=P0.off}p0Reset();save();render();fx(0,T[lang].go,s0+" · "+hm(S.t))};

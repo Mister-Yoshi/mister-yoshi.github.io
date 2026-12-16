@@ -4,6 +4,7 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+"HS": "HE",
 "Dienstregeling HS": "Fahrplan HE",
 "Volgende ▸": "Weiter ▸",
 "▶ Afspelen": "▶ Abspielen",
