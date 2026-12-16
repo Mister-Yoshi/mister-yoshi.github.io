@@ -779,7 +779,7 @@ body.only-nl .dma .fr,body.only-fr .dma .nl,body:not(.only-nl):not(.only-fr) .dm
 .sbh b{font-size:15px}.sbh b span{font-size:inherit}
 .sbl{border:0;background:none;color:#a9c0ff;font:inherit;font-size:13px;cursor:pointer;padding:4px 6px;border-radius:8px}.sbl:hover{background:rgba(255,255,255,.06)}
 .sbm{margin:4px 0;color:var(--dim);font-size:14px}
-.sdr{display:grid;grid-template-columns:62px 46px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.06);font-size:15px}
+.sdr{display:grid;grid-template-columns:62px 54px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.06);font-size:15px}
 .sdr:first-of-type{border-top:0}
 .sdr .tm{font:600 17px "IBM Plex Mono",ui-monospace,monospace}.sdr .tm s{display:block;text-decoration:none;color:#ff6b5e;font-size:12px}
 .sdr .ty{font-size:11.5px;font-weight:800;text-align:center;border-radius:6px;background:#e9eef8;color:#0e1a38;padding:3px 0}
@@ -999,3 +999,4 @@ body.only-nl .matc .mv small .fr,body.only-fr .matc .mv small .nl{display:none}
 /* eigen lijnnummers bij NS-treinen */
 .lnr{display:inline-block;vertical-align:.12em;margin-right:8px;padding:1px 7px;border-radius:5px;background:#4d7cff;color:#fff;font:700 .72em "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.02em;line-height:1.45}
 .lnr.tnr{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);font-weight:600}
+.sdr .ty.ln{background:#4d7cff;color:#fff;font-family:"IBM Plex Mono",ui-monospace,monospace}.sdr .ty.tn2{background:transparent;color:var(--ink,#eef3fc);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);font:600 11.5px "IBM Plex Mono",ui-monospace,monospace}
