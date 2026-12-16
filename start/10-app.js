@@ -200,7 +200,14 @@
   };
   var apply0 = window.apply;
   if (apply0) window.apply = apply = function () { apply0.apply(this, arguments); draw(); };
-  MQ.addEventListener ? MQ.addEventListener("change", draw) : MQ.addListener(draw);
+  /* scherm breder dan telefoon: de personeelspagina bestaat daar niet, dus naar Start (geen lege pagina);
+     weer smal met Personeel gekozen: terug naar de personeelspagina */
+  var onMQ = function () {
+    if (!MQ.matches) { if (location.hash === "#pers" || pers.classList.contains("on")) go0("home"); }
+    else if (KANT === "pers" && (location.hash === "" || location.hash === "#home")) { go("pers"); return; }
+    draw();
+  };
+  MQ.addEventListener ? MQ.addEventListener("change", onMQ) : MQ.addListener(onMQ);
   window.addEventListener("storage", function (e) { if (e.key === "hsdienst" || e.key === "hs_abo2") draw(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) draw(); });
   clearInterval(PT); PT = setInterval(function () { if (!document.hidden && MQ.matches) { if (KANT === "pers") { $("aphi").innerHTML = persHi(); if (!$("apovf") || $("apovf").hidden) persDraw(); } } }, 30000);
@@ -208,6 +215,7 @@
   /* start: op de telefoon met Personeel als laatste keuze meteen naar de dienst */
   check().then(function () { if (MQ.matches && KANT === "pers" && (location.hash === "" || location.hash === "#home" || location.hash === "#pers")) go("pers"); else draw(); });
   if (MQ.matches && location.hash === "#pers") go("pers");
+  else if (!MQ.matches && location.hash === "#pers") go0("home"); /* link of bladwijzer naar #pers op een groot scherm */
   draw();
   window.HSApp = { draw: draw };
 })();
