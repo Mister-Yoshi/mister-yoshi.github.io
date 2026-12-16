@@ -4,6 +4,8 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+"Taal: NL · FR · DE": "Sprache: NL · FR · DE",
+"Geen storing": "Keine Störung",
 "Taal van de meldingen": "Sprache der Benachrichtigungen", "Pushmeldingen komen in één taal, ook als de site in een andere taal staat.": "Benachrichtigungen kommen in einer Sprache, auch wenn die Seite in einer anderen Sprache angezeigt wird.",
 "Discord-berichten": "Discord-Nachrichten", "Taal van de berichten over storingen, werkzaamheden en staking in het Discord-kanaal. Altijd één taal.": "Sprache der Nachrichten über Störungen, Bauarbeiten und Streiks im Discord-Kanal. Immer eine Sprache.",
 "Opslaan mislukt. Is de Worker bijgewerkt?": "Speichern fehlgeschlagen. Ist der Worker aktuell?",

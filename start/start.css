@@ -914,7 +914,7 @@ body.only-nl .matc .mv small .fr,body.only-fr .matc .mv small .nl{display:none}
  .apdot{display:flex;align-items:center;gap:6px;flex:1;min-width:0;margin-left:auto;max-width:max-content;background:rgba(6,11,24,.55);border:1px solid rgba(255,255,255,.14);color:#e8edf7;border-radius:999px;padding:5px 10px 5px 8px;font:600 11.5px Outfit,system-ui,sans-serif;cursor:pointer}
  .apdot i{width:8px;height:8px;border-radius:50%;background:#1fd38a;flex:none}.apdot.on i{background:var(--c)}
  .apdot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .aplng{display:flex;background:rgba(6,11,24,.55);border-radius:9px;padding:2px}
+ .aplng{display:flex;flex:none;background:rgba(6,11,24,.55);border-radius:9px;padding:2px}
  .aplng button{background:transparent;border:0;color:#9fb0cf;font:700 11.5px Outfit,system-ui,sans-serif;padding:5px 7px;border-radius:7px;cursor:pointer}
  .aplng button[aria-pressed=true]{background:#fff;color:#0b1c38}
  .apsw{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:14px 0 0;background:rgba(6,11,24,.5);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px}
@@ -1098,3 +1098,6 @@ body.only-nl .matc .mv small .fr,body.only-fr .matc .mv small .nl{display:none}
 @media(max-width:560px){#vstaat .val{height:24px;min-width:52px;padding:0 6px;font-size:13px}#vstaat .val.tn{font-size:11.5px;white-space:nowrap}#vstaat .val.tn small{display:none}}
 #vstaat .val{width:84px;min-width:0}@media(max-width:560px){#vstaat .val{width:58px}}
 #vstaat .val.tn{margin-left:0}
+/* app-kop met drie talen (NL/FR/DE): op smalle telefoons wat compacter, zodat de status leesbaar blijft */
+@media (max-width:430px){.aplng button{padding:5px 6px}.aptt{font-size:16px}}
+@media (max-width:400px){.appp .aptt{font-size:15px}.apdot{padding:5px 8px 5px 7px}}

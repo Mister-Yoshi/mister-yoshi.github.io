@@ -34,7 +34,7 @@
     pers: [["pers", "dienst", "Dienst", "Service"], ["@hs_diensten.html?na=beheer", "storing", "Storing", "Perturb."], ["@hs_qr_ticketing_styled.html#controle", "scan", "Scan", "Scanner"], ["@hs_net.html", "net", "HS Net", "Réseau"], ["meer", "meer", "Meer", "Plus"]]
   };
   var MEER = {
-    klant: [["storingen", "⚠️", "Storingen", "Perturbations"], ["grens", "🌐", "Grens", "Frontière"], ["lijnkaart", "🗺️", "Lijnkaart", "Carte"], ["live", "📡", "Live", "En direct"], ["materieel", "🚄", "Materieel", "Matériel"], ["kaartjes", "🎫", "Kaartjes", "Billets"], ["@hs_abonnement.html", "🪪", "Mijn HS", "Mon CFH"], ["instellingen", "⚙️", "Instellingen", "Réglages"], ["#taal", "🌍", "NL / FR", "NL / FR"]],
+    klant: [["storingen", "⚠️", "Storingen", "Perturbations"], ["grens", "🌐", "Grens", "Frontière"], ["lijnkaart", "🗺️", "Lijnkaart", "Carte"], ["live", "📡", "Live", "En direct"], ["materieel", "🚄", "Materieel", "Matériel"], ["kaartjes", "🎫", "Kaartjes", "Billets"], ["@hs_abonnement.html", "🪪", "Mijn HS", "Mon CFH"], ["instellingen", "⚙️", "Instellingen", "Réglages"], ["#taal", "🌍", "Taal: NL · FR · DE", "Langue : NL · FR · DE"]],
     pers: [["@hs_diensten.html?na=abonnementen", "🪪", "Abonnementen", "Abonnements"], ["@hs_qr_ticketing_styled.html", "🎫", "Kaartje maken", "Créer un billet"], ["@hs_in_dienst.html", "🕘", "HS In dienst", "CFH En service"], ["@hs_reisinformatie.html", "🚉", "Reisinformatie", "Infos voyageurs"], ["@hs_vertrekstaat.html", "🪧", "Vertrekstaat", "Affiche"], ["@hs_spoorboekje.html", "📖", "Spoorboekje", "Indicateur"], ["@hs_lijnkaart.html", "🗺️", "Lijnkaart", "Carte"], ["@hs_diensten.html", "🧰", "Alle diensten", "Tous les services"], ["#uit", "🔒", "Uitloggen", "Déconnexion"]]
   };
 
@@ -42,7 +42,7 @@
   var main = document.querySelector(".main");
   var hd = document.createElement("div"); hd.id = "aph"; hd.className = "aph";
   hd.innerHTML = '<i class="aps a"></i><i class="aps b"></i><i class="aps c"></i><div class="aprow"><span class="aplg"><img src="images/hs-logo.png" alt="HS"></span><b class="aptt" id="aptt"></b>' +
-    '<button type="button" class="apdot" id="apdot"></button><span class="aplng"><button type="button" data-l="nl">NL</button><button type="button" data-l="fr">FR</button></span></div>' +
+    '<button type="button" class="apdot" id="apdot"></button><span class="aplng notr" role="group" aria-label="Taal / Langue / Sprache"><button type="button" data-l="nl">NL</button><button type="button" data-l="fr">FR</button><button type="button" data-l="de">DE</button></span></div>' +
     '<div class="apsw" role="tablist" aria-label="Reizen of personeel"><button type="button" role="tab" data-k="klant"></button><button type="button" role="tab" data-k="pers"></button><i class="apknob"></i></div>' +
     '<div class="aphi" id="aphi"></div>';
   main.insertBefore(hd, main.firstChild);
@@ -62,8 +62,9 @@
     var on = MQ.matches; document.body.classList.toggle("appm", on); document.body.classList.toggle("appp", on && KANT === "pers");
     if (!on) return;
     var fr = F(), cur = (location.hash || "#home").slice(1);
-    $("aptt").textContent = KANT === "pers" ? W("HS-Personeel", "Personnel CFH") : W("HS", "CFH");
-    hd.querySelectorAll(".aplng [data-l]").forEach(function (b) { b.setAttribute("aria-pressed", !!L[b.dataset.l]); });
+    /* alleen het merk: de schakelaar eronder zegt al Reizen of Personeel (met drie taalknoppen is de kop anders te vol) */
+    $("aptt").textContent = HS.isDE && HS.isDE() ? "HE" : W("HS", "CFH");
+    hd.querySelectorAll(".aplng [data-l]").forEach(function (b) { b.setAttribute("aria-pressed", (HS.langCode ? HS.langCode() : L.fr && !L.nl ? "fr" : "nl") === b.dataset.l); });
     hd.querySelectorAll(".apsw [data-k]").forEach(function (b) { b.textContent = b.dataset.k === "pers" ? W("Personeel", "Personnel") : W("Reizen", "Voyager"); b.setAttribute("aria-selected", b.dataset.k === KANT); });
     hd.querySelector(".apsw").classList.toggle("r", KANT === "pers");
     var st = ST[cfg.type] || ST.operationeel, act = cfg.type !== "operationeel";
@@ -72,7 +73,7 @@
     $("aphi").innerHTML = KANT === "pers" ? persHi() : esc(groet());
     nav.innerHTML = NAV[KANT].map(function (x) {
       var on2 = x[0] === cur || (x[0] === "pers" && cur === "pers") || (x[0] === "meer" && !sh.hidden);
-      return '<button type="button" data-ap="' + x[0] + '"' + (on2 ? ' aria-current="page"' : "") + ">" + svg(x[1]) + "<span>" + esc(fr ? x[3] : x[2]) + "</span></button>";
+      return '<button type="button" data-ap="' + x[0] + '"' + (on2 ? ' aria-current="page"' : "") + ">" + svg(x[1]) + (x[0] === "pers" ? '<span class="notr">' + esc(fr ? x[3] : HS.isDE && HS.isDE() ? "Dienst" : x[2]) : "<span>" + esc(fr ? x[3] : x[2])) + "</span></button>";
     }).join("");
     if (KANT === "klant") abDraw(); else persDraw();
   }
@@ -137,7 +138,7 @@
       if (L3.length) h += '<ul class="aplog">' + L3.map(function (e) { return "<li><b>" + hhmm(e.t) + "</b><span>" + esc(e.s || W("Overstap", "Changement")) + (e.off ? " · " + esc(W("uit in ", "descendu à ") + e.off) : "") + "</span></li>"; }).join("") + "</ul>";
       h += '<a class="aplink" href="hs_in_dienst.html">' + esc(W("Open HS In dienst", "Ouvrir CFH En service")) + svg("go") + "</a></div>";
     } else h += '<div class="card apd off"><b>' + esc(W("Je bent niet in dienst", "Vous n’êtes pas en service")) + '</b><p class="apsub">' + esc(W("Meld je aan in HS In dienst; daarna staat je dienst hier.", "Prenez votre service dans CFH En service ; il apparaîtra ici.")) + '</p><a class="apbig" href="hs_in_dienst.html">' + esc(W("In dienst melden", "Prendre son service")) + "</a></div>";
-    h += '<a class="card apst' + (act ? " on" : "") + '" style="--c:' + st.c + '" href="hs_diensten.html?na=beheer"><i></i><span><b>' + esc(act ? lab(cfg.type) + W(" · live", " · en cours") : W("Geen storing live", "Aucune perturbation")) + "</b><small>" + esc(act ? ((fr ? cfg.fr || cfg.nl : cfg.nl) || "") : W("Tik om een melding te maken", "Touchez pour créer un avis")) + "</small></span>" + svg("go") + "</a>";
+    h += '<a class="card apst' + (act ? " on" : "") + '" style="--c:' + st.c + '" href="hs_diensten.html?na=beheer"><i></i><span><b>' + esc(act ? lab(cfg.type) + W(" · live", " · en cours") : W("Geen storing", "Aucune perturbation")) + "</b><small>" + esc(act ? ((fr ? cfg.fr || cfg.nl : cfg.nl) || "") : W("Tik om een melding te maken", "Touchez pour créer un avis")) + "</small></span>" + svg("go") + "</a>";
     h += '<div class="apgrid">' + [["hs_diensten.html?na=beheer", "storing", "Storingen", "Perturbations", "#ff8a80"], ["hs_qr_ticketing_styled.html#controle", "scan", "Controleren", "Contrôler", "#ffc917"], ["hs_diensten.html?na=abonnementen", "abo", "Abonnementen", "Abonnements", "#a9c0ff"], ["hs_qr_ticketing_styled.html", "tk", "Kaartje maken", "Créer un billet", "#5fe5ad"]]
       .map(function (x) { return '<a class="aptile" href="' + x[0] + '" style="--c:' + x[4] + '">' + svg(x[1]) + "<span>" + esc(fr ? x[3] : x[2]) + "</span></a>"; }).join("") + "</div>";
     pers.innerHTML = h;
@@ -170,7 +171,7 @@
     if (k === "meer") return meer(sh.hidden);
     meer(false);
     if (k.charAt(0) === "@") { location.href = k.slice(1); return; }
-    if (k === "#taal") { if (L.nl && !L.fr) { tog("fr"); tog("nl"); } else if (L.fr && !L.nl) { tog("nl"); } else tog("fr"); return; }
+    if (k === "#taal") { var c0 = HS.langCode ? HS.langCode() : "nl"; if (HS.setLang) HS.setLang(c0 === "nl" ? "fr" : c0 === "fr" ? "de" : "nl"); return; } /* volgende taal: NL → FR → DE */
     if (k === "#uit") { try { sessionStorage.removeItem("hs_tok"); localStorage.removeItem("hs_tok_keep"); } catch (e) {} UNL = false; go("pers"); return; }
     go(k);
   }
@@ -181,7 +182,8 @@
     KANT = b.dataset.k; try { localStorage.setItem("hs_app_kant", KANT); } catch (x) {}
     go(KANT === "pers" ? "pers" : "home");
   });
-  hd.querySelectorAll(".aplng [data-l]").forEach(function (b) { b.onclick = function () { tog(b.dataset.l); }; });
+  /* altijd één taal; Duits loopt via de vertaallaag van hs.js (herlaadt de pagina) */
+  hd.querySelectorAll(".aplng [data-l]").forEach(function (b) { b.onclick = function () { var c = b.dataset.l, cur = HS.langCode ? HS.langCode() : "nl"; if (c === cur) return; if (HS.setLang) HS.setLang(c); else tog(c); }; });
   $("apdot").onclick = function () { if (KANT === "pers") location.href = "hs_diensten.html?na=beheer"; else go("storingen"); };
 
   /* go() en de taal aanvullen: na elke wissel de app opnieuw tekenen */
