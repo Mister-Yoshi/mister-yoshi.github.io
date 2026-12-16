@@ -204,8 +204,14 @@ async function handle(req, env, ctx) {
           if (/^\d{4}-\d{2}-\d{2}$/.test(n.cfg.drf || "")) cfg.drf = n.cfg.drf; // geldig vanaf
           // regionale dochter (merknaam): naam NL/FR, kleur, per gewest wie de regionale treinen rijdt ("hs" of "rm")
           if (n.cfg.rm && typeof n.cfg.rm === "object") { const r = n.cfg.rm, g = {};
-            ["Nederlands-Vlaamse", "Française", "Rutledge"].forEach((k) => { if (r.g && (r.g[k] === "rm" || r.g[k] === "hs")) g[k] = r.g[k]; });
+            const gwOk = (k) => typeof k === "string" && k.length <= 40 && !/[\u0000-\u001f<>"]/.test(k); // gewestnamen komen uit de kaart (ook nieuwe, bv. na een hereniging)
+            Object.keys(r.g && typeof r.g === "object" ? r.g : {}).slice(0, 16).forEach((k) => { if (gwOk(k) && (r.g[k] === "rm" || r.g[k] === "hs")) g[k] = r.g[k]; });
             cfg.rm = { n: String(r.n || "").slice(0, 24), nf: String(r.nf || "").slice(0, 24), col: /^#[0-9a-fA-F]{6}$/.test(r.col || "") ? r.col : "#2bb39a", g }; }
+          // gewesten: taal op de borden per gewest ("nl" | "fr" | "de" | "" = taal van het bord)
+          if (n.cfg.gwc && typeof n.cfg.gwc === "object") { const gc = {};
+            Object.keys(n.cfg.gwc).slice(0, 16).forEach((k) => { const v = n.cfg.gwc[k]; if (typeof k !== "string" || k.length > 40 || /[\u0000-\u001f<>"]/.test(k) || !v || typeof v !== "object") return;
+              gc[k] = { l: /^(nl|fr|de)$/.test(v.l) ? v.l : "" }; });
+            cfg.gwc = gc; }
         }
         const poi = Array.isArray(n.poi) ? n.poi.filter((q) => q && typeof q.id === "string" && isFinite(+q.x) && isFinite(+q.y)).slice(0, 400) : []; // locaties: luchthaven, haven…
         // geplande werkzaamheden (HS Net → Planning): alleen bekende velden, oude (> 7 dagen voorbij) vallen weg

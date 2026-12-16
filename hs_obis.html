@@ -574,7 +574,7 @@ body[data-src=ns] #c-stor{display:none!important}
       <div class="cgb">
         <label>Scherm<select id="sty"><option value="obis">OBIS</option><option value="obc">OBIS klassiek</option><option value="ris">RIS (SLT)</option><option value="arv" hidden disabled>Arriva-scherm</option></select></label>
         <label>Inhoud<select id="view"><option value="auto">Automatisch</option><option value="journey">Rit</option><option value="conn">Aansluitingen</option></select></label>
-        <div class="lgs"><span>Taal</span><label class="ck"><input id="lnl" type="checkbox" checked> NL</label><label class="ck"><input id="lfr" type="checkbox" checked> FR</label></div>
+        <div class="lgs"><span>Taal</span><label class="ck"><input id="lnl" type="checkbox" checked> NL</label><label class="ck"><input id="lfr" type="checkbox" checked> FR</label><label class="ck" title="Hoch-Hoggynesisch (Duits), voor Süd-Hoggynesien. Alleen, niet samen met NL of FR."><input id="lde" type="checkbox"> DE</label></div>
       </div>
       <div class="cgb">
         <label id="rdl" class="ck hidx"><input id="rdark" type="checkbox"> RIS donker</label>
@@ -604,7 +604,7 @@ body[data-src=ns] #c-stor{display:none!important}
     </div>
     <div class="cg" id="c-stor">
       <div class="cgh"><b>Storing</b><label class="ck sw"><input id="storing" type="checkbox"> Aan</label></div>
-      <div class="cgb"><label class="grow">Reden (NL ; FR)<input id="smsg" value="seinstoring bij Rutledge ; dérangement de signalisation à Rutledge"></label></div>
+      <div class="cgb"><label class="grow">Reden (NL ; FR)<input id="smsg" value="seinstoring bij Rutledge ; dérangement de signalisation à Rutledge" title="NL ; FR ; DE (DE is optioneel, voor Duitstalige schermen)"></label></div>
     </div>
   </div>
 
@@ -639,12 +639,17 @@ function empty(){stopped=false;i=0;const l=LG(),nl='Momenteel geen reisinformati
   setBadge();$('type').className='badge'+($('ttype').value==='TGV'?' tgv':'');
   $('dest').innerHTML='';$('line').innerHTML='';$('screen').classList.remove('storing');
   $('mid').innerHTML=`<div class="lbl">${B('Reisinformatie','Informations de voyage')}</div><div class="name nonetxt">${l.nl?nl:fr}</div>${l.nl&&l.fr?`<div class="sub">${fr}</div>`:''}`;
-  $('ann').innerHTML=(l.nl?`<p>🇳🇱 ${nl}</p>`:'')+(l.fr?`<p>🇫🇷 ${fr}</p>`:'');
-  window._a=[nl,fr];$('clock').textContent=$('manual').value}
+  $('ann').innerHTML=l.de?`<p>🇩🇪 ${DEX[nl]}</p>`:(l.nl?`<p>🇳🇱 ${nl}</p>`:'')+(l.fr?`<p>🇫🇷 ${fr}</p>`:'');
+  window._a=[nl,fr,DEX[nl]];$('clock').textContent=$('manual').value;deTx()}
 function cl(ref){const c=mm($('manual').value);return c+1440*Math.round((ref-c)/1440)}
 function setBadge(){const b=$('type'),l=$('lnum').value.trim();b.textContent=$('ttype').value;if(l){const e=document.createElement('i');e.textContent=l;b.appendChild(e)}}
 function mm(t){const r=/^(\d{1,2}):(\d{2})$/.exec(t);return r?+r[1]*60+ +r[2]:0}
-function LG(){const n=$('lnl').checked,f=$('lfr').checked;return n||f?{nl:n,fr:f}:{nl:true,fr:false}}
+function LG(){if($('lde')&&$('lde').checked)return{nl:true,fr:false,de:true};const n=$('lnl').checked,f=$('lfr').checked;return n||f?{nl:n,fr:f}:{nl:true,fr:false}}
+/* Duits (Hoch-Hoggynesisch, Süd-Hoggynesien): het scherm wordt in het Nederlands opgebouwd en daarna per tekst vertaald. Altijd één taal: DE staat nooit samen met NL of FR. */
+const DEX={"Reisinformatie":"Reiseinformation","Momenteel geen reisinformatie beschikbaar":"Derzeit keine Reiseinformation verfügbar","U bent in":"Sie sind in","Vertrek":"Abfahrt","Aankomst":"Ankunft","Spoor":"Gleis","Rechts":"Rechts","Links":"Links","rechts":"rechts","links":"links","↑ rijrichting":"↑ Fahrtrichtung","rijrichting":"Fahrtrichtung","Daarna":"Danach","Naar":"Nach","Deze trein stopt in":"Dieser Zug hält in","Op tijd":"Pünktlich","Volgende halte":"Nächster Halt","Over":"In","Overstappen":"Umsteigen","Aansluitingen":"Anschlüsse","Geen aansluitingen":"Keine Anschlüsse","Haast u":"Beeilen Sie sich","Gemist":"Verpasst","Vervalt":"Fällt aus","Eindstation":"Endstation","Wij naderen":"Wir erreichen","Wij wensen u een prettige dag":"Wir wünschen Ihnen einen angenehmen Tag","nu":"jetzt","Deze trein splitst hier":"Dieser Zug wird hier geteilt","Deze trein wordt hier gekoppeld":"Dieser Zug wird hier vereinigt","Stoptrein":"Regionalzug","Sneltrein":"Schnellzug","Bron: HS Net":"Quelle: HE-Netz","🔁 Overstappen:":"🔁 Umsteigen:","LINKS":"LINKS","RECHTS":"RECHTS","Uitstappen":"Ausstieg","Storing":"Störung","Werkzaamheden":"Bauarbeiten"};
+const DEP=[[/^Naar (.+)$/,"Nach $1"],[/^Spoor (.+)$/,"Gleis $1"],[/^Aansluitingen in (.+)$/,"Anschlüsse in $1"],[/^Storing: ?(.*)$/,"Störung: $1"],[/^Werkzaamheden: ?(.*)$/,"Bauarbeiten: $1"],[/^Welkom in de (.+?) naar:?$/,"Willkommen im $1 nach:"],[/^Welkom in de (.*)$/,"Willkommen im $1"],[/^Deze trein splitst in (.+)$/,"Dieser Zug wird geteilt in $1"],[/^Het voorste deel rijdt naar (.+)$/,"Der vordere Zugteil fährt nach $1"],[/^Ander deel naar (.+)$/,"Anderer Zugteil nach $1"],[/^Ander deel komt uit (.+)$/,"Anderer Zugteil kommt aus $1"],[/^Uitstappen aan de (linkerkant|rechterkant)\.?$/,(m,a)=>"Ausstieg "+(a==="linkerkant"?"links":"rechts")],[/^Wij hebben (\d+) minuten vertraging$/,"Wir haben $1 Minuten Verspätung"],[/^(\d+) minuten vertraging$/,"$1 Minuten Verspätung"]];
+function deOne(t){const k=t.trim();if(!k)return t;if(DEX[k]!=null)return t.replace(k,DEX[k]);for(const [r,v] of DEP)if(r.test(k))return t.replace(k,k.replace(r,v));return t}
+function deTx(){if(!LG().de)return;['screen'].forEach(id=>{const R0=$(id);if(!R0)return;const w=document.createTreeWalker(R0,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const v=deOne(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}})}
 function B(a,b){const l=LG();return l.nl&&l.fr?`${a} <span>/ ${b}</span>`:l.fr?b:a}
 function connHtml(s,dl){if(typeof LIVEC!=='undefined'&&LIVEC&&LIVEC.n===s.n)return liveConn(s);const L=s.tr?s.tr.split(',').map(x=>x.trim()).filter(Boolean):[];
   if(!L.length)return `<div class="lbl">${B('Aansluitingen','Correspondances')}</div><div class="name" style="font-size:clamp(24px,5vw,44px)">${B('Geen aansluitingen','Aucune correspondance')}</div>`;
@@ -674,7 +679,7 @@ function render(){
     h=`<div class="lbl">${rem<=2&&rem>=0?B('Wij naderen','Nous approchons'):B('Volgende halte','Prochain arrêt')}</div><div class="name">${s.n}</div>
     <div class="facts">${F(B('Aankomst','Arrivée'),t+(dl?'<em>+'+dl+'</em>':''),dl?'late':'')}${F(B('Over','Dans'),rem>0?rem+' min':B('nu','maintenant'))}${sp}</div><div class="bar"><i style="width:${pct}%"></i></div>${tr}`;
   }
-  const stor=$('storing').checked,[rn,rf]=$('smsg').value.split(';').map(x=>x.trim()),vw=$('view').value;
+  const stor=$('storing').checked;let [rn,rf,rd]=$('smsg').value.split(';').map(x=>x.trim());if(LG().de&&rd)rn=rd;const vw=$('view').value;
   const conn=vw==='conn',both=vw==='auto'&&stopped&&!!s.tr;
   $('screen').classList.toggle('storing',stor);
   const lg=LG(),al=stor?`<div class="alert">${lg.nl?STL(0)+(rn||''):STL(1)+(rf||'')}${lg.nl&&lg.fr?'<small>Perturbation : '+(rf||'')+'</small>':''}</div>`:'';
@@ -684,13 +689,15 @@ function render(){
   const nowEl=document.querySelector('.st.now'),rt=document.querySelector('.route');if(nowEl&&rt.offsetParent){const a=nowEl.getBoundingClientRect(),b=rt.getBoundingClientRect();rt.scrollLeft+=a.left+a.width/2-(b.left+b.width/2)}
   const nl=stopped?(last?`Dames en heren, wij zijn aangekomen in ${s.n}. Wij wensen u een prettige dag.`:i===0?`Dames en heren, welkom aan boord. Deze trein vertrekt uit ${s.n} om ${dpt}.`:`Dames en heren, wij zijn nu in ${s.n}. ${typeof LIVE!=='undefined'&&LIVE?'':'Uitstappen aan de '+(s.d==='L'?'linkerkant':'rechterkant')+'.'}${s.tr?' Overstap mogelijk op '+s.tr+'.':''} Wij vertrekken om ${dpt}.`):`Dames en heren, volgende halte: ${s.n}, aankomst ${t}.${dl?` Wij hebben ${dl} minuten vertraging.`:''}`;
   const fr=stopped?(last?`Mesdames et messieurs, nous sommes arrivés à ${s.n}. Nous vous souhaitons une agréable journée.`:i===0?`Mesdames et messieurs, bienvenue à bord. Ce train part de ${s.n} à ${dpt}.`:`Mesdames et messieurs, nous sommes à ${s.n}. ${typeof LIVE!=='undefined'&&LIVE?'':'Sortie à '+(s.d==='L'?'gauche':'droite')+'.'}${s.tr?' Correspondances : '+s.tr+'.':''} Départ à ${dpt}.`):`Mesdames et messieurs, prochain arrêt : ${s.n}, arrivée à ${t}.${dl?` Nous avons ${dl} minutes de retard.`:''}`;
-  const A=[stor?`Let op: ${rn||'storing'}. `+nl:nl,stor?`Attention : ${rf||'perturbation'}. `+fr:fr];
-  $('ann').innerHTML=`${LG().nl?`<p>🇳🇱 ${A[0]}</p>`:''}${LG().fr?`<p>🇫🇷 ${A[1]}</p>`:''}`;
+  const de=stopped?(last?`Meine Damen und Herren, wir sind in ${s.n} angekommen. Wir wünschen Ihnen einen angenehmen Tag.`:i===0?`Meine Damen und Herren, willkommen an Bord. Dieser Zug fährt um ${dpt} ab ${s.n}.`:`Meine Damen und Herren, wir sind jetzt in ${s.n}. ${typeof LIVE!=='undefined'&&LIVE?'':'Ausstieg in Fahrtrichtung '+(s.d==='L'?'links':'rechts')+'.'}${s.tr?' Umsteigemöglichkeit zu '+s.tr+'.':''} Abfahrt um ${dpt}.`):`Meine Damen und Herren, nächster Halt: ${s.n}, Ankunft ${t}.${dl?` Wir haben ${dl} Minuten Verspätung.`:''}`;
+  const A=[stor?`Let op: ${rn||'storing'}. `+nl:nl,stor?`Attention : ${rf||'perturbation'}. `+fr:fr,stor?`Achtung: ${rd||rn||'Störung'}. `+de:de];
+  $('ann').innerHTML=LG().de?`<p>🇩🇪 ${A[2]}</p>`:`${LG().nl?`<p>🇳🇱 ${A[0]}</p>`:''}${LG().fr?`<p>🇫🇷 ${A[1]}</p>`:''}`;
   window._a=A;
   $('clock').textContent=$('manual').value;
   risRender(s,last,dl,t,stor,rn,rf);
   arvRender(s,last,dl,stor,rn,rf);
   oaRender(s,last,dl,stor,rn,rf);
+  deTx();
 }
 
 
@@ -808,7 +815,7 @@ function risRender(s,last,dl,t,stor,rn,rf){
 }
 $('adv').onclick=()=>{if(!stopped)stopped=true;else if(i<S.length-1){i++;stopped=false}sync();render()};
 $('back').onclick=()=>{if(stopped)stopped=false;else if(i>0){i--;stopped=true}sync();render()};
-$('say').onclick=()=>{try{speechSynthesis.cancel();[['nl-NL',window._a[0],LG().nl],['fr-FR',window._a[1],LG().fr]].filter(x=>x[2]).forEach(([l,t])=>{const u=new SpeechSynthesisUtterance(t);u.lang=l;speechSynthesis.speak(u)})}catch(e){}};
+$('say').onclick=()=>{try{speechSynthesis.cancel();(LG().de?[['de-DE',window._a[2],true]]:[['nl-NL',window._a[0],LG().nl],['fr-FR',window._a[1],LG().fr]]).filter(x=>x[2]&&x[1]).forEach(([l,t])=>{const u=new SpeechSynthesisUtterance(t);u.lang=l;speechSynthesis.speak(u)})}catch(e){}};
 let timer=null;
 function sync(){if(!S.length)return;const s=S[i];$('manual').value=stopped?add(s.t,s.dl):add('00:00',i>0?S[i-1].dm+S[i-1].dl:s.m+s.dl-8)}
 function stopAuto(){clearInterval(timer);timer=null;$('auto').textContent='▶ Afspelen'}
@@ -819,8 +826,9 @@ function startAuto(){stopAuto();timer=setInterval(tick,+$('spd').value);$('auto'
 $('auto').onclick=()=>timer?stopAuto():startAuto();
 $('spd').onchange=()=>{if(timer)startAuto()};
 $('rst').onclick=()=>{stopAuto();i=0;stopped=false;parse();sync();render()};
-['lnl','lfr'].forEach(id=>$(id).addEventListener('input',e=>{if(!$('lnl').checked&&!$('lfr').checked)e.target.checked=true}));
-['stops','delay','manual','ttype','view','storing','smsg','lnl','lfr','sty','rdark','rtxt','lnum'].forEach(id=>$(id).addEventListener('input',render));
+['lnl','lfr'].forEach(id=>$(id).addEventListener('input',e=>{if(e.target.checked)$('lde').checked=false;else if(!$('lnl').checked&&!$('lfr').checked&&!$('lde').checked)e.target.checked=true}));
+$('lde').addEventListener('input',e=>{if(e.target.checked){$('lnl').checked=false;$('lfr').checked=false}else if(!$('lnl').checked&&!$('lfr').checked)$('lnl').checked=true});
+['stops','delay','manual','ttype','view','storing','smsg','lnl','lfr','lde','sty','rdark','rtxt','lnum'].forEach(id=>$(id).addEventListener('input',render));
 $('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():$('screen').requestFullscreen()}catch(x){}};
 $('screen').addEventListener('click',()=>{if(document.fullscreenElement)$('adv').click()});
 document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')$('adv').click();else if(e.key==='ArrowLeft')$('back').click()});
@@ -892,7 +900,7 @@ const LOCK=['adv','back','auto','rst','manual','spd','ttype','lnum','delay','sto
  ['ttype','storing','adv'].forEach(id=>{const g=$(id).closest('.cg');if(g)g.classList.toggle('lockc',on)});if(on&&$('storing').checked){$('storing').checked=false;$('storing').dispatchEvent(new Event('input'));$('storing').dispatchEvent(new Event('change'))}}
 liveLock(false);
 /* ---------- HS-rit uit HS Net (alleen HS-data, nooit gemengd met NS live) ---------- */
-(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261216b';sc.onload=hsInit;sc.onerror=()=>{$('hsst').textContent='HS Net kon niet laden.'};document.head.appendChild(sc)})();
+(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261216c';sc.onload=hsInit;sc.onerror=()=>{$('hsst').textContent='HS Net kon niet laden.'};document.head.appendChild(sc)})();
 const p2=n=>String(n).padStart(2,'0'),mHM=m=>{m=((m%1440)+1440)%1440;return p2(Math.floor(m/60))+':'+p2(m%60)};
 function hsDate(){const v=$('hsdt').value.split('-');return v.length===3?new Date(+v[0],+v[1]-1,+v[2]):new Date()}
 function hsInit(){const N=HS.net,d=new Date();$('hsdt').value=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());

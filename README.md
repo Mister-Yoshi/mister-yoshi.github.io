@@ -459,6 +459,12 @@ Op de vertrekborden (HS Reisinformatie, startpagina → Vertrek → HS) en het g
 
 - **Perronbord groot: scrollende haltes**: bij een lange route staan alle haltes op het bord en scrollt de lijst langzaam omhoog (eerst 3,5 s stil bovenaan, ± één halte per seconde, 3,5 s stil bij de eindhalte, vervagen en opnieuw), ook bij splitsende treinen met hun aftakking. Past de route, dan staat hij stil. De verversing laat de lijst niet opnieuw beginnen; alleen een nieuwe trein begint bovenaan. Met "minder beweging" aan blijft de korte lijst met "…".
 
+## Gewesten en talen (verenigde kaart)
+
+De HSR heeft zes gewesten uit de Azgaar-kaart (`data/hsr-geo.json`, gemaakt met `data/azgaar-extract.py` uit een volledige JSON-export): Nederlands-Vlaamse, Française, Rutledge, **Adlersteen Hoofdstad Gewest / Région de la capitale d’Adlersteen**, **Süd-Hoggynesien** (Zuid-Hoggynesië, Hoch-Hoggynesisch) en **Hoggynésie du Nord**. HS-net geeft elk station bij laden en opslaan zijn gewest.
+
+In HS-net → Instellingen → Regionale dochter kies je per gewest de taal op de borden (NL, FR, DE of taal van het bord) en wie de regionale treinen rijdt. Adlersteen is altijd Nederlands. De reisinformatieborden volgen de taal van het gewest (ook een FR- of wisselbord in Adlersteen toont Nederlands); in een Duitstalig gewest zijn ze Duits (Abfahrt, Gleis, Zug …). Het OBIS heeft een vakje **DE** (alleen, nooit samen met NL of FR); storingstekst als `NL ; FR ; DE`. De DMI blijft NL/FR. In het Duits heet HS **Hoggynesische Eisenbahnen** (HE).
+
 ## HS Social (`hs_social.html`)
 
 Beeldstudio voor sociale media, als HS-dienst (tegel en snelknop in HS Diensten; alleen open na de personeelslogin). Kies links een onderwerp, in het midden het formaat (Post 1:1, Story 9:16, Breed 16:9) en rechts de gegevens, de taal op het plaatje (NL, FR of NL + FR) en het bijschrift. *Download PNG* slaat het plaatje op.
