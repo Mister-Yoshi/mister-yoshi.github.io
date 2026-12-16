@@ -84,18 +84,20 @@ function info(x){var dl=Math.max(0,Math.round((new Date(x.actualDateTime)-new Da
 function stk(x){var k=x.stock;if(!k)return"";var P=k.parts||[],N=k.nrs||[];if(!P.length&&!N.length)return k.type||"";
  if(N.length===P.length)return P.map(function(t,i){return t+" "+N[i]}).join(" + ");return(P.length?P.join(" + "):k.type||"")+(N.length?" · "+N.join(" + "):"")}
 function tnr(x){return x.product&&x.product.number?String(x.product.number):""}
-/* eigen lijnnummers bij NS-treinen, per treinserie (honderdtallen van het treinnummer: 500, 700, 8100 ...). NS geeft zelf geen lijnnummers. */
+/* lijnnummers bij NS-treinen: sinds de dienstregeling 2027 (13-12-2026) geeft NS ze zelf mee (product.lineNumber, bijv. "S61").
+   Eigen invoer per treinserie (honderdtallen van het treinnummer) vult aan: voor treinen zonder NS-nummer, of om het te vervangen. */
 var NSL={};try{NSL=JSON.parse(localStorage.getItem("hs_nslijn")||"{}")||{}}catch(e){}
 function nsSer(x){var n=+tnr(x);return n>0?Math.floor(n/100)*100:0}
-function nsLab(x){var s=nsSer(x);return s&&NSL[s]?'<span class="lnr" title="'+both("Lijnnummer (zelf ingevoerd)","Numéro de ligne (saisi par vous)")+'">'+esc(NSL[s])+'</span>':""}
+function nsLine(x){return x&&x.product&&x.product.lineNumber?String(x.product.lineNumber).slice(0,8):""}
+function nsLab(x){var s=nsSer(x),own=s&&NSL[s],ns=nsLine(x),v=own||ns;return v?'<span class="lnr'+(own?" own":"")+'" title="'+(own?both("Lijnnummer (zelf ingevoerd)","Numéro de ligne (saisi par vous)"):both("Lijnnummer (NS)","Numéro de ligne (NS)"))+'">'+esc(v)+'</span>':""}
 function nslOpen(){var D=(tdata&&tdata.payload&&tdata.payload.departures)||[],G={};
- D.forEach(function(x){var s=nsSer(x);if(!s)return;var g=G[s]=G[s]||{s:s,c:{},d:{}};g.c[(x.product&&x.product.categoryCode)||""]=1;if(x.direction)g.d[x.direction]=1});
- Object.keys(NSL).forEach(function(s){if(!G[s])G[s]={s:+s,c:{},d:{},weg:1}});
+ D.forEach(function(x){var s=nsSer(x);if(!s)return;var g=G[s]=G[s]||{s:s,c:{},d:{},l:{}};g.c[(x.product&&x.product.categoryCode)||""]=1;if(x.direction)g.d[x.direction]=1;if(nsLine(x))g.l[nsLine(x)]=1});
+ Object.keys(NSL).forEach(function(s){if(!G[s])G[s]={s:+s,c:{},d:{},l:{},weg:1}});
  var L2=Object.keys(G).map(function(k){return G[k]}).sort(function(a,b){return a.s-b.s});
  $("jdt").innerHTML=T("Lijnnummers · "+esc(VST.n),"Numéros de ligne · "+esc(VST.n));$("jds").innerHTML=T("per treinserie","par série de trains");
- $("jdb").innerHTML=(L2.length?'<div class="nsl">'+L2.map(function(g){var c=Object.keys(g.c).filter(Boolean).join("/"),d=Object.keys(g.d);
-   return '<label class="nslr"><span class="nsls mono">'+esc(c?c+" ":"")+g.s+'</span><span class="nsld">'+(g.weg?'<i>'+T("rijdt nu niet hier","ne circule pas ici maintenant")+'</i>':esc(d.slice(0,3).join(" · ")))+'</span><input data-s="'+g.s+'" maxlength="8" value="'+esc(NSL[g.s]||"")+'" placeholder="'+both("bijv. 5","p. ex. 5")+'" aria-label="'+both("Lijnnummer serie ","Numéro de ligne série ")+g.s+'"></label>'}).join("")+'</div>':'<p class="jm">'+T("Nog geen treinen geladen.","Aucun train chargé.")+'</p>')+
-  '<p class="jm small">'+T("De treinserie is het treinnummer in honderdtallen (bijv. trein 528 → serie 500). Bewaard op dit apparaat. Leeg = geen lijnnummer.","La série est le numéro de train arrondi à la centaine (p. ex. train 528 → série 500). Enregistré sur cet appareil. Vide = pas de numéro.")+'</p>'+
+ $("jdb").innerHTML=(L2.length?'<div class="nsl">'+L2.map(function(g){var c=Object.keys(g.c).filter(Boolean).join("/"),d=Object.keys(g.d),nl=Object.keys(g.l);
+   return '<label class="nslr"><span class="nsls mono">'+esc(c?c+" ":"")+g.s+'</span><span class="nsld">'+(nl.length?'<span class="lnr">'+esc(nl.join("/"))+'</span>':'<span class="nsl0">'+T("geen NS-nummer","pas de n° NS")+'</span> ')+(g.weg?'<i>'+T("rijdt nu niet hier","ne circule pas ici maintenant")+'</i>':esc(d.slice(0,3).join(" · ")))+'</span><input data-s="'+g.s+'" maxlength="8" value="'+esc(NSL[g.s]||"")+'" placeholder="'+(nl.length?"NS":both("bijv. 5","p. ex. 5"))+'" aria-label="'+both("Lijnnummer serie ","Numéro de ligne série ")+g.s+'"></label>'}).join("")+'</div>':'<p class="jm">'+T("Nog geen treinen geladen.","Aucun train chargé.")+'</p>')+
+  '<p class="jm small">'+T("Het blauwe nummer komt van NS. Vul alleen iets in voor treinen zonder NS-nummer, of om het te vervangen (dan wordt het label paars). De treinserie is het treinnummer in honderdtallen (trein 528 → serie 500). Bewaard op dit apparaat; leeg = het NS-nummer.","Le numéro bleu vient de NS. Ne remplissez que pour les trains sans numéro NS, ou pour le remplacer (l’étiquette devient violette). La série est le numéro de train arrondi à la centaine (train 528 → série 500). Enregistré sur cet appareil ; vide = numéro NS.")+'</p>'+
   '<div class="nslb"><button type="button" class="vgb" id="nslok">'+T("Opslaan","Enregistrer")+'</button></div>';
  $("nslok").onclick=function(){$("jdb").querySelectorAll("input[data-s]").forEach(function(i){var v=i.value.trim().slice(0,8);if(v)NSL[i.dataset.s]=v;else delete NSL[i.dataset.s]});try{localStorage.setItem("hs_nslijn",JSON.stringify(NSL))}catch(e){}$("jd").close();trainDraw()};
  $("jd").showModal()}
