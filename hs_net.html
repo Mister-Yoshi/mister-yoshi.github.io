@@ -1311,6 +1311,7 @@ function renderSet(){var E=$("s-set"),sc=(NET.cfg&&+NET.cfg.scale)||SCALE,h="";
  h+='<div class="form"><h3>'+T("Spoorboekje","Indicateur")+'</h3><p class="note">'+T("Alle lijnen als spoorboekje (A4, staand) met inhoud en stationsregister, om als PDF op te slaan. Kies daar de huidige dienstregeling of het concept.","Toutes les lignes en indicateur (A4, portrait) avec sommaire et index des gares, à enregistrer en PDF. Choisissez-y l’horaire actuel ou le brouillon.")+'</p><div class="bt"><a class="btn pri" href="hs_spoorboekje.html'+(NET.nx?'?v=nx':'')+'" target="_blank" rel="noopener">'+T("Spoorboekje maken","Créer l’indicateur")+'</a></div></div>';
  h+='<div class="form"><h3>'+T("HS Lijnkaart exporteren","Exporter la carte des lignes")+'</h3><p class="note">'+T("Een kaart met de lijnen in hun kleur en de stations (zonder tekst op de kaart), een uitvergroting van het drukste knooppunt en een legenda met alle lijnen per soort. Taal volgt de knop NL/FR.","Une carte avec les lignes en couleur et les gares (sans texte sur la carte), un agrandissement du nœud le plus chargé et une légende de toutes les lignes par type. La langue suit le bouton NL/FR.")+'</p>'+
   '<label for="xt">'+T("Titel","Titre")+'</label><input id="xt" value="'+esc(L.fr&&!L.nl?"Carte des lignes CFH":"HS Lijnkaart")+'">'+
+  '<label for="xf">'+T("Uitvergroting rond station","Agrandissement autour de la gare")+'</label><input id="xf" list="xfl" placeholder="'+T("leeg = drukste knooppunt","vide = nœud le plus chargé")+'" value="'+esc((function(){var c=NET.st.filter(function(q){return q.cap})[0];return c?c.n:""})())+'"><datalist id="xfl">'+NET.st.filter(function(q){return !q.wp}).map(function(q){return '<option value="'+esc(q.n)+'">'}).join("")+'</datalist>'+
   '<label class="chk"><input type="checkbox" id="xb"> '+T("Ook plaatsen zonder station tonen (alleen een stip)","Afficher aussi les lieux sans gare (un point seulement)")+'</label>'+
   '<div class="bt"><button class="btn pri" type="button" id="xpng">'+T("Downloaden als PNG","Télécharger en PNG")+'</button><button class="btn" type="button" id="xsvg">SVG</button></div><div class="msg" id="xm"></div></div>';
  h+=rmHtml();
@@ -1352,7 +1353,7 @@ function bkBind(){if(!$("bkdl"))return;
 
 /* ---------- HS Lijnkaart als SVG/PNG ---------- */
 function freqTxt(p){if(!p)return"";var f=+p.f;var fr=L.fr&&!L.nl;return f<60?(60/f)+"× "+(fr?"par heure":"per uur"):f===60?(fr?"1× par heure":"1× per uur"):(fr?"toutes les 2 h":"elke 2 uur")}
-function lineMapSVG(title,withBurgs){var W=2400,M=48,HD=150,fr=L.fr&&!L.nl,F="Outfit,Arial,Helvetica,sans-serif",TX="#eef3fc",MU="#9fb0d6";
+function lineMapSVG(title,withBurgs,focus){var W=2400,M=48,HD=150,fr=L.fr&&!L.nl,F="Outfit,Arial,Helvetica,sans-serif",TX="#eef3fc",MU="#9fb0d6";
  var ST=NET.st.filter(function(s){return !s.wp}),CH=lineChains().concat(wingChains()),LB={};CH.forEach(function(c){LB[c.id]=c.l});
  /* kaartvenster strak om het net (stations), met wat ruimte eromheen */
  var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;ST.forEach(function(p){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)});
@@ -1374,16 +1375,17 @@ function lineMapSVG(title,withBurgs){var W=2400,M=48,HD=150,fr=L.fr&&!L.nl,F="Ou
    else o+='<circle cx="'+st.x+'" cy="'+st.y+'" r="'+(st.cap?r+2.2*k*sc:r)+'" fill="'+(st.cap?"#ffc917":st.intl?"#a9c0ff":"#fff")+'" stroke="#060b18" stroke-width="'+(2.6*k*sc)+'"/>'});
   return o+'</svg>'}
  /* drukste gebied zoeken: daar komt een uitvergroting (alleen als het echt druk is) */
- var iw=bw/8,ih=bh/8,best=null;/* venster gecentreerd op het station met de meeste buren dichtbij (de kluwen), daarna de stations in dat venster */
- ST.forEach(function(p){var d=0;ST.forEach(function(q){var dx=(q.x-p.x)/iw,dy=(q.y-p.y)/ih;d+=Math.exp(-(dx*dx+dy*dy)*18)});if(!best||d>best.d)best={d:d,p:p}});
+ var FS=focus?ST.filter(function(q){return q.n.toLowerCase()===String(focus).trim().toLowerCase()||(q.nf||"").toLowerCase()===String(focus).trim().toLowerCase()})[0]:null;
+ var iw=bw/(FS?6:8),ih=bh/(FS?6:8),best=null;/* venster gecentreerd op het station met de meeste buren dichtbij (de kluwen), daarna de stations in dat venster */
+ if(FS)best={p:FS};else ST.forEach(function(p){var d=0;ST.forEach(function(q){var dx=(q.x-p.x)/iw,dy=(q.y-p.y)/ih;d+=Math.exp(-(dx*dx+dy*dy)*18)});if(!best||d>best.d)best={d:d,p:p}});
  if(best){var gx=Math.max(x0,Math.min(x1-iw,best.p.x-iw/2)),gy=Math.max(y0,Math.min(y1-ih,best.p.y-ih/2)),c=0;ST.forEach(function(p){if(p.x>=gx&&p.x<=gx+iw&&p.y>=gy&&p.y<=gy+ih)c++});best={c:c,x:gx,y:gy}}
- var INS=best&&best.c>=8?best:null,ipw=Math.round(mw*.44),iph=Math.round(ipw*ih/iw),ipx=0,ipy=0;
+ var INS=best&&(FS||best.c>=8)?best:null,ipw=Math.round(mw*.44),iph=Math.round(ipw*ih/iw),ipx=0,ipy=0;
  if(INS){/* hoek met de minste stations eronder; lukt het niet, dan een kleinere uitvergroting proberen */
   var sx=mw/bw,low=null;[.44,.4,.36,.32,.28].some(function(f){var pw=Math.round(mw*f),ph=Math.round(pw*ih/iw);if(ph>mh-36)return false;
    [[M+18,MY+18],[W-M-18-pw,MY+18],[M+18,MY+mh-18-ph],[W-M-18-pw,MY+mh-18-ph]].forEach(function(q){var n=0;ST.forEach(function(p){var X=M+(p.x-x0)*sx,Y=MY+(p.y-y0)*sx;if(X>q[0]-14&&X<q[0]+pw+14&&Y>q[1]-14&&Y<q[1]+ph+14)n++});
     var X2=M+(INS.x-x0)*sx,Y2=MY+(INS.y-y0)*sx;if(!(X2+iw*sx<q[0]||X2>q[0]+pw||Y2+ih*sx<q[1]||Y2>q[1]+ph))n+=1000;if(!low||n<low.n)low={n:n,q:q,pw:pw,ph:ph}});
    return low.n===0});
-  if(!low||low.n>0)INS=null;else{ipx=low.q[0];ipy=low.q[1];ipw=low.pw;iph=low.ph}}
+  if(!low||(FS?low.n>=1000:low.n>0))INS=null;else{ipx=low.q[0];ipy=low.q[1];ipw=low.pw;iph=low.ph}}
  /* legenda: alle lijnen per soort, in kolommen onder de kaart */
  var GN={HS:fr?"Trains à grande vitesse":"Hogesnelheidstreinen",IC:"Intercity",S:fr?"Trains S":"S-treinen",NT:fr?"Trains de nuit":"Nachttreinen",ST:fr?"Trains omnibus":"Stoptreinen"},ORD=["HS","IC"];
  var GR={};NET.ln.forEach(function(l){var c=l.bus?"Bus":(l.cat||"?");(GR[c]=GR[c]||[]).push(l)});
@@ -1430,7 +1432,7 @@ function lineMapSVG(title,withBurgs){var W=2400,M=48,HD=150,fr=L.fr&&!L.nl,F="Ou
  return o+'</svg>'}
 function download(blob,name){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000)}
 function exportMap(fmt){var m=$("xm");if(!NET.st.length){m.className="msg err";m.innerHTML=T("Maak eerst stations en lijnen.","Créez d’abord des gares et des lignes.");return}
- var title=($("xt").value||"HS Lijnkaart").trim(),svgTxt=lineMapSVG(title,$("xb").checked),file=title.replace(/[^\w\-]+/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"")||"HS-Lijnkaart";
+ var title=($("xt").value||"HS Lijnkaart").trim(),svgTxt=lineMapSVG(title,$("xb").checked,$("xf").value),file=title.replace(/[^\w\-]+/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"")||"HS-Lijnkaart";
  if(fmt==="svg"){download(new Blob([svgTxt],{type:"image/svg+xml"}),file+".svg");m.className="msg ok";m.innerHTML=T("SVG gedownload","SVG téléchargé");return}
  var img=new Image();img.onload=function(){var c=document.createElement("canvas");c.width=img.naturalWidth||2400;c.height=img.naturalHeight||1500;c.getContext("2d").drawImage(img,0,0);c.toBlob(function(b){download(b,file+".png");m.className="msg ok";m.innerHTML=T("PNG gedownload","PNG téléchargé")},"image/png")};
  img.onerror=function(){m.className="msg err";m.innerHTML=T("PNG maken mislukt; probeer SVG.","Échec du PNG ; essayez SVG.")};
