@@ -1037,3 +1037,19 @@ body.only-nl .matc .mv small .fr,body.only-fr .matc .mv small .nl{display:none}
 .jk.ch{background:#fff;color:#c8102e;outline:2px solid #ff4136;outline-offset:-2px}
 .jm.small{margin:12px 0 0;opacity:.75}
 .jdh .jto{font-size:inherit;color:#fff}.jdh .jln{color:#fff;font-size:18px}.jdh .jln.tn{color:#eef3fc;font-size:15px}.jdh .jk{color:#1a1400;font-size:13px}.jdh .jsub{font-size:13.5px;color:#a9b7d6}.jdh .jdep{font-size:14.5px;color:#eef3fc}.jdh .jdl{font-size:14.5px}
+
+/* NS-vertrekbord: kolom Lijn (NS-lijnnummer of soort + treinnummer), vertraging onder de tijd, via-regel, rustiger kolom Trein */
+.vs .vt2 .c1{width:104px}.vs .vt2 .c6{width:118px}.vs .vt2 .c4{width:84px}.vs .vt2 .c5{width:230px}
+.vs .vt2 td{height:66px}
+.vs .vt2 tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
+.vs .vt2 .c1 .t{display:block;font-size:21px;line-height:1.1}
+.vs .vt2 .c1 .dl{display:block;margin-top:3px;font:700 12.5px "IBM Plex Mono",monospace;color:#ff6b5e}.vs .vt2 .c1 .dl.x{color:#cfa8ff}
+.vs .vln{display:inline-block;min-width:44px;box-sizing:border-box;text-align:center;padding:4px 9px;border-radius:7px;background:#4d7cff;color:#fff;font:800 15px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.02em}
+.vs .vln.tn{background:transparent;color:#dbe4f6;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4);font-size:12.5px;font-weight:700;padding:5px 8px}
+.vs .vt2 .d{font-size:19px;line-height:1.2}
+.vs .vt2 .n{height:auto;margin-top:3px;font-size:13px;color:#8fa0c4}.vs .vt2 .n.m{color:#cfd9ef}.vs .vt2 .n.w{color:#f5a23a}
+.vs .vtc{display:block;font-size:13.5px;color:#c9d5ee}.vs .vtc b{font:600 13.5px "IBM Plex Mono",monospace;color:#fff;margin-left:4px}
+.vs .vt2 .mt{color:#8fa0c4;font-size:11.5px;margin-top:4px}
+.vs .vt2 tr.cx .vln{opacity:.5}
+.vs .vt2 tr.em2 td{height:66px}
+@media(max-width:700px){.vs .vt2 .c5{display:none}.vs .vt2 .c6{width:78px;padding-left:4px;padding-right:4px}.vs .vt2 .c1{width:66px}.vs .vt2 .c4{width:58px}.vs .vt2 .c1 .t{font-size:17px}.vs .vt2 .d{font-size:16px}.vs .vln{font-size:13px;min-width:38px;padding:3px 6px}.vs .vln.tn{font-size:10.5px;padding:4px 5px;white-space:normal;line-height:1.15}}
