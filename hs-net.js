@@ -114,7 +114,7 @@
   /* Lijnen die over hetzelfde spoor rijden naast elkaar (rond het spoor gecentreerd). Elke lijn houdt door een station heen dezelfde
      plek in de bundel (zoals op een metrokaart): de volgorde wordt vanaf het drukste stuk spoor doorgegeven naar de aansluitende stukken,
      en de zijkant volgt een vaste richting per stuk (laag → hoog id), zodat lijnen bij een station niet van kant wisselen of kruisen. */
-  function bundle(chains, gap) {
+  function bundle(chains, gap, cap) { /* cap (optioneel): maximale breedte van een bundel, dan liggen de lijnen dichter op elkaar (één "kabel") */
     var use = {}, out = [], SGE = {}, NB = {}, RK = {};
     chains.forEach(function (c, ci) { RK[c.id] = ci; for (var j = 1; j < c.ids.length; j++) { if (c.tags[j - 1] === "miss") continue; var a0 = c.ids[j - 1], b0 = c.ids[j], k0 = segKey(a0, b0);
       if (!SGE[k0]) { SGE[k0] = a0 < b0 ? { a: a0, b: b0 } : { a: b0, b: a0 }; (NB[a0] = NB[a0] || []).push(k0); (NB[b0] = NB[b0] || []).push(k0); } } });
@@ -139,7 +139,7 @@
       subs.forEach(function (s) {
         var S = [];
         for (var i = 1; i < s.ids.length; i++) {
-          var A = st(s.ids[i - 1]), B = st(s.ids[i]), kk = segKey(A.id, B.id), arr = ORD[kk] || use[kk] || [c.id], n = arr.length, o = (arr.indexOf(c.id) - (n - 1) / 2) * gap,
+          var A = st(s.ids[i - 1]), B = st(s.ids[i]), kk = segKey(A.id, B.id), arr = ORD[kk] || use[kk] || [c.id], n = arr.length, g = cap != null && n > 1 ? Math.min(gap, cap / (n - 1)) : gap, o = (arr.indexOf(c.id) - (n - 1) / 2) * g,
             dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, sg = SGE[kk] && SGE[kk].a !== A.id ? -1 : 1, nx = -dy / L * o * sg, ny = dx / L * o * sg;
           S.push({ p: [A.x + nx, A.y + ny], q: [B.x + nx, B.y + ny], d: [dx, dy] });
         }

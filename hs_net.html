@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261215a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261216a"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c;--sea:#081226}
 *{box-sizing:border-box}
@@ -1363,7 +1363,12 @@ function lineMapSVG(title,withBurgs){var W=2400,M=48,HD=150,fr=L.fr&&!L.nl,F="Ou
  function vlak(vx,vy,vw,vh,X,Y,PW,PH,id,sc){var k=vw/PW,o='<svg x="'+X+'" y="'+Y+'" width="'+PW+'" height="'+PH+'" viewBox="'+vx+' '+vy+' '+vw+' '+vh+'" overflow="hidden" preserveAspectRatio="xMidYMid slice">';
   o+=baseMap(k,id,{prov:false});
   if(withBurgs)G.burgs.slice(0,160).forEach(function(b){o+='<circle cx="'+b.x+'" cy="'+b.y+'" r="'+(2*k*sc)+'" fill="#6d80ad"/>'});
-  HS.net.bundle(CH,6.5*k*sc).forEach(function(r){var l=LB[r.id];if(!l||r.tag==="miss")return;o+='<polyline points="'+polyPts(r.xy)+'" fill="none" stroke="'+esc(l.col||"#4d7cff")+'" stroke-width="'+(5*k*sc)+'" stroke-linejoin="round" stroke-linecap="round"/>'});
+  /* één kabel per spoor: lijnen strak tegen elkaar (max. 9 px breed), met een donkere rand eromheen; alleen op het land (het spoor ligt nooit op zee) */
+  var BR=HS.net.bundle(CH,4.6*k*sc,9*k*sc).filter(function(r){return LB[r.id]&&r.tag!=="miss"});
+  o+='<clipPath id="'+id+'ld"><path d="'+G.land+'"/>'+ST.map(function(q){return '<circle cx="'+q.x+'" cy="'+q.y+'" r="'+(16*k*sc)+'"/>'}).join("")+'</clipPath><g clip-path="url(#'+id+'ld)" stroke-linejoin="round" stroke-linecap="round" fill="none">';
+  BR.forEach(function(r){o+='<polyline points="'+polyPts(r.xy)+'" stroke="#060b18" stroke-width="'+(8.6*k*sc)+'"/>'});
+  BR.forEach(function(r){o+='<polyline points="'+polyPts(r.xy)+'" stroke="'+esc(LB[r.id].col||"#4d7cff")+'" stroke-width="'+(4.8*k*sc)+'"/>'});
+  o+='</g>';
   ST.forEach(function(st){var n=linesAt(st.id).length,r=(n>1?6.5:5)*k*sc;
    if(st.ext)o+='<path d="M'+(st.x-8*k*sc)+' '+(st.y-7*k*sc)+'L'+(st.x+8*k*sc)+' '+st.y+'L'+(st.x-8*k*sc)+' '+(st.y+7*k*sc)+'Z" fill="#a9c0ff" stroke="#060b18" stroke-width="'+(2.2*k*sc)+'"/>';
    else o+='<circle cx="'+st.x+'" cy="'+st.y+'" r="'+(st.cap?r+2.2*k*sc:r)+'" fill="'+(st.cap?"#ffc917":st.intl?"#a9c0ff":"#fff")+'" stroke="#060b18" stroke-width="'+(2.6*k*sc)+'"/>'});
