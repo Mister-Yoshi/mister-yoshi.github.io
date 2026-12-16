@@ -196,18 +196,26 @@ TPL.stn={opts:function(){var A=NET.st.filter(function(s){return!s.wp}).slice().s
   if(Ls.length>n){font("600",20);X.fillStyle="#9fb0d6";X.fillText("+ "+(Ls.length-n)+P(" meer"," de plus"),cx+cw-150*K,cy+48*K)}}};
 /* 4. lijn op de kaart */
 TPL.lin={opts:function(){var A=NET.ln.slice().sort(function(a,b){return catOrd(a.cat)-catOrd(b.cat)||String(a.nr).localeCompare(String(b.nr),undefined,{numeric:true})});return sel("l",TX("Lijn","Ligne"),A.map(function(l){var a=st(stops(l)[0]),b=st(stops(l)[stops(l).length-1]);return[l.id,HS.net.lab(l,false)+" · "+(a?a.n:"")+" – "+(b?b.n:"")]}),O("l",A[0]&&A[0].id))},
+ /* de route over het spoor: per stuk tussen twee haltes de weg die de trein in HS-net neemt (via spoorpunten en stations zonder stop) */
+ track:function(l,ids){var out=[];for(var k=0;k<ids.length;k++){if(!k){out.push(st(ids[0]));continue}var r=null;try{r=HS.net.routeFor?HS.net.routeFor(l,ids[k-1],ids[k]):HS.net.route(ids[k-1],ids[k])}catch(e){}
+  var P=r&&r.path&&r.path.length>1?r.path.slice(1):[ids[k]];P.forEach(function(id){var n=st(id);if(n)out.push(n)})}return out.filter(Boolean)},
  ln:function(){return NET.ln.filter(function(l){return l.id===O("l","")})[0]||NET.ln.slice().sort(function(a,b){return catOrd(a.cat)-catOrd(b.cat)})[0]},
  info:function(l){var o=null;try{o=HS.net.offsets(l,1)}catch(e){}var rt=o&&o.arr?o.arr[o.arr.length-1]:null,f=l.tt&&l.tt.wk&&l.tt.wk.f,T=HS.net.tyOf(l);return{rt:rt,f:f,mat:l.mat||(T&&T.n)||"",n:stops(l).length}},
  cap:function(){var l=TPL.lin.ln(),a=st(stops(l)[0]),b=st(stops(l)[stops(l).length-1]),i=TPL.lin.info(l);return P(lab(l)+" van "+stN(a)+" naar "+stN(b)+": "+i.n+" haltes"+(i.rt?", "+dur(i.rt):"")+" 🚆",lab(l)+" de "+stN(a)+" à "+stN(b)+" : "+i.n+" arrêts"+(i.rt?", "+dur(i.rt):"")+" 🚆")+" #HS"},
- draw:function(){var l=TPL.lin.ln(),ids=stops(l),pts=ids.map(st).filter(Boolean),i=TPL.lin.info(l),tall=H>W*1.4,wide=W>H*1.4,col=l.col||"#ffc917";
+ draw:function(){var l=TPL.lin.ln(),ids=stops(l),pts=ids.map(st).filter(Boolean),trk=TPL.lin.track(l,ids),i=TPL.lin.info(l),tall=H>W*1.4,wide=W>H*1.4,col=l.col||"#ffc917";
   bgFill();
   /* uitsnede rond de lijn */
-  var xs=pts.map(function(p){return p.x}),ys=pts.map(function(p){return p.y}),x0=Math.min.apply(0,xs),x1=Math.max.apply(0,xs),y0=Math.min.apply(0,ys),y1=Math.max.apply(0,ys),sp=Math.max(x1-x0,y1-y0)||1,mx=(x0+x1)/2,my=(y0+y1)/2;
-  var box=wide?{x:620*K,y:230*K,w:W-900*K,h:H-400*K}:tall?{x:110*K,y:520*K,w:W-260*K,h:H-1000*K}:{x:120*K,y:300*K,w:W-380*K,h:H-560*K};
+  var xs=trk.map(function(p){return p.x}),ys=trk.map(function(p){return p.y}),x0=Math.min.apply(0,xs),x1=Math.max.apply(0,xs),y0=Math.min.apply(0,ys),y1=Math.max.apply(0,ys),sp=Math.max(x1-x0,y1-y0)||1,mx=(x0+x1)/2,my=(y0+y1)/2;
+  var box=wide?{x:620*K,y:230*K,w:W-900*K,h:H-400*K}:tall?{x:110*K,y:560*K,w:W-260*K,h:H-1040*K}:{x:120*K,y:350*K,w:W-380*K,h:H-610*K};
   var v={x0:mx-sp*.55,x1:mx+sp*.55,y0:my-sp*.55,y1:my+sp*.55},T=tf(v,box);netBg(T,.24,5,5);
-  X.strokeStyle=col;X.lineWidth=14*K;X.lineJoin="round";X.lineCap="round";X.beginPath();pts.forEach(function(p,j){var q=T(p);if(j)X.lineTo(q[0],q[1]);else X.moveTo(q[0],q[1])});X.stroke();
-  var many=pts.length>9;pts.forEach(function(p,j){var q=T(p),end=j===0||j===pts.length-1;X.beginPath();X.arc(q[0],q[1],(end?16:11)*K,0,7);X.fillStyle=end?col:"#070d1f";X.fill();X.lineWidth=7*K;X.strokeStyle=col;X.stroke();
-   if(end||!many||j%2===0){font(end?"800":"600",end?30:24);X.lineWidth=8*K;X.strokeStyle="#070d1f";X.strokeText(stN(p),q[0]+26*K,q[1]+10*K);X.fillStyle="#fff";X.fillText(stN(p),q[0]+26*K,q[1]+10*K)}});
+  X.strokeStyle=col;X.lineWidth=14*K;X.lineJoin="round";X.lineCap="round";X.beginPath();trk.forEach(function(p,j){var q=T(p);if(j)X.lineTo(q[0],q[1]);else X.moveTo(q[0],q[1])});X.stroke();
+  pts.forEach(function(p,j){var q=T(p),end=j===0||j===pts.length-1;X.beginPath();X.arc(q[0],q[1],(end?16:11)*K,0,7);X.fillStyle=end?col:"#070d1f";X.fill();X.lineWidth=7*K;X.strokeStyle=col;X.stroke()});
+  /* namen zonder overlap: eerst begin- en eindstation, dan de rest; rechts van de halte, anders links, anders weglaten */
+  var RS=[],seen={},ord=pts.map(function(p,j){return j}).sort(function(a,b){var ea=a===0||a===pts.length-1,eb=b===0||b===pts.length-1;return(eb?1:0)-(ea?1:0)||a-b});
+  ord.forEach(function(j){var p=pts[j],end=j===0||j===pts.length-1;if(seen[p.id])return;var q=T(p),t=stN(p);font(end?"800":"600",end?30:24);var w=X.measureText(t).width,h=(end?30:24)*K;
+   var C=[[q[0]+26*K,q[1]+10*K],[q[0]-26*K-w,q[1]+10*K],[q[0]-w/2,q[1]-22*K],[q[0]-w/2,q[1]+h+22*K]];
+   for(var c=0;c<C.length;c++){var r={x:C[c][0]-4*K,y:C[c][1]-h,w:w+8*K,h:h+8*K};if(r.x<10||r.x+r.w>W-10||r.y<10)continue;
+    if(!RS.some(function(o){return r.x<o.x+o.w&&o.x<r.x+r.w&&r.y<o.y+o.h&&o.y<r.y+r.h})){RS.push(r);seen[p.id]=1;X.lineWidth=8*K;X.strokeStyle="#070d1f";X.strokeText(t,C[c][0],C[c][1]);X.fillStyle="#fff";X.fillText(t,C[c][0],C[c][1]);break}}});
   /* kop met verloop zodat de titel leesbaar blijft */
   var gg=X.createLinearGradient(0,0,0,300*K);gg.addColorStop(0,"rgba(10,20,48,.95)");gg.addColorStop(1,"rgba(10,20,48,0)");X.fillStyle=gg;X.fillRect(0,0,wide?560*K:W,300*K);
   var a=pts[0],b=pts[pts.length-1],lim=base(P(i.n+" haltes","Arrêts : "+i.n)+(l.tt&&l.tt.wk?P(" · "+l.tt.wk.a+"–"+l.tt.wk.z," · "+l.tt.wk.a+"–"+l.tt.wk.z):""),{noNet:1});
