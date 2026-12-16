@@ -1380,7 +1380,7 @@ function lineMapSVG(title,withBurgs){var W=2400,M=48,HD=150,fr=L.fr&&!L.nl,F="Ou
    return low.n===0});
   if(!low||low.n>0)INS=null;else{ipx=low.q[0];ipy=low.q[1];ipw=low.pw;iph=low.ph}}
  /* legenda: alle lijnen per soort, in kolommen onder de kaart */
- var GN={HS:fr?"Trains à grande vitesse":"Hogesnelheidstreinen",IC:"Intercity",S:fr?"Trains S":"S-treinen"},ORD=["HS","IC"];
+ var GN={HS:fr?"Trains à grande vitesse":"Hogesnelheidstreinen",IC:"Intercity",S:fr?"Trains S":"S-treinen",NT:fr?"Trains de nuit":"Nachttreinen",ST:fr?"Trains omnibus":"Stoptreinen"},ORD=["HS","IC"];
  var GR={};NET.ln.forEach(function(l){var c=l.bus?"Bus":(l.cat||"?");(GR[c]=GR[c]||[]).push(l)});
  var cats=Object.keys(GR).sort(function(a,b){var ia=ORD.indexOf(a),ib=ORD.indexOf(b);return(ia<0?9:ia)-(ib<0?9:ib)||a.localeCompare(b)});
  var COLS=4,CW=mw/COLS,RH=62,GH=58,items=[];cats.forEach(function(c){items.push({g:c,n:GR[c].length});GR[c].sort(function(a,b){return String(a.nr).localeCompare(String(b.nr),undefined,{numeric:true})}).forEach(function(l){items.push({l:l})})});
