@@ -32,7 +32,7 @@
     draw(); return w;
   }
   function setLang(c) { ls("hsstart4", c === "de" ? { nl: true, fr: false, de: true } : c === "fr" ? { nl: false, fr: true } : { nl: true, fr: false }); location.reload(); }
-  if (DE && !document.documentElement.hasAttribute("data-hsnotr")) { try { document.write('<script src="hs-de.js?v=20261217e"><\/script>'); } catch (e) {} }
+  if (DE && !document.documentElement.hasAttribute("data-hsnotr")) { try { document.write('<script src="hs-de.js?v=20261217g"><\/script>'); } catch (e) {} }
   /* ---- Duits: tekst en attributen vertalen, ook alles wat later verschijnt ---- */
   function deOne(v) {
     var D = w.HSDE; if (!D || v == null) return v; var k = String(v).trim(); if (!k) return v;
@@ -54,6 +54,8 @@
     if (!DE || !w.HSDE || !document.body || document.documentElement.hasAttribute("data-hsnotr")) return; /* borden: eigen taal per bord, niet vertalen */ document.documentElement.lang = "de"; deNode(document.body); document.title = deOne(document.title);
     try { new MutationObserver(function (R) { R.forEach(function (r) { if (r.type === "characterData") deNode(r.target); else if (r.type === "attributes") deNode(r.target); else for (var i = 0; i < r.addedNodes.length; i++) deNode(r.addedNodes[i]); }); })
       .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title", "aria-label"] }); } catch (e) {}
+    /* tabtitel: pagina's die hem later zelf zetten */
+    try { var tt = document.querySelector("title"); if (tt) new MutationObserver(function () { var v = deOne(document.title); if (v !== document.title) document.title = v; }).observe(tt, { childList: true, characterData: true, subtree: true }); } catch (e) {}
   }
   /* ---- keuzelijst: vervangt de NL/FR-knoppen op elke pagina ---- */
   function langSelect() {

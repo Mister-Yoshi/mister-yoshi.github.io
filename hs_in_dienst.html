@@ -499,10 +499,10 @@ $("bpz").onclick=()=>{if(S.p){const d=Date.now()-S.p;S.pt=(S.pt||0)+d;S.log.push
 $("bout").onclick=()=>{if(!cf){cf=1;$("bout").textContent=T[lang].conf;setTimeout(()=>{cf=0;render()},5000);return}cf=0;
 LAST={nm:S.nm,fn:S.fn,s0:S.s0,tr:S.tr||"",troff:S.troff||"",t:S.t,end:Date.now(),log:S.log.slice(),pt:(S.pt||0)+(S.p?Date.now()-S.p:0)};HIST.push(LAST);$("sm").textContent=(f(T[lang].done,{c:S.log.filter(e=>!e.pz).length,d:dur(Date.now()-S.t-(S.pt||0)-(S.p?Date.now()-S.p:0))}));S={on:false,t:0,nr:"",nm:"",fn:0,s0:"",log:[],p:0,pt:0};save();render();fx(1,T[lang].bye,$("sm").textContent)};
 /* ---------- dienstkaart als PNG ---------- */
-function cardPNG(D){const t=T[lang],L=lang==="fr"?"fr-BE":"nl-NL",live=!D.end,end=D.end||Date.now(),W=1080,P=72;
+function cardPNG(D){const DEc=!!(window.HS&&HS.isDE&&HS.isDE()&&HS.de),t=T[lang],L=DEc?"de-DE":lang==="fr"?"fr-BE":"nl-NL",live=!D.end,end=D.end||Date.now(),W=1080,P=72;
  const items=D.log.slice().sort((a,b)=>a.t-b.t),MAX=18,show=items.slice(-MAX),hid=items.length-show.length;
  const H=760+show.length*78+(hid?60:0)+(show.length?40:0);
- const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+ const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");if(DEc){const ft=g.fillText.bind(g);g.fillText=(x,...r)=>ft(String(x).split("  ·  ").map(y=>HS.de(y)).join("  ·  "),...r)} /* dienstkaart in het Duits */
  const F=(w,z,m)=>w+" "+z+"px "+(m?"'IBM Plex Mono', ui-monospace, monospace":"Outfit, 'Helvetica Neue', Arial, sans-serif");
  const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#0b1430");bg.addColorStop(1,"#060b18");g.fillStyle=bg;g.fillRect(0,0,W,H);
  const rg=g.createRadialGradient(W*.9,0,0,W*.9,0,700);rg.addColorStop(0,"rgba(77,124,255,.28)");rg.addColorStop(1,"rgba(77,124,255,0)");g.fillStyle=rg;g.fillRect(0,0,W,H);
@@ -538,7 +538,7 @@ let HDEL=-1;
 function isoWeek(ms){const d=new Date(ms);d.setHours(0,0,0,0);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const w1=new Date(d.getFullYear(),0,4);return[d.getFullYear(),1+Math.round(((d-w1)/864e5-3+(w1.getDay()+6)%7)/7)]}
 function hWork(h){return Math.max(0,(h.end||h.t)-h.t-(h.pt||0))}
 function hN(h){return(h.log||[]).filter(e=>!e.pz).length}
-function renderHist(){const t=T[lang],L=lang==="fr"?"fr-BE":"nl-NL",sec=$("gs");sec.classList.toggle("hid",S.on||!HIST.length);if(S.on||!HIST.length)return;
+function renderHist(){const t=T[lang],L=window.HS&&HS.isDE&&HS.isDE()?"de-DE":lang==="fr"?"fr-BE":"nl-NL",sec=$("gs");sec.classList.toggle("hid",S.on||!HIST.length);if(S.on||!HIST.length)return;
  $("gsh").textContent=t.hist;$("gsl").textContent=t.hlocal;
  const list=HIST.map((h,i)=>({h,i})).sort((a,b)=>b.h.t-a.h.t),wk=[];
  list.forEach(x=>{const k=isoWeek(x.h.t).join("-"),g=wk.find(w=>w.k===k);g?g.it.push(x):wk.push({k,w:isoWeek(x.h.t)[1],it:[x]})});
