@@ -1091,3 +1091,10 @@ body.only-nl .matc .mv small .fr,body.only-fr .matc .mv small .nl{display:none}
 #vstaat .vat2 .a1{width:118px;padding-left:22px;padding-right:6px}
 #vstaat .vat2 .att{display:block;font-size:16px;font-weight:700;color:#b9c8ea}
 @media(max-width:560px){#vstaat .vat2 .a1{width:70px;padding-left:12px;padding-right:2px}#vstaat .vat2 th{font-size:11.5px;padding:8px 4px}#vstaat .vat2 th.a1{padding-left:12px}#vstaat .vat2 .a4{padding-left:8px}}
+/* lijnvakjes: allemaal even hoog en breed, links uitgelijnd; zonder lijnnummer rustig grijsblauw met kleine soort */
+#vstaat .val{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;min-width:68px;box-sizing:border-box;padding:0 10px;border-radius:5px;font:800 17px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.02em;vertical-align:middle;box-shadow:none}
+#vstaat .val.tn{background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:700}
+#vstaat .val.tn small{font:700 10.5px Outfit,"Segoe UI",Arial,sans-serif;letter-spacing:.04em;color:#b9c8ea}
+@media(max-width:560px){#vstaat .val{height:24px;min-width:52px;padding:0 6px;font-size:13px}#vstaat .val.tn{font-size:11.5px;white-space:nowrap}#vstaat .val.tn small{display:none}}
+#vstaat .val{width:84px;min-width:0}@media(max-width:560px){#vstaat .val{width:58px}}
+#vstaat .val.tn{margin-left:0}
