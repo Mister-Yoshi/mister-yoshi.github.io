@@ -125,7 +125,9 @@ seg("cats",function(v){S.cat=v;$("er").textContent=""});
 seg("waar",function(v){S.waar=v;$("wtr").hidden=v!=="tr";$("wst").hidden=v!=="st"});
 /* treinnummer of station uit de link (bijvoorbeeld vanuit Mijn HS of het scherm in de trein) */
 var q=new URLSearchParams(location.search);if(q.get("tr"))$("tr").value=q.get("tr");if(q.get("st")&&!q.get("tr")){$("waar").children[1].click();$("st").value=q.get("st")}else if(q.get("st"))$("trs").value=q.get("st");
-if(HS.net)HS.net.load().then(function(n){var o=[];n.st.forEach(function(s){if(s.wp)return;o.push(s.n);if(s.nf&&s.nf!==s.n)o.push(s.nf)});$("stl").innerHTML=o.map(function(x){return '<option value="'+esc(x)+'">'}).join("")}).catch(function(){});
+/* stationslijst in de taal van de pagina: alleen NL-namen in NL, alleen FR-namen in FR (beide alleen als NL en FR samen aanstaan) */
+var NETS=null;function stList(){if(!NETS)return;var o=[];NETS.forEach(function(s){if(s.wp)return;var fr=s.nf&&s.nf!==s.n?s.nf:"";if(L.nl||!fr)o.push(s.n);if(L.fr&&fr)o.push(fr)});$("stl").innerHTML=o.map(function(x){return '<option value="'+esc(x)+'">'}).join("")}
+if(HS.net)HS.net.load().then(function(n){NETS=n.st;stList()}).catch(function(){});
 function bad(t,id){$("er").textContent=t;if(id){$(id).classList.add("bad");$(id).focus()}}
 ["tr","st","x"].forEach(function(i){$(i).addEventListener("input",function(){this.classList.remove("bad");$("er").textContent=""})});
 $("go").onclick=function(){var b=this,x=$("x").value.trim();
@@ -153,7 +155,7 @@ function draw(ok){var E=$("list");$("mh").hidden=!MK.length;
  E.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){MK=MK.filter(function(y){return y.nr!==b.dataset.del});save();draw()}})}
 function ververs(){if(!MK.length)return Promise.resolve();return fetch(API+"?hsmlds=1",{method:"POST",body:JSON.stringify({list:MK.map(function(o){return{nr:o.nr,sec:o.sec}})})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)return;
  j.list.forEach(function(x,i){var o=MK[i];if(!o)return;if(x.weg)o.weg=1;else{o.mld=x.mld;delete o.weg}});save();if(!document.activeElement||!document.activeElement.closest||!document.activeElement.closest(".rep"))draw()}).catch(function(){})}
-function applyLang(){document.body.className=L.nl&&L.fr?"":L.nl?"only-nl":"only-fr";document.documentElement.lang=F()?"fr":"nl";document.querySelectorAll(".lng [data-l]").forEach(function(b){b.setAttribute("aria-pressed",!!L[b.dataset.l])});
+function applyLang(){if(typeof stList==="function")stList();document.body.className=L.nl&&L.fr?"":L.nl?"only-nl":"only-fr";document.documentElement.lang=F()?"fr":"nl";document.querySelectorAll(".lng [data-l]").forEach(function(b){b.setAttribute("aria-pressed",!!L[b.dataset.l])});
  $("x").placeholder=W("Bijvoorbeeld: harde muziek in rijtuig 3, of de lift op perron 2 doet het niet.","Par exemple : musique forte en voiture 3, ou l’ascenseur du quai 2 est en panne.");draw()}
 document.querySelectorAll(".lng [data-l]").forEach(function(b){b.onclick=function(){var k=b.dataset.l;L[k]=!L[k];if(!L.nl&&!L.fr)L[k==="nl"?"fr":"nl"]=true;HS.ls("hsstart4",L);applyLang()}});
 applyLang();ververs();
