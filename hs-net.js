@@ -100,10 +100,10 @@
   /* regionale dochter: merknaam voor een regionale lijn (l.reg) op een station in een gewest dat het merk rijdt.
      NL-gewest: alleen de NL-naam, Franse gewest: alleen de FR-naam, Rutledge: taal van het bord. Anders null (= HS). */
   /* gewesten: naam NL/FR (+ eigen naam) en de taal op de borden. l: "nl" | "fr" | "de" | null (= taal van het bord).
-     Adlersteen is volledig Nederlandstalig (vast, lock). Instelbaar via NET.cfg.gwc[naam].l in HS-net → Instellingen. */
+     Adlersteen: geen vaste taal meer, elk bord kiest zelf (NL, FR of DE). Instelbaar via NET.cfg.gwc[naam].l in HS-net → Instellingen. */
   var GWDEF = { "Nederlands-Vlaamse": { nl: "Nederlands-Vlaams gewest", fr: "Région néerlandophone-flamande", l: null },
     "Française": { nl: "Frans gewest", fr: "Région française", l: null }, "Rutledge": { nl: "Rutledge", fr: "Rutledge", l: null },
-    "Adlersteen": { nl: "Adlersteen Hoofdstad Gewest", fr: "Région de la capitale d’Adlersteen", l: "nl", lock: 1 },
+    "Adlersteen": { nl: "Adlersteen Hoofdstad Gewest", fr: "Région de la capitale d’Adlersteen", l: null },
     "Süd-Hoggynesien": { nl: "Zuid-Hoggynesië", fr: "Hoggynésie du Sud", own: "Süd-Hoggynesien", l: "de" },
     "Hoggynésie du Nord": { nl: "Noord-Hoggynesië", fr: "Hoggynésie du Nord", l: "fr" } };
   function gwInfo(k) { var d = GWDEF[k] || { nl: k, fr: k, l: null }, c = NET && NET.cfg && NET.cfg.gwc && NET.cfg.gwc[k] || {}, o = Object.assign({}, d);
