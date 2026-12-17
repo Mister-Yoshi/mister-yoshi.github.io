@@ -4,6 +4,15 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+"HS 100%": "HE 100%",
+"HS 100% Dal Vrij": "HE 100% Nebenzeit Frei",
+"HS 100% Weekend Vrij": "HE 100% Wochenende Frei",
+"HS 40% Dal Voordeel": "HE 40% Nebenzeit Vorteil",
+"HS 40% Weekend Voordeel": "HE 40% Wochenende Vorteil",
+"Vrij reizen van vrijdag 18:00 tot maandag 04:00": "Freie Fahrt von Freitag 18:00 bis Montag 04:00",
+"40% korting van vrijdag 18:00 tot maandag 04:00": "40 % Rabatt von Freitag 18:00 bis Montag 04:00",
+"1e": "1.",
+"2e": "2.",
 "Delen naar Mijn HS": "An Meine HE teilen",
 "Link maken…": "Link wird erstellt…",
 "Link maken lukte niet": "Link konnte nicht erstellt werden",
@@ -621,6 +630,7 @@ x: {
 "Rijdt niet":"Fährt nicht","Vertraging":"Verspätung","Op tijd":"Pünktlich","Overstappen":"Umsteigen","overstap":"Umstieg","overstappen":"Umstiege","Rechtstreeks":"Direkt","Geldig":"Gültig","Ongeldig":"Ungültig","Verlopen":"Abgelaufen","Volwassene":"Erwachsener","Kind":"Kind","Senior":"Senior","Enkele reis":"Einfache Fahrt","Retour":"Hin und zurück","Dagkaart":"Tageskarte"
 },
 p: [
+[/^Nu (vrij reizen|40% korting), ([12])e klas(?: \((.+)\))?$/,function(m,w,k,f){var F={"Nieuwjaarsdag":"Neujahr","Goede Vrijdag":"Karfreitag","Eerste Paasdag":"Ostersonntag","Tweede Paasdag":"Ostermontag","Bevrijdingsdag":"Befreiungstag","Hemelvaartsdag":"Christi Himmelfahrt","Eerste Pinksterdag":"Pfingstsonntag","Tweede Pinksterdag":"Pfingstmontag","Eerste Kerstdag":"Erster Weihnachtstag","Tweede Kerstdag":"Zweiter Weihnachtstag","Bijzondere dag":"Besonderer Tag"};return (w==="vrij reizen"?"Jetzt freie Fahrt, ":"Jetzt 40 % Rabatt, ")+k+". Klasse"+(f?" ("+(F[f]||f)+")":"")}],
 [/^Deze code is (\d+|\?) seconden oud: waarschijnlijk een screenshot\. Vraag de reiziger Mijn HS te openen\.$/,"Dieser Code ist $1 Sekunden alt: wahrscheinlich ein Screenshot. Bitten Sie den Reisenden, Meine HE zu öffnen."],
 [/^((?:ma|di|wo|do|vr|za|zo) )?(\d{1,2}) (jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)\.? (\d{4})$/,function(m,d,n,mo,y){return (d?{ma:"Mo",di:"Di",wo:"Mi",do:"Do",vr:"Fr",za:"Sa",zo:"So"}[d.trim()]+" ":"")+n+". "+{jan:"Jan.",feb:"Feb.",mrt:"März",apr:"Apr.",mei:"Mai",jun:"Juni",jul:"Juli",aug:"Aug.",sep:"Sep.",okt:"Okt.",nov:"Nov.",dec:"Dez."}[mo]+" "+y}],
 [/^Echt HS-kaartje, maar HS-Personeel heeft het ingetrokken op (.+)\. Het is niet meer geldig\.$/,function(m,d){var M={jan:"Jan.",feb:"Feb.",mrt:"März",apr:"Apr.",jun:"Juni",jul:"Juli",aug:"Aug.",sep:"Sep.",okt:"Okt.",nov:"Nov.",dec:"Dez.",januari:"Januar",februari:"Februar",maart:"März",april:"April",mei:"Mai",juni:"Juni",juli:"Juli",augustus:"August",september:"September",oktober:"Oktober",november:"November",december:"Dezember"};return "Echte HE-Fahrkarte, aber vom HE-Personal am "+d.replace(/[a-z]+/g,function(w){return M[w]||w}).replace(/^(ma|di|wo|do|vr|za|zo) /,"").replace(/^(\d+) /,"$1. ")+" entzogen. Sie ist nicht mehr gültig."}],
