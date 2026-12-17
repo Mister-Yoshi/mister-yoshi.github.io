@@ -113,6 +113,10 @@ var CAT=[["overlast","🔊","Overlast","Nuisances","geluid, roken, hinderlijk ge
 var STX={open:["Ontvangen","Reçu"],opgepakt:["Opgepakt","Pris en charge"],opgelost:["Opgelost","Résolu"]};
 var MK=HS.ls("hs_mijn_mld")||[],S={cat:"",waar:"tr"};
 function save(){HS.ls("hs_mijn_mld",MK)}
+/* staan de meldingen in Mijn HS aan? Dan krijg je ook een melding als HS-Personeel op deze melding reageert */
+function puNew(nr,sec){try{if(!HS.ls("hs_mijn_push")||!("serviceWorker"in navigator)||!("PushManager"in window))return;
+ navigator.serviceWorker.ready.then(function(g){return g.pushManager.getSubscription()}).then(function(x){if(!x)return;
+  return fetch(API+"?hsdevp=1",{method:"POST",body:JSON.stringify({items:[{k:"mld",nr:nr,sec:sec}],sub:x.toJSON(),endpoint:x.endpoint,lang:HS.nfLang?HS.nfLang():"nl"})})}).catch(function(){})}catch(e){}}
 function hm(t){var d=new Date(t);return d.toLocaleDateString(F()?"fr-BE":"nl-NL",{day:"numeric",month:"short"})+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 $("lg").innerHTML=HS.logo(22);
 $("cats").innerHTML=CAT.map(function(c){return '<button type="button" role="radio" aria-checked="false" data-v="'+c[0]+'"'+(c[0]==="agressie"?' class="red"':'')+'><i aria-hidden="true">'+c[1]+'</i><span>'+T(c[2],c[3])+'</span></button>'}).join("");
@@ -133,7 +137,7 @@ $("go").onclick=function(){var b=this,x=$("x").value.trim();
  b.disabled=true;$("er").textContent="";
  fetch(API+"?hsmldn=1",{method:"POST",body:JSON.stringify({cat:S.cat,waar:waar,x:x})}).then(function(r){return r.json()}).then(function(j){b.disabled=false;
   if(!j.ok)return bad(j.error==="veel"?W("Je hebt al veel gemeld. Probeer het over een uur opnieuw.","Vous avez déjà beaucoup signalé. Réessayez dans une heure."):W("Versturen lukte niet. Probeer het opnieuw.","L’envoi a échoué. Réessayez."));
-  MK.unshift({nr:j.mld.nr,sec:j.sec,mld:j.mld});save();$("x").value="";S.cat="";[].forEach.call($("cats").children,function(c){c.setAttribute("aria-checked","false")});
+  MK.unshift({nr:j.mld.nr,sec:j.sec,mld:j.mld});save();puNew(j.mld.nr,j.sec);$("x").value="";S.cat="";[].forEach.call($("cats").children,function(c){c.setAttribute("aria-checked","false")});
   draw(W("Bedankt! Je melding "+j.mld.nr+" is verstuurd. HS-personeel pakt hem op.","Merci ! Votre signalement "+j.mld.nr+" est envoyé. Le personnel CFH le prend en charge."));
   $("list").scrollIntoView({behavior:"smooth",block:"start"})}).catch(function(){b.disabled=false;bad(W("Geen verbinding. Probeer het opnieuw.","Pas de connexion. Réessayez."))})};
 function catTx(k){var c=CAT.filter(function(x){return x[0]===k})[0]||CAT[5];return c[1]+" "+(F()?c[3]:c[2])}

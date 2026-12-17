@@ -154,6 +154,14 @@ async function handle(req, env, ctx) {
       return passkey(q.get("pk"), req, env, code, okOrigin, out);
     }
 
+    // Mijn HS: pushmeldingen voor UvB's, meldingen en kaartjes aan- of afmelden (?hsdevp)
+    if (q.has("hsdevp")) {
+      if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      return out(await rzDevPush(env, b));
+    }
+
     // HS Ticketing: ingetrokken kaartjes (?tkrev). Lezen mag iedereen (id's, komma's ertussen); intrekken of terugzetten alleen met Diensten-toegang.
     if (q.has("tkrev")) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
@@ -165,6 +173,10 @@ async function handle(req, env, ctx) {
         // via HsKern: twee intrekkingen tegelijk kunnen elkaar niet meer wegschrijven; oude (> 400 dagen) worden opgeruimd
         const v = b.on === false ? null : Date.now();
         await kern(env, { op: "mset", k: "tkrev", key: id, val: v, prune: Date.now() - 400 * 864e5 });
+        const tk = JSON.parse((await env.HS_KV.get("tks:" + id)) || "null");
+        if (tk && tk.push) { const M = v ? { nl: ["Kaartje ingetrokken", "HS-Personeel heeft kaartje " + id + " ingetrokken. Het is niet meer geldig."], fr: ["Billet retiré", "Le personnel CFH a retiré le billet " + id + ". Il n’est plus valable."], de: ["Fahrkarte entzogen", "Das HE-Personal hat die Fahrkarte " + id + " entzogen. Sie ist nicht mehr gültig."] }
+            : { nl: ["Kaartje weer geldig", "Kaartje " + id + " is weer geldig."], fr: ["Billet de nouveau valable", "Le billet " + id + " est de nouveau valable."], de: ["Fahrkarte wieder gültig", "Die Fahrkarte " + id + " ist wieder gültig."] };
+          if (await rzPush(env, tk, M, "hstk-" + id, "hs_abonnement.html#tab=tk")) await env.HS_KV.put("tks:" + id, JSON.stringify(tk), { expirationTtl: 400 * 86400 }); }
         return out({ ok: true, id, rev: v || 0 });
       }
       const R = (await kern(env, { op: "get", k: "tkrev" })).v || {};
@@ -1894,6 +1906,51 @@ async function abPush(KV, a, soort, x) {
   if (gone.length) { a.push = (a.push || []).filter((s) => !gone.includes(s.endpoint)); await KV.put("hsab:" + a.nr, JSON.stringify(a)); }
   return ok;
 }
+/* ---------- meldingen aan de reiziger als HS-Personeel iets doet (tegoed, compensatie, UvB, melding, kaartje) ----------
+   Elk ding van de reiziger (rekening, UvB, melding, Mijn HS-kaartje) bewaart zelf max. 3 pushadressen (o.push), net als abonnementen.
+   Mijn HS meldt ze aan met het geheim dat alleen dat toestel heeft. M = { nl: [titel, tekst], fr: [...], de: [...] }. */
+function rzPushSet(o, b) {
+  const sub = b.sub || {}, ep = String(sub.endpoint || b.endpoint || "");
+  if (!pushHostOk(ep)) return "endpoint";
+  o.push = (o.push || []).filter((x) => x.endpoint !== ep);
+  if (!b.uit) {
+    const k = sub.keys || {};
+    if (!k.p256dh || !k.auth || ub64u(k.p256dh).length !== 65 || ub64u(k.auth).length !== 16) return "keys";
+    o.push.push({ endpoint: ep, p256dh: k.p256dh, auth: k.auth, lang: ["nl", "fr", "de", "both"].includes(b.lang) ? b.lang : "nl" });
+    o.push = o.push.slice(-3);
+  }
+  if (!o.push.length) delete o.push;
+  return "";
+}
+/* stuurt de melding; geeft true terug als o.push veranderd is (verlopen adressen weg), dan moet de aanroeper o opslaan */
+async function rzPush(env, o, M, tag, url) {
+  const P = (o && o.push || []).slice(0, 3); if (!P.length || !env.HS_KV) return false;
+  let v; try { v = await vapidKeys(env.HS_KV); } catch (e) { return false; }
+  const gone = [];
+  await Promise.all(P.map(async (s) => {
+    const nl = { title: "HS · " + M.nl[0], body: M.nl[1] }, fr = { title: "CFH · " + M.fr[0], body: M.fr[1] }, de = { title: "HE · " + M.de[0], body: M.de[1] };
+    const m = s.lang === "fr" ? fr : s.lang === "de" ? de : s.lang === "both" ? { title: nl.title + " / " + M.fr[0], body: nl.body + "\n" + fr.body } : nl;
+    try { const r = await pushOne(v, s, JSON.stringify({ ...m, tag, url })); if (r === 404 || r === 410) gone.push(s.endpoint); } catch (e) { /* volgende */ }
+  }));
+  if (!gone.length) return false;
+  o.push = (o.push || []).filter((s) => !gone.includes(s.endpoint)); if (!o.push.length) delete o.push; return true;
+}
+const rzEur = (c) => "€ " + (c / 100).toFixed(2).replace(".", ","), rzKort = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+/* Mijn HS: pushadres aan- of afmelden voor UvB's, meldingen en Mijn HS-kaartjes (elk met het eigen geheim van dat ding) */
+async function rzDevPush(env, b) {
+  const KV = env.HS_KV, res = [];
+  for (const it of (Array.isArray(b.items) ? b.items : []).slice(0, 40)) {
+    const k = it && it.k, id = String((it && (it.nr || it.id)) || ""), sec = String((it && it.sec) || "");
+    const key = k === "uv" && /^HS-UVB-\d{4,6}$/.test(id) ? "hsuvb:" + id : k === "mld" && /^HS-MLD-\d{4,6}$/.test(id) ? "hsmld:" + id : k === "tk" && /^[A-Za-z0-9-]{4,40}$/.test(id) ? "tks:" + id : "";
+    if (!key || !sec) { res.push({ k, id, ok: false }); continue; }
+    const o = JSON.parse((await KV.get(key)) || "null");
+    if (!o || o.sec !== sec) { res.push({ k, id, ok: false, error: "weg" }); continue; }
+    const e = rzPushSet(o, b); if (e) return { ok: false, error: e };
+    await KV.put(key, JSON.stringify(o), key.startsWith("tks:") ? { expirationTtl: 400 * 86400 } : undefined);
+    res.push({ k, id, ok: true });
+  }
+  return { ok: true, items: res };
+}
 const abTkTx = (t) => { try { const o = JSON.parse(atob(t.replace(/-/g, "+").replace(/_/g, "/"))); const k = o.t || {}; return k.f && k.t ? String(k.f).slice(0, 30) + " → " + String(k.t).slice(0, 30) : ""; } catch (e) { return ""; } };
 const abPub = (a) => ({ nr: a.nr, naam: a.naam, ...(a.pid ? { pid: a.pid } : {}), prod: a.prod, kl: a.kl, van: a.van, tot: a.tot, in: !!a.in, gekoppeld: !!a.sec, t: a.t });
 async function hsAbo(req, env, q, out) {
@@ -2080,9 +2137,15 @@ async function hsUvb(req, env, q, out) {
   const u = await get(b.nr);
   if (!u) return out({ ok: false, error: "weg" }, 404);
   if (b.op === "st") { const st = ["open", "betaald", "kwijt"].includes(b.st) ? b.st : ""; if (!st) return out({ ok: false, error: "st" }, 400);
-    const x = uvbTxt(b.x, 500); u.st = st; u.msg = (u.msg || []).concat([{ t: Date.now(), w: "p", a: st, x, pid: uvbTxt(b.pid, 12) }]).slice(-30); await put(u); return out({ ok: true, uvb: staff(u) }); }
+    const x = uvbTxt(b.x, 500), was = u.st; u.st = st; u.msg = (u.msg || []).concat([{ t: Date.now(), w: "p", a: st, x, pid: uvbTxt(b.pid, 12) }]).slice(-30); await put(u);
+    if (was !== st || x) { const S = { open: ["open", "ouvert", "offen"], betaald: ["betaald", "payé", "bezahlt"], kwijt: ["kwijtgescholden", "annulé", "erlassen"] }[st];
+      const M = { nl: ["Je UvB is bijgewerkt", u.nr + " staat nu op " + S[0] + "." + (x ? " " + rzKort(x, 120) : "")], fr: ["Votre report de paiement a changé", u.nr + " est maintenant " + S[1] + "." + (x ? " " + rzKort(x, 120) : "")], de: ["Ihr Zahlungsaufschub wurde aktualisiert", u.nr + " ist jetzt " + S[2] + "." + (x ? " " + rzKort(x, 120) : "")] };
+      if (await rzPush(env, u, M, "hsuvb-" + u.nr, "hs_abonnement.html#tab=uv")) await put(u); }
+    return out({ ok: true, uvb: staff(u) }); }
   if (b.op === "msg") { const x = uvbTxt(b.x, 500); if (!x) return out({ ok: false, error: "x" }, 400);
-    u.msg = (u.msg || []).concat([{ t: Date.now(), w: "p", x, pid: uvbTxt(b.pid, 12) }]).slice(-30); await put(u); return out({ ok: true, uvb: staff(u) }); }
+    u.msg = (u.msg || []).concat([{ t: Date.now(), w: "p", x, pid: uvbTxt(b.pid, 12) }]).slice(-30); await put(u);
+    if (await rzPush(env, u, { nl: ["Bericht van HS-Personeel", u.nr + ": " + rzKort(x, 140)], fr: ["Message du personnel CFH", u.nr + " : " + rzKort(x, 140)], de: ["Nachricht vom HE-Personal", u.nr + ": " + rzKort(x, 140)] }, "hsuvb-" + u.nr, "hs_abonnement.html#tab=uv")) await put(u);
+    return out({ ok: true, uvb: staff(u) }); }
   if (b.op === "link") { const k = await link(u); await put(u); return out({ ok: true, k, uvb: staff(u) }); }
   if (b.op === "del") { if (u.kc) await KV.delete("hsuvbk:" + u.kc); await KV.delete("hsuvb:" + u.nr); return out({ ok: true }); }
   return out({ ok: false, error: "op" }, 400);
@@ -2165,10 +2228,17 @@ async function hsMld(req, env, q, out) {
   if (b.op === "list") { const r = await KV.list({ prefix: "hsmld:" }), A = []; for (const k of r.keys) { const m = JSON.parse((await KV.get(k.name)) || "null"); if (m) A.push(mldPub(m)); } A.sort((a, c) => c.t - a.t); return out({ ok: true, list: A }); }
   const m = await get(b.nr); if (!m) return out({ ok: false, error: "weg" }, 404);
   const pid = txt(b.pid, 12).toUpperCase();
-  if (b.op === "pak") { if (!pid) return out({ ok: false, error: "pid" }, 400); m.pid = pid; if (m.st === "open") m.st = "opgepakt"; m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", a: "opgepakt", pid, x: txt(b.x, 1000) }]).slice(-40); await put(m); return out({ ok: true, mld: mldPub(m) }); }
+  const mldPush = async (m, wat, x) => {
+    const T = { pak: ["Je melding is opgepakt", "Votre signalement est pris en charge", "Ihre Meldung wird bearbeitet"], opgepakt: ["Je melding is opgepakt", "Votre signalement est pris en charge", "Ihre Meldung wird bearbeitet"],
+      opgelost: ["Je melding is afgehandeld", "Votre signalement est traité", "Ihre Meldung ist erledigt"], open: ["Je melding staat weer open", "Votre signalement est rouvert", "Ihre Meldung ist wieder offen"],
+      msg: ["Bericht van HS-Personeel", "Message du personnel CFH", "Nachricht vom HE-Personal"] }[wat]; if (!T) return;
+    const y = x ? ": " + rzKort(x, 140) : ".";
+    if (await rzPush(env, m, { nl: [T[0], m.nr + y], fr: [T[1], m.nr + (x ? " : " + rzKort(x, 140) : ".")], de: [T[2], m.nr + y] }, "hsmld-" + m.nr, "hs_melden.html")) await put(m);
+  };
+  if (b.op === "pak") { if (!pid) return out({ ok: false, error: "pid" }, 400); m.pid = pid; if (m.st === "open") m.st = "opgepakt"; m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", a: "opgepakt", pid, x: txt(b.x, 1000) }]).slice(-40); await put(m); await mldPush(m, "pak", txt(b.x, 1000)); return out({ ok: true, mld: mldPub(m) }); }
   if (b.op === "st") { const st = ["open", "opgepakt", "opgelost"].includes(b.st) ? b.st : ""; if (!st) return out({ ok: false, error: "st" }, 400);
-    m.st = st; if (st === "open") delete m.pid; m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", a: st, pid, x: txt(b.x, 1000) }]).slice(-40); await put(m); return out({ ok: true, mld: mldPub(m) }); }
-  if (b.op === "msg") { const x = txt(b.x, 1000); if (!x) return out({ ok: false, error: "x" }, 400); m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", pid, x }]).slice(-40); await put(m); return out({ ok: true, mld: mldPub(m) }); }
+    const was = m.st; m.st = st; if (st === "open") delete m.pid; m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", a: st, pid, x: txt(b.x, 1000) }]).slice(-40); await put(m); if (was !== st || txt(b.x, 1000)) await mldPush(m, st, txt(b.x, 1000)); return out({ ok: true, mld: mldPub(m) }); }
+  if (b.op === "msg") { const x = txt(b.x, 1000); if (!x) return out({ ok: false, error: "x" }, 400); m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", pid, x }]).slice(-40); await put(m); await mldPush(m, "msg", x); return out({ ok: true, mld: mldPub(m) }); }
   if (b.op === "del") { await KV.delete("hsmld:" + m.nr); return out({ ok: true }); }
   return out({ ok: false, error: "op" }, 400);
 }
@@ -2202,6 +2272,7 @@ async function rkTicket(env, tt) {
   const raw = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, HSUIC.level1Bytes(l1)));
   return { id, b: b64u(HSUIC.frame(l1, HSUIC.rawToDer(raw))), t };
 }
+async function rkNotify(env, nr, M) { const a = JSON.parse((await env.HS_KV.get("rk:" + nr)) || "null"); if (a && a.push && await rzPush(env, a, M, "hsrk-" + nr, "hs_abonnement.html#tab=tk")) await env.HS_KV.put("rk:" + nr, JSON.stringify(a)); }
 async function rkNames(env) { return (await kern(env, { op: "get", k: "rkidx" })).v || {}; }
 async function rkSetName(env, nr, a, nm) { a.nm = nm; await env.HS_KV.put("rk:" + nr, JSON.stringify(a)); await kern(env, { op: "mset", k: "rkidx", key: nr, val: nm || null }); }
 async function rkApi(env, b, req) {
@@ -2230,18 +2301,23 @@ async function rkApi(env, b, req) {
       if (!(await KV.get("rk:" + nr))) return { ok: false, error: "onbekend" };
       if (!(amt > 0 && amt <= RK_MAX)) return { ok: false, error: "amt" }; if (!why) return { ok: false, error: "why" };
       const r = await rkDO(env, nr, { op: "add", amt, max: RK_MAX, k: "op", x: why, id: b.id ? "op:" + cl(b.id, 40) : undefined });
-      if (r.ok && !r.dup) await rkRecent(env, { nr, a: amt, k: "op" }); return r; }
+      if (r.ok && !r.dup) { await rkRecent(env, { nr, a: amt, k: "op" }); await rkNotify(env, nr, { nl: ["Tegoed opgewaardeerd", "HS-Personeel heeft " + rzEur(amt) + " op je tegoed gezet. Nieuw saldo: " + rzEur(r.bal) + "."], fr: ["Crédit rechargé", "Le personnel CFH a ajouté " + rzEur(amt) + " à votre crédit. Nouveau solde : " + rzEur(r.bal) + "."], de: ["Guthaben aufgeladen", "Das HE-Personal hat " + rzEur(amt) + " auf Ihr Guthaben gebucht. Neuer Stand: " + rzEur(r.bal) + "."] }); }
+      return r; }
     if (b.op === "comps") { const I = await rkNames(env); return { ok: true, list: L.slice(0, 100).map((c) => Object.assign({}, c, { nm: I[c.nr] || "" })) }; }
     if (b.op === "compok" || b.op === "compno") {
       const c = L.filter((x) => x.cid === b.cid)[0]; if (!c) return { ok: false, error: "onbekend" }; if (c.st !== "open") return { ok: false, error: "al" };
-      if (b.op === "compno") { const u = await kern(env, { op: "upd", k: "rkcomp", by: "cid", id: c.cid, when: { st: "open" }, set: { st: "nee", why2: cl(b.why, 120), t2: now } }); return u.ok ? { ok: true, c: u.item } : { ok: false, error: u.error }; }
+      if (b.op === "compno") { const u = await kern(env, { op: "upd", k: "rkcomp", by: "cid", id: c.cid, when: { st: "open" }, set: { st: "nee", why2: cl(b.why, 120), t2: now } });
+        if (u.ok) await rkNotify(env, c.nr, { nl: ["Compensatie afgewezen", c.f + " → " + c.t + ": " + rzKort(cl(b.why, 120), 120)], fr: ["Compensation refusée", c.f + " → " + c.t + " : " + rzKort(cl(b.why, 120), 120)], de: ["Entschädigung abgelehnt", c.f + " → " + c.t + ": " + rzKort(cl(b.why, 120), 120)] });
+        return u.ok ? { ok: true, c: u.item } : { ok: false, error: u.error }; }
       const amt = Math.round(+b.amt); if (!(amt > 0 && amt <= Math.max(c.amt, 100))) return { ok: false, error: "amt" };
       /* eerst de aanvraag claimen (alleen als hij nog open is), dan pas het geld: zo kan toekennen en afwijzen tegelijk nooit allebei lukken */
       const u = await kern(env, { op: "upd", k: "rkcomp", by: "cid", id: c.cid, when: { st: "open" }, set: { st: "ok", amt2: amt, t2: now } });
       if (!u.ok) return { ok: false, error: u.error };
       const r = await rkDO(env, c.nr, { op: "add", amt, k: "comp", x: c.f + " → " + c.t, id: "cp:" + c.cid });
       if (!r.ok) { await kern(env, { op: "upd", k: "rkcomp", by: "cid", id: c.cid, set: { st: "open", amt2: null, t2: null } }); return r; }
-      await rkRecent(env, { nr: c.nr, a: amt, k: "comp" }); return { ok: true, c: u.item, bal: r.bal };
+      await rkRecent(env, { nr: c.nr, a: amt, k: "comp" });
+      await rkNotify(env, c.nr, { nl: ["Compensatie toegekend", rzEur(amt) + " voor " + c.f + " → " + c.t + " staat op je tegoed."], fr: ["Compensation accordée", rzEur(amt) + " pour " + c.f + " → " + c.t + " ajoutés à votre crédit."], de: ["Entschädigung gewährt", rzEur(amt) + " für " + c.f + " → " + c.t + " sind auf Ihrem Guthaben."] });
+      return { ok: true, c: u.item, bal: r.bal };
     }
     if (b.op === "recent") { const I = await rkNames(env); return { ok: true, list: ((await kern(env, { op: "get", k: "rkrecent" })).v || []).map((x) => Object.assign({}, x, { nm: I[x.nr] || "" })) }; }
     return { ok: false, error: "op" };
@@ -2262,6 +2338,7 @@ async function rkApi(env, b, req) {
   if (b.sig !== await abMac(a.sec, "HSRK1." + nr + "." + op + "." + id + "." + ts)) return { ok: false, error: "sig" };
   if (op === "get") { const d = await rkDO(env, nr, { op: "get" }); const L = ((await kern(env, { op: "get", k: "rkcomp" })).v || []).filter((x) => x.nr === nr).slice(0, 30); return Object.assign({ comps: L, nm: a.nm || "" }, d); }
   if (op === "naam") { await rkSetName(env, nr, a, cl(b.nm, 30)); return { ok: true, nm: a.nm }; }
+  if (op === "push") { const e = rzPushSet(a, b); if (e) return { ok: false, error: e }; await KV.put("rk:" + nr, JSON.stringify(a)); return { ok: true, n: (a.push || []).length }; }
   if (op === "buy") {
     const t = b.t || {}, c = t.c === 1 ? 1 : 2, n = cl(t.n, 40), d = String(t.d || "");
     if (!n || !/^[A-Za-z0-9_-]{8,40}$/.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return { ok: false, error: "payload" };

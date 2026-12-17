@@ -4,6 +4,7 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  "Als HS-Personeel iets doet met je abonnement, tegoed, kaartjes, UvB of meldingen.": "Wenn das HE-Personal etwas mit Ihrem Abonnement, Guthaben, Ihren Fahrkarten, Zahlungsaufschüben oder Meldungen macht.",
   "Voorkant als plaatje": "Titelseite als Bild",
   "Plaatje maken lukte niet.": "Bild erstellen fehlgeschlagen.",
   "Taal (boekje)": "Sprache (Kursbuch)",

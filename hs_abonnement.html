@@ -272,7 +272,8 @@ function uvVervers(){var Ab=AB.filter(function(a){return a.sec&&!a.los}),st=Math
    var u=UV.filter(function(y){return y.nr===x.uvb.nr})[0];if(!u){UV.unshift({nr:x.uvb.nr,sec:x.sec,uvb:x.uvb,t:Date.now()});ch=true}else{if(JSON.stringify(u.uvb)!==JSON.stringify(x.uvb))ch=true;u.uvb=x.uvb;u.sec=x.sec;u.t=Date.now();delete u.weg}})});
   if(ch){uvSave();draw()}else uvTab()})}
 function uvTab(){var n=UV.filter(function(u){return!u.weg&&(u.uvb.st==="open"||u.uvb.st==="gemeld")}).length,b=document.querySelector('.tabs [data-t="uv"]');if(b)b.hidden=!UV.length;document.querySelector(".tabs div").style.gridTemplateColumns="repeat("+(UV.length?4:3)+",1fr)";$("uvc").hidden=!n;$("uvc").textContent=n}
-function drawUv(){var M=$("main"),fr=F();
+function drawUv(){drawUv0();puAdd()}
+function drawUv0(){var M=$("main"),fr=F();
  if(!UV.length){M.innerHTML='<div class="msg"><h2>'+T("Geen UvB’s","Aucun report")+'</h2><p>'+T("Hier staan Uitstel-van-Betalingen die HS-Personeel je geeft.","Les reports de paiement établis par le personnel CFH apparaissent ici.")+'</p></div>';return}
  M.innerHTML='<h2 class="sec">'+T("Uitstel van Betaling","Report de paiement")+'</h2>'+UV.map(function(x){var u=x.uvb,s=UVST[u.st]||UVST.open,dn=u.st==="betaald"||u.st==="kwijt",late=!dn&&u.tot<today();
   return '<article class="uvk '+s[2]+(late?" late":"")+'"><header><div><b'+(u.st==="kwijt"?' class="uvsx"':'')+'>'+eurc(u.rp+u.ts)+'</b><small>'+(dn?(u.st==="kwijt"?T("Je hoeft niets te betalen.","Vous n’avez rien à payer."):T("Betaald. Bedankt!","Payé. Merci !")):u.st==="gemeld"?T("HS-Personeel bekijkt je reactie","Le personnel CFH examine votre réponse"):late?T("Termijn verstreken op "+A.fdate(u.tot),"Délai dépassé le "+A.fdate(u.tot,1)):T("Betalen vóór "+A.fdate(u.tot),"À payer avant le "+A.fdate(u.tot,1)))+'</small></div><span class="uvs">'+T(s[0],s[1])+'</span></header>'+
@@ -341,9 +342,9 @@ function drawAbo(){
   '<p class="hint2">'+T("De code wisselt elke 30 seconden en de klok loopt mee: een screenshot werkt niet.","Le code change toutes les 30 secondes et l’horloge tourne : une capture d’écran ne fonctionne pas.")+'</p>'+
   '<section class="incl"><h2 class="sec">'+T("Wat je abonnement inhoudt","Ce que comprend votre abonnement")+'</h2>'+P.map(function(k){var x=A.PROD[k];return '<div style="--c:'+x.c+'"><b>'+esc(fr?x.fr:x.nl)+'</b><span>'+esc(fr?x.sfr:x.snl)+'</span></div>'}).join("")+'</section>'+
   '<p class="foot">'+T("Gekoppeld aan dit toestel. Wijzigen kan alleen via HS-Personeel.","Lié à cet appareil. Seul le personnel CFH peut le modifier.")+(S.t?' '+T("Bijgewerkt om ","Mis à jour à ")+hm(S.t)+'.':'')+'</p>'+
-  (los?'':'<div class="pu"><button type="button" class="pub'+(PU?' on':'')+'" id="pub" aria-pressed="'+PU+'">'+(PU?'🔔 '+T("Meldingen staan aan","Notifications activées"):'🔕 '+T("Meldingen aanzetten","Activer les notifications"))+'</button><small id="pum">'+T("Bij intrekken, aanpassen of een kaartje dat klaarstaat.","En cas de retrait, de modification ou d’un billet prêt.")+'</small><div class="pul"><small>'+T("Taal van de meldingen","Langue des notifications")+'</small><span id="puls"></span></div></div>')+
+  (los?'':puBox())+
   '<button type="button" class="lnk" id="wis">'+T("Van dit toestel verwijderen","Retirer de cet appareil")+'</button>';
- if($("pub"))$("pub").onclick=puKlik;if($("puls")&&HS.nfSeg)$("puls").appendChild(HS.nfSeg(puRelang));
+ puWire();
  M.querySelectorAll(".pick [data-nr]").forEach(function(b){b.onclick=function(){SEL=b.dataset.nr;save();draw()}});
  $("wis").onclick=function(){if(!(ARMD.w&&Date.now()-ARMD.w<5000)){ARMD.w=Date.now();this.classList.add("arm");this.innerHTML=T("Tik nogmaals: je hebt dan een nieuwe link nodig","Touchez encore : il faudra un nouveau lien");return}ARMD.w=0;AB=AB.filter(function(a){return a.nr!==SEL});SEL="";save();draw()};
  if(!los&&g.ok)tick();else{var c=$("cv");if(c){var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,300,300)}}
@@ -418,7 +419,8 @@ function rkWire(M){var g=function(id){return $(id)};
  M.querySelectorAll("[data-rkcx]").forEach(function(b){b.onclick=function(){delete RKC[b.dataset.rkcx];drawTk()}});
  M.querySelectorAll("[data-rkcs]").forEach(function(b){b.onclick=function(){var id=b.dataset.rkcs,w=M.querySelector('[data-rkw="'+id+'"]').value,tx=M.querySelector('[data-rkt="'+id+'"]').value;b.disabled=true;
   rkCall("comp","",{tid:id,why:w,txt:tx}).then(function(j){b.disabled=false;if(!j.ok){toast(j.error==="al"?W("Je hebt al compensatie aangevraagd","Compensation déjà demandée"):W("Aanvragen lukte niet","Demande impossible"));return}delete RKC[id];toast(W("Aangevraagd: HS-Personeel bekijkt het","Demandé : le personnel CFH l’examine"));rkLoad()}).catch(function(){b.disabled=false})}})}
-function drawTk(){
+function drawTk(){drawTk0();puAdd()}
+function drawTk0(){
  var M=$("main"),fr=F(),d=today();if(Date.now()-REVT>6e4)setTimeout(revLoad,0);if(RK&&!RKD)setTimeout(rkLoad,0);
  if(!TK.length){M.innerHTML=rkBlock()+'<div class="msg"><h2>'+T("Nog geen kaartjes","Pas encore de billets")+'</h2><p>'+T("Maakt HS een kaartje voor je, dan krijg je een link ‘Naar Mijn HS’. Open die op je telefoon, dan staat het kaartje hier.","Quand la CFH crée un billet pour vous, vous recevez un lien « Vers Mon CFH ». Ouvrez-le sur votre téléphone et le billet apparaîtra ici.")+'</p></div>';rkWire(M);return}
  var nu=TK.filter(function(x){return x.t.d>=d}).sort(function(a,b){return a.t.d<b.t.d?-1:1}),oud=TK.filter(function(x){return x.t.d<d});
@@ -481,29 +483,47 @@ function lock(){try{if(navigator.wakeLock&&!WL&&TAB!=="ri"&&AB.length)navigator.
 
 /* links: #k=<koppelcode> (abonnement) en #t=<kaartje>; ook als Mijn HS al open staat (hashchange) */
 function fromHash(){
- if(/[#&]tab=tk/.test(location.hash)){TAB="tk";try{history.replaceState(null,"",location.pathname)}catch(e){}}
+ var mt=/[#&]tab=(tk|uv|abo)/.exec(location.hash);if(mt){TAB=mt[1];try{history.replaceState(null,"",location.pathname)}catch(e){}}
  var h=location.hash,cl=/[#&]c=([A-Za-z0-9_-]{20,40})/.exec(h),m=/[#&]k=([A-Za-z0-9_-]{20,40})/.exec(h),t=/[#&]t=([A-Za-z0-9_-]+)/.exec(h),u=/[#&]u=([A-Za-z0-9_-]{16,40})/.exec(h);
  if(t)kaartje(t[1]);
  var go=m?koppel(m[1]):Promise.resolve();if(u)go=go.then(function(){return uvClaim(u[1])});if(cl)go=go.then(function(){return claimTk(cl[1])});
  if(m||t||u||cl)go=go.then(function(){try{history.replaceState(null,"",location.pathname)}catch(e){}});
  return go}
 window.addEventListener("hashchange",function(){if(/[#&]([ktuc]|tab)=/.test(location.hash))fromHash().then(draw)});
-/* pushmeldingen voor je abonnement: intrekken, aanpassen, kaartje klaar (dezelfde pushsleutel als de storingsmeldingen) */
+/* pushmeldingen: abonnement, tegoed, kaartjes, UvB en meldingen (dezelfde pushsleutel als de storingsmeldingen) */
 var PU=!!HS.ls("hs_mijn_push"),PSUB=null;
 if("serviceWorker"in navigator&&isSecureContext){navigator.serviceWorker.register("sw.js").catch(function(){});
  if("PushManager"in window)navigator.serviceWorker.ready.then(function(g){return g.pushManager.getSubscription()}).then(function(x){PSUB=x;if(PU&&!x){PU=false;HS.ls("hs_mijn_push",false);if(TAB==="abo")draw()}}).catch(function(){})}
 function puLang(){return HS.nfLang?HS.nfLang():L.fr?"fr":"nl"}
-function puRelang(){if(PU&&PSUB)AB.forEach(function(x){if(x.sec&&!x.los)puPost(x,PSUB,false).catch(function(){})})}
+/* Eén knop voor alles op dit toestel: abonnementen, tegoed, kaartjes, UvB's en meldingen. HS-Personeel doet iets → pushmelding. */
+function puBox(){return '<div class="pu"><button type="button" class="pub'+(PU?' on':'')+'" id="pub" aria-pressed="'+PU+'">'+(PU?'🔔 '+T("Meldingen staan aan","Notifications activées"):'🔕 '+T("Meldingen aanzetten","Activer les notifications"))+'</button><small id="pum">'+T("Als HS-Personeel iets doet met je abonnement, tegoed, kaartjes, UvB of meldingen.","Quand le personnel CFH agit sur votre abonnement, crédit, billets, report ou signalements.")+'</small><div class="pul"><small>'+T("Taal van de meldingen","Langue des notifications")+'</small><span id="puls"></span></div></div>'}
+function puAdd(){var M=$("main");if(M&&!$("pub")&&(TK.length||RK||UV.length))M.insertAdjacentHTML("beforeend",puBox());puWire()}
+function puWire(){var b=$("pub");if(b&&!b._w){b._w=1;b.onclick=puKlik}var s=$("puls");if(s&&!s.firstChild&&HS.nfSeg)s.appendChild(HS.nfSeg(puRelang));setTimeout(puSync,0)}
+function puItems(){var it=[];
+ UV.forEach(function(u){if(u.sec&&!u.weg&&u.nr)it.push({k:"uv",nr:u.nr,sec:u.sec})});
+ TK.forEach(function(x){if(x.sec&&x.t&&x.t.id&&!x.q)it.push({k:"tk",id:x.t.id,sec:x.sec})});
+ (HS.ls("hs_mijn_mld")||[]).forEach(function(o){if(o&&o.nr&&o.sec&&!o.weg)it.push({k:"mld",nr:o.nr,sec:o.sec})});
+ return it.slice(0,40)}
+function puAll(sub,uit){var js=sub.toJSON?sub.toJSON():sub,lang=puLang(),P=[],ok=function(j){return !!(j&&j.ok)};
+ AB.forEach(function(a){if(a.sec&&!a.los)P.push(puPost(a,sub,uit).then(ok))});
+ if(RK)P.push(rkCall("push","",{sub:js,endpoint:sub.endpoint,lang:lang,uit:!!uit}).then(ok));
+ var it=puItems();if(it.length)P.push(fetch(API+"?hsdevp=1",{method:"POST",body:JSON.stringify({items:it,sub:js,endpoint:sub.endpoint,lang:lang,uit:!!uit})}).then(function(r){return r.json()}).then(ok));
+ return Promise.all(P.map(function(p){return p.catch(function(){return false})}))}
+function puSig(){return JSON.stringify([AB.filter(function(a){return a.sec&&!a.los}).map(function(a){return a.nr}),RK&&RK.nr,puItems().map(function(x){return x.k+(x.nr||x.id)}),puLang(),PSUB&&PSUB.endpoint])}
+/* nieuw kaartje, UvB, melding of tegoed op dit toestel? Dan meteen ook aanmelden (alleen als de meldingen al aanstaan) */
+var PUBUSY=0;function puSync(){if(!PU||!PSUB||PUBUSY)return;var s=puSig();if(s===HS.ls("hs_mijn_pusig"))return;PUBUSY=1;
+ puAll(PSUB,false).then(function(r){PUBUSY=0;if(r.every(Boolean))HS.ls("hs_mijn_pusig",s)},function(){PUBUSY=0})}
+function puRelang(){HS.ls("hs_mijn_pusig","");puSync()}
 function puPost(a,sub,uit){var st=Math.floor(Date.now()/3e4);return A.code(a.nr,a.sec,st).then(function(c){return fetch(API+"?hsabp=1",{method:"POST",body:JSON.stringify({nr:a.nr,s:st,m:c.mac,sub:sub.toJSON?sub.toJSON():sub,endpoint:sub.endpoint,lang:puLang(),uit:!!uit})})}).then(function(r){return r.json()})}
-function puKlik(){var b=this,m=$("pum"),mine=AB.filter(function(a){return a.sec&&!a.los});
+function puKlik(){var b=this,m=$("pum");
  var ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
  if(!("PushManager"in window)||!("Notification"in window)||!("serviceWorker"in navigator)){m.textContent=ios?T("Op iPhone: tik op Delen → Zet op beginscherm, open Mijn HS vanaf daar en probeer opnieuw.","Sur iPhone : Partager → Sur l’écran d’accueil, ouvrez Mon CFH depuis là et réessayez."):T("Deze browser kan geen meldingen ontvangen.","Ce navigateur ne peut pas recevoir de notifications.");return}
  b.disabled=true;
- var go=PU?Promise.all(mine.map(function(a){return PSUB?puPost(a,PSUB,true).catch(function(){}):0})).then(function(){PU=false}):
+ var go=PU?(PSUB?puAll(PSUB,true):Promise.resolve()).then(function(){PU=false;HS.ls("hs_mijn_pusig","")}):
   Notification.requestPermission().then(function(p){if(p!=="granted")throw"denied";return PSUB||fetch(API+"?push=key").then(function(r){return r.json()}).then(function(j){if(!j.ok)throw 0;
    var k=j.k.replace(/-/g,"+").replace(/_/g,"/");k+="===".slice((k.length+3)%4);var raw=atob(k),u=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);
    return navigator.serviceWorker.ready.then(function(g){return g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u})})})})
-  .then(function(x){PSUB=x;return Promise.all(mine.map(function(a){return puPost(a,x,false)}))}).then(function(r){if(!r.length||!r.every(function(j){return j&&j.ok}))throw 0;PU=true});
+  .then(function(x){PSUB=x;return puAll(x,false)}).then(function(r){if(r.length&&!r.some(Boolean))throw 0;PU=true;HS.ls("hs_mijn_pusig",r.every(Boolean)?puSig():"")});
  go.then(function(){HS.ls("hs_mijn_push",PU);draw();toast(PU?W("Meldingen staan aan","Notifications activées"):W("Meldingen staan uit","Notifications désactivées"))},
   function(e){b.disabled=false;m.textContent=e==="denied"?T("Meldingen zijn geblokkeerd. Sta ze toe in de instellingen van je browser.","Les notifications sont bloquées. Autorisez-les dans les réglages du navigateur."):T("Aanzetten lukte niet. Probeer het straks opnieuw.","Échec de l’activation. Réessayez plus tard.")})}
 applyLang();
