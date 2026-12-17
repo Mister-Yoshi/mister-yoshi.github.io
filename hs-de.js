@@ -4,6 +4,7 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  "Taal (boekje)": "Sprache (Kursbuch)",
   "Er ging iets mis in dit venster.": "In diesem Fenster ist etwas schiefgelaufen.",
   "Opnieuw proberen": "Erneut versuchen",
   "Dit venster kon niet openen.": "Dieses Fenster konnte nicht öffnen.",
