@@ -1978,11 +1978,11 @@ function lockUI(on){$("chk").hidden=true;$("lk").hidden=on;$("in").hidden=!on;if
 function relock(){TOK="";try{sessionStorage.removeItem("hs_tok")}catch(e){}lockUI(false)}
 function unlockWith(t){TOK=t;try{sessionStorage.setItem("hs_tok",TOK)}catch(e){}$("lkc").value="";$("lke").textContent="";lockUI(true)}
 $("lk").hidden=true;
-if(TOK)fetch(API+"?check="+encodeURIComponent(TOK),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){j.ok?lockUI(true):relock()})
+if(TOK)fetch(API+"?check=1",{method:"POST",body:JSON.stringify({token:TOK}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){j.ok?lockUI(true):relock()})
  .catch(function(){lockUI(true)}); /* geen verbinding: toegang van deze sessie blijft geldig, controleren werkt offline */
 else lockUI(false);
 $("lk").onsubmit=function(e){e.preventDefault();var c=$("lkc").value.trim();if(!c)return;$("lke").innerHTML=T("Code controleren…","Vérification du code…");
- fetch(API+"?unlock=1",{method:"POST",body:c,cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j.ok&&j.token)unlockWith(j.token);else{$("lke").innerHTML=T("Onjuiste code.","Code incorrect.");$("lkc").value=""}})
+ fetch(API+"?unlock=1",{method:"POST",body:JSON.stringify({code:c,dur:"d"}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j.ok&&j.token)unlockWith(j.token);else{$("lke").innerHTML=j.error==="slot"?T("Inloggen met de code staat even op slot. Probeer het later opnieuw of log in via HS-Diensten met je passkey.","La connexion par code est bloquée. Réessayez plus tard ou connectez-vous via les services CFH avec votre clé d’accès."):T("Onjuiste code.","Code incorrect.");$("lkc").value=""}})
  .catch(function(){$("lke").innerHTML=T("Kan de code nu niet controleren.","Impossible de vérifier le code.")})};
 /* passkey (zelfde als op de startpagina, controle in de Worker) */
 $("lkpw").hidden=!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);

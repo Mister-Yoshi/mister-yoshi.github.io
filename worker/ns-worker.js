@@ -38,24 +38,52 @@ async function handle(req, env, ctx) {
     const out = (o, s = 200, cache = 0) =>
       new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Cache-Control": "max-age=" + cache } });
 
-    // Diensten-slot: code centraal controleren (?unlock=1 met de code als tekst, ?check=<token>)
+    // Diensten-slot: inloggen met de code (?unlock=1, body {code, dur} of alleen de code) en sessie controleren (?check=1, POST {token}).
+    // Elke login krijgt een eigen, willekeurige sessie met een vervaltijd (dienst 12 uur, of 30 dagen), bewaard in HsKern en intrekbaar.
     if (q.has("unlock") || q.has("check")) {
       const code = env.DIENSTEN_CODE;
       if (!code) return out({ ok: false, error: "nocode" }, 500);
-      const tok = await dienstTok(code);
-      if (q.has("check")) return out({ ok: q.get("check") === tok });
+      if (q.has("check")) {
+        let t = q.get("check") || ""; if (req.method === "POST") { try { t = (JSON.parse(await req.text()) || {}).token || ""; } catch (e) { t = ""; } }
+        const r = await staffSes(env, t); return out(r ? { ok: true, exp: r.exp, dur: r.dur, id: r.id } : { ok: false });
+      }
       if (req.method !== "POST") return out({ ok: false }, 405);
+      // slot voor iedereen: te veel foute codes in korte tijd (ook vanaf verschillende adressen); passkeys werken dan nog wel
+      const LK = await kern(env, { op: "lkGet" });
+      if (LK.until > Date.now()) return out({ ok: false, error: "slot", wait: Math.ceil((LK.until - Date.now()) / 1000) }, 429);
       // te veel foute pogingen vanaf hetzelfde adres: even wachten (5 fout = 1 min, daarna telkens langer, max. 15 min)
       const ip = req.headers.get("CF-Connecting-IP") || "?", fk = "lkfail:" + ip, KV = env.HS_KV;
       const f = KV ? JSON.parse((await KV.get(fk)) || "null") || { n: 0, t: 0 } : { n: 0, t: 0 };
       const MAXN = 5, waitMs = (n) => Math.min(15, 2 ** Math.max(0, n - MAXN)) * 6e4;
       if (f.n >= MAXN && Date.now() < f.t + waitMs(f.n)) return out({ ok: false, error: "wait", wait: Math.ceil((f.t + waitMs(f.n) - Date.now()) / 1000) }, 429);
-      const given = (await req.text()).trim();
-      if (given === String(code)) { if (KV && f.n) await KV.delete(fk); return out({ ok: true, token: tok }); }
+      const raw = (await req.text()).trim(); let given = raw, dur = "d";
+      try { const j = JSON.parse(raw); if (j && typeof j === "object") { given = String(j.code || ""); dur = j.dur === "m" ? "m" : "d"; } } catch (e) { /* alleen de code */ }
+      if (given.length === String(code).length && await sesEq(given, String(code))) {
+        if (KV && f.n) await KV.delete(fk);
+        const s = await kern(env, { op: "sesNew", via: "code", dur, ua: sesUA(req) });
+        return out({ ok: true, token: s.token, exp: s.exp, dur });
+      }
       await new Promise((r) => setTimeout(r, 1200)); // remt het raden van codes af
       f.n++; f.t = Date.now();
       if (KV) await KV.put(fk, JSON.stringify(f), { expirationTtl: 3600 });
+      const g = await kern(env, { op: "lkFail", ip: await sesHash(ip) });
+      if (g.alert) { try { await dcPost(env, { embeds: [{ color: 0xff4136, title: "⚠️ Veel foute inlogpogingen bij HS-Diensten",
+        description: "Inloggen met de dienstcode staat 15 minuten op slot. Passkeys werken nog.\nWas jij dit niet? Zet in HS-Diensten → Instellingen alle sessies stop en kies een nieuwe dienstcode in Cloudflare.",
+        fields: [{ name: "Foute codes", value: g.n + " in 10 minuten", inline: true }, { name: "Vanaf", value: g.ips + " verschillende adressen", inline: true }, { name: "Slot tot", value: dcHM(g.until), inline: true }],
+        footer: { text: "Adressen worden niet bewaard of getoond." } }] }); } catch (e) { /* Discord niet bereikbaar */ } }
+      if (g.until > Date.now()) return out({ ok: false, error: "slot", wait: Math.ceil((g.until - Date.now()) / 1000) }, 429);
       return out({ ok: false, left: Math.max(0, MAXN - f.n) }, 401);
+    }
+
+    // Diensten: ingelogde apparaten bekijken en stopzetten (?hssess=1, POST {token, op: list | del | all})
+    if (q.has("hssess")) {
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
+      if (b.op === "list") { const r = await kern(env, { op: "sesList" }); return out({ ok: true, me: me.id, list: r.list }); }
+      if (b.op === "del") { await kern(env, { op: "sesDel", id: String(b.id || "").slice(0, 20) }); return out({ ok: true }); }
+      if (b.op === "all") { const r = await kern(env, { op: "sesAll" }); return out({ ok: true, n: r.n }); }
+      return out({ ok: false, error: "op" }, 400);
     }
 
     // OVapi: live passages per halte (?ov=<TimingPointCode>[,<code>...], max. 40). Hoofdbron voor bus/tram/metro.
@@ -131,7 +159,7 @@ async function handle(req, env, ctx) {
       const code = env.DIENSTEN_CODE;
       if (!code) return out({ ok: false, error: "nocode" }, 500);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-      if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+      if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
       if (!env.GH_TOKEN) return out({ ok: false, error: "notoken", ...(await info()) }, 500);
       if (!kv) return out({ ok: false, error: "nokv" }, 500);
       const now = Date.now();
@@ -168,7 +196,7 @@ async function handle(req, env, ctx) {
       const idRe = /^[A-Za-z0-9-]{4,40}$/;
       if (req.method === "POST") {
         let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-        if (!env.DIENSTEN_CODE || b.token !== await dienstTok(env.DIENSTEN_CODE)) return out({ ok: false, error: "token" }, 401);
+        if (!env.DIENSTEN_CODE || !(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
         const id = String(b.id || ""); if (!idRe.test(id)) return out({ ok: false, error: "id" }, 400);
         // via HsKern: twee intrekkingen tegelijk kunnen elkaar niet meer wegschrijven; oude (> 400 dagen) worden opgeruimd
         const v = b.on === false ? null : Date.now();
@@ -204,7 +232,7 @@ async function handle(req, env, ctx) {
       if (req.method !== "POST") return out({ ok: false }, 405);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
       if (q.has("tkl")) {
-        if (!env.DIENSTEN_CODE || b.token !== await dienstTok(env.DIENSTEN_CODE)) return out({ ok: false, error: "token" }, 401);
+        if (!env.DIENSTEN_CODE || !(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
         const o = await tkObj(b.o); if (!o) return out({ ok: false, error: "tk" }, 400);
         const c = abRand(18); await KV.put("tkc:" + c, JSON.stringify({ o: b.o, made: Date.now() }), { expirationTtl: 60 * 86400 });
         return out({ ok: true, c });
@@ -229,7 +257,7 @@ async function handle(req, env, ctx) {
       const code = env.DIENSTEN_CODE;
       if (!code) return out({ ok: false, error: "nocode" }, 500);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-      if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+      if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
       // QR-kaartjes zijn vervallen: alleen nog Aztec (UIC 918.9 / 918.3)
       if (b.p) return out({ ok: false, error: "qr" }, 410);
       const p = String(b.p || "");
@@ -252,7 +280,7 @@ async function handle(req, env, ctx) {
         const txt = await req.text();
         if (txt.length > 900000) return out({ ok: false, error: "size" }, 413);
         let b; try { b = JSON.parse(txt); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-        if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+        if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
         const n = b.net || {};
         if (!Array.isArray(n.st) || !Array.isArray(n.sp) || !Array.isArray(n.ln)) return out({ ok: false, error: "shape" }, 400);
         const prev = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null");
@@ -355,7 +383,7 @@ async function handle(req, env, ctx) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
       if (req.method === "POST") {
         let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-        if (!env.DIENSTEN_CODE || b.token !== await dienstTok(env.DIENSTEN_CODE)) return out({ ok: false, error: "token" }, 401);
+        if (!env.DIENSTEN_CODE || !(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
         if (!["nl", "fr", "de"].includes(b.lang)) return out({ ok: false, error: "lang" }, 400);
         await env.HS_KV.put("dc:lang", b.lang); return out({ ok: true, lang: b.lang });
       }
@@ -368,7 +396,7 @@ async function handle(req, env, ctx) {
         const code = env.DIENSTEN_CODE;
         if (!code) return out({ ok: false, error: "nocode" }, 500);
         let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-        if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+        if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
         if (!TYPES.includes(b.type)) return out({ ok: false, error: "type" }, 400);
         const clean = (v) => String(v || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 600); // was 160: lange (gegenereerde) storingsteksten werden midden in een woord afgekapt
         const st = { type: b.type, nl: clean(b.nl), fr: clean(b.fr), t: Date.now() };
@@ -448,7 +476,7 @@ async function handle(req, env, ctx) {
       const code = env.DIENSTEN_CODE;
       if (!code) return out({ ok: false, error: "nocode" }, 500);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-      if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+      if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
       const t = b.t || {}, txt = (v, n) => typeof v === "string" && v.trim().length > 0 && v.length <= n;
       if (!txt(t.n, 40) || !txt(t.f, 40) || !txt(t.t, 40) || !/^\d{4}-\d{2}-\d{2}$/.test(t.d || "") || (t.tr && !txt(t.tr, 20)) || ![1, 2].includes(t.c))
         return out({ ok: false, error: "payload" }, 400);
@@ -840,6 +868,17 @@ async function handle(req, env, ctx) {
 }
 
 /* ---------- Diensten: code-token en passkeys (WebAuthn) ---------- */
+/* ---------- sessies van HS-Personeel ----------
+   Een sessie is een willekeurig bewijs (32 bytes); HsKern bewaart alleen de SHA-256 ervan, met vervaltijd, apparaat en manier van inloggen.
+   dur: "d" = deze dienst (12 uur), "m" = 30 dagen, "k" = intern (2 minuten). */
+const SES_MS = { d: 12 * 36e5, m: 30 * 864e5, k: 2 * 6e4 };
+async function sesHash(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("hs-ses:" + t)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+async function sesEq(a, b) { const [x, y] = await Promise.all([sesHash(a), sesHash(b)]); let d = 0; for (let i = 0; i < x.length; i++) d |= x.charCodeAt(i) ^ y.charCodeAt(i); return d === 0; }
+function sesUA(req) { const u = req.headers.get("User-Agent") || "";
+  const br = /Edg\//.test(u) ? "Edge" : /OPR\//.test(u) ? "Opera" : /Firefox\//.test(u) ? "Firefox" : /SamsungBrowser/.test(u) ? "Samsung Internet" : /Chrome\//.test(u) ? "Chrome" : /Safari\//.test(u) ? "Safari" : "Browser";
+  const os = /Android/.test(u) ? "Android" : /iPhone|iPad/.test(u) ? "iOS" : /Windows/.test(u) ? "Windows" : /Mac OS X/.test(u) ? "macOS" : /CrOS/.test(u) ? "ChromeOS" : /Linux/.test(u) ? "Linux" : "";
+  return br + (os ? " op " + os : ""); }
+async function staffSes(env, token) { if (!token || typeof token !== "string" || token.length < 20 || token.length > 100) return null; const r = await kern(env, { op: "sesChk", token }); return r && r.ok ? r.s : null; }
 async function dienstTok(code) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("hs-diensten:" + code));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -868,7 +907,6 @@ function derToRaw(d) {
 }
 async function passkey(act, req, env, code, origin, out) {
   const KV = env.HS_KV, rpId = new URL(origin).hostname;
-  const tok = await dienstTok(code);
   const nope = (e, s = 400) => out({ ok: false, error: e }, s);
 
   // 1. Uitdaging: tijdstempel + toeval, ondertekend (geen opslag nodig), 3 minuten geldig
@@ -881,7 +919,7 @@ async function passkey(act, req, env, code, origin, out) {
 
   // Lijst en verwijderen: alleen met geldige code-token
   if (act === "list" || act === "del") {
-    if (b.token !== tok) return nope("token", 401);
+    if (!(await staffSes(env, b.token))) return nope("token", 401);
     if (act === "del") await KV.delete("pk:" + b.id);
     const l = await KV.list({ prefix: "pk:" });
     return out({ ok: true, keys: l.keys.map((k) => ({ id: k.name.slice(3), ...(k.metadata || {}) })) });
@@ -903,7 +941,7 @@ async function passkey(act, req, env, code, origin, out) {
   await KV.put("ch:" + ch[2], "1", { expirationTtl: 300 });
 
   if (act === "reg") {
-    if (b.token !== tok) return nope("token", 401);
+    if (!(await staffSes(env, b.token))) return nope("token", 401);
     if (![-7, -257].includes(b.alg) || !b.publicKey || !b.id) return nope("key");
     const name = String(b.name || "Passkey").slice(0, 40), t = Date.now();
     await KV.put("pk:" + b.id, JSON.stringify({ pk: b.publicKey, alg: b.alg }), { metadata: { name, t } });
@@ -927,7 +965,8 @@ async function passkey(act, req, env, code, origin, out) {
     }
   } catch (e) { ok = false; }
   if (!ok) return nope("signature", 401);
-  return out({ ok: true, token: tok });
+  const sn = await kern(env, { op: "sesNew", via: "passkey", dur: b.dur === "m" ? "m" : "d", ua: sesUA(req) });
+  return out({ ok: true, token: sn.token, exp: sn.exp, dur: b.dur === "m" ? "m" : "d" });
 }
 
 /* ---------- HS Ticketing: sleutelpaar (ECDSA P-256), privé-sleutel blijft in KV ---------- */
@@ -1513,7 +1552,9 @@ async function discord(req, env, ctx) {
     if (!env.DISCORD_OWNER_ID || String(user.id) !== String(env.DISCORD_OWNER_ID).trim()) return dcJson({ type: 4, data: { content: "Alleen de eigenaar mag de haltegegevens vernieuwen.", flags: 64 } });
     return later(async () => {
       if (!env.DIENSTEN_CODE) return { content: "DIENSTEN_CODE ontbreekt in de Worker." };
-      const res = await handle(new Request("https://intern.invalid/?ovupd=start", { method: "POST", body: JSON.stringify({ token: await dienstTok(env.DIENSTEN_CODE) }) }), env);
+      const sn = await kern(env, { op: "sesNew", via: "discord", dur: "k", ua: "Discord /haltes" });
+      const res = await handle(new Request("https://intern.invalid/?ovupd=start", { method: "POST", body: JSON.stringify({ token: sn.token }) }), env);
+      await kern(env, { op: "sesDel", id: sn.id });
       const j = await res.json();
       const why = { wait: "Nog even wachten: weer mogelijk om " + dcHM(j.next) + ".", day: "Vandaag al 4 keer vernieuwd. Morgen weer.", busy: "Er loopt al een update.", notoken: "GH_TOKEN ontbreekt in de Worker.", gh: "GitHub weigerde de start." };
       return { content: j.ok ? "🔄 Vernieuwen gestart om " + dcHM(j.started) + ". Als het klaar is, verschijnt er een bericht in het systeemkanaal." : "⚠️ " + (why[j.error] || "Starten mislukt.") };
@@ -2011,7 +2052,7 @@ async function hsAbo(req, env, q, out) {
   // beheer: alleen met HS-Diensten-toegang
   const code = env.DIENSTEN_CODE;
   if (!code) return out({ ok: false, error: "nocode" }, 500);
-  if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+  if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
   const list = async () => { const r = await KV.list({ prefix: "hsab:" }), A = []; for (const k of r.keys) { const a = JSON.parse((await KV.get(k.name)) || "null"); if (a) A.push(abPub(a)); } return A.sort((x, y) => x.nr.localeCompare(y.nr)); };
   const link = async (a) => { if (a.kc) await KV.delete("hsabk:" + a.kc); a.kc = abRand(18); delete a.sec; delete a.push; await KV.put("hsabk:" + a.kc, a.nr, { expirationTtl: 7 * 86400 }); return a.kc; };
   const ymd = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "");
@@ -2105,7 +2146,7 @@ async function hsUvb(req, env, q, out) {
   // personeel (HS-Diensten-toegang)
   const code = env.DIENSTEN_CODE;
   if (!code) return out({ ok: false, error: "nocode" }, 500);
-  if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+  if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
   const staff = (u) => Object.assign(uvbPub(u), { by: u.by || {}, gekoppeld: !!u.sec, k: u.kc || "" });
   const link = async (u) => { if (u.kc) await KV.delete("hsuvbk:" + u.kc); u.kc = abRand(18); await KV.put("hsuvbk:" + u.kc, u.nr, { expirationTtl: 30 * 86400 }); return u.kc; };
   if (b.op === "list") { const A = (await all()).map(staff).sort((x, y) => y.t - x.t); return out({ ok: true, list: A }); }
@@ -2224,7 +2265,7 @@ async function hsMld(req, env, q, out) {
   // personeel
   const code = env.DIENSTEN_CODE;
   if (!code) return out({ ok: false, error: "nocode" }, 500);
-  if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+  if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
   if (b.op === "list") { const r = await KV.list({ prefix: "hsmld:" }), A = []; for (const k of r.keys) { const m = JSON.parse((await KV.get(k.name)) || "null"); if (m) A.push(mldPub(m)); } A.sort((a, c) => c.t - a.t); return out({ ok: true, list: A }); }
   const m = await get(b.nr); if (!m) return out({ ok: false, error: "weg" }, 404);
   const pid = txt(b.pid, 12).toUpperCase();
@@ -2279,7 +2320,7 @@ async function rkApi(env, b, req) {
   const KV = env.HS_KV, now = Date.now(), cl = (v, n) => String(v == null ? "" : v).replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, n);
   const staff = b.token !== undefined;
   if (staff) {
-    if (!env.DIENSTEN_CODE || b.token !== await dienstTok(env.DIENSTEN_CODE)) return { ok: false, error: "token" };
+    if (!env.DIENSTEN_CODE || !(await staffSes(env, b.token))) return { ok: false, error: "token" };
     const L = (await kern(env, { op: "get", k: "rkcomp" })).v || [];
     if (b.op === "find") {
       let q = cl(b.nr || b.q, 40), nr = q.toUpperCase();
@@ -2393,7 +2434,8 @@ async function rkApi(env, b, req) {
    Zonder binding (lokaal testen, of als Cloudflare de koppeling mist) draait dezelfde logica direct op KV. */
 const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
-async function kernRun(get, put, b) {
+async function kernRun(get, put, b, X) {
+  if (/^(ses|lk)/.test(b.op || "")) return sesRun(X, b);
   const k = b.k, ty = KERN_KEYS[k]; if (!ty) return { ok: false, error: "k" };
   let v = await get(k);
   if (ty === "n") v = +v || 0; else if (ty === "o") v = v && typeof v === "object" && !Array.isArray(v) ? v : {}; else v = Array.isArray(v) ? v : [];
@@ -2417,13 +2459,47 @@ async function kernRun(get, put, b) {
   }
   return { ok: false, error: "op" };
 }
+/* sessies en het slot: X = { get, put, del, list(prefix) → [[sleutel, waarde]] } */
+async function sesRun(X, b) {
+  const now = Date.now(), pub = (k, v) => ({ id: v.id, t0: v.t0, exp: v.exp, last: v.last, ua: v.ua, via: v.via, dur: v.dur });
+  if (b.op === "sesNew") {
+    const tok = b64u(crypto.getRandomValues(new Uint8Array(32))), h = await sesHash(tok), dur = SES_MS[b.dur] ? b.dur : "d";
+    const v = { id: h.slice(0, 12), t0: now, exp: now + SES_MS[dur], last: now, ua: String(b.ua || "").slice(0, 60), via: b.via === "passkey" ? "passkey" : b.via === "discord" ? "discord" : "code", dur };
+    await X.put("ses:" + h, v, SES_MS[dur]);
+    const all = await X.list("ses:"); if (all.length > 60) for (const [k, x] of all.sort((a, c) => a[1].last - c[1].last).slice(0, all.length - 60)) await X.del(k);
+    return { ok: true, token: tok, exp: v.exp, id: v.id };
+  }
+  if (b.op === "sesChk") {
+    const h = await sesHash(String(b.token || "")), v = await X.get("ses:" + h);
+    if (!v || !(v.exp > now)) { if (v) await X.del("ses:" + h); return { ok: false }; }
+    if (now - v.last > 5 * 6e4) { v.last = now; await X.put("ses:" + h, v, v.exp - now); }
+    return { ok: true, s: pub(h, v) };
+  }
+  if (b.op === "sesList") { const L = [];
+    for (const [k, v] of await X.list("ses:")) { if (!(v.exp > now)) { await X.del(k); continue; } if (v.via !== "discord") L.push(pub(k, v)); }
+    return { ok: true, list: L.sort((a, c) => c.last - a.last) }; }
+  if (b.op === "sesDel") { for (const [k, v] of await X.list("ses:")) if (v.id === b.id) await X.del(k); return { ok: true }; }
+  if (b.op === "sesAll") { const A = await X.list("ses:"); for (const [k] of A) await X.del(k); return { ok: true, n: A.length }; }
+  /* slot voor iedereen: 25 foute codes binnen 10 minuten → 15 minuten op slot; één waarschuwing per slot */
+  const L = (await X.get("lk")) || { f: [], until: 0 };
+  if (b.op === "lkGet") return { ok: true, until: L.until || 0 };
+  if (b.op === "lkFail") {
+    L.f = (L.f || []).filter((x) => now - x[0] < 10 * 6e4); L.f.push([now, String(b.ip || "").slice(0, 8)]); L.f = L.f.slice(-200);
+    let alert = false; if (L.f.length >= 25 && !(L.until > now)) { L.until = now + 15 * 6e4; alert = true; }
+    await X.put("lk", L, 864e5);
+    return { ok: true, until: L.until || 0, alert, n: L.f.length, ips: new Set(L.f.map((x) => x[1])).size };
+  }
+  return { ok: false, error: "op" };
+}
 async function kern(env, b) {
   if (env.KERN) {
     const r = await env.KERN.get(env.KERN.idFromName("kern")).fetch("https://kern/", { method: "POST", body: JSON.stringify(b) });
     return r.json();
   }
   const KV = env.HS_KV;
-  return kernRun(async (k) => kernParse(await KV.get(k)), (k, v) => KV.put(k, JSON.stringify(v)), b);
+  const X = { get: async (k) => kernParse(await KV.get("kern:" + k)), put: (k, v, ms) => KV.put("kern:" + k, JSON.stringify(v), ms ? { expirationTtl: Math.max(60, Math.ceil(ms / 1000)) } : undefined), del: (k) => KV.delete("kern:" + k),
+    list: async (p) => { const r = await KV.list({ prefix: "kern:" + p }), o = []; for (const x of r.keys) { const v = kernParse(await KV.get(x.name)); if (v) o.push([x.name.slice(5), v]); } return o; } };
+  return kernRun(async (k) => kernParse(await KV.get(k)), (k, v) => KV.put(k, JSON.stringify(v)), b, X);
 }
 export class HsKern {
   constructor(state, env) { this.s = state.storage; this.env = env; this.q = Promise.resolve(); }
@@ -2437,7 +2513,9 @@ export class HsKern {
     const S = this.s, KV = this.env && this.env.HS_KV;
     const get = async (k) => { let v = await S.get("k:" + k); if (v === undefined) { v = KV ? kernParse(await KV.get(k)) : null; await S.put("k:" + k, v); } return v; };
     const put = async (k, v) => { await S.put("k:" + k, v); if (KV) { try { await KV.put(k, JSON.stringify(v)); } catch (e) { /* kopie mislukt: HsKern blijft leidend */ } } };
-    return kernRun(get, put, b);
+    const X = { get: async (k) => (await S.get("x:" + k)) ?? null, put: (k, v) => S.put("x:" + k, v), del: (k) => S.delete("x:" + k),
+      list: async (p) => [...(await S.list({ prefix: "x:" + p })).entries()].map(([k, v]) => [k.slice(2), v]) };
+    return kernRun(get, put, b, X);
   }
 }
 

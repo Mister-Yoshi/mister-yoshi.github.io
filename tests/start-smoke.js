@@ -89,8 +89,8 @@ const server = http.createServer((req, res) => {
     await pg.route("**/*", (r) => {
       const u = r.request().url();
       const js = (o) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(o), headers: { "access-control-allow-origin": "*" } });
-      if (u.includes("workers.dev") && u.includes("unlock=1")) { const ok1 = r.request().postData() === "1234"; return r.fulfill({ status: ok1 ? 200 : 401, contentType: "application/json", body: JSON.stringify(ok1 ? { ok: true, token: "T" } : { ok: false, left: 3 }), headers: { "access-control-allow-origin": "*" } }); }
-      if (u.includes("workers.dev") && u.includes("check=")) return js({ ok: new URL(u).searchParams.get("check") === "T" });
+      if (u.includes("workers.dev") && u.includes("unlock=1")) { const pd = r.request().postData() || ""; let ok1 = pd === "1234"; try { ok1 = ok1 || JSON.parse(pd).code === "1234"; } catch (e) {} return r.fulfill({ status: ok1 ? 200 : 401, contentType: "application/json", body: JSON.stringify(ok1 ? { ok: true, token: "T" } : { ok: false, left: 3 }), headers: { "access-control-allow-origin": "*" } }); }
+      if (u.includes("workers.dev") && u.includes("check=")) { let t = new URL(u).searchParams.get("check"); try { t = JSON.parse(r.request().postData() || "{}").token || t; } catch (e) {} return js({ ok: t === "T" }); }
       if (u.includes("workers.dev")) return js(worker(u));
       if (u.includes("open-meteo")) return js(WX);
       if (u.includes("nominatim")) return js({ address: { city: "Assen" } });

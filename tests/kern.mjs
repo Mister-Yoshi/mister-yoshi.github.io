@@ -9,7 +9,8 @@ const KV = { get: async (k, t) => { await nap(); if (!M.has(k)) return null; con
   list: async ({ prefix }) => ({ keys: [...M.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) };
 const store = () => { const D = new Map(); return {
   get: async (k) => { await 0; if (Array.isArray(k)) { const r = new Map(); k.forEach((x) => D.has(x) && r.set(x, structuredClone(D.get(x)))); return r; } return D.has(k) ? structuredClone(D.get(k)) : undefined; },
-  put: async (k, v) => { await 0; if (typeof k === "object") { for (const x in k) D.set(x, structuredClone(k[x])); } else D.set(k, structuredClone(v)); } }; };
+  put: async (k, v) => { await 0; if (typeof k === "object") { for (const x in k) D.set(x, structuredClone(k[x])); } else D.set(k, structuredClone(v)); },
+  delete: async (k) => { await 0; return D.delete(k); }, list: async ({ prefix }) => { await 0; return new Map([...D].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k, structuredClone(v)])); } }; };
 const ns = (Cls, env) => { const O = {}; return { idFromName: (n) => n, get: (id) => { if (!O[id]) { const o = new Cls({ storage: store() }, env); let q = Promise.resolve(); O[id] = { fetch: (u, x) => (q = q.then(() => o.fetch(new Request(u, x)))) }; } return O[id]; } }; };
 const envKV = { HS_KV: KV, DIENSTEN_CODE: "geheim" };
 const env = { HS_KV: KV, DIENSTEN_CODE: "geheim", TEGOED: ns(mod.HsTegoed, {}), KERN: ns(mod.HsKern, { HS_KV: KV }) };

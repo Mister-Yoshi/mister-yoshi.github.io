@@ -95,7 +95,7 @@
   var UNL = null; /* null = nog niet gecontroleerd */
   function check() {
     var t = tokOk(); if (!t) { UNL = false; return Promise.resolve(); }
-    return fetch(TRAIN_API + "?check=" + encodeURIComponent(t), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { UNL = !!j.ok; if (!UNL) { try { sessionStorage.removeItem("hs_tok"); localStorage.removeItem("hs_tok_keep"); } catch (e) {} } }).catch(function () { UNL = !!t; });
+    return fetch(TRAIN_API + "?check=1", { method: "POST", body: JSON.stringify({ token: t }), cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { UNL = !!j.ok; if (!UNL) { try { sessionStorage.removeItem("hs_tok"); localStorage.removeItem("hs_tok_keep"); } catch (e) {} } }).catch(function () { UNL = !!t; });
   }
   function dienst() { try { var x = JSON.parse(localStorage.getItem("hsdienst") || "null"); return x || { S: { on: false, log: [] } }; } catch (e) { return { S: { on: false, log: [] } }; } }
   function dienstSave(x) { try { localStorage.setItem("hsdienst", JSON.stringify(x)); } catch (e) {} }
@@ -118,9 +118,9 @@
       $("aplb").onclick = function () {
         var c = $("aplc").value.trim(), er = $("aple"); if (!c) { er.textContent = W("Vul de code in.", "Indiquez le code."); return; }
         er.textContent = W("Controleren…", "Vérification…");
-        fetch(TRAIN_API + "?unlock=1", { method: "POST", body: c }).then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); }).then(function (x) {
-          if (x.j && x.j.ok && x.j.token) { try { sessionStorage.setItem("hs_tok", x.j.token); if ($("aplr").checked) localStorage.setItem("hs_tok_keep", JSON.stringify({ t: x.j.token, u: Date.now() + 30 * 864e5 })); } catch (e2) {} UNL = true; draw(); return; }
-          er.textContent = x.s === 429 ? W("Te veel pogingen. Wacht even en probeer opnieuw.", "Trop de tentatives. Patientez puis réessayez.") : W("Deze code klopt niet.", "Code incorrect."); $("aplc").value = ""; $("aplc").focus();
+        fetch(TRAIN_API + "?unlock=1", { method: "POST", body: JSON.stringify({ code: c, dur: $("aplr").checked ? "m" : "d" }) }).then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); }).then(function (x) {
+          if (x.j && x.j.ok && x.j.token) { try { sessionStorage.setItem("hs_tok", x.j.token); if ($("aplr").checked) localStorage.setItem("hs_tok_keep", JSON.stringify({ t: x.j.token, u: x.j.exp || Date.now() + 30 * 864e5 })); } catch (e2) {} UNL = true; draw(); return; }
+          er.textContent = x.j && x.j.error === "slot" ? W("Inloggen met de code staat even op slot. Probeer het later opnieuw.", "La connexion par code est bloquée. Réessayez plus tard.") : x.s === 429 ? W("Te veel pogingen. Wacht even en probeer opnieuw.", "Trop de tentatives. Patientez puis réessayez.") : W("Deze code klopt niet.", "Code incorrect."); $("aplc").value = ""; $("aplc").focus();
         }).catch(function () { er.textContent = W("Geen verbinding.", "Pas de connexion."); });
       };
       return;
