@@ -339,14 +339,17 @@ function tick(){
  if($("lv")){var d=new Date(now);$("lv").textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0")}
  if(st!==ST){ST=st;var nr=S.nr;A.code(S.nr,S.sec,st).then(function(r){if(st!==ST||nr!==SEL)return;var z=HSAztec.encode(new TextEncoder().encode(r.txt));draw2(c,z.get,z.size);c.dataset.code=r.txt})}}
 
-function tkState(t){var d=today();return t.d===d?["ok",T("Vandaag geldig","Valable aujourd’hui")]:t.d>d?["later",T("Op ","Le ")+esc(A.fdate(t.d,F()))]:["af",T("Verlopen","Expiré")]}
+/* ingetrokken kaartjes (bij de Worker) en vervallen QR-kaartjes */
+var REV={},REVT=0;function revLoad(){var ids=TK.filter(function(x){return !x.q&&x.t&&x.t.id}).map(function(x){return x.t.id}).slice(0,40);REVT=Date.now();if(!ids.length)return;
+ fetch(A.API+"?tkrev="+encodeURIComponent(ids.join(",")),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j.ok)return;var o=j.rev||{};if(JSON.stringify(o)!==JSON.stringify(REV)){REV=o;if(TAB==="tk")drawTk()}}).catch(function(){})}
+function tkState(t,x){if(x&&x.q)return["af",T("Vervallen","Expiré")];if(REV[t.id])return["af",T("Ingetrokken","Retiré")];var d=today();return t.d===d?["ok",T("Vandaag geldig","Valable aujourd’hui")]:t.d>d?["later",T("Op ","Le ")+esc(A.fdate(t.d,F()))]:["af",T("Verlopen","Expiré")]}
 function drawTk(){
- var M=$("main"),fr=F(),d=today();
+ var M=$("main"),fr=F(),d=today();if(Date.now()-REVT>6e4)setTimeout(revLoad,0);
  if(!TK.length){M.innerHTML='<div class="msg"><h2>'+T("Nog geen kaartjes","Pas encore de billets")+'</h2><p>'+T("Maakt HS een kaartje voor je, dan krijg je een link ‘Naar Mijn HS’. Open die op je telefoon, dan staat het kaartje hier.","Quand la CFH crée un billet pour vous, vous recevez un lien « Vers Mon CFH ». Ouvrez-le sur votre téléphone et le billet apparaîtra ici.")+'</p></div>';return}
  var nu=TK.filter(function(x){return x.t.d>=d}).sort(function(a,b){return a.t.d<b.t.d?-1:1}),oud=TK.filter(function(x){return x.t.d<d});
- var card=function(x){var t=x.t,s=tkState(t),op=!!OPEN[t.id];
+ var card=function(x){var t=x.t,s=tkState(t,x),op=!!OPEN[t.id];
   return '<article class="tk"><button type="button" data-id="'+esc(t.id)+'" aria-expanded="'+op+'"><div class="tkr">'+esc(t.f)+' <i>→</i> '+esc(t.t)+'</div><div class="tkm"><span class="tst '+s[0]+'">'+s[1]+'</span><span>'+esc(A.fdate(t.d,fr))+'</span><span>'+(String(t.c)==="1"?T("1e klas","1re classe"):T("2e klas","2e classe"))+'</span></div></button>'+
-  (op?'<div class="tkb"><div class="az"><canvas width="300" height="300" data-c="'+esc(t.id)+'" role="img" aria-label="'+W("Code van het kaartje","Code du billet")+'"></canvas><p class="hint">'+(x.q?"QR":"Aztec · UIC 918."+(x.k==="int"?"3":"9"))+'</p></div>'+
+  (op&&(x.q||REV[t.id])?'<div class="tkb"><p class="hint" style="margin:0 0 10px">'+(x.q?T("QR-kaartjes zijn vervallen. Vraag een nieuw kaartje aan bij HS-Personeel.","Les billets QR ne sont plus valables. Demandez un nouveau billet au personnel CFH."):T("Dit kaartje is ingetrokken door HS-Personeel en niet meer geldig.","Ce billet a été retiré par le personnel CFH et n’est plus valable."))+'</p><div class="tkd"><div><small>'+T("Kaartje","Billet")+'</small><span class="mono">'+esc(t.id||"")+'</span></div><button type="button" class="ghost" data-rm="'+esc(t.id)+'">'+T("Verwijderen","Supprimer")+'</button></div></div>':'')+(op&&!(x.q||REV[t.id])?'<div class="tkb"><div class="az"><canvas width="300" height="300" data-c="'+esc(t.id)+'" role="img" aria-label="'+W("Code van het kaartje","Code du billet")+'"></canvas><p class="hint">'+(x.q?"QR":"Aztec · UIC 918."+(x.k==="int"?"3":"9"))+'</p></div>'+
   '<div class="tkd"><div><small>'+T("Reiziger","Voyageur")+'</small>'+esc(t.n||"")+'</div><div><small>'+T("Kaartje","Billet")+'</small><span class="mono">'+esc(t.id||"")+'</span></div>'+(t.tr?'<div><small>'+T("Trein","Train")+'</small>'+esc(t.tr)+'</div>':'')+'</div>'+
   '<button type="button" class="ghost" data-rm="'+esc(t.id)+'">'+T("Verwijderen","Supprimer")+'</button></div>':'')+'</article>'};
  M.innerHTML=(nu.length?'<h2 class="sec">'+T("Vandaag en later","Aujourd’hui et à venir")+'</h2>'+nu.map(card).join(""):'')+(oud.length?'<h2 class="sec">'+T("Eerder","Précédents")+'</h2>'+oud.map(card).join(""):'');

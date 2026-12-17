@@ -4,6 +4,19 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+"Oud kaartje": "Altes Ticket",
+"QR-kaartjes zijn vervallen. De reiziger kan bij HS een nieuw kaartje aanvragen.": "QR-Fahrkarten sind abgelaufen. Der Reisende kann bei der HE eine neue Fahrkarte beantragen.",
+"Vervalst": "Gefälscht",
+"De gegevens zijn veranderd na het maken: de handtekening klopt niet. Dit is geen kaartje van HS.": "Die Daten wurden nach der Erstellung geändert: Die Signatur stimmt nicht. Das ist keine Fahrkarte der HE.",
+"(Intrekking niet gecontroleerd: geen internet.)": "(Entzug nicht geprüft: kein Internet.)",
+"Tik nogmaals om in te trekken": "Nochmals tippen zum Entziehen",
+"Intrekken lukte niet. Probeer het opnieuw.": "Entziehen fehlgeschlagen. Versuchen Sie es erneut.",
+"QR · vervallen": "QR · abgelaufen",
+"QR · vervallen: vraag een nieuw kaartje aan bij HS": "QR · abgelaufen: beantragen Sie eine neue Fahrkarte bei der HE",
+"sleutel": "Schlüssel",
+"Vervallen": "Abgelaufen",
+"QR-kaartjes zijn vervallen. Vraag een nieuw kaartje aan bij HS-Personeel.": "QR-Fahrkarten sind abgelaufen. Beantragen Sie eine neue Fahrkarte beim HE-Personal.",
+"Dit kaartje is ingetrokken door HS-Personeel en niet meer geldig.": "Diese Fahrkarte wurde vom HE-Personal entzogen und ist nicht mehr gültig.",
 "Doordeweekse dienst": "Werktagsfahrplan",
 "📤 Delen": "📤 Teilen","Delen": "Teilen",
 "Ingestapt": "Eingestiegen",
@@ -588,6 +601,8 @@ x: {
 "Rijdt niet":"Fährt nicht","Vertraging":"Verspätung","Op tijd":"Pünktlich","Overstappen":"Umsteigen","overstap":"Umstieg","overstappen":"Umstiege","Rechtstreeks":"Direkt","Geldig":"Gültig","Ongeldig":"Ungültig","Verlopen":"Abgelaufen","Volwassene":"Erwachsener","Kind":"Kind","Senior":"Senior","Enkele reis":"Einfache Fahrt","Retour":"Hin und zurück","Dagkaart":"Tageskarte"
 },
 p: [
+[/^((?:ma|di|wo|do|vr|za|zo) )?(\d{1,2}) (jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)\.? (\d{4})$/,function(m,d,n,mo,y){return (d?{ma:"Mo",di:"Di",wo:"Mi",do:"Do",vr:"Fr",za:"Sa",zo:"So"}[d.trim()]+" ":"")+n+". "+{jan:"Jan.",feb:"Feb.",mrt:"März",apr:"Apr.",mei:"Mai",jun:"Juni",jul:"Juli",aug:"Aug.",sep:"Sep.",okt:"Okt.",nov:"Nov.",dec:"Dez."}[mo]+" "+y}],
+[/^Echt HS-kaartje, maar HS-Personeel heeft het ingetrokken op (.+)\. Het is niet meer geldig\.$/,function(m,d){var M={jan:"Jan.",feb:"Feb.",mrt:"März",apr:"Apr.",jun:"Juni",jul:"Juli",aug:"Aug.",sep:"Sep.",okt:"Okt.",nov:"Nov.",dec:"Dez.",januari:"Januar",februari:"Februar",maart:"März",april:"April",mei:"Mai",juni:"Juni",juli:"Juli",augustus:"August",september:"September",oktober:"Oktober",november:"November",december:"Dezember"};return "Echte HE-Fahrkarte, aber vom HE-Personal am "+d.replace(/[a-z]+/g,function(w){return M[w]||w}).replace(/^(ma|di|wo|do|vr|za|zo) /,"").replace(/^(\d+) /,"$1. ")+" entzogen. Sie ist nicht mehr gültig."}],
 [/^Door (geplande werkzaamheden|staking|werkzaamheden|nachtonderbreking|storing)(.*)$/,function(m,t,r){return "Wegen "+{"geplande werkzaamheden":"geplanter Bauarbeiten",staking:"eines Streiks",werkzaamheden:"Bauarbeiten",nachtonderbreking:"der Nachtunterbrechung",storing:"einer Störung"}[t]+r.replace(/^ op /," auf ").replace(/ tussen /g," zwischen ").replace(/ en /g," und ")}],
 [/^Ingestapt (.+?) om (\d{1,2}:\d\d)(.*)$/,function(m,a,t,r){return "Eingestiegen in "+a+" um "+t+r.replace(/\((Machinist|Conducteur|Stationsmedewerker|Overig)\)/,function(x,f){return "("+{Machinist:"Lokführer",Conducteur:"Zugbegleiter",Stationsmedewerker:"Bahnhofsmitarbeiter",Overig:"Sonstiges"}[f]+")"})}],
 [/^Pauze (\d\d:\d\d:\d\d)$/,"Pause $1"],

@@ -154,6 +154,26 @@ async function handle(req, env, ctx) {
       return passkey(q.get("pk"), req, env, code, okOrigin, out);
     }
 
+    // HS Ticketing: ingetrokken kaartjes (?tkrev). Lezen mag iedereen (id's, komma's ertussen); intrekken of terugzetten alleen met Diensten-toegang.
+    if (q.has("tkrev")) {
+      if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
+      const idRe = /^[A-Za-z0-9-]{4,40}$/;
+      let R = {}; try { R = JSON.parse(await env.HS_KV.get("tkrev") || "{}") || {}; } catch (e) { R = {}; }
+      if (req.method === "POST") {
+        let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+        if (!env.DIENSTEN_CODE || b.token !== await dienstTok(env.DIENSTEN_CODE)) return out({ ok: false, error: "token" }, 401);
+        const id = String(b.id || ""); if (!idRe.test(id)) return out({ ok: false, error: "id" }, 400);
+        if (b.on === false) delete R[id]; else R[id] = Date.now();
+        // oude intrekkingen (> 400 dagen) opruimen
+        const cut = Date.now() - 400 * 864e5; for (const k of Object.keys(R)) if (R[k] < cut) delete R[k];
+        await env.HS_KV.put("tkrev", JSON.stringify(R));
+        return out({ ok: true, id, rev: R[id] || 0 });
+      }
+      const ids = String(q.get("tkrev") || "").split(",").filter((x) => idRe.test(x)).slice(0, 40), o = {};
+      for (const id of ids) if (R[id]) o[id] = R[id];
+      return out({ ok: true, rev: o });
+    }
+
     // HS Ticketing: publieke sleutel (?tpub) en kaartje ondertekenen (?tsign, alleen met Diensten-toegang)
     if (q.has("tpub") || q.has("tsign")) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
@@ -164,6 +184,8 @@ async function handle(req, env, ctx) {
       if (!code) return out({ ok: false, error: "nocode" }, 500);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
       if (b.token !== await dienstTok(code)) return out({ ok: false, error: "token" }, 401);
+      // QR-kaartjes zijn vervallen: alleen nog Aztec (UIC 918.9 / 918.3)
+      if (b.p) return out({ ok: false, error: "qr" }, 410);
       const p = String(b.p || "");
       if (!/^[A-Za-z0-9_-]{10,900}$/.test(p)) return out({ ok: false, error: "payload" }, 400);
       try { const t = JSON.parse(new TextDecoder().decode(ub64u(p))); if (t.v !== 1 || !t.id || t.k !== k.kid) throw 0; }
