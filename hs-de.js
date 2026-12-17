@@ -4,6 +4,22 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  "Naam of bijnaam (zo herkent HS-Personeel je rekening)": "Name oder Spitzname (so erkennt das HE-Personal dein Konto)",
+  "Nog geen naam": "Noch kein Name",
+  "Nog geen naam.": "Noch kein Name.",
+  "Naam geven": "Namen vergeben",
+  "Naam opslaan lukte niet": "Name speichern fehlgeschlagen",
+  "Naam opgeslagen": "Name gespeichert",
+  "Naam opgeslagen.": "Name gespeichert.",
+  "Geen rekening met die naam gevonden.": "Kein Konto mit diesem Namen gefunden.",
+  "Typ minstens twee letters van de naam.": "Gib mindestens zwei Buchstaben des Namens ein.",
+  "Nummer of naam": "Nummer oder Name",
+  "Rekeningnummer of naam": "Kontonummer oder Name",
+  "Typ een rekeningnummer of een naam, bijvoorbeeld HS-RK-0042.": "Gib eine Kontonummer oder einen Namen ein, zum Beispiel HS-RK-0042.",
+  "Meerdere rekeningen gevonden": "Mehrere Konten gefunden",
+  "Typ het rekeningnummer of de (bij)naam uit Mijn HS van de reiziger, of kies links een aanvraag.": "Gib die Kontonummer oder den (Spitz-)Namen aus Meine HE des Reisenden ein oder wähle links einen Antrag.",
+  "Naam of bijnaam": "Name oder Spitzname",
+  "Naam wijzigen": "Namen ändern",
   "Geen open aanvragen.": "Keine offenen Anträge.",
   "Tik nogmaals om af te wijzen": "Zum Ablehnen erneut tippen",
   "Nog geen bewegingen.": "Noch keine Buchungen.",

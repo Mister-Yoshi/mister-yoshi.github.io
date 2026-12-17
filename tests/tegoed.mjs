@@ -16,11 +16,22 @@ const mac = async (sec, msg) => { const k = await crypto.subtle.importKey("raw",
 // klein net: A —(100 km)— B
 M.set("hsnet-v1", JSON.stringify({ v: 1, st: [{ id: "a", n: "Assen", x: 0, y: 0 }, { id: "b", n: "Groningen", x: 100, y: 0 }], sp: [{ a: "a", b: "b", km: 100 }], ln: [], cfg: { ppk: 0.1, k1: 1.5, max: 33.2 } }));
 
-let R = await call({ op: "new" });
-ok(R.ok && /^HS-RK-\d{4}$/.test(R.nr) && R.sec, "rekening aanmaken");
+let R = await call({ op: "new", nm: "Treinfan" });
+ok(R.ok && /^HS-RK-\d{4}$/.test(R.nr) && R.sec && R.nm === "Treinfan", "rekening aanmaken met bijnaam");
 const { nr, sec } = R;
 const sg = async (op, id, extra) => { const ts = Date.now(); return call(Object.assign({ op, nr, id, ts, sig: await mac(sec, "HSRK1." + nr + "." + op + "." + id + "." + ts) }, extra || {})); };
 ok((await sg("get", "")).bal === 0, "nieuw saldo is € 0");
+ok((await sg("get", "")).nm === "Treinfan", "de telefoon ziet de eigen bijnaam");
+const R2 = await call({ op: "new", nm: "Treinvriend" });
+ok((await call({ token, op: "find", nr: "treinfan" })).nr === nr, "HS-Personeel zoekt op bijnaam (hoofdletters maken niet uit)");
+ok((await call({ token, op: "find", nr: "1" })).nr === nr, "zoeken op alleen het nummer werkt ook");
+R = await call({ token, op: "find", nr: "trein" });
+ok(R.error === "meer" && R.list.length === 2 && R.list.some((x) => x.nm === "Treinvriend"), "meerdere treffers: keuzelijst met namen");
+ok((await call({ token, op: "find", nr: "niemand" })).error === "geennaam", "onbekende naam");
+ok((await sg("naam", "", { nm: "Mitch<b>" })).nm === "Mitchb", "reiziger wijzigt de bijnaam (zonder HTML)");
+ok((await call({ token, op: "find", nr: "mitch" })).nm === "Mitchb" && !(await call({ token, op: "find", nr: "treinfan" })).ok, "zoeken volgt de nieuwe bijnaam");
+ok((await call({ token, op: "naam", nr: R2.nr, nm: "Vriend van HS" })).nm === "Vriend van HS", "HS-Personeel kan een naam aanpassen");
+ok((await call({ token: "fout", op: "naam", nr: R2.nr, nm: "x" })).error === "token", "naam van een ander wijzigen alleen met toegang");
 ok((await call({ op: "get", nr, id: "", ts: Date.now(), sig: "AAAAAAAAAAAAAAAA" })).error === "sig", "zonder geldige handtekening geen toegang");
 ok((await call({ token: "fout", op: "add", nr, amt: 1000, why: "x" })).error === "token", "opwaarderen alleen voor HS-Personeel");
 ok((await call({ token, op: "add", nr, amt: 20000, why: "test" })).error === "amt", "meer dan € 150 in één keer kan niet");
@@ -66,6 +77,7 @@ ok((await sg("cancel", "", { tid: tid2 })).error === "al", "niet twee keer annul
 R = await sg("get", "");
 ok(R.log.map((x) => x.k).join(",") === "annul,tk,comp,tk,op,op", "afschrift: opwaarderen, kaartjes, compensatie, annulering");
 ok((await call({ token, op: "find", nr })).bal === R.bal, "HS-Personeel vindt de rekening en het saldo");
+ok((await call({ token, op: "comps" })).list[0].nm === "Mitchb" && (await call({ token, op: "recent" })).list[0].nm === "Mitchb", "aanvragen en bewegingen tonen de bijnaam");
 
 console.log("\n" + (n - fails) + " van " + n + " tegoedtests geslaagd");
 process.exit(fails ? 1 : 0);

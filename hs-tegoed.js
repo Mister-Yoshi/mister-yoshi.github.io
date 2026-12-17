@@ -3,7 +3,7 @@
    Nodig op de pagina: hs.js (T, esc, HS.logo), $, L, TOK, unl en TRAIN_API. Gebruikt de vormgeving van Abonnementen (klassen ab*). */
 (function () {
   "use strict";
-  var COMPS = [], REC = [], CUR = null, ACC = null, Q = "", ARM = {}, BUSY = false, MSG = "", BAD = false, AMT = 2000;
+  var COMPS = [], REC = [], CUR = null, ACC = null, PICK = null, NME = false, Q = "", ARM = {}, BUSY = false, MSG = "", BAD = false, AMT = 2000;
   var WHY = { vt: ["Vertraging", "Retard"], ux: ["Trein viel uit", "Train supprimé"], st: ["Staking", "Grève"], an: ["Anders", "Autre"] };
   var KW = { tk: ["Kaartje", "Billet"], op: ["Opgewaardeerd", "Rechargé"], comp: ["Compensatie", "Compensation"], annul: ["Geannuleerd", "Annulé"], terug: ["Teruggezet", "Remboursé"] };
   function F() { return !!(L.fr && !L.nl); }
@@ -22,6 +22,8 @@
       : e === "amt" ? W("Kies een bedrag tussen € 0,01 en € 150.", "Choisis un montant entre 0,01 € et 150 €.")
       : e === "why" ? W("Vul een reden in.", "Indique un motif.")
       : e === "al" ? W("Deze aanvraag is al afgehandeld.", "Cette demande est déjà traitée.")
+      : e === "geennaam" ? W("Geen rekening met die naam gevonden.", "Aucun compte à ce nom.")
+      : e === "kort" ? W("Typ minstens twee letters van de naam.", "Tape au moins deux lettres du nom.")
       : e === "nodo" ? W("Het tegoed staat nog niet aan in Cloudflare (koppeling TEGOED ontbreekt).", "Le crédit n’est pas encore actif dans Cloudflare (liaison TEGOED manquante).")
       : W("Er ging iets mis. Is de Worker bijgewerkt?", "Une erreur s’est produite. Le Worker est-il à jour ?");
   }
@@ -38,7 +40,7 @@
     d.innerHTML = '<header class="abh"><div class="sblg">' + HS.logo(24) + '</div><div class="abhd"><h2 id="rktt">' + T("Tegoed", "Crédit") + '</h2><p>' + T("Rekeningen van reizigers: opwaarderen en compensatie afhandelen.", "Comptes des voyageurs : recharger et traiter les compensations.") + '</p></div>' +
       '<div class="sblng" role="group" aria-label="Taal / Langue"><button type="button" data-l="nl">NL</button><button type="button" data-l="fr">FR</button></div>' +
       '<button type="button" class="abclose" id="rkdx" aria-label="Sluiten / Fermer">✕</button></header>' +
-      '<div class="abm"><aside class="abl"><div class="abtools"><input id="rkq" type="search" placeholder="HS-RK-0042" aria-label="' + esc(W("Rekeningnummer", "Numéro de compte")) + '" autocapitalize="characters"><button type="button" class="abnew" id="rkgo">' + T("Zoek", "Chercher") + '</button></div><div class="abls" id="rkls"></div></aside>' +
+      '<div class="abm"><aside class="abl"><div class="abtools"><input id="rkq" type="search" placeholder="' + esc(W("Nummer of naam", "Numéro ou nom")) + '" aria-label="' + esc(W("Rekeningnummer of naam", "Numéro de compte ou nom")) + '"><button type="button" class="abnew" id="rkgo">' + T("Zoek", "Chercher") + '</button></div><div class="abls" id="rkls"></div></aside>' +
       '<section class="abe" id="rke"></section></div>';
     document.body.appendChild(d);
     $("rkdx").onclick = function () { d.close(); };
@@ -58,10 +60,12 @@
     }).catch(function () { $("rkls").innerHTML = '<p class="abnote bad">' + T("Geen verbinding met de Worker.", "Pas de connexion au Worker.") + '</p>'; });
   }
   function find(v) {
-    var nr = String(v || "").trim().toUpperCase(); if (!/^HS-RK-\d{1,6}$/.test(nr)) { ACC = null; CUR = null; MSG = W("Typ een rekeningnummer, bijvoorbeeld HS-RK-0042.", "Tape un numéro de compte, par exemple HS-RK-0042."); BAD = true; edit(); return; }
-    $("rkq").value = nr; MSG = ""; api({ op: "find", nr: nr }).then(function (j) {
+    var q = String(v || "").trim(); PICK = null; NME = false;
+    if (!q) { ACC = null; CUR = null; MSG = W("Typ een rekeningnummer of een naam, bijvoorbeeld HS-RK-0042.", "Tape un numéro de compte ou un nom, par exemple HS-RK-0042."); BAD = true; edit(); return; }
+    MSG = ""; api({ op: "find", nr: q }).then(function (j) {
+      if (!j.ok && j.error === "meer") { ACC = null; CUR = null; PICK = j.list || []; edit(); return; }
       if (!j.ok) { ACC = null; MSG = errTx(j); BAD = true; edit(); return; }
-      ACC = j; CUR = null; edit(); list();
+      $("rkq").value = j.nr; ACC = j; CUR = null; edit(); list();
     }).catch(function () { MSG = W("Geen verbinding met de Worker.", "Pas de connexion au Worker."); BAD = true; edit(); });
   }
   function list() {
@@ -69,13 +73,13 @@
     var open_ = COMPS.filter(function (c) { return c.st === "open"; }), done = COMPS.filter(function (c) { return c.st !== "open"; }).slice(0, 10);
     var row = function (c) {
       var on = CUR && CUR.cid === c.cid, s = c.st === "open" ? ["Aanvraag", "Demande", "in"] : c.st === "ok" ? ["Toegekend", "Accordée", "ok"] : ["Afgewezen", "Refusée", "af"];
-      return '<button type="button" class="abrow' + (on ? " on" : "") + '" data-cid="' + esc(c.cid) + '" aria-pressed="' + on + '"><span class="abr1"><b>' + esc(c.f + " → " + c.t) + '</b><span class="abst ' + s[2] + '">' + esc(F() ? s[1] : s[0]) + '</span></span><span class="abr2"><span class="mono">' + esc(c.nr) + '</span> · ' + esc((WHY[c.why] || WHY.an)[F() ? 1 : 0]) + ' · ' + eur(c.amt) + '</span></button>';
+      return '<button type="button" class="abrow' + (on ? " on" : "") + '" data-cid="' + esc(c.cid) + '" aria-pressed="' + on + '"><span class="abr1"><b>' + esc(c.f + " → " + c.t) + '</b><span class="abst ' + s[2] + '">' + esc(F() ? s[1] : s[0]) + '</span></span><span class="abr2">' + (c.nm ? '<b>' + esc(c.nm) + '</b> · ' : '') + '<span class="mono">' + esc(c.nr) + '</span> · ' + esc((WHY[c.why] || WHY.an)[F() ? 1 : 0]) + ' · ' + eur(c.amt) + '</span></button>';
     };
     var h = '<p class="abnote" style="margin:6px 0">' + T("Compensatie aangevraagd", "Compensations demandées") + ' (' + open_.length + ')</p>' + (open_.length ? open_.map(row).join("") : '<p class="abnote">' + T("Geen open aanvragen.", "Aucune demande en attente.") + '</p>');
     if (done.length) h += '<p class="abnote" style="margin:12px 0 6px">' + T("Afgehandeld", "Traitées") + '</p>' + done.map(row).join("");
     if (REC.length) h += '<p class="abnote" style="margin:12px 0 6px">' + T("Laatste bewegingen", "Derniers mouvements") + '</p>' + REC.slice(0, 12).map(function (x) {
       var k = KW[x.k] || [x.k, x.k];
-      return '<button type="button" class="abrow" data-nr="' + esc(x.nr) + '"><span class="abr1"><b class="mono">' + esc(x.nr) + '</b><span style="color:' + (x.a < 0 ? "#ff8a80" : "#7fe0a8") + ';font-weight:700">' + (x.a < 0 ? "−" : "+") + eur(Math.abs(x.a)) + '</span></span><span class="abr2">' + esc(W(k[0], k[1])) + ' · ' + esc(when(x.t)) + '</span></button>';
+      return '<button type="button" class="abrow" data-nr="' + esc(x.nr) + '"><span class="abr1"><b>' + (x.nm ? esc(x.nm) + ' <span class="mono" style="font-weight:500;opacity:.7">' + esc(x.nr) + '</span>' : '<span class="mono">' + esc(x.nr) + '</span>') + '</b><span style="color:' + (x.a < 0 ? "#ff8a80" : "#7fe0a8") + ';font-weight:700">' + (x.a < 0 ? "−" : "+") + eur(Math.abs(x.a)) + '</span></span><span class="abr2">' + esc(W(k[0], k[1])) + ' · ' + esc(when(x.t)) + '</span></button>';
     }).join("");
     E.innerHTML = h;
     E.querySelectorAll("[data-cid]").forEach(function (b) { b.onclick = function () { CUR = COMPS.filter(function (c) { return c.cid === b.dataset.cid; })[0]; ACC = null; MSG = ""; list(); edit(); }; });
@@ -85,8 +89,12 @@
     var E = $("rke"); if (!E) return;
     var note = MSG ? '<p class="abnote' + (BAD ? " bad" : "") + '" role="status">' + esc(MSG) + '</p>' : "";
     if (CUR) return comp(E, note);
-    if (!ACC) { E.innerHTML = note + '<div class="abempty"><b>' + T("Zoek een rekening", "Cherche un compte") + '</b><p>' + T("Typ het rekeningnummer uit Mijn HS van de reiziger, of kies links een aanvraag.", "Tape le numéro de compte affiché dans Mon CFH du voyageur, ou choisis une demande à gauche.") + '</p></div>'; return; }
-    var a = ACC, h = '<div class="abeh"><h3 class="mono">' + esc(a.nr) + '</h3><span class="abst ok">' + eur(a.bal) + '</span></div>' + note;
+    if (!ACC && PICK) { E.innerHTML = note + '<div class="abeh"><h3>' + T("Meerdere rekeningen gevonden", "Plusieurs comptes trouvés") + '</h3></div><div class="abls" style="padding:0">' + PICK.map(function (x) { return '<button type="button" class="abrow" data-pk="' + esc(x.nr) + '"><span class="abr1"><b>' + esc(x.nm) + '</b></span><span class="abr2 mono">' + esc(x.nr) + '</span></button>'; }).join("") + '</div>';
+      E.querySelectorAll("[data-pk]").forEach(function (b) { b.onclick = function () { find(b.dataset.pk); }; }); return; }
+    if (!ACC) { E.innerHTML = note + '<div class="abempty"><b>' + T("Zoek een rekening", "Cherche un compte") + '</b><p>' + T("Typ het rekeningnummer of de (bij)naam uit Mijn HS van de reiziger, of kies links een aanvraag.", "Tape le numéro de compte ou le (sur)nom affiché dans Mon CFH du voyageur, ou choisis une demande à gauche.") + '</p></div>'; return; }
+    var a = ACC, h = '<div class="abeh"><h3>' + (a.nm ? esc(a.nm) + ' <span class="mono" style="font-size:.7em;font-weight:500;opacity:.75">' + esc(a.nr) + '</span>' : '<span class="mono">' + esc(a.nr) + '</span>') + '</h3><span class="abst ok">' + eur(a.bal) + '</span></div>' + note;
+    h += NME ? '<div class="abf"><label class="abf"><span>' + T("Naam of bijnaam", "Nom ou surnom") + '</span><input id="rknm" maxlength="30" value="' + esc(a.nm || "") + '"></label><div class="rkch"><button type="button" class="abok" id="rknms">' + T("Opslaan", "Enregistrer") + '</button><button type="button" class="rkb2" id="rknmx">' + T("Annuleren", "Annuler") + '</button></div></div>'
+      : '<p class="abnote" style="margin:-4px 0 12px">' + (a.nm ? "" : T("Nog geen naam. ", "Pas encore de nom. ")) + '<button type="button" class="rkb2" id="rknme" style="padding:4px 10px">' + (a.nm ? T("Naam wijzigen", "Modifier le nom") : T("Naam geven", "Ajouter un nom")) + '</button></p>';
     h += '<div class="abf"><p class="abnote" style="margin:0 0 6px">' + T("Opwaarderen", "Recharger") + '</p><div class="rkch">' + [1000, 2000, 5000].map(function (c) { return '<button type="button" class="rkb2' + (AMT === c ? " on" : "") + '" data-amt="' + c + '">+ ' + eur(c) + '</button>'; }).join("") +
       '<input id="rkam" inputmode="decimal" style="width:90px" aria-label="' + esc(W("Ander bedrag", "Autre montant")) + '" placeholder="' + esc(W("ander", "autre")) + '" value="' + ([1000, 2000, 5000].indexOf(AMT) < 0 ? esc((AMT / 100).toFixed(2).replace(".", ",")) : "") + '"></div>' +
       '<label class="abf" style="margin-top:8px"><span>' + T("Reden", "Motif") + '</span><input id="rkwy" maxlength="80" placeholder="' + esc(W("Contant betaald aan de balie", "Payé en espèces au guichet")) + '"></label>' +
@@ -99,6 +107,10 @@
     }).join("") : '<p class="abnote">' + T("Nog geen bewegingen.", "Aucun mouvement.") + '</p>') + '</div>';
     E.innerHTML = h;
     E.querySelectorAll("[data-amt]").forEach(function (b) { b.onclick = function () { AMT = +b.dataset.amt; MSG = ""; edit(); }; });
+    if ($("rknme")) $("rknme").onclick = function () { NME = true; MSG = ""; edit(); var i = $("rknm"); if (i) { i.focus(); i.select(); } };
+    if ($("rknmx")) $("rknmx").onclick = function () { NME = false; edit(); };
+    if ($("rknms")) $("rknms").onclick = function () { var b = this; b.disabled = true; api({ op: "naam", nr: ACC.nr, nm: $("rknm").value.trim() }).then(function (j) {
+      if (!j.ok) { MSG = errTx(j); BAD = true; b.disabled = false; edit(); return; } ACC.nm = j.nm; NME = false; MSG = W("Naam opgeslagen.", "Nom enregistré."); BAD = false; edit(); load(); }).catch(function () { b.disabled = false; }); };
     $("rkam").oninput = function () { var c = cents(this.value); if (c > 0) { AMT = c; $("rkna").textContent = eur(ACC.bal + c); E.querySelectorAll("[data-amt]").forEach(function (x) { x.classList.remove("on"); }); } };
     $("rkadd").onclick = function () {
       var why = $("rkwy").value.trim(), b = this; if (!why) { MSG = W("Vul een reden in.", "Indique un motif."); BAD = true; edit(); return; }
@@ -113,7 +125,7 @@
   function comp(E, note) {
     var c = CUR, open_ = c.st === "open", half = Math.round(c.amt / 2);
     var h = '<div class="abeh"><h3>' + esc(c.f + " → " + c.t) + '</h3><span class="mono abnr">' + esc(c.cid) + '</span></div>' + note +
-      '<dl class="uvdl"><div><dt>' + T("Rekening", "Compte") + '</dt><dd><button type="button" class="rkb2 mono" data-acc="' + esc(c.nr) + '">' + esc(c.nr) + '</button></dd></div>' +
+      '<dl class="uvdl"><div><dt>' + T("Rekening", "Compte") + '</dt><dd><button type="button" class="rkb2 mono" data-acc="' + esc(c.nr) + '">' + (c.nm ? esc(c.nm) + ' · ' : '') + esc(c.nr) + '</button></dd></div>' +
       '<div><dt>' + T("Kaartje", "Billet") + '</dt><dd class="mono">' + esc(c.tid) + '<small>' + esc(c.d) + ' · ' + eur(c.amt) + '</small></dd></div>' +
       '<div><dt>' + T("Reden", "Motif") + '</dt><dd>' + esc((WHY[c.why] || WHY.an)[F() ? 1 : 0]) + (c.txt ? '<small>' + esc(c.txt) + '</small>' : '') + '</dd></div>' +
       '<div><dt>' + T("Aangevraagd", "Demandée") + '</dt><dd>' + esc(when(c.t0)) + '</dd></div>' +

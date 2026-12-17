@@ -2176,7 +2176,7 @@ async function hsMld(req, env, q, out) {
 }
 
 /* ---------- HS-tegoed ----------
-   Rekening:  rk:<nr> = {sec, t}  (sec alleen op de telefoon en hier)      rk-seq = volgnummer
+   Rekening:  rk:<nr> = {sec, t, nm}  (sec alleen op de telefoon en hier; nm = naam of bijnaam)   rk-seq = volgnummer   rkidx = {nr: nm} om op naam te zoeken
    Saldo en afschrift: Durable Object HsTegoed, één per rekening (idFromName(nr)): één verzoek tegelijk, dus nooit dubbel afschrijven.
    Gekocht kaartje: rktk:<id> = {nr, amt, d, f, t, cx?, cr?}       Compensatie: rkcomp = [{cid, nr, tid, …, st: open|ok|nee}]
    Telefoon ondertekent: mac = HMAC-SHA256(sec, "HSRK1.<nr>.<op>.<id>.<ts>") eerste 12 bytes, ts binnen 5 min. Bedragen in centen. */
@@ -2204,20 +2204,36 @@ async function rkTicket(env, tt) {
   const raw = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, HSUIC.level1Bytes(l1)));
   return { id, b: b64u(HSUIC.frame(l1, HSUIC.rawToDer(raw))), t };
 }
+async function rkNames(env) { try { return JSON.parse((await env.HS_KV.get("rkidx")) || "{}") || {}; } catch (e) { return {}; } }
+async function rkSetName(env, nr, a, nm) { a.nm = nm; await env.HS_KV.put("rk:" + nr, JSON.stringify(a)); const I = await rkNames(env); if (nm) I[nr] = nm; else delete I[nr]; await env.HS_KV.put("rkidx", JSON.stringify(I)); }
 async function rkApi(env, b, req) {
   const KV = env.HS_KV, now = Date.now(), cl = (v, n) => String(v == null ? "" : v).replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, n);
   const staff = b.token !== undefined;
   if (staff) {
     if (!env.DIENSTEN_CODE || b.token !== await dienstTok(env.DIENSTEN_CODE)) return { ok: false, error: "token" };
     const L = JSON.parse((await KV.get("rkcomp")) || "[]");
-    if (b.op === "find") { const nr = cl(b.nr, 20).toUpperCase(); const a = JSON.parse((await KV.get("rk:" + nr)) || "null"); if (!a) return { ok: false, error: "onbekend" };
-      const d = await rkDO(env, nr, { op: "get" }); return Object.assign({ nr, t: a.t }, d); }
+    if (b.op === "find") {
+      let q = cl(b.nr || b.q, 40), nr = q.toUpperCase();
+      if (/^\d{1,6}$/.test(nr)) nr = "HS-RK-" + nr.padStart(4, "0");
+      else if (/^HS-RK-\d{1,6}$/.test(nr)) nr = "HS-RK-" + nr.slice(6).padStart(4, "0");
+      else { // zoeken op naam of bijnaam
+        if (q.length < 2) return { ok: false, error: "kort" };
+        const I = await rkNames(env), lq = q.toLowerCase(), hit = Object.keys(I).filter((k) => I[k].toLowerCase().includes(lq)).sort();
+        if (!hit.length) return { ok: false, error: "geennaam" };
+        const ex = hit.filter((k) => I[k].toLowerCase() === lq);
+        if (hit.length > 1 && ex.length !== 1) return { ok: false, error: "meer", list: hit.slice(0, 20).map((k) => ({ nr: k, nm: I[k] })) };
+        nr = ex.length === 1 ? ex[0] : hit[0];
+      }
+      const a = JSON.parse((await KV.get("rk:" + nr)) || "null"); if (!a) return { ok: false, error: "onbekend" };
+      const d = await rkDO(env, nr, { op: "get" }); return Object.assign({ nr, t: a.t, nm: a.nm || "" }, d); }
+    if (b.op === "naam") { const nr = cl(b.nr, 20).toUpperCase(), a = JSON.parse((await KV.get("rk:" + nr)) || "null"); if (!a) return { ok: false, error: "onbekend" };
+      await rkSetName(env, nr, a, cl(b.nm, 30)); return { ok: true, nm: a.nm }; }
     if (b.op === "add") { const nr = cl(b.nr, 20).toUpperCase(), amt = Math.round(+b.amt), why = cl(b.why, 80);
       if (!(await KV.get("rk:" + nr))) return { ok: false, error: "onbekend" };
       if (!(amt > 0 && amt <= RK_MAX)) return { ok: false, error: "amt" }; if (!why) return { ok: false, error: "why" };
       const r = await rkDO(env, nr, { op: "add", amt, max: RK_MAX, k: "op", x: why, id: b.id ? "op:" + cl(b.id, 40) : undefined });
       if (r.ok && !r.dup) await rkRecent(env, { nr, a: amt, k: "op" }); return r; }
-    if (b.op === "comps") return { ok: true, list: L.slice(0, 100) };
+    if (b.op === "comps") { const I = await rkNames(env); return { ok: true, list: L.slice(0, 100).map((c) => Object.assign({}, c, { nm: I[c.nr] || "" })) }; }
     if (b.op === "compok" || b.op === "compno") {
       const c = L.filter((x) => x.cid === b.cid)[0]; if (!c) return { ok: false, error: "onbekend" }; if (c.st !== "open") return { ok: false, error: "al" };
       if (b.op === "compno") { c.st = "nee"; c.why2 = cl(b.why, 120); c.t2 = now; await KV.put("rkcomp", JSON.stringify(L)); return { ok: true, c }; }
@@ -2225,7 +2241,7 @@ async function rkApi(env, b, req) {
       const r = await rkDO(env, c.nr, { op: "add", amt, k: "comp", x: c.f + " → " + c.t, id: "cp:" + c.cid });
       if (!r.ok) return r; c.st = "ok"; c.amt2 = amt; c.t2 = now; await KV.put("rkcomp", JSON.stringify(L)); await rkRecent(env, { nr: c.nr, a: amt, k: "comp" }); return { ok: true, c, bal: r.bal };
     }
-    if (b.op === "recent") return { ok: true, list: JSON.parse((await KV.get("rkrecent")) || "[]") };
+    if (b.op === "recent") { const I = await rkNames(env); return { ok: true, list: JSON.parse((await KV.get("rkrecent")) || "[]").map((x) => Object.assign({}, x, { nm: I[x.nr] || "" })) }; }
     return { ok: false, error: "op" };
   }
   if (b.op === "price") { const net = JSON.parse((await KV.get("hsnet-v1")) || "null"), p = rkPrice(net, b.f, b.t, b.c === 1 ? 1 : 2); return p ? { ok: true, amt: p.amt, km: p.km } : { ok: false, error: "route" }; }
@@ -2233,15 +2249,17 @@ async function rkApi(env, b, req) {
     const ip = (req.headers.get("cf-connecting-ip") || "x") + ":" + new Date().toISOString().slice(0, 10), n = +((await KV.get("rkip:" + ip)) || 0);
     if (n >= 5) return { ok: false, error: "veel" }; await KV.put("rkip:" + ip, String(n + 1), { expirationTtl: 86400 * 2 });
     const seq = +((await KV.get("rk-seq")) || 0) + 1; await KV.put("rk-seq", String(seq));
-    const nr = "HS-RK-" + String(seq).padStart(4, "0"), sec = abRand(16); await KV.put("rk:" + nr, JSON.stringify({ sec, t: now }));
-    return { ok: true, nr, sec };
+    const nr = "HS-RK-" + String(seq).padStart(4, "0"), sec = abRand(16), nm = cl(b.nm, 30);
+    await rkSetName(env, nr, { sec, t: now }, nm);
+    return { ok: true, nr, sec, nm };
   }
   // vanaf hier: ondertekend door de telefoon
   const nr = cl(b.nr, 20), a = JSON.parse((await KV.get("rk:" + nr)) || "null"), op = cl(b.op, 10), id = cl(b.id, 40), ts = +b.ts;
   if (!a) return { ok: false, error: "onbekend" };
   if (!(Math.abs(now - ts) < 300000)) return { ok: false, error: "tijd" };
   if (b.sig !== await abMac(a.sec, "HSRK1." + nr + "." + op + "." + id + "." + ts)) return { ok: false, error: "sig" };
-  if (op === "get") { const d = await rkDO(env, nr, { op: "get" }); const L = JSON.parse((await KV.get("rkcomp")) || "[]").filter((x) => x.nr === nr).slice(0, 30); return Object.assign({ comps: L }, d); }
+  if (op === "get") { const d = await rkDO(env, nr, { op: "get" }); const L = JSON.parse((await KV.get("rkcomp")) || "[]").filter((x) => x.nr === nr).slice(0, 30); return Object.assign({ comps: L, nm: a.nm || "" }, d); }
+  if (op === "naam") { await rkSetName(env, nr, a, cl(b.nm, 30)); return { ok: true, nm: a.nm }; }
   if (op === "buy") {
     const t = b.t || {}, c = t.c === 1 ? 1 : 2, n = cl(t.n, 40), d = String(t.d || "");
     if (!n || !/^[A-Za-z0-9_-]{8,40}$/.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return { ok: false, error: "payload" };
