@@ -4,6 +4,8 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  "Voorkant als plaatje": "Titelseite als Bild",
+  "Plaatje maken lukte niet.": "Bild erstellen fehlgeschlagen.",
   "Taal (boekje)": "Sprache (Kursbuch)",
   "Er ging iets mis in dit venster.": "In diesem Fenster ist etwas schiefgelaufen.",
   "Opnieuw proberen": "Erneut versuchen",

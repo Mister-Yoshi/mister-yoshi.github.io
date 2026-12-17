@@ -89,6 +89,7 @@ table.tt{width:100%;border-collapse:collapse;font-size:8.5pt;font-variant-numeri
   <label><span data-u="Dagen|Jours">Dagen</span> <select id="dag"><option value="both" data-u="Werkdagen en weekend|Semaine et week-end">Werkdagen en weekend</option><option value="wk" data-u="Alleen werkdagen|Semaine seulement">Alleen werkdagen</option><option value="we" data-u="Alleen weekend|Week-end seulement">Alleen weekend</option></select></label>
   <label><span data-u="Taal (boekje)|Langue (indicateur)">Taal (boekje)</span> <select id="tal"><option value="b">NL + FR</option><option value="nl">NL</option><option value="fr">FR</option><option value="de">DE</option></select></label>
   <span class="sp"></span>
+  <button type="button" id="cvr" data-u="Voorkant als plaatje|Couverture en image">Voorkant als plaatje</button>
   <button type="button" class="go" id="pdf" data-u="PDF maken|Créer le PDF">PDF maken</button>
   <div class="lns" id="lns"></div>
   <div class="msg" id="msg" data-u="HS Net laden…|Chargement du réseau CFH…">HS Net laden…</div>
@@ -200,6 +201,31 @@ $("ver").addEventListener("change",function(){verChange(function(){lineList();bu
 ["dag","tal"].forEach(function(id){$(id).addEventListener("change",buildFit)});
 $("lns").addEventListener("change",buildFit);
 $("pdf").onclick=function(){window.print()};
+/* ---------- voorkant als plaatje (PNG, A4 staand, 200 dpi) ----------
+   Tekent het voorblad precies zoals het op het scherm staat: posities, letters en kleuren worden van de pagina zelf gemeten. */
+function coverPNG(){var C=$("pages").querySelector(".page.cover");if(!C)return Promise.reject(new Error("geen voorblad"));
+ return (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){
+  var R0=C.getBoundingClientRect(),W=1654,k=W/R0.width,H=Math.round(R0.height*k),cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  var x=cv.getContext("2d"),cs=getComputedStyle(C);x.fillStyle=cs.backgroundColor;x.fillRect(0,0,W,H);
+  /* schuine blokken (skewX(-18deg)): middelpunt van de omhullende rechthoek, echte breedte en hoogte */
+  [].forEach.call(C.querySelectorAll(".big i,.bars i"),function(i){var r=i.getBoundingClientRect(),w=i.offsetWidth*k,h=i.offsetHeight*k,cx=(r.left+r.width/2-R0.left)*k,cy=(r.top+r.height/2-R0.top)*k,t=Math.tan(18*Math.PI/180)*h/2;
+   x.save();x.globalAlpha=+getComputedStyle(i.parentNode).opacity||1;x.fillStyle=getComputedStyle(i).backgroundColor;x.beginPath();
+   x.moveTo(cx-w/2+t,cy-h/2);x.lineTo(cx+w/2+t,cy-h/2);x.lineTo(cx+w/2-t,cy+h/2);x.lineTo(cx-w/2-t,cy+h/2);x.closePath();x.fill();x.restore()});
+  /* tekst: woord voor woord op de plek waar de browser het neerzet */
+  var tw=document.createTreeWalker(C,NodeFilter.SHOW_TEXT);for(var n=tw.nextNode();n;n=tw.nextNode()){var el=n.parentElement,st=getComputedStyle(el);if(!n.nodeValue.trim()||st.visibility==="hidden")continue;
+   x.font=st.fontWeight+" "+(parseFloat(st.fontSize)*k)+"px "+st.fontFamily;x.fillStyle=st.color;x.textBaseline="alphabetic";
+   try{x.letterSpacing=st.letterSpacing==="normal"?"0px":(parseFloat(st.letterSpacing)*k)+"px"}catch(e){}
+   var re=/\S+/g,m;while((m=re.exec(n.nodeValue))){var rg=document.createRange();rg.setStart(n,m.index);rg.setEnd(n,m.index+m[0].length);var rr=rg.getClientRects()[0];if(!rr)continue;
+    var mt=x.measureText(m[0]),asc=mt.fontBoundingBoxAscent!=null?mt.fontBoundingBoxAscent:parseFloat(st.fontSize)*k*.8;
+    x.fillText(m[0],(rr.left-R0.left)*k,(rr.top-R0.top)*k+asc)}}
+  return new Promise(function(ok){cv.toBlob(ok,"image/png")})})}
+$("cvr").onclick=function(){var b=this,t=b.textContent;b.disabled=true;b.textContent=S("Bezig…","En cours…");
+ var nm=(document.title||"HS Spoorboekje").replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"")+"-"+({b:"NL-FR",nl:"NL",fr:"FR",de:"DE"})[$("tal").value]+"-"+({fr:"couverture",de:"Titelseite"}[$("tal").value]||"voorkant")+".png";
+ coverPNG().then(function(bl){var f=null;try{f=new File([bl],nm,{type:"image/png"})}catch(e){}
+  if(f&&matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:document.title}).catch(function(){});
+  var a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=nm;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)})
+ .catch(function(e){console.error(e);$("msg").textContent=S("Plaatje maken lukte niet.","Impossible de créer l’image.")})
+ .then(function(){b.disabled=false;b.textContent=t})};
 /* bovenbalk in de taal van de site (FR-site: Frans; DE-site: hs.js vertaalt het Nederlands) */
 [].forEach.call(document.querySelectorAll("[data-u]"),function(e){var t=e.dataset.u.split("|"),x=S(t[0],t[1]);if(e.dataset.ua)e.setAttribute("aria-label",x);else e.textContent=x});
 var q=new URLSearchParams(location.search);
