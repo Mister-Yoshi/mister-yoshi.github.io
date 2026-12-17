@@ -231,9 +231,13 @@ function koppel(k){
   if(!j.ok){ERR=j.error==="verlopen"?"link":"fout";TAB="abo";return}
   AB=AB.filter(function(x){return x.nr!==j.pass.nr});AB.push({nr:j.pass.nr,sec:j.sec,pass:j.pass,t:Date.now()});SEL=j.pass.nr;TAB="abo";ERR="";save();toast(W("Abonnement toegevoegd","Abonnement ajouté"));
  }).catch(function(){ERR="net";TAB="abo"})}
-function kaartje(s){
+/* eenmalige link (#c=…) of kaartje van HS-personeel via het abonnement: claimen bij de Worker, dan staat het alleen op deze telefoon */
+function claimTk(c,stil){return fetch(A.API+"?tkclaim=1",{method:"POST",body:JSON.stringify({c:c}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+  if(!j.ok){TAB="tk";save();if(!stil)toast(j.error==="al"?W("Dit kaartje staat al op een andere telefoon","Ce billet est déjà sur un autre téléphone"):W("Deze link werkt niet meer","Ce lien ne fonctionne plus"));return}
+  kaartje(j.o,j.sec)}).catch(function(){if(!stil)toast(W("Geen verbinding: open de link opnieuw","Pas de connexion : rouvrez le lien"))})}
+function kaartje(s,sec){
  try{var by=ub64(s),o=JSON.parse(new TextDecoder().decode(by));if(!o||!o.t||!(o.b||o.q))throw 0;
-  var id=o.t.id||String(Date.now());o.t.id=id;TK=TK.filter(function(x){return x.t.id!==id});TK.unshift({k:o.k,b:o.b,q:o.q,t:o.t,add:Date.now()});TK=TK.slice(0,30);TAB="tk";OPEN[id]=1;save();toast(W("Kaartje toegevoegd","Billet ajouté"))}
+  var id=o.t.id||String(Date.now());o.t.id=id;TK=TK.filter(function(x){return x.t.id!==id});TK.unshift({k:o.k,b:o.b,q:o.q,t:o.t,add:Date.now(),sec:sec||undefined});TK=TK.slice(0,30);TAB="tk";OPEN[id]=1;save();toast(W("Kaartje toegevoegd","Billet ajouté"))}
  catch(e){TAB="tk";save();toast(W("Dit kaartje kon niet worden gelezen","Ce billet est illisible"))}}
 
 /* ---------- UvB (Uitstel van Betaling): zien en afhandelen ----------
@@ -289,7 +293,7 @@ function ververs(){
   return A.code(a.nr,a.sec,st).then(function(c){return fetch(API+"?hsabs=1",{method:"POST",body:JSON.stringify({nr:a.nr,s:st,m:c.mac})})}).then(function(r){return r.json()}).then(function(j){
    if(j.ok){a.pass=j.pass;a.t=Date.now();if(j.cal){HS.ls("hs_abo_cal",j.cal);A.setCal(j.cal)}
     /* kaartjes die HS-personeel naar dit abonnement stuurde: elk maar één keer toevoegen (ook niet terug na verwijderen) */
-    var GOT=HS.ls("hs_mijn_tkin")||[];(j.tk||[]).forEach(function(x){if(GOT.indexOf(x.id)<0){GOT.push(x.id);kaartje(x.s)}});HS.ls("hs_mijn_tkin",GOT.slice(-100));
+    var GOT=HS.ls("hs_mijn_tkin")||[];(j.tk||[]).forEach(function(x){if(GOT.indexOf(x.id)<0){GOT.push(x.id);if(x.c)claimTk(x.c,true).then(function(){save();if(TAB==="tk")drawTk()});else if(x.s)kaartje(x.s)}});HS.ls("hs_mijn_tkin",GOT.slice(-100));
     if(PU&&PSUB&&(j.push||[]).indexOf(PSUB.endpoint)<0)puPost(a,PSUB,false)}else if(j.error==="ontkoppeld"||j.error==="weg")a.los=j.error}).catch(function(){})})).then(function(){save();if(TAB==="abo")draw()})}
 
 /* ---------- tekenen ---------- */
@@ -349,13 +353,14 @@ function drawTk(){
  var nu=TK.filter(function(x){return x.t.d>=d}).sort(function(a,b){return a.t.d<b.t.d?-1:1}),oud=TK.filter(function(x){return x.t.d<d});
  var card=function(x){var t=x.t,s=tkState(t,x),op=!!OPEN[t.id];
   return '<article class="tk"><button type="button" data-id="'+esc(t.id)+'" aria-expanded="'+op+'"><div class="tkr">'+esc(t.f)+' <i>→</i> '+esc(t.t)+'</div><div class="tkm"><span class="tst '+s[0]+'">'+s[1]+'</span><span>'+esc(A.fdate(t.d,fr))+'</span><span>'+(String(t.c)==="1"?T("1e klas","1re classe"):T("2e klas","2e classe"))+'</span></div></button>'+
-  (op&&(x.q||REV[t.id])?'<div class="tkb"><p class="hint" style="margin:0 0 10px">'+(x.q?T("QR-kaartjes zijn vervallen. Vraag een nieuw kaartje aan bij HS-Personeel.","Les billets QR ne sont plus valables. Demandez un nouveau billet au personnel CFH."):T("Dit kaartje is ingetrokken door HS-Personeel en niet meer geldig.","Ce billet a été retiré par le personnel CFH et n’est plus valable."))+'</p><div class="tkd"><div><small>'+T("Kaartje","Billet")+'</small><span class="mono">'+esc(t.id||"")+'</span></div><button type="button" class="ghost" data-rm="'+esc(t.id)+'">'+T("Verwijderen","Supprimer")+'</button></div></div>':'')+(op&&!(x.q||REV[t.id])?'<div class="tkb"><div class="az"><canvas width="300" height="300" data-c="'+esc(t.id)+'" role="img" aria-label="'+W("Code van het kaartje","Code du billet")+'"></canvas><p class="hint">'+(x.q?"QR":"Aztec · UIC 918."+(x.k==="int"?"3":"9"))+'</p></div>'+
+  (op&&(x.q||REV[t.id])?'<div class="tkb"><p class="hint" style="margin:0 0 10px">'+(x.q?T("QR-kaartjes zijn vervallen. Vraag een nieuw kaartje aan bij HS-Personeel.","Les billets QR ne sont plus valables. Demandez un nouveau billet au personnel CFH."):T("Dit kaartje is ingetrokken door HS-Personeel en niet meer geldig.","Ce billet a été retiré par le personnel CFH et n’est plus valable."))+'</p><div class="tkd"><div><small>'+T("Kaartje","Billet")+'</small><span class="mono">'+esc(t.id||"")+'</span></div><button type="button" class="ghost" data-rm="'+esc(t.id)+'">'+T("Verwijderen","Supprimer")+'</button></div></div>':'')+(op&&!(x.q||REV[t.id])?'<div class="tkb"><div class="az"><canvas width="300" height="300" data-c="'+esc(t.id)+'" role="img" aria-label="'+W("Code van het kaartje","Code du billet")+'"></canvas><p class="hint">'+(x.q?"QR":x.sec?T("Wisselt over","Change dans")+' <b class="tkcd" data-cd="'+esc(t.id)+'">30</b> s':"Aztec · UIC 918."+(x.k==="int"?"3":"9"))+'</p></div>'+
   '<div class="tkd"><div><small>'+T("Reiziger","Voyageur")+'</small>'+esc(t.n||"")+'</div><div><small>'+T("Kaartje","Billet")+'</small><span class="mono">'+esc(t.id||"")+'</span></div>'+(t.tr?'<div><small>'+T("Trein","Train")+'</small>'+esc(t.tr)+'</div>':'')+'</div>'+
   '<button type="button" class="ghost" data-rm="'+esc(t.id)+'">'+T("Verwijderen","Supprimer")+'</button></div>':'')+'</article>'};
  M.innerHTML=(nu.length?'<h2 class="sec">'+T("Vandaag en later","Aujourd’hui et à venir")+'</h2>'+nu.map(card).join(""):'')+(oud.length?'<h2 class="sec">'+T("Eerder","Précédents")+'</h2>'+oud.map(card).join(""):'');
  M.querySelectorAll("[data-id]").forEach(function(b){b.onclick=function(){var id=b.dataset.id;OPEN[id]=!OPEN[id];drawTk()}});
  M.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){var id=b.dataset.rm;if(!(ARMD[id]&&Date.now()-ARMD[id]<5000)){ARMD[id]=Date.now();b.classList.add("arm");b.innerHTML=T("Tik nogmaals","Touchez encore");return}TK=TK.filter(function(x){return x.t.id!==id});save();draw()}});
  M.querySelectorAll("canvas[data-c]").forEach(function(c){var x=TK.filter(function(y){return y.t.id===c.dataset.c})[0];if(!x)return;
+  if(x.sec){tkCode(c,x,true);return}
   try{if(x.q){var q=new HSQR.Model(-1,HSQR.Level.M);q.addData(unescape(encodeURIComponent(x.q)));q.make();draw2(c,function(i,j){return q.isDark(j,i)},q.getModuleCount())}else{var z=HSAztec.encode(ub64(x.b));draw2(c,z.get,z.size)}}catch(e){}});
 }
 
@@ -390,6 +395,14 @@ function riNow(){
 }
 
 setInterval(function(){if(!document.hidden&&TAB==="abo")tick()},1000);
+/* kaartjes uit een eenmalige link: code wisselt elke 30 s (HSTK1.<id>.<stap>.<mac>.<kaartje>), een screenshot is dan snel waardeloos */
+function tkCode(c,x,force){var st=Math.floor(Date.now()/3e4);if(!force&&+c.dataset.st===st)return;c.dataset.st=st;var id=x.t.id,msg="HSTK1."+id+"."+st;
+ crypto.subtle.importKey("raw",ub64(x.sec),{name:"HMAC",hash:"SHA-256"},false,["sign"]).then(function(k){return crypto.subtle.sign("HMAC",k,new TextEncoder().encode(msg))}).then(function(sg){
+  var u=new Uint8Array(sg).slice(0,12),b="";for(var i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);var mac=btoa(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  var z=HSAztec.encode(new TextEncoder().encode(msg+"."+mac+"."+x.b));if(+c.dataset.st===st)draw2(c,z.get,z.size)}).catch(function(){})}
+setInterval(function(){if(document.hidden||TAB!=="tk")return;var left=30-Math.floor((Date.now()%3e4)/1000);
+ document.querySelectorAll("canvas[data-c]").forEach(function(c){var x=TK.filter(function(y){return y.t.id===c.dataset.c})[0];if(x&&x.sec)tkCode(c,x,false)});
+ document.querySelectorAll(".tkcd").forEach(function(e){e.textContent=left})},1000);
 setInterval(function(){if(!document.hidden&&TAB==="ri"&&NETP)HS.net.load(true).then(function(){STAT=HS.net.dis&&HS.net.dis();riNow()}).catch(function(){})},60000);
 setInterval(function(){if(!document.hidden)ververs().then(uvVervers)},10*6e4);
 document.addEventListener("visibilitychange",function(){if(!document.hidden){draw();ververs();lock()}});
@@ -398,12 +411,12 @@ function lock(){try{if(navigator.wakeLock&&!WL&&TAB!=="ri"&&AB.length)navigator.
 /* links: #k=<koppelcode> (abonnement) en #t=<kaartje>; ook als Mijn HS al open staat (hashchange) */
 function fromHash(){
  if(/[#&]tab=tk/.test(location.hash)){TAB="tk";try{history.replaceState(null,"",location.pathname)}catch(e){}}
- var h=location.hash,m=/[#&]k=([A-Za-z0-9_-]{20,40})/.exec(h),t=/[#&]t=([A-Za-z0-9_-]+)/.exec(h),u=/[#&]u=([A-Za-z0-9_-]{16,40})/.exec(h);
+ var h=location.hash,cl=/[#&]c=([A-Za-z0-9_-]{20,40})/.exec(h),m=/[#&]k=([A-Za-z0-9_-]{20,40})/.exec(h),t=/[#&]t=([A-Za-z0-9_-]+)/.exec(h),u=/[#&]u=([A-Za-z0-9_-]{16,40})/.exec(h);
  if(t)kaartje(t[1]);
- var go=m?koppel(m[1]):Promise.resolve();if(u)go=go.then(function(){return uvClaim(u[1])});
- if(m||t||u)go=go.then(function(){try{history.replaceState(null,"",location.pathname)}catch(e){}});
+ var go=m?koppel(m[1]):Promise.resolve();if(u)go=go.then(function(){return uvClaim(u[1])});if(cl)go=go.then(function(){return claimTk(cl[1])});
+ if(m||t||u||cl)go=go.then(function(){try{history.replaceState(null,"",location.pathname)}catch(e){}});
  return go}
-window.addEventListener("hashchange",function(){if(/[#&]([ktu]|tab)=/.test(location.hash))fromHash().then(draw)});
+window.addEventListener("hashchange",function(){if(/[#&]([ktuc]|tab)=/.test(location.hash))fromHash().then(draw)});
 /* pushmeldingen voor je abonnement: intrekken, aanpassen, kaartje klaar (dezelfde pushsleutel als de storingsmeldingen) */
 var PU=!!HS.ls("hs_mijn_push"),PSUB=null;
 if("serviceWorker"in navigator&&isSecureContext){navigator.serviceWorker.register("sw.js").catch(function(){});

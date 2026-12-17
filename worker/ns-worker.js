@@ -169,9 +169,44 @@ async function handle(req, env, ctx) {
         await env.HS_KV.put("tkrev", JSON.stringify(R));
         return out({ ok: true, id, rev: R[id] || 0 });
       }
-      const ids = String(q.get("tkrev") || "").split(",").filter((x) => idRe.test(x)).slice(0, 40), o = {};
-      for (const id of ids) if (R[id]) o[id] = R[id];
-      return out({ ok: true, rev: o });
+      const ids = String(q.get("tkrev") || "").split(",").filter((x) => idRe.test(x)).slice(0, 40), o = {}, cl = {};
+      for (const id of ids) { if (R[id]) o[id] = R[id]; if (await env.HS_KV.get("tks:" + id)) cl[id] = 1; }
+      return out({ ok: true, rev: o, cl });
+    }
+
+    /* Kaartje naar Mijn HS met een link die maar één keer werkt (?tkl maakt hem, alleen met Diensten-toegang; ?tkclaim opent hem).
+       Wie de link als eerste opent, krijgt het kaartje plus een geheime toestelsleutel; Mijn HS toont daarmee een code die elke 30 s wisselt:
+       HSTK1.<id>.<stap>.<mac>.<UIC-kaartje base64url>, mac = HMAC-SHA256(sleutel, "HSTK1.<id>.<stap>") eerste 12 bytes. Controle: ?hstk=<code>. */
+    if (q.has("tkl") || q.has("tkclaim") || q.has("hstk")) {
+      if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
+      const KV = env.HS_KV;
+      if (q.has("hstk")) {
+        const m = /^HSTK1\.([A-Za-z0-9-]{4,40})\.(\d{1,12})\.([A-Za-z0-9_-]{16})/.exec(q.get("hstk") || "");
+        if (!m) return out({ ok: false, error: "code" }, 400);
+        const r = JSON.parse((await KV.get("tks:" + m[1])) || "null"), now = Date.now(), st = Math.floor(now / 30000), s0 = +m[2];
+        if (!r || !r.sec) return out({ ok: false, error: "onbekend" });
+        if (m[3] !== await abMac(r.sec, "HSTK1." + m[1] + "." + s0)) return out({ ok: false, error: "mac" });
+        let R = {}; try { R = JSON.parse(await KV.get("tkrev") || "{}") || {}; } catch (e) { R = {}; }
+        if (Math.abs(st - s0) > 2) return out({ ok: false, error: "oud", leeftijd: Math.round((now - s0 * 30000) / 1000), rev: R[m[1]] || 0 });
+        return out({ ok: true, rev: R[m[1]] || 0 });
+      }
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      if (q.has("tkl")) {
+        if (!env.DIENSTEN_CODE || b.token !== await dienstTok(env.DIENSTEN_CODE)) return out({ ok: false, error: "token" }, 401);
+        const o = await tkObj(b.o); if (!o) return out({ ok: false, error: "tk" }, 400);
+        const c = abRand(18); await KV.put("tkc:" + c, JSON.stringify({ o: b.o, made: Date.now() }), { expirationTtl: 60 * 86400 });
+        return out({ ok: true, c });
+      }
+      const c = String(b.c || ""); if (!/^[A-Za-z0-9_-]{20,40}$/.test(c)) return out({ ok: false, error: "code" }, 400);
+      const rec = JSON.parse((await KV.get("tkc:" + c)) || "null");
+      if (!rec) return out({ ok: false, error: "weg" });
+      if (rec.cl) return out({ ok: false, error: "al" });
+      const o = await tkObj(rec.o); if (!o) return out({ ok: false, error: "weg" });
+      const sec = abRand(16); rec.cl = Date.now();
+      await KV.put("tks:" + o.t.id, JSON.stringify({ sec, cl: rec.cl }), { expirationTtl: 400 * 86400 });
+      await KV.put("tkc:" + c, JSON.stringify(rec), { expirationTtl: 60 * 86400 });
+      return out({ ok: true, o: rec.o, sec });
     }
 
     // HS Ticketing: publieke sleutel (?tpub) en kaartje ondertekenen (?tsign, alleen met Diensten-toegang)
@@ -879,6 +914,11 @@ async function passkey(act, req, env, code, origin, out) {
 }
 
 /* ---------- HS Ticketing: sleutelpaar (ECDSA P-256), privé-sleutel blijft in KV ---------- */
+/* kaartje-object uit Mijn HS-link (base64url JSON {v,k,t:{id,…},b}); alleen Aztec, geen QR */
+async function tkObj(s) {
+  try { s = String(s || ""); if (!/^[A-Za-z0-9_-]{20,8000}$/.test(s)) return null; const o = JSON.parse(new TextDecoder().decode(ub64u(s)));
+    if (!o || !o.t || !/^[A-Za-z0-9-]{4,40}$/.test(String(o.t.id || "")) || !o.b || o.q) return null; return o; } catch (e) { return null; }
+}
 async function ticketKeys(KV) {
   let k = await KV.get("tk:keys", "json");
   if (k) return k;
@@ -1885,7 +1925,7 @@ async function hsAbo(req, env, q, out) {
     if (!a) return out({ ok: false, error: "weg" });
     if (!a.sec || Math.abs(Math.floor(Date.now() / 30000) - st) > 4 || b.m !== await abMac(a.sec, "HSAB1." + a.nr + "." + st)) return out({ ok: false, error: "ontkoppeld" });
     let cal = []; try { const n = JSON.parse((await KV.get("hsnet-v1")) || "null"); cal = ((n && n.cal) || []).map((c) => ({ d: c.d, d2: c.d2 || "", n: c.n || "" })); } catch (e) {}
-    const tk = JSON.parse((await KV.get("hsabtk:" + a.nr)) || "[]").map((x) => ({ id: x.id, s: x.s }));
+    const tk = JSON.parse((await KV.get("hsabtk:" + a.nr)) || "[]").map((x) => (x.c ? { id: x.id, c: x.c } : { id: x.id, s: x.s }));
     return out({ ok: true, pass: abPub(a), nu: abGeldig(a, Date.now()), cal, tk, push: (a.push || []).map((x) => x.endpoint) });
   }
   // houder zet pushmeldingen aan of uit voor dit abonnement (zelfde bewijs als ?hsabs)
@@ -1939,7 +1979,9 @@ async function hsAbo(req, env, q, out) {
   if (b.op === "intrek") { const was = !!a.in; a.in = !!b.in; await KV.put("hsab:" + a.nr, JSON.stringify(a)); if (was !== a.in && a.sec) await abPush(KV, a, a.in ? "in" : "uit"); return out({ ok: true, pass: abPub(a) }); }
   // kaartje naar de abonnementhouder: komt bij de volgende verversing vanzelf in zijn Mijn HS (max. 20, oudste eruit)
   if (b.op === "tk") { const t = String(b.t || ""); if (!/^[A-Za-z0-9_-]{20,8000}$/.test(t)) return out({ ok: false, error: "tk" }, 400);
-    const L = JSON.parse((await KV.get("hsabtk:" + a.nr)) || "[]"); L.push({ id: abRand(9), s: t, t: Date.now() }); await KV.put("hsabtk:" + a.nr, JSON.stringify(L.slice(-20)), { expirationTtl: 90 * 86400 });
+    const c = abRand(18); if (!(await tkObj(t))) return out({ ok: false, error: "tk" }, 400);
+    await KV.put("tkc:" + c, JSON.stringify({ o: t, made: Date.now() }), { expirationTtl: 60 * 86400 });
+    const L = JSON.parse((await KV.get("hsabtk:" + a.nr)) || "[]"); L.push({ id: abRand(9), c, t: Date.now() }); await KV.put("hsabtk:" + a.nr, JSON.stringify(L.slice(-20)), { expirationTtl: 90 * 86400 });
     const ps = a.sec ? await abPush(KV, a, "tk", abTkTx(t)) : 0;
     return out({ ok: true, naam: a.naam, push: ps }); }
   if (b.op === "del") { if (a.kc) await KV.delete("hsabk:" + a.kc); await KV.delete("hsab:" + a.nr); await KV.delete("hsabtk:" + a.nr); return out({ ok: true }); }

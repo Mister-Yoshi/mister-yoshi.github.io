@@ -52,7 +52,7 @@ SENT = []; await call("hsab=1", { token, op: "intrek", nr, in: false });
 ok(SENT.length === 1 && SENT[0].msg.title === "HS · Abonnement weer geldig", "weer geldig: melding");
 SENT = []; await call("hsab=1", { token, op: "save", nr, naam: "Noor V.", prod: ["dal40", "vrij"], kl: 1, van: "2026-01-01", tot: "2099-12-31" });
 ok(SENT.length === 1 && SENT[0].msg.title === "HS · Abonnement aangepast", "aanpassen: melding");
-SENT = []; const t = b64(Buffer.from(JSON.stringify({ v: 1, k: "qr", t: { id: "HS-9", f: "Assen", t: "Groningen" } })));
+SENT = []; const t = b64(Buffer.from(JSON.stringify({ v: 1, k: "az", t: { id: "HS-0009", f: "Assen", t: "Groningen" }, b: "AAAA" })));
 r = await call("hsab=1", { token, op: "tk", nr, t });
 ok(r.push === 1 && SENT[0].msg.title === "HS · Kaartje klaar" && SENT[0].msg.body.includes("Assen → Groningen") && SENT[0].msg.url.endsWith("#tab=tk"), "kaartje klaar: melding met traject, tik opent Kaartjes");
 await P({ lang: "fr" }); SENT = []; await call("hsab=1", { token, op: "tk", nr, t });

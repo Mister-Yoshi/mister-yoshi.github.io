@@ -40,8 +40,9 @@ ok((await call("hsabc=" + encodeURIComponent(await code(st)))).nu.w === "in", "i
 await call("hsab=1", { token, op: "intrek", nr, in: false });
 r = await call("hsab=1", { token, op: "link", nr });
 ok(r.k && (await call("hsabs=1", { nr, s: st, m: await mac(kp.sec, nr, st) })).error === "ontkoppeld", "nieuwe koppellink ontkoppelt de oude telefoon");
-ok((await call("hsab=1", { token, op: "tk", nr, t: "eyJ2IjoxLCJrIjoicXIiLCJ0Ijp7ImlkIjoiSFMtMSJ9fQ" })).ok, "kaartje naar abonnementhouder sturen");
-ok((await call("hsab=1", { op: "tk", nr, t: "eyJ2IjoxLCJrIjoicXIiLCJ0Ijp7ImlkIjoiSFMtMSJ9fQ" })).ok !== true && (await call("hsab=1", { token, op: "tk", nr, t: "<script>" })).error === "tk", "kaartje sturen: alleen personeel, alleen geldige inhoud");
+ok((await call("hsab=1", { token, op: "tk", nr, t: "eyJ2IjoxLCJrIjoiYXoiLCJ0Ijp7ImlkIjoiSFMtMDAwMSJ9LCJiIjoiQUFBQSJ9" })).ok, "kaartje naar abonnementhouder sturen");
+ok((await call("hsab=1", { token, op: "tk", nr, t: "eyJ2IjoxLCJrIjoicXIiLCJ0Ijp7ImlkIjoiSFMtMSJ9fQ" })).error === "tk", "QR-kaartje sturen wordt geweigerd (alleen Aztec)");
+ok((await call("hsab=1", { op: "tk", nr, t: "eyJ2IjoxLCJrIjoiYXoiLCJ0Ijp7ImlkIjoiSFMtMDAwMSJ9LCJiIjoiQUFBQSJ9" })).ok !== true && (await call("hsab=1", { token, op: "tk", nr, t: "<script>" })).error === "tk", "kaartje sturen: alleen personeel, alleen geldige inhoud");
 const lst = (await call("hsab=1", { token, op: "list" })).list;
 ok(lst.length === 1 && !("sec" in lst[0]) && !("kc" in lst[0]), "lijst zonder sleutels");
 ok((await call("hsab=1", { token, op: "del", nr })).ok && ![...M.keys()].some((k) => k.startsWith("hsab:") || k.startsWith("hsabk:") || k.startsWith("hsabtk:")), "verwijderen laat niets achter");

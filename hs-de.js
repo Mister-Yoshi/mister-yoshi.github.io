@@ -4,6 +4,26 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+"Delen naar Mijn HS": "An Meine HE teilen",
+"Link maken…": "Link wird erstellt…",
+"Link maken lukte niet": "Link konnte nicht erstellt werden",
+"Link gekopieerd (werkt op één telefoon)": "Link kopiert (funktioniert auf einem Telefon)",
+"Kopieer deze link voor de reiziger (werkt op één telefoon):": "Kopieren Sie diesen Link für den Reisenden (funktioniert auf einem Telefon):",
+"De code uit Mijn HS is beschadigd.": "Der Code aus Meine HE ist beschädigt.",
+"De code uit Mijn HS hoort niet bij een kaartje van HS.": "Der Code aus Meine HE gehört zu keiner Fahrkarte der HE.",
+"Kaartje controleren…": "Fahrkarte wird geprüft…",
+"De wisselende code klopt niet: nagemaakt of van een andere telefoon.": "Der wechselnde Code stimmt nicht: gefälscht oder von einem anderen Telefon.",
+"Onbekend kaartje": "Unbekannte Fahrkarte",
+"Dit kaartje staat niet (meer) in een Mijn HS.": "Diese Fahrkarte ist nicht (mehr) in einem Meine HE.",
+"Deze code is te oud: waarschijnlijk een screenshot. Vraag de reiziger Mijn HS te openen.": "Dieser Code ist zu alt: wahrscheinlich ein Screenshot. Bitten Sie den Reisenden, Meine HE zu öffnen.",
+"Echt HS-kaartje uit Mijn HS (wisselende code), geldig vandaag.": "Echte HE-Fahrkarte aus Meine HE (wechselnder Code), heute gültig.",
+"(Niet online gecontroleerd: geen internet.)": "(Nicht online geprüft: kein Internet.)",
+"Vaste code van een Mijn HS-kaartje": "Fester Code einer Meine-HE-Fahrkarte",
+"Dit kaartje staat in Mijn HS van de reiziger en heeft daar een code die elke 30 seconden wisselt. Een vaste code is waarschijnlijk een kopie: vraag de reiziger Mijn HS te openen.": "Diese Fahrkarte ist in Meine HE des Reisenden und hat dort einen Code, der alle 30 Sekunden wechselt. Ein fester Code ist wahrscheinlich eine Kopie: Bitten Sie den Reisenden, Meine HE zu öffnen.",
+"Dit kaartje staat al op een andere telefoon": "Diese Fahrkarte ist bereits auf einem anderen Telefon",
+"Geen verbinding: open de link opnieuw": "Keine Verbindung: Öffnen Sie den Link erneut",
+"Wisselt over": "Wechselt in",
+"Open deze link op je eigen telefoon: het kaartje komt in Mijn HS en werkt daarna op geen andere telefoon.": "Öffnen Sie diesen Link auf Ihrem eigenen Telefon: Die Fahrkarte kommt in Meine HE und funktioniert danach auf keinem anderen Telefon.",
 "Oud kaartje": "Altes Ticket",
 "QR-kaartjes zijn vervallen. De reiziger kan bij HS een nieuw kaartje aanvragen.": "QR-Fahrkarten sind abgelaufen. Der Reisende kann bei der HE eine neue Fahrkarte beantragen.",
 "Vervalst": "Gefälscht",
@@ -601,6 +621,7 @@ x: {
 "Rijdt niet":"Fährt nicht","Vertraging":"Verspätung","Op tijd":"Pünktlich","Overstappen":"Umsteigen","overstap":"Umstieg","overstappen":"Umstiege","Rechtstreeks":"Direkt","Geldig":"Gültig","Ongeldig":"Ungültig","Verlopen":"Abgelaufen","Volwassene":"Erwachsener","Kind":"Kind","Senior":"Senior","Enkele reis":"Einfache Fahrt","Retour":"Hin und zurück","Dagkaart":"Tageskarte"
 },
 p: [
+[/^Deze code is (\d+|\?) seconden oud: waarschijnlijk een screenshot\. Vraag de reiziger Mijn HS te openen\.$/,"Dieser Code ist $1 Sekunden alt: wahrscheinlich ein Screenshot. Bitten Sie den Reisenden, Meine HE zu öffnen."],
 [/^((?:ma|di|wo|do|vr|za|zo) )?(\d{1,2}) (jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)\.? (\d{4})$/,function(m,d,n,mo,y){return (d?{ma:"Mo",di:"Di",wo:"Mi",do:"Do",vr:"Fr",za:"Sa",zo:"So"}[d.trim()]+" ":"")+n+". "+{jan:"Jan.",feb:"Feb.",mrt:"März",apr:"Apr.",mei:"Mai",jun:"Juni",jul:"Juli",aug:"Aug.",sep:"Sep.",okt:"Okt.",nov:"Nov.",dec:"Dez."}[mo]+" "+y}],
 [/^Echt HS-kaartje, maar HS-Personeel heeft het ingetrokken op (.+)\. Het is niet meer geldig\.$/,function(m,d){var M={jan:"Jan.",feb:"Feb.",mrt:"März",apr:"Apr.",jun:"Juni",jul:"Juli",aug:"Aug.",sep:"Sep.",okt:"Okt.",nov:"Nov.",dec:"Dez.",januari:"Januar",februari:"Februar",maart:"März",april:"April",mei:"Mai",juni:"Juni",juli:"Juli",augustus:"August",september:"September",oktober:"Oktober",november:"November",december:"Dezember"};return "Echte HE-Fahrkarte, aber vom HE-Personal am "+d.replace(/[a-z]+/g,function(w){return M[w]||w}).replace(/^(ma|di|wo|do|vr|za|zo) /,"").replace(/^(\d+) /,"$1. ")+" entzogen. Sie ist nicht mehr gültig."}],
 [/^Door (geplande werkzaamheden|staking|werkzaamheden|nachtonderbreking|storing)(.*)$/,function(m,t,r){return "Wegen "+{"geplande werkzaamheden":"geplanter Bauarbeiten",staking:"eines Streiks",werkzaamheden:"Bauarbeiten",nachtonderbreking:"der Nachtunterbrechung",storing:"einer Störung"}[t]+r.replace(/^ op /," auf ").replace(/ tussen /g," zwischen ").replace(/ en /g," und ")}],
