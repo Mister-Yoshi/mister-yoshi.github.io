@@ -158,17 +158,16 @@ async function handle(req, env, ctx) {
     if (q.has("tkrev")) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
       const idRe = /^[A-Za-z0-9-]{4,40}$/;
-      let R = {}; try { R = JSON.parse(await env.HS_KV.get("tkrev") || "{}") || {}; } catch (e) { R = {}; }
       if (req.method === "POST") {
         let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
         if (!env.DIENSTEN_CODE || b.token !== await dienstTok(env.DIENSTEN_CODE)) return out({ ok: false, error: "token" }, 401);
         const id = String(b.id || ""); if (!idRe.test(id)) return out({ ok: false, error: "id" }, 400);
-        if (b.on === false) delete R[id]; else R[id] = Date.now();
-        // oude intrekkingen (> 400 dagen) opruimen
-        const cut = Date.now() - 400 * 864e5; for (const k of Object.keys(R)) if (R[k] < cut) delete R[k];
-        await env.HS_KV.put("tkrev", JSON.stringify(R));
-        return out({ ok: true, id, rev: R[id] || 0 });
+        // via HsKern: twee intrekkingen tegelijk kunnen elkaar niet meer wegschrijven; oude (> 400 dagen) worden opgeruimd
+        const v = b.on === false ? null : Date.now();
+        await kern(env, { op: "mset", k: "tkrev", key: id, val: v, prune: Date.now() - 400 * 864e5 });
+        return out({ ok: true, id, rev: v || 0 });
       }
+      const R = (await kern(env, { op: "get", k: "tkrev" })).v || {};
       const ids = String(q.get("tkrev") || "").split(",").filter((x) => idRe.test(x)).slice(0, 40), o = {}, cl = {};
       for (const id of ids) { if (R[id]) o[id] = R[id]; if (await env.HS_KV.get("tks:" + id)) cl[id] = 1; }
       return out({ ok: true, rev: o, cl });
@@ -186,7 +185,7 @@ async function handle(req, env, ctx) {
         const r = JSON.parse((await KV.get("tks:" + m[1])) || "null"), now = Date.now(), st = Math.floor(now / 30000), s0 = +m[2];
         if (!r || !r.sec) return out({ ok: false, error: "onbekend" });
         if (m[3] !== await abMac(r.sec, "HSTK1." + m[1] + "." + s0)) return out({ ok: false, error: "mac" });
-        let R = {}; try { R = JSON.parse(await KV.get("tkrev") || "{}") || {}; } catch (e) { R = {}; }
+        const R = (await kern(env, { op: "get", k: "tkrev" })).v || {};
         if (Math.abs(st - s0) > 2) return out({ ok: false, error: "oud", leeftijd: Math.round((now - s0 * 30000) / 1000), rev: R[m[1]] || 0 });
         return out({ ok: true, rev: R[m[1]] || 0 });
       }
@@ -383,7 +382,7 @@ async function handle(req, env, ctx) {
         if (b.type === "operationeel" && !b.now && prev.type !== "operationeel" && prev.type !== "nacht" && prev.type !== "informatie" && !(prev.rec && Date.now() > prev.norm)) {
           const rs = prev.rec ? prev : hsRecover(prev, Date.now());
           await env.HS_KV.put("hs-status", JSON.stringify(rs));
-          const sent = prev.rec ? null : await pushAll(env.HS_KV, rs);
+          const sent = prev.rec ? null : await pushAll(env.HS_KV, rs, env);
           if (!prev.rec) await dcHsStatus(env, rs).catch(() => {});
           return out({ ok: true, status: rs, sent });
         }
@@ -408,18 +407,16 @@ async function handle(req, env, ctx) {
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
       const sub = b.sub || {}, ep = String(sub.endpoint || b.endpoint || "");
       if (!pushHostOk(ep)) return out({ ok: false, error: "endpoint" }, 400);
-      const subs = JSON.parse((await env.HS_KV.get("push-subs")) || "[]").filter((x) => x.endpoint !== ep);
-      if (a === "unsub") { await env.HS_KV.put("push-subs", JSON.stringify(subs)); return out({ ok: true }); }
+      if (a === "unsub") { await kern(env, { op: "del", k: "push-subs", by: "endpoint", ids: [ep] }); return out({ ok: true }); }
       if (a === "sub") {
         const k = sub.keys || {};
         if (!k.p256dh || !k.auth || ub64u(k.p256dh).length !== 65 || ub64u(k.auth).length !== 16) return out({ ok: false, error: "keys" }, 400);
-        if (subs.length >= 500) return out({ ok: false, error: "full" }, 507);
-        subs.push({ endpoint: ep, p256dh: k.p256dh, auth: k.auth, lang: ["nl", "fr", "de", "both"].includes(b.lang) ? b.lang : "nl", t: Date.now() });
-        await env.HS_KV.put("push-subs", JSON.stringify(subs));
-        return out({ ok: true, n: subs.length });
+        const r = await kern(env, { op: "push", k: "push-subs", uniq: "endpoint", full: 500, item: { endpoint: ep, p256dh: k.p256dh, auth: k.auth, lang: ["nl", "fr", "de", "both"].includes(b.lang) ? b.lang : "nl", t: Date.now() } });
+        if (!r.ok) return out({ ok: false, error: r.error || "full" }, 507);
+        return out({ ok: true, n: r.n });
       }
       if (a === "test") {
-        const all = JSON.parse((await env.HS_KV.get("push-subs")) || "[]"), me = all.find((x) => x.endpoint === ep);
+        const all = (await kern(env, { op: "get", k: "push-subs" })).v || [], me = all.find((x) => x.endpoint === ep);
         if (!me) return out({ ok: false, error: "nosub" }, 404);
         const v = await vapidKeys(env.HS_KV);
         const st = me.lang === "fr" ? { title: "CFH · Test", body: "Les notifications fonctionnent." }
@@ -1158,8 +1155,9 @@ function pushText(st, lang) {
   if (lang === "both") return { title: nl.title + " / " + d[1], body: nl.body + (fr.body && fr.body !== nl.body ? "\n" + fr.body : "") };
   return nl;
 }
-async function pushAll(KV, st) {
-  const subs = JSON.parse((await KV.get("push-subs")) || "[]");
+async function pushAll(KV, st, env) {
+  env = env || { HS_KV: KV };
+  const subs = (await kern(env, { op: "get", k: "push-subs" })).v || [];
   if (!subs.length) return { n: 0 };
   const v = await vapidKeys(KV), gone = [];
   let ok = 0;
@@ -1169,7 +1167,7 @@ async function pushAll(KV, st) {
       if (r === 404 || r === 410) gone.push(s.endpoint); else if (r >= 200 && r < 300) ok++;
     } catch (e) { /* volgende */ }
   }));
-  if (gone.length) await KV.put("push-subs", JSON.stringify(subs.filter((s) => !gone.includes(s.endpoint))));
+  if (gone.length) await kern(env, { op: "del", k: "push-subs", by: "endpoint", ids: gone }); /* alleen de verdwenen eruit: nieuwe aanmeldingen tijdens het versturen blijven staan */
   return { n: subs.length, ok, gone: gone.length };
 }
 async function hkdf(salt, ikm, info, len) {
@@ -1970,7 +1968,7 @@ async function hsAbo(req, env, q, out) {
     if (!van || !tot || tot < van) return out({ ok: false, error: "periode" }, 400);
     let a = b.nr ? await get(b.nr) : null, kc = "";
     if (b.nr && !a) return out({ ok: false, error: "weg" }, 404);
-    if (!a) { const n = (+(await KV.get("hsab-seq")) || 0) + 1; await KV.put("hsab-seq", String(n)); a = { nr: "HS-AB-" + String(n).padStart(4, "0"), t: Date.now() }; }
+    if (!a) { const n = (await kern(env, { op: "seq", k: "hsab-seq" })).v; a = { nr: "HS-AB-" + String(n).padStart(4, "0"), t: Date.now() }; }
     const pid = String(b.pid || "").trim().toUpperCase();
     if (pid && !/^[A-Z0-9-]{1,12}$/.test(pid)) return out({ ok: false, error: "pid" }, 400);
     if (pid && prod.includes("pers")) { const r = await KV.list({ prefix: "hsab:" }); for (const k of r.keys) { const o = JSON.parse((await KV.get(k.name)) || "null"); if (o && o.pid === pid && o.nr !== a.nr) return out({ ok: false, error: "piddub" }, 409); } }
@@ -2072,7 +2070,7 @@ async function hsUvb(req, env, q, out) {
     if (!by.pid) return out({ ok: false, error: "pid" }, 400);
     const now = Date.now(), nm = naam.toLowerCase();
     const herh = (await all()).some((u) => u.st !== "kwijt" && now - u.t < 365 * 864e5 && (ab ? u.ab === ab : !u.ab && u.naam.toLowerCase() === nm));
-    const n = (+(await KV.get("hsuvb-seq")) || 0) + 1; await KV.put("hsuvb-seq", String(n));
+    const n = (await kern(env, { op: "seq", k: "hsuvb-seq" })).v;
     const tot = new Date(Date.parse(hsToday() + "T12:00:00Z") + 14 * 864e5).toISOString().slice(0, 10);
     const u = { nr: "HS-UVB-" + String(n).padStart(4, "0"), t: now, by, naam, ...(ab ? { ab } : {}), rit, red, ...(rx ? { rx } : {}), rp, ts: herh ? 7000 : 5000, herh, tot, st: "open", msg: [] };
     const k = await link(u); await put(u);
@@ -2145,7 +2143,7 @@ async function hsMld(req, env, q, out) {
     const waar = w.t === "tr" ? { t: "tr", tr: txt(w.tr, 20), wg: txt(w.wg, 8), st: txt(w.st, 60) } : { t: "st", st: txt(w.st, 60) };
     if (waar.t === "tr" ? !waar.tr : !waar.st) return out({ ok: false, error: "waar" }, 400);
     await KV.put(rk, String(n0 + 1), { expirationTtl: 3600 });
-    const n = (+(await KV.get("hsmld-seq")) || 0) + 1; await KV.put("hsmld-seq", String(n));
+    const n = (await kern(env, { op: "seq", k: "hsmld-seq" })).v;
     const m = { nr: "HS-MLD-" + String(n).padStart(4, "0"), t: Date.now(), cat, waar, x, st: "open", sec: abRand(24), msg: [] };
     await put(m); await notify(m, "Nieuwe melding: " + MLDCAT[cat], x, false);
     return out({ ok: true, sec: m.sec, mld: mldPub(m) });
@@ -2186,7 +2184,7 @@ const rkDO = async (env, nr, o) => {
   const st = env.TEGOED.get(env.TEGOED.idFromName(nr));
   return (await st.fetch("https://tegoed/", { method: "POST", body: JSON.stringify(o) })).json();
 };
-async function rkRecent(env, x) { const L = JSON.parse((await env.HS_KV.get("rkrecent")) || "[]"); L.unshift(Object.assign({ t: Date.now() }, x)); await env.HS_KV.put("rkrecent", JSON.stringify(L.slice(0, 40))); }
+async function rkRecent(env, x) { await kern(env, { op: "push", k: "rkrecent", max: 40, item: Object.assign({ t: Date.now() }, x) }); }
 function rkPrice(net, f, t, c) {
   if (!net || !globalThis.HS || !HS.net) return null; HS.net.use(net);
   const find = (v) => { v = String(v || "").trim().toLowerCase(); return net.st.filter((s) => s.n.toLowerCase() === v || (s.nf || "").toLowerCase() === v)[0] || null; };
@@ -2204,14 +2202,14 @@ async function rkTicket(env, tt) {
   const raw = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, HSUIC.level1Bytes(l1)));
   return { id, b: b64u(HSUIC.frame(l1, HSUIC.rawToDer(raw))), t };
 }
-async function rkNames(env) { try { return JSON.parse((await env.HS_KV.get("rkidx")) || "{}") || {}; } catch (e) { return {}; } }
-async function rkSetName(env, nr, a, nm) { a.nm = nm; await env.HS_KV.put("rk:" + nr, JSON.stringify(a)); const I = await rkNames(env); if (nm) I[nr] = nm; else delete I[nr]; await env.HS_KV.put("rkidx", JSON.stringify(I)); }
+async function rkNames(env) { return (await kern(env, { op: "get", k: "rkidx" })).v || {}; }
+async function rkSetName(env, nr, a, nm) { a.nm = nm; await env.HS_KV.put("rk:" + nr, JSON.stringify(a)); await kern(env, { op: "mset", k: "rkidx", key: nr, val: nm || null }); }
 async function rkApi(env, b, req) {
   const KV = env.HS_KV, now = Date.now(), cl = (v, n) => String(v == null ? "" : v).replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, n);
   const staff = b.token !== undefined;
   if (staff) {
     if (!env.DIENSTEN_CODE || b.token !== await dienstTok(env.DIENSTEN_CODE)) return { ok: false, error: "token" };
-    const L = JSON.parse((await KV.get("rkcomp")) || "[]");
+    const L = (await kern(env, { op: "get", k: "rkcomp" })).v || [];
     if (b.op === "find") {
       let q = cl(b.nr || b.q, 40), nr = q.toUpperCase();
       if (/^\d{1,6}$/.test(nr)) nr = "HS-RK-" + nr.padStart(4, "0");
@@ -2236,19 +2234,23 @@ async function rkApi(env, b, req) {
     if (b.op === "comps") { const I = await rkNames(env); return { ok: true, list: L.slice(0, 100).map((c) => Object.assign({}, c, { nm: I[c.nr] || "" })) }; }
     if (b.op === "compok" || b.op === "compno") {
       const c = L.filter((x) => x.cid === b.cid)[0]; if (!c) return { ok: false, error: "onbekend" }; if (c.st !== "open") return { ok: false, error: "al" };
-      if (b.op === "compno") { c.st = "nee"; c.why2 = cl(b.why, 120); c.t2 = now; await KV.put("rkcomp", JSON.stringify(L)); return { ok: true, c }; }
+      if (b.op === "compno") { const u = await kern(env, { op: "upd", k: "rkcomp", by: "cid", id: c.cid, when: { st: "open" }, set: { st: "nee", why2: cl(b.why, 120), t2: now } }); return u.ok ? { ok: true, c: u.item } : { ok: false, error: u.error }; }
       const amt = Math.round(+b.amt); if (!(amt > 0 && amt <= Math.max(c.amt, 100))) return { ok: false, error: "amt" };
+      /* eerst de aanvraag claimen (alleen als hij nog open is), dan pas het geld: zo kan toekennen en afwijzen tegelijk nooit allebei lukken */
+      const u = await kern(env, { op: "upd", k: "rkcomp", by: "cid", id: c.cid, when: { st: "open" }, set: { st: "ok", amt2: amt, t2: now } });
+      if (!u.ok) return { ok: false, error: u.error };
       const r = await rkDO(env, c.nr, { op: "add", amt, k: "comp", x: c.f + " → " + c.t, id: "cp:" + c.cid });
-      if (!r.ok) return r; c.st = "ok"; c.amt2 = amt; c.t2 = now; await KV.put("rkcomp", JSON.stringify(L)); await rkRecent(env, { nr: c.nr, a: amt, k: "comp" }); return { ok: true, c, bal: r.bal };
+      if (!r.ok) { await kern(env, { op: "upd", k: "rkcomp", by: "cid", id: c.cid, set: { st: "open", amt2: null, t2: null } }); return r; }
+      await rkRecent(env, { nr: c.nr, a: amt, k: "comp" }); return { ok: true, c: u.item, bal: r.bal };
     }
-    if (b.op === "recent") { const I = await rkNames(env); return { ok: true, list: JSON.parse((await KV.get("rkrecent")) || "[]").map((x) => Object.assign({}, x, { nm: I[x.nr] || "" })) }; }
+    if (b.op === "recent") { const I = await rkNames(env); return { ok: true, list: ((await kern(env, { op: "get", k: "rkrecent" })).v || []).map((x) => Object.assign({}, x, { nm: I[x.nr] || "" })) }; }
     return { ok: false, error: "op" };
   }
   if (b.op === "price") { const net = JSON.parse((await KV.get("hsnet-v1")) || "null"), p = rkPrice(net, b.f, b.t, b.c === 1 ? 1 : 2); return p ? { ok: true, amt: p.amt, km: p.km } : { ok: false, error: "route" }; }
   if (b.op === "new") {
     const ip = (req.headers.get("cf-connecting-ip") || "x") + ":" + new Date().toISOString().slice(0, 10), n = +((await KV.get("rkip:" + ip)) || 0);
     if (n >= 5) return { ok: false, error: "veel" }; await KV.put("rkip:" + ip, String(n + 1), { expirationTtl: 86400 * 2 });
-    const seq = +((await KV.get("rk-seq")) || 0) + 1; await KV.put("rk-seq", String(seq));
+    const seq = (await kern(env, { op: "seq", k: "rk-seq" })).v;
     const nr = "HS-RK-" + String(seq).padStart(4, "0"), sec = abRand(16), nm = cl(b.nm, 30);
     await rkSetName(env, nr, { sec, t: now }, nm);
     return { ok: true, nr, sec, nm };
@@ -2258,7 +2260,7 @@ async function rkApi(env, b, req) {
   if (!a) return { ok: false, error: "onbekend" };
   if (!(Math.abs(now - ts) < 300000)) return { ok: false, error: "tijd" };
   if (b.sig !== await abMac(a.sec, "HSRK1." + nr + "." + op + "." + id + "." + ts)) return { ok: false, error: "sig" };
-  if (op === "get") { const d = await rkDO(env, nr, { op: "get" }); const L = JSON.parse((await KV.get("rkcomp")) || "[]").filter((x) => x.nr === nr).slice(0, 30); return Object.assign({ comps: L, nm: a.nm || "" }, d); }
+  if (op === "get") { const d = await rkDO(env, nr, { op: "get" }); const L = ((await kern(env, { op: "get", k: "rkcomp" })).v || []).filter((x) => x.nr === nr).slice(0, 30); return Object.assign({ comps: L, nm: a.nm || "" }, d); }
   if (op === "naam") { await rkSetName(env, nr, a, cl(b.nm, 30)); return { ok: true, nm: a.nm }; }
   if (op === "buy") {
     const t = b.t || {}, c = t.c === 1 ? 1 : 2, n = cl(t.n, 40), d = String(t.d || "");
@@ -2285,20 +2287,20 @@ async function rkApi(env, b, req) {
     if (!x || x.nr !== nr) return { ok: false, error: "onbekend" };
     if (op === "cancel") {
       if (x.cx) return { ok: false, error: "al" }; if (x.d < hsToday()) return { ok: false, error: "date" };
-      if (x.cr) return { ok: false, error: "comp" };
-      let R = {}; try { R = JSON.parse((await KV.get("tkrev")) || "{}") || {}; } catch (e) {}
-      if (R[tid]) return { ok: false, error: "rev" };
+      if (x.cr || ((await kern(env, { op: "get", k: "rkcomp" })).v || []).some((y) => y.tid === tid)) return { ok: false, error: "comp" };
+      if (((await kern(env, { op: "get", k: "tkrev" })).v || {})[tid]) return { ok: false, error: "rev" };
       const r = await rkDO(env, nr, { op: "add", amt: x.amt, k: "annul", x: x.f + " → " + x.t, id: "cx:" + tid }); if (!r.ok) return r;
       x.cx = now; await KV.put("rktk:" + tid, JSON.stringify(x), { expirationTtl: 400 * 86400 });
-      R[tid] = now; await KV.put("tkrev", JSON.stringify(R)); await rkRecent(env, { nr, a: x.amt, k: "annul" });
+      await kern(env, { op: "mset", k: "tkrev", key: tid, val: now }); await rkRecent(env, { nr, a: x.amt, k: "annul" });
       return { ok: true, bal: r.bal };
     }
     const why = ["vt", "ux", "st", "an"].includes(b.why) ? b.why : "an", txt = cl(b.txt, 300);
     if (x.cr) return { ok: false, error: "al" }; if (x.cx) return { ok: false, error: "annul" };
     const td = hsToday(), age = (Date.parse(td + "T00:00:00Z") - Date.parse(x.d + "T00:00:00Z")) / 864e5;
     if (!(age >= 0 && age <= RK_COMP_DAYS)) return { ok: false, error: "date" };
-    const L = JSON.parse((await KV.get("rkcomp")) || "[]"), cid = "CP-" + abRand(6);
-    L.unshift({ cid, nr, tid, f: x.f, t: x.t, d: x.d, amt: x.amt, why, txt, t0: now, st: "open" }); await KV.put("rkcomp", JSON.stringify(L.slice(0, 300)));
+    const cid = "CP-" + abRand(6);
+    const pr = await kern(env, { op: "push", k: "rkcomp", once: "tid", max: 300, item: { cid, nr, tid, f: x.f, t: x.t, d: x.d, amt: x.amt, why, txt, t0: now, st: "open" } });
+    if (!pr.ok) return { ok: false, error: pr.error };
     x.cr = cid; await KV.put("rktk:" + tid, JSON.stringify(x), { expirationTtl: 400 * 86400 });
     return { ok: true, cid };
   }
@@ -2307,6 +2309,61 @@ async function rkApi(env, b, req) {
 
 /* Durable Object: saldo en afschrift van één rekening. Eén verzoek tegelijk (input gates), dus een saldo kan nooit twee keer gebruikt worden.
    Verzoek: {op: get|add|buy, amt (centen), k (soort), x (tekst), id (uniek: tweede keer = zelfde antwoord), max} */
+/* ---------- HsKern: tellers en gedeelde lijsten, één verzoek tegelijk ----------
+   KV is niet atomair: lezen, aanpassen en terugschrijven door twee verzoeken tegelijk gaf dubbele nummers of verloren wijzigingen.
+   Daarom gaan deze sleutels via één Durable Object (binding KERN, één exemplaar "kern"). Bij het eerste gebruik van een sleutel
+   neemt HsKern de waarde uit KV over; na elke wijziging schrijft hij een kopie terug naar KV (reservekopie en voor de back-up).
+   Zonder binding (lokaal testen, of als Cloudflare de koppeling mist) draait dezelfde logica direct op KV. */
+const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a" };
+function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
+async function kernRun(get, put, b) {
+  const k = b.k, ty = KERN_KEYS[k]; if (!ty) return { ok: false, error: "k" };
+  let v = await get(k);
+  if (ty === "n") v = +v || 0; else if (ty === "o") v = v && typeof v === "object" && !Array.isArray(v) ? v : {}; else v = Array.isArray(v) ? v : [];
+  switch (b.op) {
+    case "get": return { ok: true, v };
+    case "seq": if (ty !== "n") break; v += 1; await put(k, v); return { ok: true, v };
+    case "mset": if (ty !== "o") break;
+      if (b.val == null) delete v[b.key]; else v[b.key] = b.val;
+      if (b.prune) for (const x of Object.keys(v)) if (typeof v[x] === "number" && v[x] < b.prune) delete v[x];
+      await put(k, v); return { ok: true };
+    case "push": { if (ty !== "a") break; const it = b.item || {};
+      if (b.once && v.some((x) => x[b.once] === it[b.once])) return { ok: false, error: "al" };
+      if (b.uniq) v = v.filter((x) => x[b.uniq] !== it[b.uniq]);
+      if (b.full && v.length >= b.full) return { ok: false, error: "full" };
+      v.unshift(it); if (b.max) v = v.slice(0, b.max); await put(k, v); return { ok: true, n: v.length }; }
+    case "upd": { if (ty !== "a") break; const x = v.find((y) => y[b.by] === b.id); if (!x) return { ok: false, error: "onbekend" };
+      if (b.when) for (const f in b.when) if (x[f] !== b.when[f]) return { ok: false, error: "al", item: x };
+      for (const f in b.set || {}) { if (b.set[f] == null) delete x[f]; else x[f] = b.set[f]; }
+      await put(k, v); return { ok: true, item: x }; }
+    case "del": { if (ty !== "a") break; const S = new Set(b.ids || []), n0 = v.length; v = v.filter((x) => !S.has(x[b.by])); if (v.length !== n0) await put(k, v); return { ok: true, n: v.length }; }
+  }
+  return { ok: false, error: "op" };
+}
+async function kern(env, b) {
+  if (env.KERN) {
+    const r = await env.KERN.get(env.KERN.idFromName("kern")).fetch("https://kern/", { method: "POST", body: JSON.stringify(b) });
+    return r.json();
+  }
+  const KV = env.HS_KV;
+  return kernRun(async (k) => kernParse(await KV.get(k)), (k, v) => KV.put(k, JSON.stringify(v)), b);
+}
+export class HsKern {
+  constructor(state, env) { this.s = state.storage; this.env = env; this.q = Promise.resolve(); }
+  /* eigen wachtrij: ook het overnemen uit KV en de kopie naar KV horen bij hetzelfde verzoek */
+  fetch(req) {
+    const p = this.q.then(async () => this.run(await req.json()));
+    this.q = p.catch(() => {});
+    return p.then((r) => Response.json(r), (e) => Response.json({ ok: false, error: "kern", msg: String((e && e.message) || e) }, { status: 500 }));
+  }
+  async run(b) {
+    const S = this.s, KV = this.env && this.env.HS_KV;
+    const get = async (k) => { let v = await S.get("k:" + k); if (v === undefined) { v = KV ? kernParse(await KV.get(k)) : null; await S.put("k:" + k, v); } return v; };
+    const put = async (k, v) => { await S.put("k:" + k, v); if (KV) { try { await KV.put(k, JSON.stringify(v)); } catch (e) { /* kopie mislukt: HsKern blijft leidend */ } } };
+    return kernRun(get, put, b);
+  }
+}
+
 export class HsTegoed {
   constructor(state, env) { this.s = state.storage; }
   async fetch(req) {

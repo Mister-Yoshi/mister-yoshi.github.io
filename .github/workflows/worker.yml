@@ -2,7 +2,7 @@ name: Worker naar Cloudflare
 
 # Zet worker/ns-worker.js bij elke push automatisch live als Worker "hs-trein".
 # Geheimen en koppelingen (NS_KEY, DIENSTEN_CODE, HS_KV) blijven staan in Cloudflare:
-# ze staan niet in de repo en worden bij het uploaden bewaard (keep_bindings). De koppeling TEGOED (Durable Object HsTegoed) zet deze Action zelf.
+# ze staan niet in de repo en worden bij het uploaden bewaard (keep_bindings). De koppelingen TEGOED (Durable Object HsTegoed) en KERN (HsKern: tellers en gedeelde lijsten) zet deze Action zelf.
 #
 # Eenmalig nodig, in GitHub > Settings > Secrets and variables > Actions:
 #   CF_API_TOKEN   = Cloudflare API-token met het recht "Workers Scripts: Edit"
@@ -36,9 +36,9 @@ jobs:
             echo "::warning::CF_API_TOKEN en/of CF_ACCOUNT_ID ontbreken; Worker niet geüpload (Settings > Secrets and variables > Actions)"
             exit 0
           fi
-          # HS-tegoed: Durable Object "HsTegoed" (SQLite, ook op het gratis plan) als koppeling TEGOED.
-          # De migratie (v1) maakt de klasse één keer aan; is ze al gedaan, dan uploaden we zonder migratie.
-          BIND='"bindings":[{"type":"durable_object_namespace","name":"TEGOED","class_name":"HsTegoed"}]'
+          # Durable Objects (SQLite, ook op het gratis plan): HsTegoed als TEGOED (saldo per rekening), HsKern als KERN (tellers en gedeelde lijsten, één verzoek tegelijk).
+          # Een migratie maakt een klasse één keer aan (v1: HsTegoed, v2: HsKern); daarna uploaden we zonder migratie.
+          BIND='"bindings":[{"type":"durable_object_namespace","name":"TEGOED","class_name":"HsTegoed"},{"type":"durable_object_namespace","name":"KERN","class_name":"HsKern"}]'
           KEEP='"keep_bindings":["secret_text","secret_key","kv_namespace","plain_text"]'
           up() {
             echo "{\"main_module\":\"worker.js\",\"compatibility_date\":\"2025-09-01\",$KEEP,$BIND$1}" > /tmp/meta.json
@@ -48,7 +48,8 @@ jobs:
               -F "worker.js=@/tmp/worker.mjs;filename=worker.js;type=application/javascript+module" -o /tmp/r.json
             python3 -c "import json;j=json.load(open('/tmp/r.json'));print('success:',j.get('success'));[print('  ',e.get('code'),e.get('message')) for e in j.get('errors',[])];exit(0 if j.get('success') else 1)"
           }
-          up ',"migrations":{"new_tag":"v1","new_sqlite_classes":["HsTegoed"]}' || up '' || { python3 -c "import json;j=json.load(open('/tmp/r.json'));[print('::error::',e.get('code'),e.get('message')) for e in j.get('errors',[])]"; exit 1; }
+          # Eerst zonder migratie (normaal geval); lukt dat niet, dan v1 -> v2 (HsKern erbij), of alles vanaf nul (nieuwe Worker).
+          up '' || up ',"migrations":{"old_tag":"v1","new_tag":"v2","new_sqlite_classes":["HsKern"]}' || up ',"migrations":{"new_tag":"v2","steps":[{"new_sqlite_classes":["HsTegoed"]},{"new_sqlite_classes":["HsKern"]}]}' || { python3 -c "import json;j=json.load(open('/tmp/r.json'));[print('::error::',e.get('code'),e.get('message')) for e in j.get('errors',[])]"; exit 1; }
       - name: Nachtelijke controle instellen (sein nieuwe dienstregeling)
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
