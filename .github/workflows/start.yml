@@ -2,6 +2,7 @@ name: Rooktest startpagina
 
 # Opent index.html bij elke push in een echte browser (Chromium) met nepdata en controleert
 # Start, alle tabbladen, Vertrek (trein + bus via OVapi), Busrit, Instellingen, taalwissel en mobiel.
+# Daarna HS-Diensten: elk venster openen en sluiten (✕, Esc, Terug) zonder leeg scherm (tests/diensten-popups.js).
 # Rood kruisje = er is iets stuk. Klik op de run voor de lijst met ✓ en ✗.
 
 on:
@@ -14,6 +15,15 @@ on:
       - "hs.js"
       - "hs.css"
       - "tests/start-smoke.js"
+      - "tests/diensten-popups.js"
+      - "hs_diensten.html"
+      - "hs-popup.js"
+      - "hs-abonnementen.js"
+      - "hs-meldingen.js"
+      - "hs-uvb.js"
+      - "hs-storing.js"
+      - "hs-tegoed.js"
+      - "hs-de.js"
       - "tests/fixtures/**"
       - ".github/workflows/start.yml"
   pull_request:
@@ -36,3 +46,5 @@ jobs:
         run: for f in start/*.js; do node --check "$f" || exit 1; done
       - name: Rooktest
         run: node tests/start-smoke.js
+      - name: Vensters van HS-Diensten
+        run: node tests/diensten-popups.js

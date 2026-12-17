@@ -478,6 +478,7 @@ button.k,a.k{cursor:pointer}button.k:hover,a.k:hover{border-color:#34488a}.k:foc
 <script src="hs-uvb.js?v=20261217b"></script>
 <script src="hs-tegoed.js?v=20261217d"></script>
 <script src="hs-meldingen.js?v=20261216a"></script>
+<script src="hs-popup.js?v=20261217a"></script>
 <script>
 /* HS-Diensten: inlogscherm (dienstcode of passkey), tegels, passkeys beheren en haltegegevens vernieuwen.
    Code en passkeys worden gecontroleerd in de Worker (zelfde als vroeger op de startpagina; passkeys horen bij het domein, dus blijven werken). */
@@ -657,6 +658,7 @@ function showLogin(){$("dash").hidden=true;$("dz").hidden=false;$("lkc").value="
 function showDash(anim){if(NA==="app"){location.replace("index.html#pers");return}var abGo=NA==="abonnementen"||location.hash==="#abonnementen";if(abGo){NA="";try{history.replaceState(null,"","hs_diensten.html")}catch(e){}setTimeout(function(){HSAbo.open()},anim?250:0)}
  var mdGo=NA==="meldingen"||location.hash==="#meldingen";if(mdGo){var mnr=new URLSearchParams(location.search).get("nr")||"";NA="";try{history.replaceState(null,"","hs_diensten.html")}catch(e){}setTimeout(function(){HSMeld.open(mnr)},anim?250:0)}
  var uvGo=NA==="uvb"||location.hash==="#uvb";if(uvGo){var uq=new URLSearchParams(location.search),pre=null;if(uq.get("red")||uq.get("ab")||uq.get("van"))pre={red:uq.get("red")||"",ab:uq.get("ab")||"",van:uq.get("van")||"",naar:uq.get("naar")||"",tr:uq.get("tr")||"",kl:+uq.get("kl")||2};NA="";try{history.replaceState(null,"","hs_diensten.html")}catch(e){}setTimeout(function(){HSUvb.open(pre)},anim?250:0)}
+ var rkGo=NA==="tegoed"||location.hash==="#tegoed";if(rkGo){NA="";try{history.replaceState(null,"","hs_diensten.html")}catch(e){}setTimeout(function(){HSTegoed.open()},anim?250:0)}
  var sbGo=NA==="beheer"||location.hash==="#beheer";if(sbGo){NA="";try{history.replaceState(null,"","hs_diensten.html")}catch(e){}setTimeout(function(){HSStoring.open()},anim?250:0)}
  $("dz").hidden=true;var d=$("dash");d.hidden=false;d.classList.toggle("in",!!anim);dzView("home");drawTiles();if(PKOK){$("pkc").hidden=false;if(!pkLoaded)pkList()}else $("pkc").hidden=true;ovuInfo();dzLoad();window.scrollTo(0,0)}
 /* inlog-animatie: drie blokken vegen erover, vinkje, welkom; daarna verschijnen de diensten */

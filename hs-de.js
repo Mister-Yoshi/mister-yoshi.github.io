@@ -4,6 +4,10 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  "Er ging iets mis in dit venster.": "In diesem Fenster ist etwas schiefgelaufen.",
+  "Opnieuw proberen": "Erneut versuchen",
+  "Dit venster kon niet openen.": "Dieses Fenster konnte nicht öffnen.",
+  "Het venster bleef leeg.": "Das Fenster blieb leer.",
   "Naam of bijnaam (zo herkent HS-Personeel je rekening)": "Name oder Spitzname (so erkennt das HE-Personal dein Konto)",
   "Nog geen naam": "Noch kein Name",
   "Nog geen naam.": "Noch kein Name.",
@@ -782,3 +786,12 @@ w: [["Rijdt niet verder dan ", "Fährt nur bis "],["Niet verder dan ", "Nur bis 
 dag: function (d) { return { maandag: "Montag", dinsdag: "Dienstag", woensdag: "Mittwoch", donderdag: "Donnerstag", vrijdag: "Freitag", zaterdag: "Samstag", zondag: "Sonntag" }[d.toLowerCase()] || d; },
 mnd: function (m) { return { januari: "Januar", februari: "Februar", maart: "März", april: "April", mei: "Mai", juni: "Juni", juli: "Juli", augustus: "August", september: "September", oktober: "Oktober", november: "November", december: "Dezember" }[m.toLowerCase()] || m; }
 };
+/* \b ziet ß, ä, ö en ü niet als letter: "Schließen" werd zo "Schließund" (ph "en" → "und"). Woordgrenzen hier dus Unicode-bewust maken. */
+(function (D) {
+  try {
+    D.ph = D.ph.map(function (r) {
+      var s = r[0].source.replace(/^\\b/, "(?<![\\p{L}\\p{N}_])").replace(/\\b$/, "(?![\\p{L}\\p{N}_])");
+      return [new RegExp(s, r[0].flags.replace("u", "") + "u"), r[1]];
+    });
+  } catch (e) { /* oudere browser zonder lookbehind: oude patronen houden */ }
+})(window.HSDE);
