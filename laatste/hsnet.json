@@ -1,5 +1,5 @@
 {
- "gemaakt": "2026-12-16",
+ "gemaakt": "2026-12-17",
  "net": {
   "cal": [
    {
@@ -23,6 +23,14 @@
     "we": {
      "a": "06:00",
      "z": "02:30"
+    }
+   },
+   "gwc": {
+    "Française": {
+     "l": "fr"
+    },
+    "Nederlands-Vlaamse": {
+     "l": "nl"
     }
    },
    "k1": 1.1,
@@ -7802,6 +7810,248 @@
    {
     "mt": "mr08",
     "nr": "3818"
+   },
+   {
+    "dp": "s43",
+    "mt": "hle18",
+    "nr": "10145"
+   },
+   {
+    "dp": "s3",
+    "mt": "hle18",
+    "nr": "10146"
+   },
+   {
+    "dp": "s43",
+    "mt": "hle18",
+    "nr": "10147"
+   },
+   {
+    "dp": "s3",
+    "mt": "hle18",
+    "nr": "10148"
+   },
+   {
+    "dp": "s43",
+    "mt": "hle18",
+    "nr": "10149"
+   },
+   {
+    "dp": "s3",
+    "mt": "hle18",
+    "nr": "10150"
+   },
+   {
+    "dp": "s43",
+    "mt": "hle18",
+    "nr": "10151"
+   },
+   {
+    "dp": "s3",
+    "mt": "hle18",
+    "nr": "10152"
+   },
+   {
+    "mt": "hle18",
+    "nr": "10153"
+   },
+   {
+    "mt": "hle18",
+    "nr": "10154"
+   },
+   {
+    "mt": "hle18",
+    "nr": "10155"
+   },
+   {
+    "mt": "hle18",
+    "nr": "10156"
+   },
+   {
+    "mt": "hle18",
+    "nr": "10157"
+   },
+   {
+    "mt": "hle18",
+    "nr": "10158"
+   },
+   {
+    "mt": "hle18",
+    "nr": "10159"
+   },
+   {
+    "mt": "hle18",
+    "nr": "10160"
+   },
+   {
+    "dp": "s2",
+    "mt": "nimbus",
+    "nr": "4951"
+   },
+   {
+    "dp": "s43",
+    "mt": "nimbus",
+    "nr": "4952"
+   },
+   {
+    "dp": "s40",
+    "mt": "nimbus",
+    "nr": "4953"
+   },
+   {
+    "dp": "s2",
+    "mt": "nimbus",
+    "nr": "4954"
+   },
+   {
+    "dp": "s823",
+    "mt": "nimbus",
+    "nr": "4955"
+   },
+   {
+    "dp": "s2",
+    "mt": "nimbus",
+    "nr": "4956"
+   },
+   {
+    "dp": "s2",
+    "mt": "nimbus",
+    "nr": "4957"
+   },
+   {
+    "dp": "s823",
+    "mt": "nimbus",
+    "nr": "4958"
+   },
+   {
+    "dp": "s2",
+    "mt": "nimbus",
+    "nr": "4959"
+   },
+   {
+    "dp": "s2",
+    "mt": "nimbus",
+    "nr": "4960"
+   },
+   {
+    "dp": "s823",
+    "mt": "nimbus",
+    "nr": "4961"
+   },
+   {
+    "dp": "s2",
+    "mt": "nimbus",
+    "nr": "4962"
+   },
+   {
+    "dp": "s2",
+    "mt": "nimbus",
+    "nr": "4963"
+   },
+   {
+    "dp": "s823",
+    "mt": "nimbus",
+    "nr": "4964"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4965"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4966"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4967"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4968"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4969"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4970"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4971"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4972"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4973"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4974"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4975"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4976"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4977"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4978"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4979"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4980"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4981"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4982"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4983"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4984"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4985"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4986"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4987"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4988"
+   },
+   {
+    "mt": "nimbus",
+    "nr": "4989"
    }
   ],
   "ln": [
@@ -7881,7 +8131,7 @@
       "a2": 0,
       "rt": 11,
       "s": "qmx50o550",
-      "tb": "7",
+      "tb": "9",
       "tr": "2"
      },
      {
@@ -8076,7 +8326,7 @@
       "a2": 1,
       "s": "qmx50o550",
       "tb": "4",
-      "tr": "9"
+      "tr": "11"
      },
      {
       "a1": 0,
@@ -8121,7 +8371,7 @@
       "a2": 0,
       "rt": 11,
       "s": "qmx50o550",
-      "tb": "7",
+      "tb": "9",
       "tr": "6"
      },
      {
@@ -8491,7 +8741,7 @@
       "a2": 0,
       "rt": 52,
       "s": "qmx50o550",
-      "tb": "9",
+      "tb": "7",
       "tr": "1"
      },
      {
@@ -8499,8 +8749,8 @@
       "a2": 0,
       "rt": 11,
       "s": "s2",
-      "tb": "13",
-      "tr": "13"
+      "tb": "15",
+      "tr": "15"
      }
     ],
     "tt": {
@@ -11044,7 +11294,7 @@
       "a1": 1,
       "a2": 0,
       "s": "qmx50o550",
-      "tb": "3",
+      "tb": "7",
       "tr": "2"
      },
      {
@@ -11213,8 +11463,8 @@
       "a1": 1,
       "a2": 1,
       "s": "s43",
-      "tb": "4",
-      "tr": "4"
+      "tb": "7",
+      "tr": "7"
      },
      {
       "a1": 1,
@@ -11234,6 +11484,34 @@
       "a1": 1,
       "a2": 1,
       "s": "qmxpfbb6t",
+      "tb": "1",
+      "tr": "2"
+     },
+     {
+      "a1": 1,
+      "a2": 1,
+      "s": "s1176",
+      "tb": "2",
+      "tr": "1"
+     },
+     {
+      "a1": 1,
+      "a2": 1,
+      "s": "s1019",
+      "tb": "2",
+      "tr": "1"
+     },
+     {
+      "a1": 1,
+      "a2": 1,
+      "s": "s782",
+      "tb": "2",
+      "tr": "1"
+     },
+     {
+      "a1": 1,
+      "a2": 1,
+      "s": "s3",
       "tb": "1",
       "tr": "1"
      }
@@ -11377,11 +11655,69 @@
       "z": "01:30"
      }
     }
+   },
+   {
+    "cat": "HS",
+    "col": "#ffc917",
+    "id": "lmxq8jqq4",
+    "kt": 10,
+    "mat": "Nimbus TGV",
+    "mt": "nimbus",
+    "mtn": 1,
+    "n": "",
+    "nr": "5028",
+    "stops": [
+     {
+      "a1": 1,
+      "a2": 1,
+      "s": "s3",
+      "tb": "2",
+      "tr": "2"
+     },
+     {
+      "a1": 1,
+      "a2": 1,
+      "s": "qmxqbj1m1",
+      "tb": "1",
+      "tr": "2"
+     },
+     {
+      "a1": 1,
+      "a2": 1,
+      "s": "s314",
+      "tb": "1",
+      "tr": "1"
+     },
+     {
+      "a1": 1,
+      "a2": 1,
+      "s": "s590",
+      "tb": "2",
+      "tr": "1"
+     },
+     {
+      "a1": 1,
+      "a2": 1,
+      "s": "s1",
+      "tb": "1",
+      "tr": "1"
+     }
+    ],
+    "tt": {
+     "we": null,
+     "wk": {
+      "a": "05:30",
+      "both": true,
+      "f": 30,
+      "nr": "",
+      "z": "01:30"
+     }
+    }
    }
   ],
   "plan": [],
   "poi": [],
-  "rev": "mxpfol3s",
+  "rev": "mxqbld2q",
   "snet": [
    {
     "id": "nh8p39z4",
@@ -14303,6 +14639,177 @@
     "p": "htc",
     "t": "n",
     "v": 160
+   },
+   {
+    "a": "s590",
+    "b": "s772",
+    "e": "3",
+    "id": "tmxq8b39u",
+    "p": "htc",
+    "t": "n",
+    "v": 160
+   },
+   {
+    "a": "s772",
+    "b": "s1",
+    "e": "3",
+    "id": "tmxq8b44a",
+    "p": "htc",
+    "t": "n",
+    "v": 160
+   },
+   {
+    "a": "qmxpfbb6t",
+    "b": "s1176",
+    "e": "3",
+    "id": "tmxq8cblf",
+    "p": "htc",
+    "t": "n",
+    "v": 160
+   },
+   {
+    "a": "s1176",
+    "b": "s1019",
+    "e": "3",
+    "id": "tmxq8cc7b",
+    "p": "htc",
+    "t": "n",
+    "v": 160
+   },
+   {
+    "a": "s1019",
+    "b": "s782",
+    "e": "3",
+    "id": "tmxq8ccxj",
+    "p": "htc",
+    "t": "n",
+    "v": 160
+   },
+   {
+    "a": "s782",
+    "b": "s3",
+    "e": "3",
+    "id": "tmxq8cdgs",
+    "p": "htc",
+    "t": "n",
+    "v": 160
+   },
+   {
+    "a": "s3",
+    "b": "wmxq8fipi",
+    "e": "3",
+    "id": "tmxq8fipk",
+    "p": "htc",
+    "t": "n",
+    "v": 160
+   },
+   {
+    "a": "wmxq8fipi",
+    "b": "wmxq8fknp",
+    "e": "3",
+    "id": "tmxq8fknq",
+    "p": "htc",
+    "t": "n",
+    "v": 160
+   },
+   {
+    "a": "wmxq8fknp",
+    "b": "wmxq8flim",
+    "e": "3",
+    "id": "tmxq8flin",
+    "p": "htc",
+    "t": "n",
+    "v": 160
+   },
+   {
+    "a": "wmxq8flim",
+    "b": "wmxq8fn9n",
+    "e": "3",
+    "id": "tmxq8fn9p",
+    "p": "htc",
+    "t": "n",
+    "v": 160
+   },
+   {
+    "a": "wmxq8fn9n",
+    "b": "wmxq8fo7g",
+    "e": "25",
+    "id": "tmxq8fo7h",
+    "p": "hcts",
+    "t": "hsl",
+    "v": 450
+   },
+   {
+    "a": "wmxq8fo7g",
+    "b": "wmxq8frw6",
+    "e": "25",
+    "id": "tmxq8frw7",
+    "p": "hcts",
+    "t": "hsl",
+    "v": 450
+   },
+   {
+    "a": "wmxq8frw6",
+    "b": "wmxq8ft52",
+    "e": "25",
+    "id": "tmxq8ft54",
+    "p": "hcts",
+    "t": "hsl",
+    "v": 450
+   },
+   {
+    "a": "wmxq8ft52",
+    "b": "qmxqbj1m1",
+    "e": "25",
+    "id": "tmxq8fy6j",
+    "p": "hcts",
+    "t": "hsl",
+    "v": 450
+   },
+   {
+    "a": "qmxqbj1m1",
+    "b": "wmxq8g0io",
+    "e": "25",
+    "id": "tmxq8g0iq",
+    "p": "hcts",
+    "t": "hsl",
+    "v": 450
+   },
+   {
+    "a": "wmxq8g0io",
+    "b": "wmxq8g1vl",
+    "e": "25",
+    "id": "tmxq8g1vm",
+    "p": "hcts",
+    "t": "hsl",
+    "v": 450
+   },
+   {
+    "a": "wmxq8g1vl",
+    "b": "wmxq8g3r0",
+    "e": "25",
+    "id": "tmxq8g3r1",
+    "p": "hcts",
+    "t": "hsl",
+    "v": 450
+   },
+   {
+    "a": "wmxq8g3r0",
+    "b": "s314",
+    "e": "25",
+    "id": "tmxq8g5ym",
+    "p": "hcts",
+    "t": "hsl",
+    "v": 450
+   },
+   {
+    "a": "s314",
+    "b": "s854",
+    "e": "25",
+    "id": "tmxq8hq9s",
+    "p": "hcts",
+    "t": "hsl",
+    "v": 450
    }
   ],
   "st": [
@@ -16215,7 +16722,7 @@
     "b": 23,
     "c": "ADE",
     "cap": 1,
-    "gw": "Nederlands-Vlaamse",
+    "gw": "Adlersteen",
     "id": "s23",
     "intl": 0,
     "land": "",
@@ -16980,10 +17487,108 @@
     "sp": 2,
     "x": 1266.4,
     "y": 187.9
+   },
+   {
+    "b": 772,
+    "c": "SCH",
+    "cap": 0,
+    "gw": "Süd-Hoggynesien",
+    "id": "s772",
+    "intl": 0,
+    "land": "",
+    "n": "Schotig",
+    "nf": "Schotig",
+    "sp": 2,
+    "x": 1488,
+    "y": 897
+   },
+   {
+    "b": 1,
+    "c": "KAT",
+    "cap": 0,
+    "gw": "Süd-Hoggynesien",
+    "id": "s1",
+    "intl": 0,
+    "land": "",
+    "n": "Katana",
+    "nf": "Katana",
+    "sp": 2,
+    "x": 1486.9,
+    "y": 911.7
+   },
+   {
+    "b": 1176,
+    "c": "VIN",
+    "cap": 0,
+    "gw": "Hoggynésie du Nord",
+    "id": "s1176",
+    "intl": 0,
+    "land": "",
+    "n": "Vines",
+    "nf": "Vines",
+    "sp": 2,
+    "x": 1374.7,
+    "y": 325.2
+   },
+   {
+    "b": 1019,
+    "c": "CHI",
+    "cap": 0,
+    "gw": "Hoggynésie du Nord",
+    "id": "s1019",
+    "intl": 0,
+    "land": "",
+    "n": "Chaillery",
+    "nf": "Chaillery",
+    "sp": 2,
+    "x": 1414.6,
+    "y": 327.9
+   },
+   {
+    "b": 782,
+    "c": "SEN",
+    "cap": 0,
+    "gw": "Hoggynésie du Nord",
+    "id": "s782",
+    "intl": 0,
+    "land": "",
+    "n": "Senneres",
+    "nf": "Senneres",
+    "sp": 2,
+    "x": 1458.9,
+    "y": 337.6
+   },
+   {
+    "b": 3,
+    "c": "KON",
+    "cap": 0,
+    "gw": "Hoggynésie du Nord",
+    "id": "s3",
+    "intl": 0,
+    "land": "",
+    "n": "Königsreihe",
+    "nf": "Königsreihe",
+    "sp": 6,
+    "x": 1481.3,
+    "y": 356.5
+   },
+   {
+    "b": 744,
+    "c": "STI",
+    "cap": 0,
+    "gw": "Nederlands-Vlaamse",
+    "id": "qmxqbj1m1",
+    "intl": 0,
+    "land": "",
+    "n": "Steinwijkhui",
+    "nf": "Steinwijkhui",
+    "sp": 4,
+    "x": 1502.2,
+    "y": 695.5
    }
   ],
   "sx": [],
-  "t": 1797383422936,
+  "t": 1797437020274,
   "td": [],
   "v": 1,
   "wp": [
@@ -17671,19 +18276,92 @@
     "pn": "Korsel",
     "x": 453.3,
     "y": 132.4
+   },
+   {
+    "b": 603,
+    "id": "wmxq8fipi",
+    "pn": "Thivetes",
+    "x": 1503.9,
+    "y": 386.1
+   },
+   {
+    "b": 587,
+    "id": "wmxq8fknp",
+    "pn": "Choux",
+    "x": 1503,
+    "y": 434.5
+   },
+   {
+    "b": 882,
+    "id": "wmxq8flim",
+    "pn": "Lorcot",
+    "x": 1495.9,
+    "y": 453.1
+   },
+   {
+    "b": 840,
+    "id": "wmxq8fn9n",
+    "pn": "Puiviers",
+    "x": 1496.4,
+    "y": 485
+   },
+   {
+    "b": 1154,
+    "id": "wmxq8fo7g",
+    "pn": "Worgetinchem",
+    "x": 1516.1,
+    "y": 501.5
+   },
+   {
+    "b": 26,
+    "id": "wmxq8frw6",
+    "pn": "Aarschot",
+    "x": 1523.4,
+    "y": 597.9
+   },
+   {
+    "b": 582,
+    "id": "wmxq8ft52",
+    "pn": "Vianaal",
+    "x": 1520.9,
+    "y": 631.8
+   },
+   {
+    "b": 607,
+    "id": "wmxq8g0io",
+    "pn": "Landg",
+    "x": 1495.1,
+    "y": 751.2
+   },
+   {
+    "b": 1050,
+    "id": "wmxq8g1vl",
+    "pn": "Weertricht",
+    "x": 1490.6,
+    "y": 768.9
+   },
+   {
+    "b": 845,
+    "id": "wmxq8g3r0",
+    "pn": "Hooten",
+    "x": 1490.3,
+    "y": 797.3
    }
   ]
  },
  "status": {
-  "dis": [],
-  "fr": "Perturbation : retards possibles sur ST 5023 en raison d’un train en panne. Durée inconnue.",
-  "hsl": [],
-  "ln": [
-   "lmxotk84n"
+  "at": "qmxotj61z",
+  "ats": [
+   "qmxotj61z",
+   "qmxhhn0y1"
   ],
-  "nl": "Storing: mogelijk vertraging op ST 5023 door een defecte trein. Duur onbekend.",
-  "r": "trein",
-  "t": 1797424390909,
-  "type": "storing"
+  "de": "Streik in Kamelenep und Hoogezand. Die Züge halten nicht in Kamelenep und Hoogezand: Sie werden umgeleitet oder enden am Halt davor, und manche Züge beginnen am nächsten Halt. Es fahren keine Ersatzbusse. Dauer unbekannt.",
+  "dis": [],
+  "fr": "Grève à Kamelenep et Hoogezand. Les trains ne s’arrêtent pas à Kamelenep et Hoogezand : ils sont déviés ou ne vont pas plus loin que l’arrêt précédent, et certains trains partent de l’arrêt suivant. Pas de bus de remplacement. Durée inconnue.",
+  "hsl": [],
+  "ln": [],
+  "nl": "Staking in Kamelenep en Hoogezand. Treinen stoppen niet in Kamelenep en Hoogezand: ze rijden om of rijden niet verder dan de halte ervoor, en sommige treinen beginnen bij de volgende halte. Er rijden geen vervangende bussen. Duur onbekend.",
+  "t": 1797460967368,
+  "type": "staking"
  }
 }
