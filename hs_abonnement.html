@@ -185,6 +185,18 @@ h2.sec{margin:4px 0 0;font-size:13px;font-weight:600;color:#9fb0cf}
 @keyframes pin{from{opacity:0;transform:translateY(12px) scale(.98)}}
 @media(prefers-reduced-motion:reduce){.sheen,.pst i,.ldot,.pass{animation:none}.ring #rg{transition:none}}
 .pul{display:flex;flex-direction:column;gap:6px;margin-top:10px}.pul>small{opacity:.8}
+
+.rk{background:#13254a;border:1px solid #2b4a85;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.rkh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.rkb{font-size:30px;font-weight:800;letter-spacing:-.01em}
+.rkn{font-size:12.5px;color:#9fb0cf}.rkf{font-size:11px;font-weight:700;color:#7fe0a8;background:rgba(31,211,138,.12);border-radius:7px;padding:2px 8px}
+.rkgo{font:700 15px Outfit,system-ui,sans-serif;color:#fff;background:#ff4136;border:0;border-radius:12px;padding:12px;cursor:pointer}.rkgo:disabled{opacity:.55}
+.rkfm{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rkfm label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9fb0cf}.rkfm .w{grid-column:1/-1}
+.rkfm input,.rkfm select,.rkc select,.rkc textarea{font:500 14.5px Outfit,system-ui,sans-serif;color:#eef3fc;background:#0b1730;border:1px solid #2a3b61;border-radius:10px;padding:9px 10px;width:100%;box-sizing:border-box}
+.rkp{font-size:13.5px;color:#cfe0ff}.rke{font-size:13px;color:#ff8a80;margin:0}
+.rkl{display:flex;flex-direction:column}.rkl div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13px}
+.rkl small{display:block;color:#9fb0cf;font-size:11.5px}.rkl b{white-space:nowrap}.rkpl{color:#7fe0a8}.rkmi{color:#ff8a80}
+.rkc{display:flex;flex-direction:column;gap:8px;border-top:1px solid rgba(255,255,255,.1);padding:10px 16px 14px}.rka{display:flex;gap:8px;flex-wrap:wrap}
+.rkcs{font-size:12.5px;border-radius:10px;padding:8px 10px;background:rgba(77,124,255,.12);color:#cfe0ff}
 </style></head>
 <body>
 <div class="wrap">
@@ -347,17 +359,71 @@ function tick(){
 var REV={},REVT=0;function revLoad(){var ids=TK.filter(function(x){return !x.q&&x.t&&x.t.id}).map(function(x){return x.t.id}).slice(0,40);REVT=Date.now();if(!ids.length)return;
  fetch(A.API+"?tkrev="+encodeURIComponent(ids.join(",")),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j.ok)return;var o=j.rev||{};if(JSON.stringify(o)!==JSON.stringify(REV)){REV=o;if(TAB==="tk")drawTk()}}).catch(function(){})}
 function tkState(t,x){if(x&&x.q)return["af",T("Vervallen","Expiré")];if(REV[t.id])return["af",T("Ingetrokken","Retiré")];var d=today();return t.d===d?["ok",T("Vandaag geldig","Valable aujourd’hui")]:t.d>d?["later",T("Op ","Le ")+esc(A.fdate(t.d,F()))]:["af",T("Verlopen","Expiré")]}
+/* ---------- HS-tegoed: rekening op deze telefoon, saldo op de Worker (Durable Object) ---------- */
+var RK=HS.ls("hs_mijn_rk")||null,RKD=null,RKF=null,RKE="",RKOP="",RKC={};
+function rkSave(){HS.ls("hs_mijn_rk",RK)}
+function eur(c){return "€ "+(c/100).toFixed(2).replace(".",",")}
+function rkRand(){var u=crypto.getRandomValues(new Uint8Array(12)),b="";for(var i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function rkCall(op,id,extra){var ts=Date.now(),msg="HSRK1."+RK.nr+"."+op+"."+(id||"")+"."+ts;
+ return crypto.subtle.importKey("raw",ub64(RK.sec),{name:"HMAC",hash:"SHA-256"},false,["sign"]).then(function(k){return crypto.subtle.sign("HMAC",k,new TextEncoder().encode(msg))}).then(function(sg){
+  var u=new Uint8Array(sg).slice(0,12),b="";for(var i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);
+  return fetch(A.API+"?rk=1",{method:"POST",cache:"no-store",body:JSON.stringify(Object.assign({op:op,nr:RK.nr,id:id||"",ts:ts,sig:btoa(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")},extra||{}))})}).then(function(r){return r.json()})}
+function rkLoad(){if(!RK)return;rkCall("get","").then(function(j){if(j.ok){RKD=j;if(TAB==="tk")drawTk()}else if(j.error==="onbekend"){RK=null;rkSave();if(TAB==="tk")drawTk()}}).catch(function(){})}
+function rkNew(b){b.disabled=true;fetch(A.API+"?rk=1",{method:"POST",cache:"no-store",body:JSON.stringify({op:"new"})}).then(function(r){return r.json()}).then(function(j){b.disabled=false;
+ if(!j.ok){toast(j.error==="veel"?W("Vandaag al genoeg rekeningen gemaakt op dit netwerk","Trop de comptes créés aujourd’hui sur ce réseau"):W("Rekening maken lukte niet","Création du compte impossible"));return}RK={nr:j.nr,sec:j.sec};rkSave();RKD={bal:0,log:[],comps:[]};drawTk()}).catch(function(){b.disabled=false;toast(W("Geen verbinding","Pas de connexion"))})}
+var RKW={tk:["Kaartje","Billet"],op:["Opgewaardeerd door HS-Personeel","Rechargé par le personnel CFH"],comp:["Compensatie","Compensation"],annul:["Kaartje geannuleerd","Billet annulé"],terug:["Teruggezet","Remboursé"]};
+var RKWHY={vt:["Vertraging","Retard"],ux:["Trein viel uit","Train supprimé"],st:["Staking","Grève"],an:["Anders","Autre"]};
+function rkBlock(){var fr=F();
+ if(!RK)return '<section class="rk"><b style="font-size:16px">'+T("HS-tegoed","Crédit CFH")+'</b><p class="rkn" style="margin:0">'+T("Koop zelf kaartjes met tegoed. HS-Personeel waardeert je tegoed op; het blijft op deze telefoon.","Achetez vous-même des billets avec votre crédit. Le personnel CFH le recharge ; il reste sur ce téléphone.")+'</p><button type="button" class="rkgo" id="rknew">'+T("Tegoed starten","Activer le crédit")+'</button></section>';
+ var d=RKD,h='<section class="rk"><div class="rkh"><div><div class="rkn">'+T("Tegoed","Crédit")+' · <span class="mono">'+esc(RK.nr)+'</span></div><div class="rkb">'+(d?eur(d.bal):"…")+'</div></div><span class="rkf">'+T("fictief","fictif")+'</span></div>';
+ if(RKF){var o=HSOK2()?HS.net.get().st.slice().sort(function(a,b){return a.n<b.n?-1:1}).map(function(x){return '<option value="'+esc(x.n)+'">'}).join(""):"";
+  h+='<datalist id="rkst">'+o+'</datalist><div class="rkfm"><label>'+T("Van","De")+'<input id="rkf" list="rkst" value="'+esc(RKF.f)+'" autocomplete="off"></label><label>'+T("Naar","À")+'<input id="rkt" list="rkst" value="'+esc(RKF.t)+'" autocomplete="off"></label>'+
+   '<label>'+T("Reisdag","Date")+'<input id="rkd" type="date" value="'+esc(RKF.d)+'"></label><label>'+T("Klasse","Classe")+'<select id="rkk"><option value="2"'+(RKF.c===2?" selected":"")+'>'+T("2e klas","2e classe")+'</option><option value="1"'+(RKF.c===1?" selected":"")+'>'+T("1e klas","1re classe")+'</option></select></label>'+
+   '<label class="w">'+T("Naam op het kaartje","Nom sur le billet")+'<input id="rkn" value="'+esc(RKF.n)+'" maxlength="40" autocomplete="name"></label></div><div class="rkp" id="rkp">'+(RKF.amt?T("Prijs","Prix")+' <b>'+eur(RKF.amt)+'</b> · '+RKF.km+' km':T("Kies twee HS-stations.","Choisissez deux gares CFH."))+'</div>'+(RKE?'<p class="rke">'+RKE+'</p>':'')+
+   '<div class="rka"><button type="button" class="rkgo" id="rkbuy" style="flex:1"'+(RKF.amt?"":" disabled")+'>'+(RKF.amt?T("Kopen voor ","Acheter pour ")+eur(RKF.amt):T("Kopen","Acheter"))+'</button><button type="button" class="ghost" id="rkx">'+T("Annuleren","Annuler")+'</button></div>';
+ }else h+='<button type="button" class="rkgo" id="rkopen">'+T("Kaartje kopen","Acheter un billet")+'</button>';
+ var L=d&&d.log||[];if(L.length)h+='<details><summary class="rkn" style="cursor:pointer">'+T("Afschrift","Relevé")+'</summary><div class="rkl">'+L.slice(0,20).map(function(x){var w=RKW[x.k]||[x.k,x.k];return '<div><span>'+esc(fr?w[1]:w[0])+(x.x?'<small>'+esc(x.x)+' · '+esc(new Date(x.t).toLocaleDateString(fr?"fr-BE":"nl-NL",{day:"numeric",month:"short"}))+'</small>':'')+'</span><b class="'+(x.a<0?"rkmi":"rkpl")+'">'+(x.a<0?"−":"+")+eur(Math.abs(x.a))+'</b></div>'}).join("")+'</div></details>';
+ return h+'</section>'}
+function HSOK2(){return !!(window.HS&&HS.net&&HS.net.get&&HS.net.get()&&HS.net.get().st&&HS.net.get().st.length)}
+var RKPT=0;function rkPrice(){if(!RKF)return;RKF.f=$("rkf").value;RKF.t=$("rkt").value;RKF.d=$("rkd").value;RKF.c=+$("rkk").value;RKF.n=$("rkn").value;var pk=RKF.f+"|"+RKF.t+"|"+RKF.c;if(pk===RKF.pk&&RKF.amt)return;RKF.pk=pk;RKF.amt=0;var b0=$("rkbuy");if(b0)b0.disabled=true;
+ clearTimeout(RKPT);RKPT=setTimeout(function(){fetch(A.API+"?rk=1",{method:"POST",cache:"no-store",body:JSON.stringify({op:"price",f:RKF.f,t:RKF.t,c:RKF.c})}).then(function(r){return r.json()}).then(function(j){if(!RKF)return;RKF.amt=j.ok?j.amt:0;RKF.km=j.km||0;
+  var p=$("rkp"),b=$("rkbuy");if(p)p.innerHTML=j.ok?T("Prijs","Prix")+' <b>'+eur(j.amt)+'</b> · '+j.km+' km':T("Kies twee HS-stations.","Choisissez deux gares CFH.");if(b){b.disabled=!j.ok;b.innerHTML=j.ok?T("Kopen voor ","Acheter pour ")+eur(j.amt):T("Kopen","Acheter")}}).catch(function(){})},350)}
+function rkBuy(b){if(!RKF||!RKF.amt)return;RKE="";if(!RKF.n.trim()){RKE=T("Vul een naam in.","Indiquez un nom.");drawTk();return}if(RKD&&RKD.bal<RKF.amt){RKE=T("Niet genoeg tegoed. Vraag HS-Personeel om op te waarderen.","Crédit insuffisant. Demandez une recharge au personnel CFH.");drawTk();return}
+ b.disabled=true;b.innerHTML=T("Bezig…","En cours…");if(!RKOP)RKOP=rkRand();
+ rkCall("buy",RKOP,{amt:RKF.amt,t:{n:RKF.n.trim(),f:RKF.f,t:RKF.t,d:RKF.d,c:RKF.c}}).then(function(j){
+  if(!j.ok){RKE=j.error==="saldo"?T("Niet genoeg tegoed. Vraag HS-Personeel om op te waarderen.","Crédit insuffisant. Demandez une recharge au personnel CFH."):j.error==="prijs"?T("De prijs is net veranderd. Controleer de nieuwe prijs.","Le prix vient de changer. Vérifiez le nouveau prix."):j.error==="date"?T("Kies een reisdag van vandaag tot 60 dagen vooruit.","Choisissez une date d’aujourd’hui à 60 jours.") :T("Kopen lukte niet. Probeer het opnieuw.","Achat impossible. Réessayez.");
+   if(j.error==="prijs"){RKF.amt=j.amt}if(j.error!=="saldo"&&j.error!=="prijs")RKOP="";drawTk();return}
+  HS.ls("hs_mijn_rkn",RKF.n.trim());RKOP="";RKF=null;RKE="";if(RKD)RKD.bal=j.bal;kaartje(j.o,j.sec);var x=TK[0];if(x){x.rk=1;OPEN[x.t.id]=1}save();rkLoad();drawTk()}).catch(function(){RKE=T("Geen verbinding. Tik nogmaals: je betaalt maar één keer.","Pas de connexion. Touchez encore : vous ne payez qu’une fois.");drawTk()})}
+function rkTkActs(x){if(!x.rk||!RK)return "";var t=x.t,d=today(),c=(RKD&&RKD.comps||[]).filter(function(y){return y.tid===t.id})[0],h='<div class="rkc">';
+ if(c)h+='<div class="rkcs">'+(c.st==="open"?T("Compensatie aangevraagd: HS-Personeel bekijkt het.","Compensation demandée : le personnel CFH l’examine."):c.st==="ok"?T("Compensatie toegekend: ","Compensation accordée : ")+eur(c.amt2||0):T("Compensatie afgewezen","Compensation refusée")+(c.why2?": "+esc(c.why2):""))+'</div>';
+ var age=(Date.parse(d)-Date.parse(t.d))/864e5,f=RKC[t.id];
+ if(f)return h+'<select data-rkw="'+esc(t.id)+'">'+Object.keys(RKWHY).map(function(k){return '<option value="'+k+'">'+esc(F()?RKWHY[k][1]:RKWHY[k][0])+'</option>'}).join("")+'</select><textarea data-rkt="'+esc(t.id)+'" rows="2" maxlength="300" placeholder="'+W("Wat ging er mis? (optioneel)","Qu’est-ce qui n’a pas marché ? (facultatif)")+'"></textarea><div class="rka"><button type="button" class="rkgo" data-rkcs="'+esc(t.id)+'" style="flex:1">'+T("Aanvraag versturen","Envoyer la demande")+'</button><button type="button" class="ghost" data-rkcx="'+esc(t.id)+'">'+T("Annuleren","Annuler")+'</button></div></div>';
+ var a=[];if(t.d>=d&&!REV[t.id]&&!c)a.push('<button type="button" class="ghost" data-rkan="'+esc(t.id)+'">'+T("Kaartje annuleren (geld terug)","Annuler le billet (remboursé)")+'</button>');
+ if(!c&&age>=0&&age<=7&&!REV[t.id])a.push('<button type="button" class="ghost" data-rkco="'+esc(t.id)+'">'+T("Compensatie aanvragen","Demander une compensation")+'</button>');
+ return a.length||c?h+(a.length?'<div class="rka">'+a.join("")+'</div>':'')+'</div>':""}
+function rkWire(M){var g=function(id){return $(id)};
+ if(g("rknew"))g("rknew").onclick=function(){rkNew(this)};
+ if(g("rkopen"))g("rkopen").onclick=function(){RKF={f:"",t:"",d:today(),c:2,n:HS.ls("hs_mijn_rkn")||(AB&&AB[0]&&AB[0].pass&&AB[0].pass.naam)||"",amt:0};RKE="";net().then(function(){if(TAB==="tk")drawTk()}).catch(function(){});drawTk()};
+ if(g("rkx"))g("rkx").onclick=function(){RKF=null;RKE="";RKOP="";drawTk()};
+ ["rkf","rkt","rkd","rkk","rkn"].forEach(function(i){if(g(i))g(i).addEventListener(i==="rkn"?"input":"change",i==="rkn"?function(){RKF.n=g("rkn").value}:rkPrice)});["rkf","rkt"].forEach(function(i){if(g(i))g(i).addEventListener("input",rkPrice)});
+ if(g("rkbuy"))g("rkbuy").onclick=function(){rkBuy(this)};
+ M.querySelectorAll("[data-rkan]").forEach(function(b){b.onclick=function(){var id=b.dataset.rkan;if(!(ARMD["an"+id]&&Date.now()-ARMD["an"+id]<5000)){ARMD["an"+id]=Date.now();b.classList.add("arm");b.innerHTML=T("Tik nogmaals om te annuleren","Touchez encore pour annuler");return}b.disabled=true;
+  rkCall("cancel","",{tid:id}).then(function(j){if(!j.ok){toast(W("Annuleren lukte niet","Annulation impossible"));b.disabled=false;return}REV[id]=Date.now();toast(W("Geannuleerd: het geld staat weer op je tegoed","Annulé : le montant est de nouveau sur votre crédit"));rkLoad();drawTk()}).catch(function(){b.disabled=false})}});
+ M.querySelectorAll("[data-rkco]").forEach(function(b){b.onclick=function(){RKC[b.dataset.rkco]=1;drawTk()}});
+ M.querySelectorAll("[data-rkcx]").forEach(function(b){b.onclick=function(){delete RKC[b.dataset.rkcx];drawTk()}});
+ M.querySelectorAll("[data-rkcs]").forEach(function(b){b.onclick=function(){var id=b.dataset.rkcs,w=M.querySelector('[data-rkw="'+id+'"]').value,tx=M.querySelector('[data-rkt="'+id+'"]').value;b.disabled=true;
+  rkCall("comp","",{tid:id,why:w,txt:tx}).then(function(j){b.disabled=false;if(!j.ok){toast(j.error==="al"?W("Je hebt al compensatie aangevraagd","Compensation déjà demandée"):W("Aanvragen lukte niet","Demande impossible"));return}delete RKC[id];toast(W("Aangevraagd: HS-Personeel bekijkt het","Demandé : le personnel CFH l’examine"));rkLoad()}).catch(function(){b.disabled=false})}})}
 function drawTk(){
- var M=$("main"),fr=F(),d=today();if(Date.now()-REVT>6e4)setTimeout(revLoad,0);
- if(!TK.length){M.innerHTML='<div class="msg"><h2>'+T("Nog geen kaartjes","Pas encore de billets")+'</h2><p>'+T("Maakt HS een kaartje voor je, dan krijg je een link ‘Naar Mijn HS’. Open die op je telefoon, dan staat het kaartje hier.","Quand la CFH crée un billet pour vous, vous recevez un lien « Vers Mon CFH ». Ouvrez-le sur votre téléphone et le billet apparaîtra ici.")+'</p></div>';return}
+ var M=$("main"),fr=F(),d=today();if(Date.now()-REVT>6e4)setTimeout(revLoad,0);if(RK&&!RKD)setTimeout(rkLoad,0);
+ if(!TK.length){M.innerHTML=rkBlock()+'<div class="msg"><h2>'+T("Nog geen kaartjes","Pas encore de billets")+'</h2><p>'+T("Maakt HS een kaartje voor je, dan krijg je een link ‘Naar Mijn HS’. Open die op je telefoon, dan staat het kaartje hier.","Quand la CFH crée un billet pour vous, vous recevez un lien « Vers Mon CFH ». Ouvrez-le sur votre téléphone et le billet apparaîtra ici.")+'</p></div>';rkWire(M);return}
  var nu=TK.filter(function(x){return x.t.d>=d}).sort(function(a,b){return a.t.d<b.t.d?-1:1}),oud=TK.filter(function(x){return x.t.d<d});
  var card=function(x){var t=x.t,s=tkState(t,x),op=!!OPEN[t.id];
   return '<article class="tk"><button type="button" data-id="'+esc(t.id)+'" aria-expanded="'+op+'"><div class="tkr">'+esc(t.f)+' <i>→</i> '+esc(t.t)+'</div><div class="tkm"><span class="tst '+s[0]+'">'+s[1]+'</span><span>'+esc(A.fdate(t.d,fr))+'</span><span>'+(String(t.c)==="1"?T("1e klas","1re classe"):T("2e klas","2e classe"))+'</span></div></button>'+
   (op&&(x.q||REV[t.id])?'<div class="tkb"><p class="hint" style="margin:0 0 10px">'+(x.q?T("QR-kaartjes zijn vervallen. Vraag een nieuw kaartje aan bij HS-Personeel.","Les billets QR ne sont plus valables. Demandez un nouveau billet au personnel CFH."):T("Dit kaartje is ingetrokken door HS-Personeel en niet meer geldig.","Ce billet a été retiré par le personnel CFH et n’est plus valable."))+'</p><div class="tkd"><div><small>'+T("Kaartje","Billet")+'</small><span class="mono">'+esc(t.id||"")+'</span></div><button type="button" class="ghost" data-rm="'+esc(t.id)+'">'+T("Verwijderen","Supprimer")+'</button></div></div>':'')+(op&&!(x.q||REV[t.id])?'<div class="tkb"><div class="az"><canvas width="300" height="300" data-c="'+esc(t.id)+'" role="img" aria-label="'+W("Code van het kaartje","Code du billet")+'"></canvas><p class="hint">'+(x.q?"QR":x.sec?T("Wisselt over","Change dans")+' <b class="tkcd" data-cd="'+esc(t.id)+'">30</b> s':"Aztec · UIC 918."+(x.k==="int"?"3":"9"))+'</p></div>'+
   '<div class="tkd"><div><small>'+T("Reiziger","Voyageur")+'</small>'+esc(t.n||"")+'</div><div><small>'+T("Kaartje","Billet")+'</small><span class="mono">'+esc(t.id||"")+'</span></div>'+(t.tr?'<div><small>'+T("Trein","Train")+'</small>'+esc(t.tr)+'</div>':'')+'</div>'+
-  '<button type="button" class="ghost" data-rm="'+esc(t.id)+'">'+T("Verwijderen","Supprimer")+'</button></div>':'')+'</article>'};
- M.innerHTML=(nu.length?'<h2 class="sec">'+T("Vandaag en later","Aujourd’hui et à venir")+'</h2>'+nu.map(card).join(""):'')+(oud.length?'<h2 class="sec">'+T("Eerder","Précédents")+'</h2>'+oud.map(card).join(""):'');
- M.querySelectorAll("[data-id]").forEach(function(b){b.onclick=function(){var id=b.dataset.id;OPEN[id]=!OPEN[id];drawTk()}});
+  '<button type="button" class="ghost" data-rm="'+esc(t.id)+'">'+T("Verwijderen","Supprimer")+'</button></div>':'')+(op?rkTkActs(x):'')+'</article>'};
+ M.innerHTML=rkBlock()+(nu.length?'<h2 class="sec">'+T("Vandaag en later","Aujourd’hui et à venir")+'</h2>'+nu.map(card).join(""):'')+(oud.length?'<h2 class="sec">'+T("Eerder","Précédents")+'</h2>'+oud.map(card).join(""):'');
+ rkWire(M);M.querySelectorAll("[data-id]").forEach(function(b){b.onclick=function(){var id=b.dataset.id;OPEN[id]=!OPEN[id];drawTk()}});
  M.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){var id=b.dataset.rm;if(!(ARMD[id]&&Date.now()-ARMD[id]<5000)){ARMD[id]=Date.now();b.classList.add("arm");b.innerHTML=T("Tik nogmaals","Touchez encore");return}TK=TK.filter(function(x){return x.t.id!==id});save();draw()}});
  M.querySelectorAll("canvas[data-c]").forEach(function(c){var x=TK.filter(function(y){return y.t.id===c.dataset.c})[0];if(!x)return;
   if(x.sec){tkCode(c,x,true);return}

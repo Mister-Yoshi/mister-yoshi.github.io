@@ -465,6 +465,14 @@ async function handle(req, env, ctx) {
       return out({ ok: true, id, kid: k.kid, b: b64u(HSUIC.frame(l1, HSUIC.rawToDer(raw))) });
     }
 
+    // HS-tegoed: reizigersrekening, saldo in een Durable Object (HsTegoed), kopen, annuleren, compensatie aanvragen (?rk)
+    if (q.has("rk")) {
+      if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      return out(await rkApi(env, b, req));
+    }
+
     // Kaartjes van andere vervoerders: publieke sleutel uit het UIC-sleutelregister (?uickey=RICS:sleutel)
     if (q.has("uickey")) {
       const m = /^([0-9A-Za-z]{1,5}):([0-9A-Za-z]{1,6})$/.exec(q.get("uickey") || "");
@@ -2165,4 +2173,137 @@ async function hsMld(req, env, q, out) {
   if (b.op === "msg") { const x = txt(b.x, 1000); if (!x) return out({ ok: false, error: "x" }, 400); m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", pid, x }]).slice(-40); await put(m); return out({ ok: true, mld: mldPub(m) }); }
   if (b.op === "del") { await KV.delete("hsmld:" + m.nr); return out({ ok: true }); }
   return out({ ok: false, error: "op" }, 400);
+}
+
+/* ---------- HS-tegoed ----------
+   Rekening:  rk:<nr> = {sec, t}  (sec alleen op de telefoon en hier)      rk-seq = volgnummer
+   Saldo en afschrift: Durable Object HsTegoed, één per rekening (idFromName(nr)): één verzoek tegelijk, dus nooit dubbel afschrijven.
+   Gekocht kaartje: rktk:<id> = {nr, amt, d, f, t, cx?, cr?}       Compensatie: rkcomp = [{cid, nr, tid, …, st: open|ok|nee}]
+   Telefoon ondertekent: mac = HMAC-SHA256(sec, "HSRK1.<nr>.<op>.<id>.<ts>") eerste 12 bytes, ts binnen 5 min. Bedragen in centen. */
+const RK_MAX = 15000, RK_COMP_DAYS = 7;
+const rkDO = async (env, nr, o) => {
+  if (!env.TEGOED) return { ok: false, error: "nodo" };
+  const st = env.TEGOED.get(env.TEGOED.idFromName(nr));
+  return (await st.fetch("https://tegoed/", { method: "POST", body: JSON.stringify(o) })).json();
+};
+async function rkRecent(env, x) { const L = JSON.parse((await env.HS_KV.get("rkrecent")) || "[]"); L.unshift(Object.assign({ t: Date.now() }, x)); await env.HS_KV.put("rkrecent", JSON.stringify(L.slice(0, 40))); }
+function rkPrice(net, f, t, c) {
+  if (!net || !globalThis.HS || !HS.net) return null; HS.net.use(net);
+  const find = (v) => { v = String(v || "").trim().toLowerCase(); return net.st.filter((s) => s.n.toLowerCase() === v || (s.nf || "").toLowerCase() === v)[0] || null; };
+  const a = find(f), z = find(t); if (!a || !z || a.id === z.id) return null;
+  const r = HS.net.route(a.id, z.id), km = r ? r.km : HS.net.km(a, z) * 1.2, cf = net.cfg || {}, ppk = +cf.ppk || 0.2, k1 = +cf.k1 || 1.5,
+    mx = cf.max != null && isFinite(+cf.max) ? +cf.max : 33.2, vol = mx > 0 ? Math.min(km * ppk, mx) : km * ppk;
+  return { a, z, km: Math.round(km), amt: Math.round(vol * (c === 1 ? k1 : 1) * 100) };
+}
+async function rkTicket(env, tt) {
+  const k = await ticketKeys(env.HS_KV), rnd = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
+  const id = "HS-" + new Date().getUTCFullYear() + "-" + String(rnd).padStart(6, "0");
+  const key = await crypto.subtle.importKey("jwk", k.priv, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const t = Object.assign({ id, tr: "", ab: "", pr: "", cat: "volw" }, tt);
+  const l1 = HSUIC.buildLevel1(Object.assign({ lg: "nl" }, t), keyNum(k.kid));
+  const raw = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, HSUIC.level1Bytes(l1)));
+  return { id, b: b64u(HSUIC.frame(l1, HSUIC.rawToDer(raw))), t };
+}
+async function rkApi(env, b, req) {
+  const KV = env.HS_KV, now = Date.now(), cl = (v, n) => String(v == null ? "" : v).replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, n);
+  const staff = b.token !== undefined;
+  if (staff) {
+    if (!env.DIENSTEN_CODE || b.token !== await dienstTok(env.DIENSTEN_CODE)) return { ok: false, error: "token" };
+    const L = JSON.parse((await KV.get("rkcomp")) || "[]");
+    if (b.op === "find") { const nr = cl(b.nr, 20).toUpperCase(); const a = JSON.parse((await KV.get("rk:" + nr)) || "null"); if (!a) return { ok: false, error: "onbekend" };
+      const d = await rkDO(env, nr, { op: "get" }); return Object.assign({ nr, t: a.t }, d); }
+    if (b.op === "add") { const nr = cl(b.nr, 20).toUpperCase(), amt = Math.round(+b.amt), why = cl(b.why, 80);
+      if (!(await KV.get("rk:" + nr))) return { ok: false, error: "onbekend" };
+      if (!(amt > 0 && amt <= RK_MAX)) return { ok: false, error: "amt" }; if (!why) return { ok: false, error: "why" };
+      const r = await rkDO(env, nr, { op: "add", amt, max: RK_MAX, k: "op", x: why, id: b.id ? "op:" + cl(b.id, 40) : undefined });
+      if (r.ok && !r.dup) await rkRecent(env, { nr, a: amt, k: "op" }); return r; }
+    if (b.op === "comps") return { ok: true, list: L.slice(0, 100) };
+    if (b.op === "compok" || b.op === "compno") {
+      const c = L.filter((x) => x.cid === b.cid)[0]; if (!c) return { ok: false, error: "onbekend" }; if (c.st !== "open") return { ok: false, error: "al" };
+      if (b.op === "compno") { c.st = "nee"; c.why2 = cl(b.why, 120); c.t2 = now; await KV.put("rkcomp", JSON.stringify(L)); return { ok: true, c }; }
+      const amt = Math.round(+b.amt); if (!(amt > 0 && amt <= Math.max(c.amt, 100))) return { ok: false, error: "amt" };
+      const r = await rkDO(env, c.nr, { op: "add", amt, k: "comp", x: c.f + " → " + c.t, id: "cp:" + c.cid });
+      if (!r.ok) return r; c.st = "ok"; c.amt2 = amt; c.t2 = now; await KV.put("rkcomp", JSON.stringify(L)); await rkRecent(env, { nr: c.nr, a: amt, k: "comp" }); return { ok: true, c, bal: r.bal };
+    }
+    if (b.op === "recent") return { ok: true, list: JSON.parse((await KV.get("rkrecent")) || "[]") };
+    return { ok: false, error: "op" };
+  }
+  if (b.op === "price") { const net = JSON.parse((await KV.get("hsnet-v1")) || "null"), p = rkPrice(net, b.f, b.t, b.c === 1 ? 1 : 2); return p ? { ok: true, amt: p.amt, km: p.km } : { ok: false, error: "route" }; }
+  if (b.op === "new") {
+    const ip = (req.headers.get("cf-connecting-ip") || "x") + ":" + new Date().toISOString().slice(0, 10), n = +((await KV.get("rkip:" + ip)) || 0);
+    if (n >= 5) return { ok: false, error: "veel" }; await KV.put("rkip:" + ip, String(n + 1), { expirationTtl: 86400 * 2 });
+    const seq = +((await KV.get("rk-seq")) || 0) + 1; await KV.put("rk-seq", String(seq));
+    const nr = "HS-RK-" + String(seq).padStart(4, "0"), sec = abRand(16); await KV.put("rk:" + nr, JSON.stringify({ sec, t: now }));
+    return { ok: true, nr, sec };
+  }
+  // vanaf hier: ondertekend door de telefoon
+  const nr = cl(b.nr, 20), a = JSON.parse((await KV.get("rk:" + nr)) || "null"), op = cl(b.op, 10), id = cl(b.id, 40), ts = +b.ts;
+  if (!a) return { ok: false, error: "onbekend" };
+  if (!(Math.abs(now - ts) < 300000)) return { ok: false, error: "tijd" };
+  if (b.sig !== await abMac(a.sec, "HSRK1." + nr + "." + op + "." + id + "." + ts)) return { ok: false, error: "sig" };
+  if (op === "get") { const d = await rkDO(env, nr, { op: "get" }); const L = JSON.parse((await KV.get("rkcomp")) || "[]").filter((x) => x.nr === nr).slice(0, 30); return Object.assign({ comps: L }, d); }
+  if (op === "buy") {
+    const t = b.t || {}, c = t.c === 1 ? 1 : 2, n = cl(t.n, 40), d = String(t.d || "");
+    if (!n || !/^[A-Za-z0-9_-]{8,40}$/.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return { ok: false, error: "payload" };
+    const days = (Date.parse(d + "T00:00:00Z") - Date.parse(hsToday() + "T00:00:00Z")) / 864e5; if (!(days >= 0 && days <= 60)) return { ok: false, error: "date" };
+    const prev = JSON.parse((await KV.get("rkbuy:" + nr + ":" + id)) || "null"); if (prev) return prev; // zelfde aankoop nogmaals: zelfde antwoord
+    const net = JSON.parse((await KV.get("hsnet-v1")) || "null"), p = rkPrice(net, t.f, t.t, c); if (!p) return { ok: false, error: "route" };
+    if (b.amt !== undefined && +b.amt !== p.amt) return { ok: false, error: "prijs", amt: p.amt };
+    const r = await rkDO(env, nr, { op: "buy", amt: p.amt, k: "tk", x: p.a.n + " → " + p.z.n, id: "buy:" + id });
+    if (!r.ok) return r;
+    let tk; try { tk = await rkTicket(env, { n, f: p.a.n, t: p.z.n, d, c, pr: (p.amt / 100).toFixed(2) }); }
+    catch (e) { await rkDO(env, nr, { op: "add", amt: p.amt, k: "terug", x: "Kaartje maken mislukt", id: "fail:" + id }); return { ok: false, error: "tk" }; }
+    const sec = abRand(16);
+    await KV.put("tks:" + tk.id, JSON.stringify({ sec, cl: now, rk: nr }), { expirationTtl: 400 * 86400 });
+    await KV.put("rktk:" + tk.id, JSON.stringify({ nr, amt: p.amt, d, f: p.a.n, t: p.z.n }), { expirationTtl: 400 * 86400 });
+    await rkRecent(env, { nr, a: -p.amt, k: "tk" });
+    const o = b64u(new TextEncoder().encode(JSON.stringify({ v: 1, k: "az", t: tk.t, b: tk.b })));
+    const res = { ok: true, o, sec, bal: r.bal, amt: p.amt };
+    await KV.put("rkbuy:" + nr + ":" + id, JSON.stringify(res), { expirationTtl: 86400 });
+    return res;
+  }
+  if (op === "cancel" || op === "comp") {
+    const tid = cl(b.tid, 40), x = JSON.parse((await KV.get("rktk:" + tid)) || "null");
+    if (!x || x.nr !== nr) return { ok: false, error: "onbekend" };
+    if (op === "cancel") {
+      if (x.cx) return { ok: false, error: "al" }; if (x.d < hsToday()) return { ok: false, error: "date" };
+      if (x.cr) return { ok: false, error: "comp" };
+      let R = {}; try { R = JSON.parse((await KV.get("tkrev")) || "{}") || {}; } catch (e) {}
+      if (R[tid]) return { ok: false, error: "rev" };
+      const r = await rkDO(env, nr, { op: "add", amt: x.amt, k: "annul", x: x.f + " → " + x.t, id: "cx:" + tid }); if (!r.ok) return r;
+      x.cx = now; await KV.put("rktk:" + tid, JSON.stringify(x), { expirationTtl: 400 * 86400 });
+      R[tid] = now; await KV.put("tkrev", JSON.stringify(R)); await rkRecent(env, { nr, a: x.amt, k: "annul" });
+      return { ok: true, bal: r.bal };
+    }
+    const why = ["vt", "ux", "st", "an"].includes(b.why) ? b.why : "an", txt = cl(b.txt, 300);
+    if (x.cr) return { ok: false, error: "al" }; if (x.cx) return { ok: false, error: "annul" };
+    const td = hsToday(), age = (Date.parse(td + "T00:00:00Z") - Date.parse(x.d + "T00:00:00Z")) / 864e5;
+    if (!(age >= 0 && age <= RK_COMP_DAYS)) return { ok: false, error: "date" };
+    const L = JSON.parse((await KV.get("rkcomp")) || "[]"), cid = "CP-" + abRand(6);
+    L.unshift({ cid, nr, tid, f: x.f, t: x.t, d: x.d, amt: x.amt, why, txt, t0: now, st: "open" }); await KV.put("rkcomp", JSON.stringify(L.slice(0, 300)));
+    x.cr = cid; await KV.put("rktk:" + tid, JSON.stringify(x), { expirationTtl: 400 * 86400 });
+    return { ok: true, cid };
+  }
+  return { ok: false, error: "op" };
+}
+
+/* Durable Object: saldo en afschrift van één rekening. Eén verzoek tegelijk (input gates), dus een saldo kan nooit twee keer gebruikt worden.
+   Verzoek: {op: get|add|buy, amt (centen), k (soort), x (tekst), id (uniek: tweede keer = zelfde antwoord), max} */
+export class HsTegoed {
+  constructor(state, env) { this.s = state.storage; }
+  async fetch(req) {
+    const b = await req.json(), S = this.s, m = await S.get(["bal", "log", "ops"]);
+    let bal = m.get("bal") || 0, log = m.get("log") || [], ops = m.get("ops") || {};
+    if (b.op === "get") return Response.json({ ok: true, bal, log: log.slice(0, 50) });
+    if (b.id && ops[b.id]) return Response.json(Object.assign({}, ops[b.id], { dup: true }));
+    const amt = Math.round(+b.amt); let r;
+    if (!(amt > 0 && amt <= 1000000)) r = { ok: false, error: "amt" };
+    else if (b.op === "add") r = b.max && bal + amt > b.max ? { ok: false, error: "max", bal } : (bal += amt, { ok: true, bal });
+    else if (b.op === "buy") r = amt > bal ? { ok: false, error: "saldo", bal } : (bal -= amt, { ok: true, bal });
+    else r = { ok: false, error: "op" };
+    if (r.ok) { log.unshift({ t: Date.now(), a: b.op === "buy" ? -amt : amt, k: String(b.k || "").slice(0, 10), x: String(b.x || "").slice(0, 120) }); log = log.slice(0, 100); }
+    if (b.id) { ops[b.id] = r; const ks = Object.keys(ops); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach((k) => delete ops[k]); }
+    await S.put({ bal, log, ops });
+    return Response.json(r);
+  }
 }
