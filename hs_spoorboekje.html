@@ -74,7 +74,7 @@ table.tt{width:100%;border-collapse:collapse;font-size:8.5pt;font-variant-numeri
 .toc{width:100%;border-collapse:collapse;font-size:9.5pt}
 .toc td{padding:1.2mm 1mm;border-bottom:.2mm solid #e3e6ee;vertical-align:middle}
 .toc td.pg{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;width:14mm}
-.toc td.l{width:22mm}
+.toc td.l{width:1%;white-space:nowrap;padding-right:3mm}
 .toc small{color:#5b6276}
 .reg{columns:2;column-gap:8mm;font-size:8.5pt}
 .reg div{display:grid;grid-template-columns:minmax(0,1fr) 10mm 26mm;gap:2mm;padding:.8mm 0;border-bottom:.2mm solid #e3e6ee;break-inside:avoid}
@@ -110,7 +110,7 @@ function W(nl,fr,de){var l=L();if(BD())return de!=null?de:DE(nl);return l==="nl"
 function W2(nl,fr,de){var l=L();if(BD())return esc(de!=null?de:DE(nl));return l==="nl"?esc(nl):l==="fr"?esc(fr):esc(nl)+'<small>'+esc(fr)+'</small>'}
 /* teksten van de bediening (bovenbalk): taal van de site */
 function S(nl,fr){var h={};try{h=HS.lang()}catch(e){}return h.de&&HS.de?HS.de(nl):h.fr&&!h.nl?fr:nl}
-function LAB(l){return H.lab(l,F()||BD())} /* hogesnelheid: HST (NL), TGV (FR en DE) */
+function LAB(l){var a=H.lab(l,false),b=H.lab(l,true);return L()==="b"&&!BD()&&a!==b?H.catTx(l.cat,false)+"/"+b:H.lab(l,F()||BD())} /* hogesnelheid: HST (NL), TGV (FR en DE), HST/TGV (NL+FR) */
 function F(){return L()==="fr"}
 function dTx(d,fr){return new Date(d+"T12:00").toLocaleDateString(fr==="de"?"de-DE":fr?"fr-BE":"nl-NL",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
 /* een werkdag en een weekenddag zonder bijzondere dag (feestdag e.d.), vanaf vandaag of vanaf de ingangsdatum */
