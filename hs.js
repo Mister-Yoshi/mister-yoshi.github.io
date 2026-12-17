@@ -81,7 +81,12 @@
   function deFree(t, nl, force, de) { if (!DE && !force) return nl; if (de) return de; return ({ storing: "Störung im HE-Netz. Prüfen Sie Ihre Reise im HE-Reiseplaner.", werkzaamheden: "Bauarbeiten im HE-Netz. Prüfen Sie Ihre Reise im HE-Reiseplaner.", staking: "Streik bei der HE: Es fahren weniger oder keine Züge.", nacht: "Nachtunterbrechung: In dieser Nacht fahren keine Züge.", informatie: "Information der HE zu Ihrer Reise. Prüfen Sie Ihre Reise im HE-Reiseplaner.", operationeel: "In Betrieb — keine aktuellen Störungen im Netz" })[t] || "Information der HE."; }
   function ready() { langSelect(); deStart();
     /* vensters die later verschijnen (Meldingen, UvB, Abonnementen, Storingsbeheer) hebben nog oude NL/FR-knoppen: ook die vervangen */
-    try { var lq = 0; new MutationObserver(function () { if (lq) return; lq = 1; setTimeout(function () { lq = 0; if (document.querySelector(".sblng:not([data-hsl])")) langSelect(); }, 0); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {} }
+    try { var lq = 0; new MutationObserver(function () { if (lq) return; lq = 1; setTimeout(function () { lq = 0; if (document.querySelector(".sblng:not([data-hsl])")) langSelect(); optFlat(); }, 0); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+    optFlat(); }
+  /* Een keuzelijst (<option>) kan geen opmaak tonen: <span class="nl">…</span><span class="fr">…</span> werd dan "2e klas2e classe".
+     Zulke opties krijgen gewoon de tekst in de taal van de site. */
+  function optFlat() { try { [].forEach.call(document.querySelectorAll("option"), function (o) { if (!o.firstElementChild) return; var n = o.querySelector(".nl"), f = o.querySelector(".fr"); if (!n && !f) return;
+    var l = {}; try { l = HS.lang(); } catch (e) {} o.textContent = ((l.fr && !l.nl ? f || n : n || f) || o).textContent; }); } catch (e) {} }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready); else setTimeout(ready, 0);
   // Het HS-logo: drie schuine blokken in rood, blauw en grijs
   function logo(h) {
