@@ -189,7 +189,7 @@ var UICSUM=(function(){
  function ssbSt(txt,num){if(txt&&/^[A-Z0-9 -]{3,5}$/.test(txt))return UICSUM.station(txt)||txt;if(num){var c=String(num).slice(-7);return UICSUM.station(c)||("UIC "+c)}return""}
  var SSBT={1:["Reservering","Réservation"],2:["Kaartje zonder reservering","Billet sans réservation"],3:["Groepskaartje","Billet de groupe"],4:["Pass","Pass"]};
  function fromSSB(d,out){var now=new Date().getUTCFullYear(),y=now-((now-d.year)%10+10)%10;if(y>now)y-=10;var iss=day(y,d.day||1,0);out.issued=iss;out.pnr=d.ticketNumber;
-  var doc={kind:SSBT[d.type]||["Kaartje","Billet"],from:ssbSt(d.fromTxt,d.fromNum),to:ssbSt(d.toTxt,d.toNum),cls:d.cls===1?1:d.cls===2?2:"",info:d.text||""};
+  var doc={kind:SSBT[d.type]||["Kaartje","Billet"],from:ssbSt(d.fromTxt,d.fromNum),to:ssbSt(d.toTxt,d.toNum),cls:d.cls===1?1:d.cls===2?2:"",info:d.text==="GATING_ONLY"?"Alleen voor de poortjes (GATING_ONLY)":d.text||""};
   var pax=[];if(d.adults)pax.push(d.adults+(d.adults===1?" volwassene":" volwassenen"));if(d.children)pax.push(d.children+(d.children===1?" kind":" kinderen"));doc.product=pax.join(", ");
   if(d.type===1){doc.date=add(iss,d.depDay,d.depTime);doc.time=true;doc.train=d.train;doc.seat=[d.coach?"rijtuig "+d.coach:"",d.place].filter(Boolean).join(" · ")}
   else if(d.first!=null){doc.validFrom=add(iss,d.first);doc.validUntil=add(iss,d.type===4?d.first+(d.maxDays||0):(d.last||d.first),1439)}
