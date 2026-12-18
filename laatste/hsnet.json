@@ -1,5 +1,5 @@
 {
- "gemaakt": "2026-12-17",
+ "gemaakt": "2026-12-18",
  "net": {
   "cal": [
    {
@@ -27,10 +27,10 @@
    },
    "gwc": {
     "Française": {
-     "l": "fr"
+     "l": ""
     },
     "Nederlands-Vlaamse": {
-     "l": "nl"
+     "l": ""
     }
    },
    "k1": 1.1,
@@ -11717,7 +11717,7 @@
   ],
   "plan": [],
   "poi": [],
-  "rev": "mxqbld2q",
+  "rev": "mxrd4iz0",
   "snet": [
    {
     "id": "nh8p39z4",
@@ -17588,7 +17588,7 @@
    }
   ],
   "sx": [],
-  "t": 1797437020274,
+  "t": 1797500060172,
   "td": [],
   "v": 1,
   "wp": [
@@ -18350,18 +18350,10 @@
   ]
  },
  "status": {
-  "at": "qmxotj61z",
-  "ats": [
-   "qmxotj61z",
-   "qmxhhn0y1"
-  ],
-  "de": "Streik in Kamelenep und Hoogezand. Die Züge halten nicht in Kamelenep und Hoogezand: Sie werden umgeleitet oder enden am Halt davor, und manche Züge beginnen am nächsten Halt. Es fahren keine Ersatzbusse. Dauer unbekannt.",
-  "dis": [],
-  "fr": "Grève à Kamelenep et Hoogezand. Les trains ne s’arrêtent pas à Kamelenep et Hoogezand : ils sont déviés ou ne vont pas plus loin que l’arrêt précédent, et certains trains partent de l’arrêt suivant. Pas de bus de remplacement. Durée inconnue.",
-  "hsl": [],
-  "ln": [],
-  "nl": "Staking in Kamelenep en Hoogezand. Treinen stoppen niet in Kamelenep en Hoogezand: ze rijden om of rijden niet verder dan de halte ervoor, en sommige treinen beginnen bij de volgende halte. Er rijden geen vervangende bussen. Duur onbekend.",
-  "t": 1797460967368,
-  "type": "staking"
+  "ended": "nacht",
+  "fr": "",
+  "nl": "",
+  "t": 1797566400000,
+  "type": "operationeel"
  }
 }
