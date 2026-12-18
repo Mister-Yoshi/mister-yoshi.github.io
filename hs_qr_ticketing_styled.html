@@ -276,7 +276,7 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
       <div class="off" id="camoff"><div><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/></svg><p><span class="nl">Start de camera en houd de QR- of Aztec-code van het kaartje in het kader.</span><span class="fr">Démarrez la caméra et placez le code QR ou Aztec du billet dans le cadre.</span></p></div></div>
      </div>
      <div class="ctl" id="cctl" hidden><button id="ctorch" type="button" hidden aria-label="Zaklamp / Lampe"><svg viewBox="0 0 24 24"><path d="M8 2h8l-1 6H9zM9 8h6v3l-1.5 2v9h-3v-9L9 11z"/></svg></button><div class="zm" id="czoom" hidden><span>1×</span><input type="range" id="czr" min="1" max="1" step="0.1" value="1" aria-label="Zoom"><span id="czv">1×</span></div><button id="cflip" type="button" hidden aria-label="Andere camera / Autre caméra"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><path d="M9 13a3 3 0 015-2l1 1M15 13a3 3 0 01-5 2l-1-1"/></svg></button></div>
-     <div class="scanacts il"><button class="go" id="cst" style="margin:0"><span class="nl">Camera starten</span><span class="fr">Démarrer la caméra</span></button><label class="ghost" id="cfl" style="margin:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer"><input type="file" id="cfi" accept="image/*" hidden><span class="nl">Foto kiezen</span><span class="fr">Choisir une photo</span></label></div>
+     <div class="scanacts il"><button class="go" id="cst" style="margin:0"><span class="nl">Camera starten</span><span class="fr">Démarrer la caméra</span></button></div>
      <p class="msg" id="azw" style="color:var(--yel)" hidden><span class="nl">Deze browser kan alleen QR-kaartjes lezen, geen Aztec. Gebruik Chrome op Android om ook Aztec-kaartjes te controleren.</span><span class="fr">Ce navigateur ne lit que les billets QR, pas les Aztec. Utilisez Chrome sur Android pour contrôler aussi les billets Aztec.</span></p>
      <p class="msg" id="sce" role="alert"></p>
     </div>
@@ -2339,14 +2339,6 @@ $("cst").onclick=function(){if(stream){camStop();return}scanErr("");
  needJsQR().then(function(){return camOpen()}).then(function(){$("camoff").hidden=true;$("vf").hidden=false;$("cst").innerHTML=T("Camera stoppen","Arrêter la caméra");scanning=true;loop()})
  .catch(function(e){camStop();scanErr(e&&e.name==="NotAllowedError"?T("Geen toegang tot de camera. Sta het toe in de browser.","Pas d’accès à la caméra. Autorisez-le dans le navigateur."):!stream&&!DET&&!window.jsQR?T("De QR-lezer kon niet laden. Controleer je verbinding.","Le lecteur QR n’a pas pu se charger. Vérifiez votre connexion."):T("Camera niet beschikbaar.","Caméra non disponible."))})};
 function camStop(){scanning=false;if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$("vid").srcObject=null;$("cctl").hidden=true;torchOn=false;$("camoff").hidden=false;$("vf").hidden=true;$("cst").innerHTML=T("Camera starten","Démarrer la caméra")}
-/* foto van een kaartje (of schermafbeelding) lezen: dezelfde Aztec-lezer als de camera, op een paar formaten */
-$("cfi").onchange=function(){var f=this.files&&this.files[0];this.value="";if(!f)return;$("sce").textContent="";
- $("sres").innerHTML='<div class="res idle"><p>'+T("Foto lezen…","Lecture de la photo…")+'</p></div>';
- var u=URL.createObjectURL(f),im=new Image();im.onload=function(){URL.revokeObjectURL(u);var W=im.naturalWidth,H=im.naturalHeight,sizes=[1280,900,1600,640],k=0;
-  function next(){if(k>=sizes.length){if(DET)return DET.detect(im).then(function(r){var h=r&&r[0];if(h&&h.rawValue)handle(h.rawValue);else none()}).catch(none);return none()}
-   var fr=frameGray(im,W,H,sizes[k++],false);azDecode(fr).then(function(b){if(b&&b.length)handle(bytesToLatin(b));else next()})}
-  function none(){result("bad",T("Geen code gevonden","Aucun code trouvé"),T("Op deze foto staat geen leesbare Aztec- of QR-code. Maak een scherpe foto recht van boven.","Aucun code Aztec ou QR lisible sur cette photo. Prenez une photo nette, bien de face."))}
-  next()};im.onerror=function(){URL.revokeObjectURL(u);$("sce").textContent=L.nl?"Dit bestand is geen afbeelding.":"Ce fichier n’est pas une image."};im.src=u};
 function loop(){if(!scanning||busy)return;var v=$("vid");if(v.readyState<2){setTimeout(loop,150);return}busy=true;
  read(v,v.videoWidth,v.videoHeight).then(function(txt){busy=false;if(txt&&scanning){scanning=false;handle(txt)}else if(scanning)setTimeout(loop,140)}).catch(function(){busy=false;if(scanning)setTimeout(loop,300)})}
 document.addEventListener("visibilitychange",function(){if(document.hidden&&stream)camStop()});
