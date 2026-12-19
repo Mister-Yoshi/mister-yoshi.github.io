@@ -29,7 +29,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await D.goto(base + "hs_in_dienst.html"); await D.waitForTimeout(800);
   // in dienst melden in HS In dienst
   await D.fill("#nr", "12345"); await D.fill("#nm", "Test"); await D.fill("#s0", "Assen");
-  await D.click("#bin"); await D.waitForTimeout(4200); // overgangsanimatie
+  await D.evaluate(() => document.getElementById("bin").click()); // schuifhendel: toetsenbord/hulpmiddel mag gewoon drukken await D.waitForTimeout(4200); // overgangsanimatie
   const st = () => D.evaluate(() => JSON.parse(localStorage.getItem("hsdienst")));
   ok((await st()).S.on, "in dienst gemeld in HS In dienst");
 
@@ -44,7 +44,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(/IC 2314/.test(await D.evaluate(() => document.body.innerText)), "HS In dienst toont de overstap uit de app meteen");
 
   // nu een overstap in HS In dienst (die had een oude stand in het geheugen): de app-overstap mag niet verdwijnen
-  await D.bringToFront(); await D.evaluate(() => { const d = document.querySelector("details.man"); if (d) d.open = true; }); await D.fill("#s1", "SPR 5012"); await D.click("#bov"); await D.waitForTimeout(400);
+  await D.bringToFront(); await D.evaluate(() => { window.ovOpen(); const d = document.querySelector("details.man"); if (d) d.open = true; }); await D.waitForTimeout(500); await D.fill("#s1", "SPR 5012"); await D.click("#bov"); await D.waitForTimeout(400);
   let L = (await st()).S.log.map((e) => e.s);
   ok(L.includes("IC 2314") && L.includes("SPR 5012"), "overstap in HS In dienst overschrijft die uit de app niet (" + L.filter(Boolean).join(", ") + ")");
 
