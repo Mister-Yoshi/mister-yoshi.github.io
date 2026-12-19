@@ -1,12 +1,12 @@
 /* HS-Diensten – vangnet voor de vensters (popups): Abonnementen, Meldingen, UvB, Beheer en Tegoed.
    1. Terug (Android-terugknop, terugvegen, Alt+←) sluit het open venster in plaats van HS-Diensten te verlaten.
-      Elk venster krijgt een eigen stap in de geschiedenis (#abonnementen, #meldingen, #uvb, #beheer, #tegoed).
+      Elk venster krijgt een eigen stap in de geschiedenis (#abonnementen, #meldingen, #uvb, #beheer, #tegoed, #personeel).
    2. Gaat er iets mis in een venster (een fout, of het blijft leeg), dan verschijnt bovenin een balk met
       "Opnieuw proberen" en "Sluiten" in plaats van een leeg scherm.
    Laden na hs.js en de vensterbestanden; gebruikt T() uit hs.js en de globale `unl` van de pagina. */
 (function () {
   "use strict";
-  var MAP = { ab: ["abonnementen", "HSAbo"], md: ["meldingen", "HSMeld"], uv: ["uvb", "HSUvb"], sb: ["beheer", "HSStoring"], rkd: ["tegoed", "HSTegoed"] };
+  var MAP = { ab: ["abonnementen", "HSAbo"], md: ["meldingen", "HSMeld"], uv: ["uvb", "HSUvb"], sb: ["beheer", "HSStoring"], rkd: ["tegoed", "HSTegoed"], psd: ["personeel", "HSPersoneel"] };
   var POP = false, SKIP = 0, ORDER = [];
   function mod(id) { return window[MAP[id][1]]; }
   function isOn() { try { return !!unl; } catch (e) { return true; } }

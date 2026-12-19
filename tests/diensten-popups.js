@@ -1,4 +1,4 @@
-// Rooktest van HS-Diensten: elk venster (Abonnementen, Meldingen, UvB, Beheer, Tegoed) openen en weer sluiten
+// Rooktest van HS-Diensten: elk venster (Abonnementen, Meldingen, UvB, Beheer, Tegoed, HS-personeel) openen en weer sluiten
 // met ✕, Esc en Terug, op computer en telefoon. Er mag nooit een leeg scherm overblijven en Terug mag
 // HS-Diensten niet verlaten. Ook: een fout in een venster geeft de foutbalk, en #tegoed opent het venster direct.
 // Draait in GitHub Actions (zie .github/workflows/start.yml). Lokaal: npm i playwright && npx playwright install chromium && node tests/diensten-popups.js
@@ -24,6 +24,7 @@ function worker(u, body) {
   if (/^check=/.test(q)) return { ok: true };
   if (/hsnet/.test(q)) return { ok: true, net: JSON.parse(NET).net || JSON.parse(NET) };
   if (/hsstatus/.test(q)) return { ok: true, status: { k: "ok" } };
+  if (/hspers=1/.test(q)) return { ok: true, list: [{ pid: "HS-101", nm: "HS-Personeel", fn: "mc", tr: true }, { pid: "HS-9", nm: "Kantoor", fn: "kt", tr: false }] };
   if (/rk=1/.test(q)) { const b = JSON.parse(body || "{}"); return b.op === "find" ? { ok: false, error: "onbekend" } : { ok: true, list: [] }; }
   return { ok: true, list: [], items: [], ab: [] };
 }
@@ -35,7 +36,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await new Promise((res) => srv.listen(0, res));
   const base = "http://127.0.0.1:" + srv.address().port + "/";
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  const IDS = { ab: "HSAbo", md: "HSMeld", uv: "HSUvb", sb: "HSStoring", rkd: "HSTegoed" };
+  const IDS = { ab: "HSAbo", md: "HSMeld", uv: "HSUvb", sb: "HSStoring", rkd: "HSTegoed", psd: "HSPersoneel" };
   for (const vp of [{ n: "computer", width: 1400, height: 900 }, { n: "telefoon", width: 400, height: 850, mob: true }]) {
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: !!vp.mob, isMobile: !!vp.mob });
     await ctx.addInitScript(() => { try { sessionStorage.setItem("hs_tok", "test-token"); } catch (e) {} });

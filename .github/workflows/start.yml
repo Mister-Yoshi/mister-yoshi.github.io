@@ -26,6 +26,7 @@ on:
       - "hs-uvb.js"
       - "hs-storing.js"
       - "hs-tegoed.js"
+      - "hs-personeel.js"
       - "hs-de.js"
       - "tests/fixtures/**"
       - ".github/workflows/start.yml"

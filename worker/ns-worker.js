@@ -86,6 +86,39 @@ async function handle(req, env, ctx) {
       return out({ ok: false, error: "op" }, 400);
     }
 
+    // HS-personeel: eigen register (?hspers=1, POST {token, op: list | save | del | import}). Los van abonnementen.
+    //   kern hspers = { <pid>: { nm, fn, tr, t } }   fn = mc | co | st | vl | kt | ov   tr = rijdt op de trein
+    if (q.has("hspers")) {
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
+      const pub = (o) => Object.keys(o).map((pid) => ({ pid, nm: o[pid].nm, fn: o[pid].fn, tr: !!o[pid].tr })).sort((a, c) => a.pid.localeCompare(c.pid, undefined, { numeric: true }));
+      const all = async () => (await kern(env, { op: "get", k: "hspers" })).v || {};
+      const okPid = (v) => { v = String(v || "").trim().toUpperCase(); return /^[A-Z0-9-]{1,12}$/.test(v) ? v : ""; };
+      if (b.op === "list") return out({ ok: true, list: pub(await all()) });
+      if (b.op === "save") {
+        const pid = okPid(b.pid), old = b.old ? okPid(b.old) : "";
+        const nm = String(b.nm || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 40);
+        if (!pid) return out({ ok: false, error: "pid" }, 400);
+        if (!nm) return out({ ok: false, error: "naam" }, 400);
+        const fn = PERS_FN.includes(b.fn) ? b.fn : "ov", A = await all();
+        if (pid !== old && A[pid]) return out({ ok: false, error: "piddub" }, 409);
+        if (old && old !== pid) await kern(env, { op: "mset", k: "hspers", key: old, val: null });
+        await kern(env, { op: "mset", k: "hspers", key: pid, val: { nm, fn, tr: !!b.tr, t: Date.now() } });
+        return out({ ok: true, list: pub(await all()) });
+      }
+      if (b.op === "del") { const pid = okPid(b.pid); if (pid) await kern(env, { op: "mset", k: "hspers", key: pid, val: null }); return out({ ok: true, list: pub(await all()) }); }
+      // eenmalig overnemen: Personeel ID's uit de personeelsabonnementen die nog niet in het register staan
+      if (b.op === "import") {
+        const A = await all(), r = await env.HS_KV.list({ prefix: "hsab:" }); let n = 0;
+        for (const k of r.keys) { const a = JSON.parse((await env.HS_KV.get(k.name)) || "null");
+          if (!a || !a.pid || a.in || !(a.prod || []).includes("pers") || A[a.pid]) continue;
+          A[a.pid] = 1; n++; await kern(env, { op: "mset", k: "hspers", key: a.pid, val: { nm: a.naam, fn: "ov", tr: true, t: Date.now() } }); }
+        return out({ ok: true, n, list: pub(await all()) });
+      }
+      return out({ ok: false, error: "op" }, 400);
+    }
+
     // OVapi: live passages per halte (?ov=<TimingPointCode>[,<code>...], max. 40). Hoofdbron voor bus/tram/metro.
     if (q.has("ov")) {
       const codes = (q.get("ov") || "").split(",").map((c) => c.trim()).filter((c) => /^[A-Za-z0-9:_-]{3,20}$/.test(c)).slice(0, 40);
@@ -1914,6 +1947,7 @@ async function hsVandaagEmbed(env) {
        hsabk:<code> = nr (koppellink, 7 dagen, eenmalig)              hsab-seq = volgnummer
    Code in de Aztec: HSAB1.<nr>.<stap>.<mac>  (stap = 30 s, mac = HMAC-SHA256(sec, "HSAB1.<nr>.<stap>") eerste 12 bytes, base64url)
    Alleen een naam (of bijnaam): geen geboortedatum, foto of e-mail. */
+const PERS_FN = ["mc", "co", "st", "vl", "kt", "ov"];
 const ABPROD = ["pers", "vrij", "dalvrij", "wkvrij", "dal40", "wk40"];
 const abB64 = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const abRand = (n) => abB64(crypto.getRandomValues(new Uint8Array(n)));
@@ -2432,7 +2466,7 @@ async function rkApi(env, b, req) {
    Daarom gaan deze sleutels via één Durable Object (binding KERN, één exemplaar "kern"). Bij het eerste gebruik van een sleutel
    neemt HsKern de waarde uit KV over; na elke wijziging schrijft hij een kopie terug naar KV (reservekopie en voor de back-up).
    Zonder binding (lokaal testen, of als Cloudflare de koppeling mist) draait dezelfde logica direct op KV. */
-const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a" };
+const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk)/.test(b.op || "")) return sesRun(X, b);
