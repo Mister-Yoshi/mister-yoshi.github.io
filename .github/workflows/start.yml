@@ -27,6 +27,8 @@ on:
       - "hs-storing.js"
       - "hs-tegoed.js"
       - "hs-personeel.js"
+      - "hs-kaart.js"
+      - "hs_dienstkaart.html"
       - "hs-de.js"
       - "tests/fixtures/**"
       - ".github/workflows/start.yml"

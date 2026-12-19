@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>HS-dienstkaart</title>
+<!-- og:start (gemaakt door scripts/og.mjs, niet met de hand aanpassen) -->
+<meta name="description" content="Een gedeelde dienstkaart van HS-personeel. De link werkt 1 dag.">
+<meta property="og:site_name" content="Hoggynesische Spoorwegen · CFH">
+<meta property="og:type" content="website">
+<meta property="og:title" content="HS-dienstkaart · Fiche de service CFH">
+<meta property="og:description" content="Een gedeelde dienstkaart van HS-personeel. De link werkt 1 dag. / Une fiche de service partagée par le personnel CFH. Le lien fonctionne 1 jour.">
+<meta property="og:url" content="https://mister-yoshi.github.io/hs_dienstkaart.html">
+<meta property="og:image" content="https://mister-yoshi.github.io/images/og/hs_dienstkaart.jpg?v=20261215">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="HS-dienstkaart · Fiche de service CFH">
+<meta property="og:locale" content="nl_NL"><meta property="og:locale:alternate" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<!-- og:end -->
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-kaart.js?v=20261220a"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* HS – gedeelde dienstkaart (alleen lezen). Opent een link uit HS In dienst; 1 dag geldig. */
+:root{color-scheme:dark;--bg:#040814;--ink:#eef3fc;--dm:#93a3c2;--card:#0c1630;--ln:#1d2c52;--red:#e8213f;--blue:#4d82e0;--grey:#9aa2ad;--amb:#ffb020;--nv:#0b1630;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 600px at 80% -10%,#13285a 0,transparent 60%),var(--bg);color:var(--ink);font:15px/1.45 Outfit,"Helvetica Neue",Arial,sans-serif;padding-bottom:env(safe-area-inset-bottom,0px)}
+button,a.btn{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid #ffc917;outline-offset:2px}
+.hid{display:none!important}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:rgba(4,8,20,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.06)}
+header svg{width:40px;height:26px;flex:none}
+.br{flex:1;line-height:1.15}.br b{font-size:17px;font-weight:800;display:block}.br small{font-size:12px;color:var(--dm)}
+.lg{display:flex;background:#0e1a36;border-radius:11px;padding:3px}
+.lg button{background:none;border:0;color:var(--dm);font:700 12px Outfit,sans-serif;padding:6px 9px;border-radius:8px}
+.lg button.on{background:#fff;color:#0b1630}
+main{max-width:520px;margin:0 auto;padding:16px 16px 28px;display:flex;flex-direction:column;gap:14px}
+.prn{border-radius:24px;background:#0b1530;border:1px solid #23407c;padding:12px 12px 0;overflow:hidden}
+.slot{height:8px;border-radius:8px;background:#02050d;box-shadow:inset 0 2px 3px #000}
+.pp{margin:0 10px;animation:print 1.6s .2s cubic-bezier(.3,.7,.2,1) both}
+@keyframes print{0%{transform:translateY(-102%)}60%{transform:translateY(-6%)}100%{transform:none}}
+.tk{background:#f4f1ea;color:var(--nv);border-radius:0 0 16px 16px;padding:16px 16px 14px}
+.tl{display:flex;justify-content:space-between;align-items:center}.tl>span:last-child{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.lgo{display:flex;gap:3px;background:var(--nv);border-radius:7px;padding:5px 7px}.lgo i{width:12px;height:9px;transform:skewX(-18deg)}
+.tk h1{margin:10px 0 2px;font-size:25px;line-height:1.1;font-weight:900;overflow-wrap:anywhere}.tk .sub{color:#4b5875;font-size:13px}
+.tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;padding:12px 0;border-top:2px dashed #c9c3b6;border-bottom:2px dashed #c9c3b6}
+.tg small{display:block;font-size:11px;color:#6a7690;font-weight:600}.tg b{font:600 21px var(--mono)}
+.tk h2{margin:0 0 8px;font-size:12.5px;color:#6a7690;font-weight:600}
+.tr{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.tr li{display:grid;grid-template-columns:50px auto minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.tr .t{font:600 14px var(--mono)}
+.tr .b{font:800 11px Outfit,sans-serif;background:var(--nv);color:#fff;border-radius:6px;padding:3px 7px;white-space:nowrap}.tr .b.h{background:#8e1f33}
+.tr .r{color:#2b3956;font-weight:600;overflow-wrap:anywhere}
+.tr li.pz{grid-template-columns:50px 1fr}.tr li.pz span:last-child{color:#a2660a;font-weight:700}
+.tr li.none{display:block;color:#4b5875}
+.bc{height:34px;margin-top:14px;background:repeating-linear-gradient(90deg,var(--nv) 0 2px,transparent 2px 4px,var(--nv) 4px 7px,transparent 7px 9px,var(--nv) 9px 10px,transparent 10px 13px)}
+.ft{display:flex;justify-content:space-between;gap:8px;font:600 11px var(--mono);color:#4b5875;margin-top:6px}
+.exp{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.35);color:#ffd48a;font-size:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:16px;border:1px solid #23407c;background:#111f42;font-weight:700;text-decoration:none;width:100%}
+.btn.p{background:linear-gradient(135deg,#2a5bc4,var(--blue));border:0}
+.gone{margin-top:30px;text-align:center;padding:26px 18px;border-radius:24px;background:var(--card);border:1px solid var(--ln)}
+.gone .ic{width:84px;height:84px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:#16264d;font-size:38px}
+.gone h1{margin:0 0 6px;font-size:22px}.gone p{margin:0 auto 16px;color:var(--dm);max-width:32ch}
+.ld{margin-top:60px;text-align:center;color:var(--dm)}
+.foot{color:#6f7ea3;font-size:12px;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 44 30" aria-hidden="true"><polygon points="8,0 22,0 14,30 0,30" fill="#e8213f"/><polygon points="20,0 34,0 26,30 12,30" fill="#4d82e0" transform="translate(4,0)"/><polygon points="32,0 46,0 38,30 24,30" fill="#9aa2ad" transform="translate(-2,0)"/></svg>
+<div class="br"><b id="hd"></b><small id="hs"></small></div>
+<div class="lg notr"><button id="bn">NL</button><button id="bf">FR</button><button id="bd">DE</button></div>
+</header>
+<main>
+<p class="ld" id="ld" role="status"></p>
+<section class="hid" id="ok">
+ <div class="prn"><div class="slot"></div><div class="pp"><div class="tk" id="tk"></div></div></div>
+</section>
+<div class="exp hid" id="exp" role="note"><span aria-hidden="true">⏳</span><span id="expt"></span></div>
+<button type="button" class="btn p hid" id="save"></button>
+<section class="gone hid" id="gone"><div class="ic" aria-hidden="true">⌛</div><h1 id="gh"></h1><p id="gp"></p><a class="btn" id="gb" href="index.html"></a></section>
+<p class="foot" id="ft"></p>
+</main>
+<script>
+if(window.HSDE)Object.assign(HSDE.x,{"Overstappen":"Umstiege"});
+const T={nl:{brand:"HS",sub:"Hoggynesische Spoorwegen",live:"Nog in dienst",bye:"Dienst afgesloten",card:"Dienstkaart",fn:["Machinist","Conducteur","Stationsmedewerker","Overig"],wt:"Werktijd",ovs:"Overstappen",pzt:"Pauze",
+ hd:"HS-dienstkaart",by:"gedeeld door {n}",ld:"Dienstkaart laden…",tr:"Treinen en pauzes",pz:"Pauze",none:"Geen treinen vastgelegd.",exp:"Deze link werkt nog tot {t}.",save:"Plaatje opslaan",
+ gh:"Deze link is verlopen",gp:"Gedeelde dienstkaarten zijn 1 dag te zien. Vraag de collega om een nieuwe link.",gb:"Naar HS",net:"Geen verbinding. Probeer het later opnieuw.",ft:"Alleen-lezen kopie, gedeeld via HS In dienst",fname:"dienstkaart"},
+ fr:{brand:"CFH",sub:"Chemin de Fer Hoggynesiéns",live:"Toujours en service",bye:"Service terminé",card:"Fiche de service",fn:["Conducteur de train","Chef de train","Employé de gare","Autre"],wt:"Temps de travail",ovs:"Changements",pzt:"Pause",
+ hd:"Fiche de service CFH",by:"partagée par {n}",ld:"Chargement de la fiche…",tr:"Trains et pauses",pz:"Pause",none:"Aucun train enregistré.",exp:"Ce lien fonctionne jusqu’à {t}.",save:"Enregistrer l’image",
+ gh:"Ce lien a expiré",gp:"Les fiches partagées restent visibles 1 jour. Demande un nouveau lien à ton collègue.",gb:"Vers CFH",net:"Pas de connexion. Réessaie plus tard.",ft:"Copie en lecture seule, partagée via CFH En service",fname:"fiche-service"}};
+const API="https://hs-trein.mitchell-middelbosch.workers.dev/";
+const $=id=>document.getElementById(id),esc=x=>String(x==null?"":x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const LC=window.HS&&HS.langCode?HS.langCode():"nl",lang=LC==="fr"?"fr":"nl",t=T[lang],DE=LC==="de",LOC=DE?"de-DE":lang==="fr"?"fr-BE":"nl-NL";
+const f=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
+/* tekst met één ingevulde waarde: de vaste delen worden vertaald (DE), de waarde niet */
+const fill=(s,k,v)=>s.split("{"+k+"}").map(x=>"<span>"+esc(x)+"</span>").join("<span class='notr'>"+esc(v)+"</span>");
+const hm=x=>new Date(x).toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"});
+document.documentElement.lang=DE?"de":lang;document.title=t.hd;
+$("bn").classList.toggle("on",LC==="nl");$("bf").classList.toggle("on",LC==="fr");$("bd").classList.toggle("on",DE);
+[["bn","nl"],["bf","fr"],["bd","de"]].forEach(([id,c])=>$(id).onclick=()=>{if(LC!==c&&HS.setLang)HS.setLang(c)});
+$("hd").textContent=t.hd;$("ld").textContent=t.ld;$("save").innerHTML="<span aria-hidden='true'>📥 </span><span>"+esc(t.save)+"</span>";$("gh").textContent=t.gh;$("gp").textContent=t.gp;$("gb").textContent=t.gb;$("ft").textContent=t.ft;
+let D=null;
+function gone(net){$("ld").classList.add("hid");$("gone").classList.remove("hid");if(net){$("gh").textContent="";$("gp").textContent=t.net}}
+function draw(c,exp){D=c;const legs=HSKaart.legs(c),items=(c.log||[]).slice().sort((a,b)=>a.t-b.t),work=Math.max(0,c.end-c.t-(c.pt||0));
+ const rows=legs.map(l=>({t:l.t,l})).concat(items.filter(e=>e.pz).map(e=>({t:e.t,p:e}))).sort((a,b)=>a.t-b.t);
+ const day=new Date(c.t).toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ $("hs").innerHTML=fill(t.by,"n",c.nm);
+ $("tk").innerHTML="<div class='tl'><span class='lgo'><i style='background:#e8213f'></i><i style='background:#4d82e0'></i><i style='background:#9aa2ad'></i></span><span>"+esc(t.card)+"</span></div>"+
+  "<h1 class='notr'>"+esc(c.nm)+"</h1><div class='sub'><span>"+esc(t.fn[c.fn]||"")+"</span>"+(c.nr?" · <span class='notr'>"+esc(c.nr)+"</span>":"")+" · <span class='notr'>"+esc(day)+"</span></div>"+
+  "<div class='tg'><div><small>"+esc(t.wt)+"</small><b>"+HSKaart.dur(work).slice(0,5)+"</b></div><div><small>"+esc(t.ovs)+"</small><b>"+items.filter(e=>!e.pz).length+"</b></div><div><small>"+esc(t.pzt)+"</small><b>"+Math.round((c.pt||0)/60000)+"m</b></div></div>"+
+  "<h2>"+esc(t.tr)+"</h2><ul class='tr'>"+(rows.length?rows.map(r=>{if(r.p)return"<li class='pz'><span class='t'>"+hm(r.t)+"</span><span><span>"+esc(t.pz)+"</span> · "+Math.max(1,Math.round(r.p.pz/60000))+" min</span></li>";
+   const pp=HSKaart.legParts(r.l.s),ty=pp.ty||r.l.s,h=/^(HST|TGV)\b/.test(ty),rt=r.l.at||r.l.off?(r.l.at||"…")+" → "+(r.l.off||pp.to||"…"):(pp.to?"→ "+pp.to:"");
+   return"<li><span class='t'>"+hm(r.l.t)+"</span><span class='b notr"+(h?" h":"")+"'>"+esc(ty)+"</span><span class='r notr'>"+esc(rt)+"</span></li>"}).join(""):"<li class='none'>"+esc(t.none)+"</li>")+"</ul>"+
+  "<div class='bc'></div><div class='ft notr'><span>"+hm(c.t)+" → "+hm(c.end)+"</span><span>"+esc(DE?"HE":t.brand)+(c.nr?" · "+esc(c.nr):"")+"</span></div>";
+ const ex=new Date(exp),d=ex.toLocaleDateString(LOC,{weekday:"long"});
+ $("expt").innerHTML=fill(t.exp,"t",d+" "+hm(exp));
+ ["ok","exp","save"].forEach(k=>$(k).classList.remove("hid"));$("ld").classList.add("hid")}
+$("save").onclick=()=>{if(!D)return;const nm=t.fname+"-"+new Date(D.t).toISOString().slice(0,10)+".png";
+ (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>HSKaart.png(D,t,lang)).then(b=>{const file=new File([b],nm,{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file],title:t.card}).catch(()=>{});
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)})};
+const Q=new URLSearchParams(location.search),code=Q.get("code")||"";
+if(!/^[A-Za-z0-9]{32}$/.test(code))gone();
+else fetch(API+"?dk="+encodeURIComponent(code)+"&p="+encodeURIComponent(Q.get("p")||"")+"&d="+encodeURIComponent(Q.get("d")||"")).then(r=>r.json().catch(()=>({})).then(j=>({s:r.status,j})))
+ .then(({s,j})=>{if(j&&j.ok&&j.card)draw(j.card,j.exp);else gone(s>=500)}).catch(()=>gone(true));
+</script>
+</body>
+</html>

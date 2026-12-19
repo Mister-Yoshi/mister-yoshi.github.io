@@ -17,7 +17,7 @@
 <meta property="og:locale" content="nl_NL"><meta property="og:locale:alternate" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <!-- og:end -->
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-dienst.js?v=20261219a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-dienst.js?v=20261219a"></script><script src="hs-kaart.js?v=20261220a"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -220,6 +220,12 @@ details.man>summary{cursor:pointer;color:#9ec0ff;font-weight:600;padding:6px 0}
 details.man[open]{display:flex;flex-direction:column;gap:10px}
 .edr{display:flex;gap:8px}.edr .pbtn{flex:1}
 .pbtn.red{color:#ff8a80;border-color:rgba(232,33,63,.5)}.pbtn.red.sure{background:rgba(232,33,63,.25)}
+/* deelblad: link of plaatje */
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px;border-radius:18px;background:var(--card);border:1px solid #1f2f58;transition:border-color .2s,background .2s}
+.opt.on{border-color:var(--ok);background:linear-gradient(160deg,rgba(62,224,161,.14),var(--card) 70%)}
+.opt .ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#16305f;font-size:20px}
+.opt b{display:block;font-size:15.5px}.opt small{display:block;color:var(--dm);font-size:12.5px;line-height:1.35}
+.lnkb{padding:10px 12px;border-radius:14px;background:#050b1c;border:1px dashed #2c4581;font:500 12px var(--mono);color:#cfd9ef;overflow-wrap:anywhere;animation:pop .4s cubic-bezier(.2,1.3,.4,1)}
 /* dienstkaart */
 .prn{position:relative;border-radius:24px;background:#0b1530;border:1px solid #23407c;padding:12px 12px 0;overflow:hidden}
 .prn .slot{height:8px;border-radius:8px;background:#02050d;box-shadow:inset 0 2px 3px #000}
@@ -344,6 +350,13 @@ html.bg *,html.bg *::before,html.bg *::after{animation-play-state:paused!importa
  <button type="button" class="pbtn blue w" id="esv"></button><div class="edr"><button type="button" class="pbtn red" id="edel"></button><button type="button" class="pbtn" id="ecn"></button></div>
 </div></div>
 
+<div class="sh" id="dsh"><div class="bd" data-x></div><div class="pn" role="dialog" aria-modal="true" aria-labelledby="dsht">
+ <div class="grab"></div><div class="shh"><h3 id="dsht"></h3><button type="button" class="shx" data-x>✕</button></div>
+ <p class="mu" id="dsub" style="margin:-6px 0 0"></p>
+ <button type="button" class="opt" id="dlk"><span class="ic" aria-hidden="true">🔗</span><span><b id="dlkt"></b><small id="dlks"></small></span></button>
+ <div id="dlw" class="fld hid" style="gap:10px"><div class="lnkb notr" id="dlu"></div><div class="mu" id="dli" role="status"></div><div class="edr"><button type="button" class="pbtn" id="dlc"></button><button type="button" class="pbtn blue" id="dls"></button></div><button type="button" class="lnk" id="dlx"></button></div>
+ <button type="button" class="opt" id="dim"><span class="ic" aria-hidden="true">🖼️</span><span><b id="dimt"></b><small id="dims"></small></span></button>
+</div></div>
 <datalist id="stl"></datalist>
 <div class="fx" id="fx" aria-hidden="true"><i class="sw"></i><i class="sw"></i><i class="sw"></i><div class="msg"><div><svg viewBox="0 0 90 90"><circle cx="45" cy="45" r="38"/><path class="ok" d="M28 46l12 12 22-26"/><path class="go" d="M24 45h38M48 29l16 16-16 16"/></svg><b id="fxt"></b><span id="fxs"></span></div></div></div>
 <div class="tst" id="tst" role="status"></div>
@@ -365,8 +378,8 @@ if(window.HSDE){Object.assign(HSDE.x,{"Vul alle velden in.":"Füll alle Felder a
  "Overstappen":"Umstiege","Al gemaakte overstappen (optioneel)":"Bereits gemachte Umstiege (optional)","Overgestapt op andere trein":"In anderen Zug umgestiegen","Nog geen overstappen":"Noch keine Umstiege",
  "Overstappen in deze dienst":"Umstiege in diesem Dienst","Overstap aanpassen":"Umstieg ändern","Pauze aanpassen":"Pause ändern","Overstap opgeslagen":"Umstieg gespeichert","Logboek":"Logbuch","Zeker?":"Sicher?"});
  HSDE.p.unshift([/^(\d+) diensten · (.+) gewerkt · (\d+) overstappen$/,"$1 Dienste · $2 gearbeitet · $3 Umstiege"],[/^1 dienst · (.+) gewerkt · (\d+) overstappen$/,"1 Dienst · $1 gearbeitet · $2 Umstiege"],[/^(\d+) overstap(pen)?$/,(m,n)=>n+(n==="1"?" Umstieg":" Umstiege")],[/^(.+) · (\d+) overstap(pen)?$/,(m,a,n)=>a+" · "+n+(n==="1"?" Umstieg":" Umstiege")])}
-Object.assign(T.nl,{ready:"Klaar voor je dienst?",lps:"Wie ben je?",pq:"Zoek je naam of nummer",pmn:"Niet in de lijst? Zelf invullen",pmb:"Kies uit de lijst",lev:"Schuif om in dienst te gaan",levh:"Schuif de knop naar rechts",t0s:"Ingestapt om",t0a:"aanpassen",wtl:"werktijd · uren : minuten",pbh:"pauze · werktijd staat stil",rbb:"Uitstap kiezen",strl:"Treinen",osht:"Overstap",pl1:"+1 overstap zonder trein",dk1:"Overstap",dk2:"Pauze",dk2b:"Verder",dk3:"Uitstap",hold:"Houd vast om uit dienst te gaan",holdh:"Houd de knop even vast",s0e:"Dienst gestart",knew:"Klaar",kup:"Overstap opgeslagen",pzs:"Pauze gestart",pze:"Pauze voorbij",noff:"Nog geen trein om uit te stappen",nst:"geen trein gekozen"});
-Object.assign(T.fr,{ready:"Prêt pour ton service ?",lps:"Qui es-tu ?",pq:"Cherche ton nom ou matricule",pmn:"Pas dans la liste ? Saisir soi-même",pmb:"Choisir dans la liste",lev:"Glisse pour prendre ton service",levh:"Glisse le bouton vers la droite",t0s:"Monté à",t0a:"modifier",wtl:"temps de travail · heures : minutes",pbh:"pause · le temps de travail est arrêté",rbb:"Choisir la descente",strl:"Trains",osht:"Changement de train",pl1:"+1 changement sans train",dk1:"Changement",dk2:"Pause",dk2b:"Reprendre",dk3:"Descente",hold:"Maintiens pour terminer le service",holdh:"Maintiens le bouton appuyé",s0e:"Service commencé",knew:"Terminé",kup:"Changement enregistré",pzs:"Pause commencée",pze:"Pause terminée",noff:"Pas encore de train pour descendre",nst:"pas de train choisi"});
+Object.assign(T.nl,{dlk:"Link (1 dag geldig)",dlks:"Wie de link heeft, ziet je kaartje als pagina.",dim:"Plaatje",dims:"Het kaartje als afbeelding.",dmk:"Link maken…",dcp:"Kopiëren",dsh:"Delen…",dmade:"Link gemaakt",dcopied:"Link gekopieerd",drev:"Link intrekken",dreved:"Link ingetrokken",dveel:"Te veel links gemaakt. Probeer het over een uur opnieuw.",dfail:"Link maken lukte niet. Probeer het later opnieuw.",dtill:"Werkt tot",ready:"Klaar voor je dienst?",lps:"Wie ben je?",pq:"Zoek je naam of nummer",pmn:"Niet in de lijst? Zelf invullen",pmb:"Kies uit de lijst",lev:"Schuif om in dienst te gaan",levh:"Schuif de knop naar rechts",t0s:"Ingestapt om",t0a:"aanpassen",wtl:"werktijd · uren : minuten",pbh:"pauze · werktijd staat stil",rbb:"Uitstap kiezen",strl:"Treinen",osht:"Overstap",pl1:"+1 overstap zonder trein",dk1:"Overstap",dk2:"Pauze",dk2b:"Verder",dk3:"Uitstap",hold:"Houd vast om uit dienst te gaan",holdh:"Houd de knop even vast",s0e:"Dienst gestart",knew:"Klaar",kup:"Overstap opgeslagen",pzs:"Pauze gestart",pze:"Pauze voorbij",noff:"Nog geen trein om uit te stappen",nst:"geen trein gekozen"});
+Object.assign(T.fr,{dlk:"Lien (valable 1 jour)",dlks:"Qui a le lien voit ta fiche comme une page.",dim:"Image",dims:"La fiche en image.",dmk:"Création du lien…",dcp:"Copier",dsh:"Partager…",dmade:"Lien créé",dcopied:"Lien copié",drev:"Retirer le lien",dreved:"Lien retiré",dveel:"Trop de liens créés. Réessaie dans une heure.",dfail:"Impossible de créer le lien. Réessaie plus tard.",dtill:"Valable jusqu’à",ready:"Prêt pour ton service ?",lps:"Qui es-tu ?",pq:"Cherche ton nom ou matricule",pmn:"Pas dans la liste ? Saisir soi-même",pmb:"Choisir dans la liste",lev:"Glisse pour prendre ton service",levh:"Glisse le bouton vers la droite",t0s:"Monté à",t0a:"modifier",wtl:"temps de travail · heures : minutes",pbh:"pause · le temps de travail est arrêté",rbb:"Choisir la descente",strl:"Trains",osht:"Changement de train",pl1:"+1 changement sans train",dk1:"Changement",dk2:"Pause",dk2b:"Reprendre",dk3:"Descente",hold:"Maintiens pour terminer le service",holdh:"Maintiens le bouton appuyé",s0e:"Service commencé",knew:"Terminé",kup:"Changement enregistré",pzs:"Pause commencée",pze:"Pause terminée",noff:"Pas encore de train pour descendre",nst:"pas de train choisi"});
 let cf=0,lang="nl",S={on:false,t:0,nr:"",nm:"",fn:0,s0:"",log:[]},LAST=null,HIST=[];
 const $=id=>document.getElementById(id);
 const RM=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -538,8 +551,8 @@ $("t0").addEventListener("input",()=>{$("t0v").textContent=$("t0").value});
 let SHO=null;
 function shOpen(id){const x=$(id);x.classList.add("open");SHO=id;document.body.style.overflow="hidden"}
 function shClose(id){const x=$(id||SHO);if(!x)return;x.classList.remove("open");if(SHO===x.id)SHO=null;if(!document.querySelector(".sh.open"))document.body.style.overflow=""}
-document.querySelectorAll(".sh").forEach(x=>x.addEventListener("click",e=>{if(e.target.closest("[data-x]")){if(x.id==="edw")edClose();else ovClose()}}));
-document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(ED>=0)edClose();else if(SHO==="osh")ovClose()});
+document.querySelectorAll(".sh").forEach(x=>x.addEventListener("click",e=>{if(e.target.closest("[data-x]")){if(x.id==="edw")edClose();else if(x.id==="dsh")shClose("dsh");else ovClose()}}));
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(ED>=0)edClose();else if(SHO==="osh")ovClose();else if(SHO==="dsh")shClose("dsh")});
 function ovOpen(){const t=T[lang];if(!S.on||S.p)return;OFF=-1;$("osht").textContent=t.osht;$("nbw").classList.remove("hid");$("manw").classList.remove("hid");$("pl1").classList.remove("hid");$("offp").classList.add("hid");$("nbl").innerHTML="";$("nbi").textContent="";shOpen("osh");$("bnb").click()}
 function ovClose(){if(OFF>=0||OFF===-2){OFF=-1}$("offp").classList.add("hid");$("offl").innerHTML="";shClose("osh")}
 window.ovOpen=ovOpen;
@@ -628,59 +641,13 @@ function kaartDraw(){const k=$("kaart"),show=!S.on&&LAST&&!KHIDE&&Date.now()-(LA
  const lastOff=(items.filter(e=>!e.pz&&e.off).slice(-1)[0]||{}).off||D.troff||"";
  $("kh").textContent=t.bye;
  $("tk").innerHTML="<div class='tl'><span class='lgo'><i style='background:#e8213f'></i><i style='background:#4d82e0'></i><i style='background:#9aa2ad'></i></span><span style='text-transform:uppercase'>"+esc(t.card)+"</span></div>"+
-  "<h3>"+esc(D.nm)+"</h3><div class='sub'><span>"+esc(t.fn[D.fn]||"")+"</span> · <span class='notr'>"+esc(new Date(D.t).toLocaleDateString(LOC(),{weekday:"short",day:"numeric",month:"short"}))+"</span></div>"+
+  "<h3 class='notr'>"+esc(D.nm)+"</h3><div class='sub'><span>"+esc(t.fn[D.fn]||"")+"</span> · <span class='notr'>"+esc(new Date(D.t).toLocaleDateString(LOC(),{weekday:"short",day:"numeric",month:"short"}))+"</span></div>"+
   "<div class='tg'><div><small>"+esc(t.wt)+"</small><b>"+dur(work).slice(0,5)+"</b></div><div><small>"+esc(t.ovs)+"</small><b>"+n+"</b></div><div><small>"+esc(t.pzt)+"</small><b>"+Math.round((D.pt||0)/60000)+"m</b></div></div>"+
   "<div class='rt'>"+esc(D.s0)+" "+hm(D.t)+" → "+(lastOff?esc(lastOff)+" ":"")+hm(D.end)+(trs.length?"<br>"+esc(trs.slice(0,4).join(" · ")):"")+"</div><div class='bc'></div>";
  const p=$("prn");p.classList.toggle("print",!!PRINT&&!RM());PRINT=0}
 $("knew").onclick=()=>{KHIDE=1;render();setTimeout(()=>{try{$("pq").offsetParent?$("pq").focus():$("nr").focus()}catch(e){}},50)};
 /* ---------- dienstkaart als PNG ---------- */
-function cardPNG(D){/* deelplaatje: de dienstkaart uit de printer (ontwerp A, 1080 × 1350) */
- const DEc=!!(window.HS&&HS.isDE&&HS.isDE()&&HS.de),t=T[lang],L=DEc?"de-DE":lang==="fr"?"fr-BE":"nl-NL",X=s=>DEc?HS.de(s):s,
-  W3=(nl,fr,de)=>DEc?de:lang==="fr"?fr:nl,live=!D.end,end=D.end||Date.now(),W=1080,H=1350;
- const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
- const F=(w,z,m)=>w+" "+z+"px "+(m?"'IBM Plex Mono', ui-monospace, monospace":"Outfit, 'Helvetica Neue', Arial, sans-serif");
- const R="#e8213f",B="#4d82e0",G="#9aa2ad",NV="#0b1630";
- const fit=(s,mx)=>{s=String(s);if(g.measureText(s).width<=mx)return s;while(s.length>2&&g.measureText(s+"…").width>mx)s=s.slice(0,-1);return s+"…"};
- const logo=(x,y,z)=>[R,B,G].forEach((col,i)=>{const o=i*z*1.15;g.fillStyle=col;g.beginPath();g.moveTo(x+o+z*.42,y);g.lineTo(x+o+z*1.12,y);g.lineTo(x+o+z*.7,y+z*1.1);g.lineTo(x+o,y+z*1.1);g.fill()});
- /* achtergrond */
- let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,"#0d1d45");gr.addColorStop(1,"#040814");g.fillStyle=gr;g.fillRect(0,0,W,H);
- gr=g.createRadialGradient(W*.9,0,0,W*.9,0,760);gr.addColorStop(0,"rgba(77,130,224,.32)");gr.addColorStop(1,"rgba(77,130,224,0)");g.fillStyle=gr;g.fillRect(0,0,W,H);
- g.save();g.globalAlpha=.18;g.translate(760,-40);g.transform(1,0,-.32,1,0,0);[R,B,G].forEach((col,i)=>{g.fillStyle=col;g.fillRect(i*80,0,62,520)});g.restore();
- logo(72,70,40);g.fillStyle="#fff";g.font=F(800,40);const BR=X(t.brand);g.fillText(BR,230,110);const bw0=g.measureText(BR).width;g.fillStyle="#a9bbe2";g.font=F(500,24);g.fillText(fit(X(t.sub),W-300-bw0-72),244+bw0,108);
- g.fillStyle="#a9bbe2";g.font=F(600,28);g.fillText(X(live?t.live:t.bye),72,200);
- /* printer met sleuf */
- g.fillStyle="#0b1530";g.beginPath();g.roundRect(48,236,W-96,H-330,36);g.fill();g.strokeStyle="#23407c";g.lineWidth=2;g.stroke();
- g.fillStyle="#02050d";g.beginPath();g.roundRect(72,262,W-144,14,7);g.fill();
- const x=96,w=W-192,y0=276,h=H-420,ix=x+44,iw=w-88;
- g.save();g.beginPath();g.rect(x,y0,w,h+20);g.clip();
- g.fillStyle="#f4f1ea";g.beginPath();g.roundRect(x,y0-30,w,h+30,[0,0,28,28]);g.fill();
- g.fillStyle="#0b1530";g.beginPath();g.arc(x,y0+330,16,0,7);g.fill();g.beginPath();g.arc(x+w,y0+330,16,0,7);g.fill();
- g.fillStyle=NV;g.beginPath();g.roundRect(ix,y0+40,120,44,10);g.fill();logo(ix+16,y0+50,22);
- g.textAlign="right";g.font=F(700,24,1);g.fillText(X(t.card).toUpperCase(),x+w-44,y0+72);g.textAlign="left";
- g.fillStyle=NV;g.font=F(900,62);g.fillText(fit(D.nm||"",iw),ix,y0+170);
- const day=new Date(D.t).toLocaleDateString(L,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
- g.fillStyle="#4b5875";g.font=F(500,28);g.fillText(fit([X(t.fn[D.fn]||""),D.nr||"",day].filter(Boolean).join(" · "),iw),ix,y0+214);
- g.setLineDash([10,9]);g.strokeStyle="#c9c3b6";g.lineWidth=3;g.beginPath();g.moveTo(ix,y0+260);g.lineTo(ix+iw,y0+260);g.moveTo(ix,y0+400);g.lineTo(ix+iw,y0+400);g.stroke();g.setLineDash([]);
- const items=(D.log||[]).slice().sort((p,q)=>p.t-q.t),work=Math.max(0,end-D.t-(D.pt||0)),nOv=items.filter(e=>!e.pz).length;
- const cw=iw/3;[[X(t.wt),dur(work).slice(0,5)],[X(t.ovs),String(nOv)],[X(t.pzt),Math.round((D.pt||0)/60000)+"m"]].forEach((col,i)=>{const cx=ix+i*cw;g.fillStyle="#6a7690";g.font=F(600,24);g.fillText(fit(col[0],cw-12),cx,y0+306);g.fillStyle=NV;g.font=F(700,64,1);g.fillText(col[1],cx,y0+376)});
- /* je treinen */
- const legs=(D.tr?[{t:D.t,s:D.tr,at:D.s0,off:D.troff}]:[]).concat(items.filter(e=>!e.pz&&e.s));
- let y=y0+460;g.fillStyle="#6a7690";g.font=F(600,24);g.fillText(W3("Je treinen","Tes trains","Deine Züge"),ix,y);y+=20;
- const max=legs.length>5?4:legs.length;
- if(!legs.length){y+=62;g.fillStyle="#2b3956";g.font=F(600,28);g.fillText(fit(D.s0+" · "+hm(D.t)+" → "+(live?"…":hm(end)),iw),ix,y)}
- legs.slice(0,max).forEach(l=>{y+=62;const pp=legParts(l.s),ty=pp.ty||l.s,hst=/^(HST|TGV)\b/.test(ty);
-  g.fillStyle=NV;g.font=F(700,30,1);g.fillText(hm(l.t),ix,y);
-  g.font=F(800,22);const bw=Math.min(260,g.measureText(ty).width+26);g.fillStyle=hst?"#8e1f33":NV;g.beginPath();g.roundRect(ix+116,y-30,bw,40,8);g.fill();g.fillStyle="#fff";g.fillText(fit(ty,bw-26),ix+129,y-3);
-  const rt=l.at||l.off?(l.at||"…")+" → "+(l.off||pp.to||"…"):(pp.to?"→ "+pp.to:"");g.fillStyle="#2b3956";g.font=F(600,28);g.fillText(fit(rt,iw-bw-140),ix+116+bw+18,y)});
- if(legs.length>max){y+=48;g.fillStyle="#6a7690";g.font=F(500,24);g.fillText(W3("+ "+(legs.length-max)+" treinen meer","+ "+(legs.length-max)+" trains de plus","+ "+(legs.length-max)+" weitere Züge"),ix,y)}
- /* streepjescode (versiering, geen echte code) */
- const by=y0+h-110;let bx=ix,k=0;const sd=[2,1,3,1,1,2,4,1,2,1,1,3,2,2,1,1,3,1,2,4,1,1,2,1,3,2,1,1,2,3];g.fillStyle=NV;
- while(bx<ix+iw-12){const bw=sd[(k+(D.t%7))%sd.length]*3;if(k%2===0)g.fillRect(bx,by,bw,62);bx+=bw+(k%2?2:0);k++}
- g.fillStyle="#4b5875";g.font=F(600,20,1);g.fillText(hm(D.t)+" → "+(live?"…":hm(end)),ix,by+92);g.textAlign="right";g.fillText(X(t.brand)+(D.nr?" · "+D.nr:""),ix+iw,by+92);g.textAlign="left";
- g.restore();
- g.fillStyle="#6f7ea3";g.font=F(500,24);g.textAlign="center";g.fillText(X(t.sub)+" · "+new Date().toLocaleString(L,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}),W/2,H-46);g.textAlign="left";
- [R,B,G].forEach((col,i)=>{g.fillStyle=col;g.fillRect(i*W/3,H-16,W/3+1,16)});
- return new Promise(r=>c.toBlob(r,"image/png"))}
+function cardPNG(D){return HSKaart.png(D,T[lang],lang)}
 function shareCard(D){const t=T[lang],nm=t.fname+"-"+new Date(D.t).toISOString().slice(0,10)+".png";
  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>cardPNG(D)).then(b=>{const file=new File([b],nm,{type:"image/png"});
   if(navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file],title:t.card}).catch(()=>{});
@@ -700,10 +667,33 @@ function renderHist(){const t=T[lang],L=window.HS&&HS.isDE&&HS.isDE()?"de-DE":la
    return"<div class='sh2'><div><b>"+esc(day)+" · "+hm(h.t)+"–"+hm(h.end||h.t)+"</b><small>"+esc(h.s0||"")+(h.tr?" · "+esc(h.tr):"")+" · "+hN(h)+" "+(hN(h)===1?(lang==="fr"?"changement":"overstap"):t.ovs.toLowerCase())+"</small></div><div class='tw'>"+dur(hWork(h)).slice(0,5)+"</div>"+
    "<div class='ac'><button type='button' data-sh='"+x.i+"'>📤 "+t.hshare+"</button><button type='button' data-hd='"+x.i+"' class='"+(HDEL===x.i?"sure":"")+"'>"+(HDEL===x.i?t.hsure:t.hdel)+"</button></div></div>"}).join("")+"</div>"}).join("")}
 $("gsw").onclick=e=>{const a=e.target.closest("[data-sh]"),d=e.target.closest("[data-hd]");
- if(a){const h=HIST[+a.dataset.sh];if(h)shareCard(h);return}
+ if(a){const h=HIST[+a.dataset.sh];if(h)dsOpen(h);return}
  if(d){const i=+d.dataset.hd;if(HDEL===i){const h=HIST.splice(i,1)[0];if(LAST&&h&&LAST.t===h.t)LAST=null;HDEL=-1;save();render()}else{HDEL=i;renderHist();setTimeout(()=>{if(HDEL===i){HDEL=-1;renderHist()}},4000)}}};
 $("shc").onclick=()=>{if(S.on)shareCard({nm:S.nm,nr:S.nr,fn:S.fn,s0:S.s0,tr:S.tr||"",troff:S.troff||"",t:S.t,end:0,log:S.log,pt:(S.pt||0)+(S.p?Date.now()-S.p:0)})};
-$("shl").onclick=()=>{if(LAST)shareCard(LAST)};
+$("shl").onclick=()=>{if(LAST)dsOpen(LAST)};
+/* ---------- delen: link (1 dag, via de Worker) of plaatje ---------- */
+let DS=null;
+function dsEntry(D){return HIST.find(h=>h.t===D.t)||D}
+function dsUrl(L){return location.origin+location.pathname.replace(/[^/]*$/,"")+"hs_dienstkaart.html?p="+encodeURIComponent(L.p)+"&d="+L.d+"&code="+L.code}
+function dsTill(L){const ex=new Date(L.exp);return ex.toLocaleDateString(LOC(),{weekday:"long"})+" "+hm(L.exp)}
+function dsDraw(){const t=T[lang],D=DS,L=D&&D.sh&&D.sh.exp>Date.now()?D.sh:null;
+ $("dsht").textContent=t.shr;$("dsub").innerHTML="<span class='notr'>"+esc(new Date(D.t).toLocaleDateString(LOC(),{weekday:"long",day:"numeric",month:"long"})+" · "+dur(Math.max(0,D.end-D.t-(D.pt||0))).slice(0,5)+" · "+(D.nm||""))+"</span>";
+ $("dlkt").textContent=t.dlk;$("dlks").textContent=t.dlks;$("dimt").textContent=t.dim;$("dims").textContent=t.dims;$("dlc").textContent=t.dcp;$("dls").textContent=t.dsh;$("dlx").textContent=t.drev;
+ $("dlk").classList.toggle("on",!!L);$("dlw").classList.toggle("hid",!L);
+ if(L){$("dlu").textContent=dsUrl(L);$("dli").innerHTML="<span>"+esc(t.dtill)+"</span> <span class='notr'>"+esc(dsTill(L))+"</span>"}}
+function dsOpen(D){if(!D||!D.end){shareCard(D);return}DS=dsEntry(D);if(DS.sh&&DS.sh.exp<=Date.now())delete DS.sh;dsDraw();shOpen("dsh")}
+$("dlk").onclick=()=>{const t=T[lang],D=DS;if(!D)return;if(D.sh&&D.sh.exp>Date.now()){dsDraw();return}
+ const b=$("dlk");b.disabled=true;$("dlkt").textContent=t.dmk;
+ fetch(API+"?dkshare=1",{method:"POST",body:JSON.stringify({card:{nm:D.nm,nr:D.nr||"",fn:D.fn,s0:D.s0,tr:D.tr||"",troff:D.troff||"",t:D.t,end:D.end,pt:D.pt||0,log:D.log||[]}})})
+ .then(r=>r.json().then(j=>({s:r.status,j}))).then(({s,j})=>{b.disabled=false;if(!j.ok){toast(s===429?t.dveel:t.dfail);dsDraw();return}
+  D.sh={code:j.code,del:j.del,p:j.p,d:j.d,exp:j.exp};if(LAST&&LAST.t===D.t)LAST.sh=D.sh;save();dsDraw();buzz(15);toast(t.dmade)})
+ .catch(()=>{b.disabled=false;toast(t.dfail);dsDraw()})};
+$("dlc").onclick=()=>{const L=DS&&DS.sh;if(!L)return;const u=dsUrl(L),ok=()=>toast(T[lang].dcopied);
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,()=>{});else{const r=document.createRange();r.selectNodeContents($("dlu"));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);try{document.execCommand("copy");ok()}catch(e){}}};
+$("dls").onclick=()=>{const L=DS&&DS.sh;if(!L)return;const u=dsUrl(L);if(navigator.share)navigator.share({url:u,title:T[lang].card}).catch(()=>{});else $("dlc").click()};
+$("dlx").onclick=()=>{const D=DS,L=D&&D.sh;if(!L)return;fetch(API+"?dkdel=1",{method:"POST",body:JSON.stringify({code:L.code,del:L.del})}).catch(()=>{});
+ delete D.sh;if(LAST&&LAST.t===D.t)delete LAST.sh;save();dsDraw();toast(T[lang].dreved)};
+$("dim").onclick=()=>{if(DS){shareCard(DS);shClose("dsh")}};
 
 
 /* rimpel op knoppen */

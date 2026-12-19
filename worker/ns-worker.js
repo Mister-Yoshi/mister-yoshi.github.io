@@ -86,6 +86,42 @@ async function handle(req, env, ctx) {
       return out({ ok: false, error: "op" }, 400);
     }
 
+    // Dienstkaart delen (?dkshare=1 POST {card}) en bekijken (?dk=<code>&p=<nr>&d=<datum>), 1 dag geldig.
+    // Geen login nodig: maximaal 12 links per uur per adres. Intrekken met het geheime 'del' dat alleen de maker krijgt (?dkdel=1 POST {code, del}).
+    if (q.has("dkshare") || q.has("dk") || q.has("dkdel")) {
+      const KV = env.HS_KV; if (!KV) return out({ ok: false, error: "kv" }, 500);
+      const rnd = (n) => { const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", b = crypto.getRandomValues(new Uint8Array(n)); let r = ""; for (const x of b) r += A[x % 62]; return r; };
+      const okCode = (c) => /^[A-Za-z0-9]{32}$/.test(String(c || ""));
+      if (q.has("dk")) {
+        const c = q.get("dk"), gone = () => out({ ok: false, error: "gone" }, 404);
+        if (!okCode(c)) return gone();
+        const v = JSON.parse((await KV.get("dk:" + c)) || "null");
+        if (!v || v.exp < Date.now() || v.p !== (q.get("p") || "") || v.d !== (q.get("d") || "")) return gone();
+        return out({ ok: true, card: v.card, exp: v.exp, p: v.p, d: v.d });
+      }
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      if (q.has("dkdel")) {
+        if (!okCode(b.code)) return out({ ok: true });
+        const v = JSON.parse((await KV.get("dk:" + b.code)) || "null");
+        if (v && (await sesEq(String(b.del || ""), v.del))) await KV.delete("dk:" + b.code);
+        return out({ ok: true });
+      }
+      const ip = req.headers.get("CF-Connecting-IP") || "?", rk = "dkrl:" + ip + ":" + Math.floor(Date.now() / 36e5), n = +((await KV.get(rk)) || 0);
+      if (n >= 12) return out({ ok: false, error: "veel" }, 429);
+      const c0 = b.card || {}, str = (x, m) => String(x == null ? "" : x).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, m), num = (x) => (Number.isFinite(+x) ? Math.round(+x) : 0);
+      const t = num(c0.t), end = num(c0.end), now = Date.now();
+      if (!t || !end || end < t || end > now + 6e4 || end - t > 36 * 36e5 || now - end > 7 * 864e5) return out({ ok: false, error: "dienst" }, 400);
+      const log = (Array.isArray(c0.log) ? c0.log : []).slice(0, 200).map((e) => e && e.pz ? { t: num(e.t), pz: Math.max(0, num(e.pz)) } : { t: num(e && e.t), s: str(e && e.s, 60), at: str(e && e.at, 60), off: str(e && e.off, 60) });
+      const card = { nm: str(c0.nm, 40), nr: str(c0.nr, 12).toUpperCase(), fn: Math.max(0, Math.min(3, num(c0.fn))), s0: str(c0.s0, 60), tr: str(c0.tr, 60), troff: str(c0.troff, 60), t, end, pt: Math.max(0, num(c0.pt)), log };
+      if (!card.nm) return out({ ok: false, error: "naam" }, 400);
+      const pp = card.nr.replace(/[^A-Z0-9-]/g, "") || "HS", d = new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" });
+      const code = rnd(32), del = rnd(24), exp = now + 864e5;
+      await KV.put("dk:" + code, JSON.stringify({ p: pp, d, card, exp, del }), { expirationTtl: 86400 });
+      await KV.put(rk, String(n + 1), { expirationTtl: 3700 });
+      return out({ ok: true, code, del, p: pp, d, exp });
+    }
+
     // HS-personeel: eigen register (?hspers=1, POST {token, op: list | save | del | import}). Los van abonnementen.
     //   kern hspers = { <pid>: { nm, fn, tr, t } }   fn = mc | co | st | vl | kt | ov   tr = rijdt op de trein
     if (q.has("hspers")) {

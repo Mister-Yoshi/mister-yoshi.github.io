@@ -25,6 +25,7 @@ const PAGES = [
   ["hs_net.html", "HS Net", "Réseau CFH", "De editor van het HS-net: stations, spoor, lijnen en dienstregeling.", "L’éditeur du réseau CFH : gares, voies, lignes et horaires.", "Personeel"],
   ["hs_diensten.html", "HS-Diensten", "Services CFH", "De werkplek van HS-personeel. Alleen met toegang.", "L’espace du personnel CFH. Accès réservé.", "Personeel"],
   ["hs_in_dienst.html", "HS In dienst", "CFH En service", "In en uit dienst melden en overstappen bijhouden.", "Prise et fin de service, avec suivi des changements de train.", "Personeel"],
+  ["hs_dienstkaart.html", "HS-dienstkaart", "Fiche de service CFH", "Een gedeelde dienstkaart van HS-personeel. De link werkt 1 dag.", "Une fiche de service partagée par le personnel CFH. Le lien fonctionne 1 jour.", "Personeel"],
   ["hs_qr_ticketing_styled.html", "HS Ticketing", "Billetterie CFH", "Kaartjes maken en controleren.", "Créer et contrôler des billets.", "Personeel"],
   ["hs_aztec.html", "HS Ticketing", "Billetterie CFH", "Aztec-kaartjes maken en lezen.", "Créer et lire des billets Aztec.", "Personeel"],
   ["hs_obis.html", "HS OBIS", "OBIS CFH", "Reizigersinformatie aan boord: volgende halte, overstappen en meer.", "Information voyageurs à bord : prochain arrêt, correspondances et plus.", "Schermen"],
