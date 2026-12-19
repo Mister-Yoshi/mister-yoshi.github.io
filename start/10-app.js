@@ -97,8 +97,9 @@
     var t = tokOk(); if (!t) { UNL = false; return Promise.resolve(); }
     return fetch(TRAIN_API + "?check=1", { method: "POST", body: JSON.stringify({ token: t }), cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { UNL = !!j.ok; if (!UNL) { try { sessionStorage.removeItem("hs_tok"); localStorage.removeItem("hs_tok_keep"); } catch (e) {} } }).catch(function () { UNL = !!t; });
   }
-  function dienst() { try { var x = JSON.parse(localStorage.getItem("hsdienst") || "null"); return x || { S: { on: false, log: [] } }; } catch (e) { return { S: { on: false, log: [] } }; } }
-  function dienstSave(x) { try { localStorage.setItem("hsdienst", JSON.stringify(x)); } catch (e) {} }
+  /* dienst: gedeelde opslag met HS In dienst (hs-dienst.js); altijd vers lezen, opslaan met versienummer */
+  function dienst() { if (window.HSDienst) return HSDienst.read(); try { var x = JSON.parse(localStorage.getItem("hsdienst") || "null"); return x || { S: { on: false, log: [] } }; } catch (e) { return { S: { on: false, log: [] } }; } }
+  function dienstSave(x) { if (window.HSDienst) { HSDienst.write(x); HSDienst.mine(); return; } try { localStorage.setItem("hsdienst", JSON.stringify(x)); } catch (e) {} }
   function persHi() {
     if (UNL === false) return esc(W("Log in om de personeelskant te openen.", "Connectez-vous pour ouvrir l’espace personnel."));
     var S = dienst().S; if (!S.on) return esc(W("Niet in dienst", "Pas en service"));
@@ -210,7 +211,8 @@
     draw();
   };
   MQ.addEventListener ? MQ.addEventListener("change", onMQ) : MQ.addListener(onMQ);
-  window.addEventListener("storage", function (e) { if (e.key === "hsdienst" || e.key === "hs_abo2") draw(); });
+  window.addEventListener("storage", function (e) { if (e.key === "hs_abo2") draw(); });
+  if (window.HSDienst) HSDienst.onChange(function () { draw(); }); else window.addEventListener("storage", function (e) { if (e.key === "hsdienst") draw(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) draw(); });
   clearInterval(PT); PT = setInterval(function () { if (!document.hidden && MQ.matches) { if (KANT === "pers") { $("aphi").innerHTML = persHi(); if (!$("apovf") || $("apovf").hidden) persDraw(); } } }, 30000);
 

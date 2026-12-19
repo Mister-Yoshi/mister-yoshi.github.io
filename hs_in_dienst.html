@@ -17,7 +17,7 @@
 <meta property="og:locale" content="nl_NL"><meta property="og:locale:alternate" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <!-- og:end -->
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-dienst.js?v=20261219a"></script>
 
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -367,9 +367,15 @@ fn:["Conducteur de train","Chef de train","Employé de gare","Autre"],err:"Veuil
 };
 let cf=0,lang="nl",S={on:false,t:0,nr:"",nm:"",fn:0,s0:"",log:[]},LAST=null,HIST=[];
 const $=id=>document.getElementById(id);
-try{const x=JSON.parse(localStorage.getItem("hsdienst")||"null");if(x){S=Object.assign(S,x.S);lang=x.lang||"nl";LAST=x.last||null}try{HIST=JSON.parse(localStorage.getItem("hsdienst_hist")||"[]")}catch(e){HIST=[]}if(!Array.isArray(HIST))HIST=[];if(LAST&&!HIST.some(h=>h.t===LAST.t))HIST.push(LAST);}catch(e){}
+let REV=0;
+/* dienst laden uit de gedeelde opslag (hs-dienst.js); ook opnieuw als de app op de homepage intussen iets opsloeg */
+function loadD(first){try{const x=window.HSDienst?HSDienst.read():JSON.parse(localStorage.getItem("hsdienst")||"null");if(x){S=Object.assign({on:false,t:0,nr:"",nm:"",fn:0,s0:"",log:[]},x.S);if(first)lang=x.lang||lang;LAST=x.last||null;REV=+x.rev||0}try{HIST=JSON.parse(localStorage.getItem("hsdienst_hist")||"[]")}catch(e){HIST=[]}if(!Array.isArray(HIST))HIST=[];if(LAST&&!HIST.some(h=>h.t===LAST.t))HIST.push(LAST);}catch(e){}}
+loadD(true);
+/* vóór elke tik of Enter: is de dienst ergens anders gewijzigd? Dan eerst die stand laden, zodat we niets overschrijven */
+function freshD(){if(window.HSDienst&&HSDienst.rev()!==REV)loadD()}
+document.addEventListener("click",freshD,true);document.addEventListener("keydown",e=>{if(e.key==="Enter")freshD()},true);
 if(window.HS&&HS.langCode)lang=HS.langCode()==="fr"?"fr":"nl";
-function save(){try{localStorage.setItem("hsdienst",JSON.stringify({S,lang,last:LAST}))}catch(e){}try{localStorage.setItem("hsdienst_hist",JSON.stringify(HIST.slice(-200)))}catch(e){}}
+function save(){if(window.HSDienst){REV=HSDienst.write({S,lang,last:LAST,rev:REV});HSDienst.mine()}else try{localStorage.setItem("hsdienst",JSON.stringify({S,lang,last:LAST}))}catch(e){}try{localStorage.setItem("hsdienst_hist",JSON.stringify(HIST.slice(-200)))}catch(e){}}
 const f=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
 const hm=t=>new Date(t).toLocaleTimeString(lang==="fr"?"fr-BE":"nl-NL",{hour:"2-digit",minute:"2-digit"});
 const dur=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
@@ -574,6 +580,9 @@ render();
 $("ps").onchange=function(){const p=PS[+this.value];if(!p||this.value==="")return;$("nr").value=p.pid;$("nm").value=p.naam;$("er").textContent=""};
 $("nr").addEventListener("input",()=>{if(!PS.length)return;const v=$("nr").value.trim().toUpperCase(),i=PS.findIndex(p=>p.pid===v);$("ps").value=i>=0?String(i):""});
 psLoad();
+
+/* wijziging van buiten (app op de homepage, ander tabblad) of terugkomen op de pagina: bijwerken */
+if(window.HSDienst)HSDienst.onChange(()=>{loadD();render()});
 </script>
 </body>
 </html>

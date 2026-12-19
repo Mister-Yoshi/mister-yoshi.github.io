@@ -16,6 +16,9 @@ on:
       - "hs.css"
       - "tests/start-smoke.js"
       - "tests/diensten-popups.js"
+      - "tests/dienst-sync.js"
+      - "hs-dienst.js"
+      - "hs_in_dienst.html"
       - "hs_diensten.html"
       - "hs-popup.js"
       - "hs-abonnementen.js"
@@ -48,3 +51,5 @@ jobs:
         run: node tests/start-smoke.js
       - name: Vensters van HS-Diensten
         run: node tests/diensten-popups.js
+      - name: Dienst gedeeld tussen app en HS In dienst
+        run: node tests/dienst-sync.js
