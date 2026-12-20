@@ -436,6 +436,21 @@ button.k,a.k{cursor:pointer}button.k:hover,a.k:hover{border-color:#34488a}.k:foc
 #sesx .bt{display:flex;flex-direction:column;gap:8px}#sesx button,#sesx input{font:600 15px Outfit,system-ui,sans-serif;min-height:46px;border-radius:12px}
 #sesx .pk2{background:#e9eefb;color:#0b1630;border:0}#sesx .c2{display:flex;gap:8px}#sesx input{flex:1;min-width:0;background:#0b1630;color:#fff;border:1px solid #2a3d66;padding:0 12px;letter-spacing:.2em}
 #sesx .go2{background:#ff4136;color:#fff;border:0;padding:0 16px}#sesx .out2{background:transparent;color:#9fb0cf;border:0;min-height:36px;font-weight:500}#sesx .er{color:#ff8a80;font-size:13px;min-height:1em;margin:6px 0 0}
+/* eigen login: personeelsnummer + pincode; hoofdcode alleen voor de beheerder */
+.lpid{display:flex;flex-direction:column;gap:6px}.lpid label{font-size:12.5px;font-weight:600;color:#9fb0cf}
+#lk .lpid input{flex:none;height:50px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:600 18px "IBM Plex Mono",ui-monospace,monospace;padding:0 14px;letter-spacing:.04em;text-transform:uppercase;width:100%;box-sizing:border-box}
+#lk .lpid input:focus{outline:2px solid #ffc917;outline-offset:1px}
+#lk .lkm,#lk .lkm:hover{width:auto;min-height:0;height:auto;box-shadow:none;border-radius:0;letter-spacing:0;text-transform:none;font-weight:500;background:none;border:0;color:#9ec0ff;font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px;align-self:center}
+#lk.master .lpid{display:none}
+.wlk{display:flex;flex-direction:column;gap:12px}.wlk input{height:52px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font:600 24px "IBM Plex Mono",monospace;letter-spacing:.5em;text-align:center;width:100%;box-sizing:border-box}
+.wlk label{font-size:13px;font-weight:600;color:#9fb0cf}
+body.pers .admo,body.pers [data-act="ps"]{display:none!important}
+#wlkd,#wlkpk{max-width:420px;width:calc(100% - 32px);border:1px solid #23407c;border-radius:20px;background:#0b1530;color:#eef3fc;padding:22px;font-family:inherit}
+#wlkd form.wlk,#wlkd form.wlk:focus-within,#wlkpk .wlk{display:flex;border:0;border-radius:0;box-shadow:none;background:none;padding:0;max-width:none;width:auto}
+#wlkd::backdrop,#wlkpk::backdrop{background:rgba(2,5,14,.7)}
+#wlkd .lkb,#wlkpk .lkb{height:50px;border:0;border-radius:12px;background:#ffc917;color:#0b1630;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.mypc{display:flex;flex-direction:column;gap:8px}.mypc input{height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:600 17px "IBM Plex Mono",monospace;letter-spacing:.3em;padding:0 12px}
+.mypc .r{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style></head><body>
 <div class="dz" id="dz">
  <section class="dzb" aria-label="HS-Diensten">
@@ -451,13 +466,15 @@ button.k,a.k{cursor:pointer}button.k:hover,a.k:hover{border-color:#34488a}.k:foc
    <div class="lform">
     <b class="lft"><span class="nl">Meld je aan</span><span class="fr">Connexion</span></b>
     <div class="lkp" id="lkpw" hidden><button type="button" class="lkpb" id="lkp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18.5c1-1.8 1.5-3.9 1.5-6.5a3 3 0 016 0c0 1.2-.1 2.4-.4 3.5M12 12c0 3.4-.8 6.2-2.4 8.4M17.6 17.8c.3-1.8.4-3.8.4-5.8a6 6 0 00-10.4-4.1M4.6 15.5c.3-1.1.4-2.3.4-3.5 0-1.1.2-2.1.6-3"/></svg><span><span class="nl">Inloggen met passkey</span><span class="fr">Connexion par clé d’accès</span></span></button></div>
-    <span class="lkor" id="lkor"><span class="nl">of met de dienstcode</span><span class="fr">ou avec le code de service</span></span>
-    <div class="ldw"><div class="ldots" id="lkd"></div><input id="lkc" type="password" inputmode="numeric" autocomplete="off" aria-label="Dienstcode / Code de service" maxlength="24"></div>
+    <span class="lkor" id="lkor"><span class="nl">of met je personeelsnummer en pincode</span><span class="fr">ou avec ton matricule et ton code PIN</span></span>
+    <div class="lpid"><label for="lkn"><span class="nl">Personeelsnummer</span><span class="fr">Matricule</span></label><input id="lkn" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="HS-…"></div>
+    <div class="ldw"><div class="ldots" id="lkd"></div><input id="lkc" type="password" inputmode="numeric" autocomplete="off" aria-label="Pincode / Code PIN" maxlength="24"></div>
     <div class="lpad" id="lkpad" hidden><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button><button type="button" data-n="6">6</button><button type="button" data-n="7">7</button><button type="button" data-n="8">8</button><button type="button" data-n="9">9</button><button type="button" data-n="pk" class="lpx" aria-label="Passkey"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18.5c1-1.8 1.5-3.9 1.5-6.5a3 3 0 016 0c0 1.2-.1 2.4-.4 3.5M12 12c0 3.4-.8 6.2-2.4 8.4M17.6 17.8c.3-1.8.4-3.8.4-5.8a6 6 0 00-10.4-4.1M4.6 15.5c.3-1.1.4-2.3.4-3.5 0-1.1.2-2.1.6-3"/></svg></button><button type="button" data-n="0">0</button><button type="button" data-n="bs" class="lpx" aria-label="Wissen / Effacer">⌫</button></div>
     <div class="ldur" id="lkdur" role="group" aria-label="Hoe lang ingelogd blijven / Durée de connexion"><button type="button" data-dur="d"><b><span class="nl">Deze dienst</span><span class="fr">Ce service</span></b><small><span class="nl">12 uur, daarna opnieuw</span><span class="fr">12 heures, puis à nouveau</span></small></button><button type="button" data-dur="m"><b><span class="nl">30 dagen</span><span class="fr">30 jours</span></b><small><span class="nl">alleen op je eigen apparaat</span><span class="fr">uniquement sur votre appareil</span></small></button></div>
     <p class="ldh"><span class="nl">Op een gedeelde computer of een treincomputer: kies ‘Deze dienst’.</span><span class="fr">Sur un ordinateur partagé ou de bord : choisissez « Ce service ».</span></p>
     <button class="lkb"><span class="nl">Ontgrendel</span><span class="fr">Déverrouiller</span></button>
     <p class="lke" id="lke" role="alert"></p>
+    <button type="button" class="lkm" id="lkm"></button>
    </div></form>
  </section>
 </div>
@@ -487,7 +504,7 @@ button.k,a.k{cursor:pointer}button.k:hover,a.k:hover{border-color:#34488a}.k:foc
   </section>
   <section id="v-set" hidden>
    <div class="hi"><h1><span class="nl">Instellingen</span><span class="fr">Réglages</span></h1><p><span class="nl">Passkeys en haltegegevens van HS Diensten.</span><span class="fr">Clés d’accès et données des arrêts des services CFH.</span></p></div>
-   <div class="lko" id="lko"><div class="card pkc" id="dcl"><div class="pkh"><b><span class="nl">Discord-berichten</span><span class="fr">Messages Discord</span></b></div><p class="pki"><span class="nl">Taal van de berichten over storingen, werkzaamheden en staking in het Discord-kanaal. Altijd één taal.</span><span class="fr">Langue des messages sur les perturbations, travaux et grèves dans le canal Discord. Toujours une seule langue.</span></p><div id="dcls"></div><p id="dcle" role="status" style="margin:10px 0 0;font-size:13.5px;color:#7ee2a8;min-height:1em"></p></div><div class="pkc card" id="sesc"><div class="pkh"><b><span class="nl">Ingelogde apparaten</span><span class="fr">Appareils connectés</span></b></div><p class="pki"><span class="nl">Elke sessie verloopt vanzelf. Een sessie stopzetten werkt meteen, ook als dat apparaat nog openstaat.</span><span class="fr">Chaque session expire d’elle-même. L’arrêt d’une session est immédiat, même si l’appareil est encore ouvert.</span></p><div id="sesl"></div><div class="sesf"><small><span class="nl">Laptop kwijt of code gelekt? Zet alle sessies tegelijk stop. Wijzig daarna ook de dienstcode in Cloudflare.</span><span class="fr">Ordinateur perdu ou code divulgué ? Arrêtez toutes les sessions. Changez ensuite le code dans Cloudflare.</span></small><button type="button" class="sesall" id="sesall"><span class="nl">Overal uitloggen</span><span class="fr">Déconnecter partout</span></button></div><p class="lke" id="sese" role="alert"></p></div><div class="pkc card" id="pkc" hidden><div class="pkh"><b><span class="nl">Passkeys</span><span class="fr">Clés d’accès</span></b><button type="button" class="pbt" id="pka">+ <span class="nl">Passkey toevoegen</span><span class="fr">Ajouter une clé d’accès</span></button></div><p class="pki"><span class="nl">Ontgrendel Diensten met je vingerafdruk, gezicht of schermvergrendeling. De code blijft werken als reserve.</span><span class="fr">Déverrouillez les services avec votre empreinte, votre visage ou le verrouillage de l’écran. Le code reste valable en secours.</span></p><div id="pkl"></div><p class="lke" id="pke" role="alert"></p></div><div class="card ovc" id="ovc"><div class="pkh"><b>🚌 <span class="nl">OV-haltegegevens</span><span class="fr">Données des arrêts</span></b><button type="button" class="pbt" id="ovub"><span class="nl">Haltegegevens vernieuwen</span><span class="fr">Actualiser les arrêts</span></button></div><p class="pki"><span class="nl">Haltelijsten van alle bus, tram en metro in Nederland (uit de OVapi-dienstregeling). Wordt elke nacht vanzelf vernieuwd; met de knop meteen, bijvoorbeeld vlak voor een nieuwe dienstregeling. Daarna 30 minuten wachten, maximaal 4 keer per dag.</span><span class="fr">Listes d’arrêts de tous les bus, trams et métros des Pays-Bas (horaires OVapi). Actualisées chaque nuit ; avec le bouton tout de suite. Ensuite 30 minutes d’attente, 4 fois par jour au maximum.</span></p><div id="ovus" class="ovus"></div></div></div>
+   <div class="lko" id="lko"><div class="card pkc" id="dcl"><div class="pkh"><b><span class="nl">Discord-berichten</span><span class="fr">Messages Discord</span></b></div><p class="pki"><span class="nl">Taal van de berichten over storingen, werkzaamheden en staking in het Discord-kanaal. Altijd één taal.</span><span class="fr">Langue des messages sur les perturbations, travaux et grèves dans le canal Discord. Toujours une seule langue.</span></p><div id="dcls"></div><p id="dcle" role="status" style="margin:10px 0 0;font-size:13.5px;color:#7ee2a8;min-height:1em"></p></div><div class="pkc card" id="sesc"><div class="pkh"><b><span class="nl">Ingelogde apparaten</span><span class="fr">Appareils connectés</span></b></div><p class="pki"><span class="nl">Elke sessie verloopt vanzelf. Een sessie stopzetten werkt meteen, ook als dat apparaat nog openstaat.</span><span class="fr">Chaque session expire d’elle-même. L’arrêt d’une session est immédiat, même si l’appareil est encore ouvert.</span></p><div id="sesl"></div><div class="mypc" id="mypc" hidden><b><span class="nl">Mijn pincode wijzigen</span><span class="fr">Modifier mon code PIN</span></b><div class="r"><input id="myo" type="password" inputmode="numeric" maxlength="6" aria-label="Huidige pincode / Code actuel" placeholder="••••••"><input id="myn" type="password" inputmode="numeric" maxlength="6" aria-label="Nieuwe pincode / Nouveau code" placeholder="nieuw"></div><button type="button" class="sesall" id="mysv"><span class="nl">Pincode opslaan</span><span class="fr">Enregistrer le code</span></button><p class="lke" id="mye" role="alert"></p></div><div class="sesf admo"><small><span class="nl">Laptop kwijt of hoofdcode gelekt? Zet alle sessies van iedereen tegelijk stop. Wijzig daarna ook de hoofdcode (DIENSTEN_CODE) in Cloudflare.</span><span class="fr">Ordinateur perdu ou code principal divulgué ? Arrêtez toutes les sessions. Changez ensuite le code principal (DIENSTEN_CODE) dans Cloudflare.</span></small><button type="button" class="sesall" id="sesall"><span class="nl">Overal uitloggen</span><span class="fr">Déconnecter partout</span></button></div><p class="lke" id="sese" role="alert"></p></div><div class="pkc card" id="pkc" hidden><div class="pkh"><b><span class="nl">Passkeys</span><span class="fr">Clés d’accès</span></b><button type="button" class="pbt" id="pka">+ <span class="nl">Passkey toevoegen</span><span class="fr">Ajouter une clé d’accès</span></button></div><p class="pki"><span class="nl">Ontgrendel Diensten met je vingerafdruk, gezicht of schermvergrendeling. De code blijft werken als reserve.</span><span class="fr">Déverrouillez les services avec votre empreinte, votre visage ou le verrouillage de l’écran. Le code reste valable en secours.</span></p><div id="pkl"></div><p class="lke" id="pke" role="alert"></p></div><div class="card ovc" id="ovc"><div class="pkh"><b>🚌 <span class="nl">OV-haltegegevens</span><span class="fr">Données des arrêts</span></b><button type="button" class="pbt" id="ovub"><span class="nl">Haltegegevens vernieuwen</span><span class="fr">Actualiser les arrêts</span></button></div><p class="pki"><span class="nl">Haltelijsten van alle bus, tram en metro in Nederland (uit de OVapi-dienstregeling). Wordt elke nacht vanzelf vernieuwd; met de knop meteen, bijvoorbeeld vlak voor een nieuwe dienstregeling. Daarna 30 minuten wachten, maximaal 4 keer per dag.</span><span class="fr">Listes d’arrêts de tous les bus, trams et métros des Pays-Bas (horaires OVapi). Actualisées chaque nuit ; avec le bouton tout de suite. Ensuite 30 minutes d’attente, 4 fois par jour au maximum.</span></p><div id="ovus" class="ovus"></div></div></div>
   </section>
  </div>
  <nav class="mb" id="mb" aria-label="Menu"></nav>
@@ -497,7 +514,7 @@ button.k,a.k{cursor:pointer}button.k:hover,a.k:hover{border-color:#34488a}.k:foc
 <script src="hs-abonnementen.js?v=20261215a"></script>
 <script src="hs-qr.js?v=20261215a"></script>
 <script src="hs-uvb.js?v=20261217b"></script>
-<script src="hs-tegoed.js?v=20261217d"></script><script src="hs-personeel.js?v=20261219a"></script>
+<script src="hs-tegoed.js?v=20261217d"></script><script src="hs-personeel.js?v=20261220a"></script>
 <script src="hs-meldingen.js?v=20261216a"></script>
 <script src="hs-popup.js?v=20261219a"></script>
 <script>
@@ -691,6 +708,14 @@ function welcome(){var h=new Date().getHours(),g=h<6?TX("Goedenacht","Bonne nuit
  if(rm){showDash(false);return}var s=$("sw");s.className="sw on";
  setTimeout(function(){showDash(true);s.className="sw on out"},1500);setTimeout(function(){s.className="sw"},2200)}
 /* ---------- sessies: hoe lang ingelogd, slot, verlopen sessie, ingelogde apparaten ---------- */
+/* eigen login: ROLE "adm" (beheerder: hoofdcode of eigen account met beheer) of "pers"; MASTER = inloggen met de hoofdcode */
+var ROLE="adm",PID="",NM="",MASTER=false;
+function lkMode(m){MASTER=!!m;$("lk").classList.toggle("master",MASTER);$("lkc").value="";$("lkc").maxLength=MASTER?24:6;if(window.lkDots)lkDots();$("lke").textContent="";
+ $("lkor").innerHTML=MASTER?T("met de hoofdcode (alleen beheer)","avec le code principal (gestion)"):T("of met je personeelsnummer en pincode","ou avec ton matricule et ton code PIN");
+ $("lkm").innerHTML=MASTER?T("Inloggen met personeelsnummer","Connexion avec le matricule"):T("Hoofdcode (beheer)","Code principal (gestion)");$("lkc").setAttribute("aria-label",MASTER?TX("Hoofdcode","Code principal"):TX("Pincode","Code PIN"))}
+function roleSet(j){ROLE=j&&j.role==="pers"?"pers":"adm";PID=(j&&j.pid)||"";NM=(j&&j.nm)||"";document.body.classList.toggle("pers",ROLE==="pers");var m=$("mypc");if(m)m.hidden=!PID;
+ try{sessionStorage.setItem("hs_role",JSON.stringify({role:ROLE,pid:PID,nm:NM}));if(PID)localStorage.setItem("hs_dz_pid",PID)}catch(e){}
+ var w=document.querySelector(".who b");if(w&&NM){w.textContent=NM;w.classList.add("notr")}}
 var LKDUR=(function(){try{return localStorage.getItem("hs_dz_dur")==="m"?"m":"d"}catch(e){return"d"}})(),SESX=0,SESID="",SESDUR="d",SEST=0,RELOG=false,SLOTT=0;
 function durDraw(){[].forEach.call(document.querySelectorAll("#lkdur [data-dur]"),function(b){b.setAttribute("aria-pressed",b.dataset.dur===LKDUR)})}
 $("lkdur").onclick=function(e){var b=e.target.closest("[data-dur]");if(!b)return;LKDUR=b.dataset.dur;try{localStorage.setItem("hs_dz_dur",LKDUR)}catch(x){}durDraw()};durDraw();
@@ -701,16 +726,21 @@ function lkSlot(w){clearInterval(SLOTT);var end=Date.now()+w*1e3,b=$("lk").query
 function sesTimer(){clearTimeout(SEST);if(SESX)SEST=setTimeout(function(){if(unl)sesExpired()},Math.min(2e9,Math.max(1e3,SESX-Date.now()+500)))}
 function sesWho(){var e=$("whos");if(!e||!SESX)return;var d=new Date(SESX),same=d.toDateString()===new Date().toDateString(),lc=L.fr&&!L.nl?"fr-BE":"nl-NL";
  e.textContent=SESDUR==="m"?TX("ingelogd tot ","connecté jusqu’au ")+d.toLocaleDateString(lc,{day:"numeric",month:"short"}):TX("ingelogd tot ","connecté jusqu’à ")+(same?"":d.toLocaleDateString(lc,{weekday:"short"})+" ")+hm(SESX)+" · "+TX("deze dienst","ce service")}
-$("lk").onsubmit=function(e){e.preventDefault();var c=$("lkc").value.trim();if(!c){lkErr(T("Voer eerst je dienstcode in.","Saisissez d’abord votre code."));return}var b=$("lk").querySelector(".lkb");b.disabled=true;$("lke").innerHTML=T("Code controleren…","Vérification du code…");
- fetch(TRAIN_API+"?unlock=1",{method:"POST",body:JSON.stringify({code:c,dur:LKDUR}),cache:"no-store"}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){b.disabled=false;
+$("lk").onsubmit=function(e){e.preventDefault();var c=$("lkc").value.trim(),pid=$("lkn").value.trim().toUpperCase();
+ if(!MASTER&&!pid){lkErr(T("Vul je personeelsnummer in.","Indique ton matricule."));try{$("lkn").focus()}catch(x){}return}
+ if(!MASTER&&!/^\d{6}$/.test(c)){lkErr(T("Je pincode heeft 6 cijfers.","Ton code PIN a 6 chiffres."));return}
+ if(!c){lkErr(T("Voer eerst de hoofdcode in.","Saisissez d’abord le code principal."));return}var b=$("lk").querySelector(".lkb");b.disabled=true;$("lke").innerHTML=T("Controleren…","Vérification…");
+ fetch(TRAIN_API+"?unlock=1",{method:"POST",body:JSON.stringify(MASTER?{code:c,dur:LKDUR}:{pid:pid,pin:c,dur:LKDUR}),cache:"no-store"}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){b.disabled=false;
   if(x.j.ok&&x.j.token){unlockWith(x.j.token,x.j)}
   else if(x.j.error==="slot"){$("lkc").value="";lkDots();lkSlot(x.j.wait||900)}
   else if(x.s===429){lkErr(T("Te veel pogingen. Probeer het over "+(x.j.wait||60)+" seconden opnieuw.","Trop d’essais. Réessayez dans "+(x.j.wait||60)+" secondes."));$("lkc").value="";lkDots()}
   else if(x.j.error==="nocode"){$("lke").innerHTML=T("Er is nog geen code ingesteld in de Worker (DIENSTEN_CODE).","Aucun code n’est encore défini dans le Worker (DIENSTEN_CODE).")}
-  else{lkErr(T("Onjuiste code. Probeer het opnieuw.","Code incorrect. Réessayez.")+(x.j.left===0?" "+T("Wacht nu even voor je het opnieuw probeert.","Patientez un peu avant de réessayer."):x.j.left!=null&&x.j.left<=3?" "+T("Nog "+x.j.left+" "+(x.j.left===1?"poging":"pogingen")+".","Encore "+x.j.left+" essai"+(x.j.left===1?"":"s")+"."):""));$("lkc").value="";lkDots();if(!LKCOARSE)$("lkc").focus()}})
+  else if(x.j.error==="wait"&&!MASTER){lkErr(T("Te veel foute pincodes voor dit nummer. Probeer het over "+Math.ceil((x.j.wait||900)/60)+" minuten opnieuw, of log in met je passkey.","Trop de codes erronés pour ce matricule. Réessaie dans "+Math.ceil((x.j.wait||900)/60)+" minutes, ou connecte-toi avec ta clé d’accès."));$("lkc").value="";lkDots()}
+  else{lkErr((MASTER?T("Onjuiste code. Probeer het opnieuw.","Code incorrect. Réessayez."):T("Onjuist personeelsnummer of pincode.","Matricule ou code PIN incorrect."))+(x.j.left===0?" "+T("Wacht nu even voor je het opnieuw probeert.","Patientez un peu avant de réessayer."):x.j.left!=null&&x.j.left<=3?" "+T("Nog "+x.j.left+" "+(x.j.left===1?"poging":"pogingen")+".","Encore "+x.j.left+" essai"+(x.j.left===1?"":"s")+"."):""));$("lkc").value="";lkDots();if(!LKCOARSE)$("lkc").focus()}})
  .catch(function(){b.disabled=false;$("lke").innerHTML=T("Kan de code nu niet controleren. Is de Worker bijgewerkt?","Impossible de vérifier le code. Le Worker est-il à jour ?")})};
+$("lkm").onclick=function(){lkMode(!MASTER);if(!LKCOARSE)try{(MASTER||$("lkn").value?$("lkc"):$("lkn")).focus()}catch(e){}};
 $("lkx").onclick=function(){if(TOK)fetch(TRAIN_API+"?hssess=1",{method:"POST",body:JSON.stringify({token:TOK,op:"del",id:SESID}),cache:"no-store"}).catch(function(){});clearTimeout(SEST);unl=false;TOK="";ML=UL=AL=HST=null;clearTimeout(DZT);try{sessionStorage.removeItem("hs_tok");localStorage.removeItem("hs_tok_keep")}catch(e){}$("g-diensten").innerHTML="";$("pkl").innerHTML="";pkLoaded=0;showLogin()};
-function unlockWith(t,j){j=j||{};TOK=t;SESX=j.exp||0;SESID=j.id||"";SESDUR=j.dur||LKDUR;
+function unlockWith(t,j){j=j||{};TOK=t;roleSet(j);SESX=j.exp||0;SESID=j.id||"";SESDUR=j.dur||LKDUR;
  try{sessionStorage.setItem("hs_tok",TOK);if(SESDUR==="m")localStorage.setItem("hs_tok_keep",JSON.stringify({t:TOK,u:SESX||Date.now()+30*864e5}));else localStorage.removeItem("hs_tok_keep")}catch(e){}
  $("lkc").value="";lkDots();$("lke").textContent="";$("lk").classList.remove("bad");sesTimer();
  if(RELOG){RELOG=false;unl=true;var d=$("sesx");if(d&&d.open)d.close();sesWho();dzLoad();return}
@@ -721,10 +751,10 @@ function sesExpired(){if(!unl||RELOG)return;RELOG=true;var d=$("sesx");
   d.addEventListener("cancel",function(e){e.preventDefault()})}
  d.innerHTML='<h3 id="sesxt">'+T("Je sessie is verlopen","Votre session a expiré")+'</h3><p>'+T("Log opnieuw in om verder te gaan. Wat je aan het typen was, blijft staan.","Reconnectez-vous pour continuer. Ce que vous étiez en train de saisir est conservé.")+'</p><div class="bt">'+
   (PKOK?'<button type="button" class="pk2" id="sxpk">'+T("Inloggen met passkey","Connexion par clé d’accès")+'</button>':'')+
-  '<form class="c2" id="sxf"><input id="sxc" type="password" inputmode="numeric" autocomplete="off" aria-label="'+TX("Dienstcode","Code de service")+'" placeholder="'+TX("Dienstcode","Code de service")+'"><button class="go2">'+T("Ontgrendel","Déverrouiller")+'</button></form>'+
+  '<form class="c2" id="sxf">'+(PID?'<input id="sxn" type="hidden" value="'+esc(PID)+'">':'')+'<input id="sxc" type="password" inputmode="numeric" autocomplete="off" aria-label="'+(PID?TX("Pincode","Code PIN"):TX("Hoofdcode","Code principal"))+'" placeholder="'+(PID?TX("Pincode van ","Code PIN de ")+esc(PID):TX("Hoofdcode","Code principal"))+'"><button class="go2">'+T("Ontgrendel","Déverrouiller")+'</button></form>'+
   '<button type="button" class="out2" id="sxo">'+T("Uitloggen","Se déconnecter")+'</button></div><p class="er" id="sxe" role="alert"></p>';
  d.querySelector("#sxf").onsubmit=function(e){e.preventDefault();var c=$("sxc").value.trim();if(!c)return;$("sxe").textContent="";
-  fetch(TRAIN_API+"?unlock=1",{method:"POST",body:JSON.stringify({code:c,dur:SESDUR||LKDUR}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+  fetch(TRAIN_API+"?unlock=1",{method:"POST",body:JSON.stringify(PID?{pid:PID,pin:c,dur:SESDUR||LKDUR}:{code:c,dur:SESDUR||LKDUR}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
    if(j.ok&&j.token)unlockWith(j.token,j);else{$("sxc").value="";$("sxe").textContent=j.error==="slot"?TX("Inloggen met de code staat even op slot.","La connexion par code est bloquée."):j.error==="wait"?TX("Te veel pogingen. Wacht even.","Trop d’essais. Patientez."):TX("Onjuiste code.","Code incorrect.")}}).catch(function(){$("sxe").textContent=TX("Geen verbinding.","Pas de connexion.")})};
  if($("sxpk"))$("sxpk").onclick=function(){$("lkp").click()};
  $("sxo").onclick=function(){RELOG=false;d.close();$("lkx").click()};
@@ -736,8 +766,8 @@ function sesList(){var E=$("sesl");if(!E)return;E.innerHTML='<p class="pki">'+T(
  fetch(TRAIN_API+"?hssess=1",{method:"POST",body:JSON.stringify({token:TOK,op:"list"}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw j;SESID=j.me||SESID;
   var lc=L.fr&&!L.nl?"fr-BE":"nl-NL",dt=function(t){var d=new Date(t),td=new Date().toDateString()===d.toDateString();return(td?TX("vandaag ","aujourd’hui "):d.toLocaleDateString(lc,{day:"numeric",month:"short"})+" ")+hm(t)};
   E.innerHTML=j.list.length?j.list.map(function(x){var me=x.id===j.me,soon=x.exp-Date.now()<36e5;
-   return '<div class="sesr"><div><b>'+esc(x.ua||TX("Onbekend apparaat","Appareil inconnu"))+'</b>'+(me?'<span class="tg">'+esc(TX("dit apparaat","cet appareil"))+'</span>':'')+(soon?'<span class="tg w">'+esc(TX("bijna verlopen","expire bientôt"))+'</span>':'')+
-    '<small>'+esc((x.via==="passkey"?TX("met passkey","par clé d’accès"):TX("met code","par code"))+" · "+TX("laatst gebruikt ","dernière activité ")+dt(x.last))+'</small><small>'+esc((x.dur==="m"?TX("30 dagen","30 jours"):TX("deze dienst","ce service"))+" · "+TX("verloopt ","expire ")+dt(x.exp))+'</small></div>'+
+   return '<div class="sesr"><div><b>'+(x.nm&&ROLE==="adm"?'<span class="notr">'+esc(x.nm)+'</span> · ':ROLE==="adm"&&!x.pid?TX("Beheer · ","Gestion · "):'')+esc(x.ua||TX("Onbekend apparaat","Appareil inconnu"))+'</b>'+(me?'<span class="tg">'+esc(TX("dit apparaat","cet appareil"))+'</span>':'')+(soon?'<span class="tg w">'+esc(TX("bijna verlopen","expire bientôt"))+'</span>':'')+
+    '<small>'+esc((x.via==="passkey"?TX("met passkey","par clé d’accès"):x.via==="pin"?TX("met pincode","par code PIN"):TX("met hoofdcode","par code principal"))+" · "+TX("laatst gebruikt ","dernière activité ")+dt(x.last))+'</small><small>'+esc((x.dur==="m"?TX("30 dagen","30 jours"):TX("deze dienst","ce service"))+" · "+TX("verloopt ","expire ")+dt(x.exp))+'</small></div>'+
     '<button type="button" data-sid="'+esc(x.id)+'">'+esc(me?TX("Uitloggen","Se déconnecter"):TX("Stopzetten","Arrêter"))+'</button></div>'}).join(""):'<p class="pki">'+T("Geen sessies.","Aucune session.")+'</p>';$("sese").textContent=""})
  .catch(function(){E.innerHTML="";$("sese").textContent=TX("Kan de sessies niet laden. Is de Worker bijgewerkt?","Impossible de charger les sessions. Le Worker est-il à jour ?")})}
 $("sesl").onclick=function(e){var b=e.target.closest("[data-sid]");if(!b)return;if(b.dataset.sid===SESID){$("lkx").click();return}b.disabled=true;
@@ -749,7 +779,7 @@ var SESARM=0;$("sesall").onclick=function(){var b=this;if(!(SESARM&&Date.now()-S
 
 /* ---------- inlogscherm: pas (computer) en cijfertoetsenbord met poortje (telefoon) ---------- */
 var LKCOARSE=matchMedia("(pointer:coarse)").matches;
-function lkDots(){var v=$("lkc").value,n=Math.max(4,v.length+(v.length<24?1:0)),h="";for(var i=0;i<n;i++)h+='<i class="'+(i<v.length?"on":i===v.length?"cur":"")+'">'+(i<v.length?"•":"")+'</i>';$("lkd").innerHTML=h}
+function lkDots(){var v=$("lkc").value,n=MASTER?Math.max(4,v.length+(v.length<24?1:0)):6,h="";for(var i=0;i<n;i++)h+='<i class="'+(i<v.length?"on":i===v.length?"cur":"")+'">'+(i<v.length?"•":"")+'</i>';$("lkd").innerHTML=h}
 function lkErr(m){$("lke").innerHTML=m;var f=$("lk");f.classList.remove("bad");void f.offsetWidth;f.classList.add("bad")}
 $("lkc").addEventListener("input",function(){this.value=this.value.replace(/\s/g,"");lkDots();$("lk").classList.remove("bad")});
 $("lkd").onclick=function(){if(!LKCOARSE)$("lkc").focus()};
@@ -778,7 +808,7 @@ $("lkp").onclick=function(){var b=this;b.disabled=true;$("lke").innerHTML=T("Pas
  .catch(function(e){b.disabled=false;$("lke").innerHTML=pkMsg(e)})};
 function pkDev(){var u=navigator.userAgent;return /Android/.test(u)?"Android":/iPhone|iPad/.test(u)?"iPhone/iPad":/Windows/.test(u)?"Windows":/Mac/.test(u)?"Mac":/Linux/.test(u)?"Linux":"Apparaat"}
 function pkList(a,o){o=o||{};o.token=TOK;return pkPost(a||"list",o).then(function(j){if(!j.ok)throw{w:j.error};pkLoaded=1;pkIds=j.keys.map(function(k){return k.id});
- $("pkl").innerHTML=j.keys.length?j.keys.sort(function(x,y){return(y.t||0)-(x.t||0)}).map(function(k){return'<div class="pkr"><span class="pkn">🔑 '+esc(k.name||"Passkey")+'</span><span class="pkd mono">'+(k.t?new Date(k.t).toLocaleDateString(L.nl?"nl-NL":"fr-FR"):"")+'</span><button type="button" data-id="'+esc(k.id)+'">'+T("Verwijder","Supprimer")+'</button></div>'}).join(""):'<p class="pki">'+T("Nog geen passkeys.","Aucune clé d’accès pour l’instant.")+'</p>';
+ $("pkl").innerHTML=j.keys.length?j.keys.sort(function(x,y){return(y.t||0)-(x.t||0)}).map(function(k){return'<div class="pkr"><span class="pkn">🔑 '+esc(k.name||"Passkey")+(ROLE==="adm"?(k.pid?' · <span class="notr">'+esc(k.pid)+'</span>':' · '+TX("beheer","gestion")):'')+'</span><span class="pkd mono">'+(k.t?new Date(k.t).toLocaleDateString(L.nl?"nl-NL":"fr-FR"):"")+'</span><button type="button" data-id="'+esc(k.id)+'">'+T("Verwijder","Supprimer")+'</button></div>'}).join(""):'<p class="pki">'+T("Nog geen passkeys.","Aucune clé d’accès pour l’instant.")+'</p>';
  $("pke").textContent=""}).catch(function(e){$("pke").innerHTML=pkMsg(e)})}
 $("pkl").onclick=function(e){var b=e.target.closest("button[data-id]");if(!b)return;
  if(!b.classList.contains("sure")){b.classList.add("sure");b.innerHTML=T("Zeker?","Sûr ?");setTimeout(function(){if(b.isConnected){b.classList.remove("sure");b.innerHTML=T("Verwijder","Supprimer")}},4000);return}
@@ -815,8 +845,34 @@ document.addEventListener("click",function(e){var a=e.target.closest&&e.target.c
 fetch(TRAIN_API+"?hsnet=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var X=j.net&&j.net.nx;if(!X||!X.d)return;var d=new Date(X.d+"T12:00");
  $("dzn").innerHTML=T("Nieuwe dienstregeling: ","Nouvel horaire : ")+'<b>'+d.toLocaleDateString(L.fr&&!L.nl?"fr-BE":"nl-NL",{weekday:"short",day:"numeric",month:"short"})+'</b>'}).catch(function(){});
 applyLang();
+/* eigen login: standaard personeelsnummer + pincode; vorig nummer onthouden */
+lkMode(false);try{var lp0=localStorage.getItem("hs_dz_pid");if(lp0)$("lkn").value=lp0}catch(e){}
+$("lkn").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();if(!LKCOARSE)$("lkc").focus()}});
+/* eigen pincode wijzigen (Instellingen) */
+$("mysv").onclick=function(){var o=$("myo").value,n=$("myn").value,b=this;if(!/^\d{6}$/.test(n)){$("mye").textContent=TX("De nieuwe pincode heeft 6 cijfers.","Le nouveau code a 6 chiffres.");return}b.disabled=true;
+ fetch(TRAIN_API+"?hsauth=1",{method:"POST",body:JSON.stringify({token:TOK,op:"mypin",old:o,pin:n}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){b.disabled=false;$("myo").value=$("myn").value="";
+  $("mye").textContent=j.ok?TX("✓ Je nieuwe pincode is opgeslagen.","✓ Ton nouveau code est enregistré."):j.error==="oud"?TX("Je huidige pincode klopt niet.","Ton code actuel est incorrect."):TX("Opslaan lukte niet.","Échec de l’enregistrement.")}).catch(function(){b.disabled=false;$("mye").textContent=TX("Geen verbinding.","Pas de connexion.")})};
+/* uitnodiging (#welkom=<code>): pincode kiezen, meteen ingelogd, daarna eventueel een passkey */
+(function(){var m=/^#welkom=([A-Za-z0-9]{24})$/.exec(location.hash);if(!m)return;var code=m[1];try{history.replaceState(null,"","hs_diensten.html")}catch(e){}
+ var d=document.createElement("dialog");d.id="wlkd";d.setAttribute("aria-labelledby","wlkt");document.body.appendChild(d);
+ d.innerHTML='<form class="wlk" id="wlkf"><h3 id="wlkt" style="margin:0">'+T("Welkom bij HS-Diensten","Bienvenue aux services CFH")+'</h3><p style="margin:0;color:#9fb0cf">'+T("Kies je eigen pincode van 6 cijfers. Daarmee log je voortaan in met je personeelsnummer.","Choisis ton code PIN à 6 chiffres. Tu te connecteras désormais avec ton matricule.")+'</p>'+
+  '<label for="wp1">'+T("Pincode","Code PIN")+'</label><input id="wp1" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"><label for="wp2">'+T("Nog een keer","Encore une fois")+'</label><input id="wp2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password">'+
+  '<button class="lkb">'+T("Pincode opslaan en inloggen","Enregistrer et se connecter")+'</button><p class="lke" id="wlke" role="alert"></p></form>';
+ d.addEventListener("cancel",function(e){e.preventDefault()});
+ d.querySelector("#wlkf").onsubmit=function(e){e.preventDefault();var a=$("wp1").value,b2=$("wp2").value,E=$("wlke");
+  if(!/^\d{6}$/.test(a)){E.textContent=TX("Je pincode heeft 6 cijfers.","Ton code PIN a 6 chiffres.");return}if(a!==b2){E.textContent=TX("De twee pincodes zijn niet gelijk.","Les deux codes ne sont pas identiques.");return}
+  if(/^(\d)\1{5}$/.test(a)||"0123456789".indexOf(a)>=0||"9876543210".indexOf(a)>=0){E.textContent=TX("Kies een pincode die minder makkelijk te raden is.","Choisis un code moins facile à deviner.");return}
+  E.textContent=TX("Opslaan…","Enregistrement…");
+  fetch(TRAIN_API+"?hsauth=1",{method:"POST",body:JSON.stringify({op:"redeem",code:code,pin:a,dur:LKDUR}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+   if(!j.ok){E.textContent=j.error==="inv"?TX("Deze uitnodiging is verlopen of al gebruikt. Vraag om een nieuwe.","Cette invitation a expiré ou a déjà servi. Demande-en une nouvelle."):TX("Opslaan lukte niet.","Échec de l’enregistrement.");return}
+   d.close();try{if(j.pid)localStorage.setItem("hs_dz_pid",j.pid);$("lkn").value=j.pid||""}catch(x){}unlockWith(j.token,j);
+   if(PKOK)setTimeout(function(){var q=document.createElement("dialog");q.id="wlkpk";document.body.appendChild(q);
+    q.innerHTML='<div class="wlk"><h3 style="margin:0">'+T("Ook een passkey?","Une clé d’accès aussi ?")+'</h3><p style="margin:0;color:#9fb0cf">'+T("Dan log je de volgende keer in met je vingerafdruk, gezicht of schermslot.","Tu te connecteras alors avec ton empreinte, ton visage ou ton verrouillage d’écran.")+'</p><button type="button" class="lkb" id="wpk">'+T("Passkey toevoegen","Ajouter une clé d’accès")+'</button><button type="button" class="lkm" id="wpl">'+T("Later","Plus tard")+'</button></div>';
+    q.querySelector("#wpk").onclick=function(){q.close();var a2=$("pka");if(a2)a2.click()};q.querySelector("#wpl").onclick=function(){q.close()};q.showModal()},2400)})
+  .catch(function(){E.textContent=TX("Geen verbinding met de Worker.","Pas de connexion au Worker.")})};
+ setTimeout(function(){d.showModal();try{$("wp1").focus()}catch(e){}},300)})();
 if(TOK){$("dz").style.visibility="hidden";setTimeout(function(){$("dz").style.visibility=""},1500)} /* geen inlogscherm laten flitsen als je al ingelogd bent */
-if(TOK)fetch(TRAIN_API+"?check=1",{method:"POST",body:JSON.stringify({token:TOK}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){$("dz").style.visibility="";if(j.ok){SESX=j.exp||0;SESID=j.id||"";SESDUR=j.dur||"d";unl=true;showDash(false);sesTimer();sesWho()}else{try{sessionStorage.removeItem("hs_tok");localStorage.removeItem("hs_tok_keep")}catch(e){}TOK="";showLogin()}}).catch(function(){showLogin()});
+if(TOK)fetch(TRAIN_API+"?check=1",{method:"POST",body:JSON.stringify({token:TOK}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){$("dz").style.visibility="";if(j.ok){roleSet(j);SESX=j.exp||0;SESID=j.id||"";SESDUR=j.dur||"d";unl=true;showDash(false);sesTimer();sesWho()}else{try{sessionStorage.removeItem("hs_tok");localStorage.removeItem("hs_tok_keep")}catch(e){}TOK="";showLogin()}}).catch(function(){showLogin()});
 else showLogin();
 </script>
 </body></html>

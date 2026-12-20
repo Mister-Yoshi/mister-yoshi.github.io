@@ -111,17 +111,21 @@
     var fr = F();
     if (UNL === null) { pers.innerHTML = '<p class="apnote">' + esc(W("Toegang controleren…", "Vérification de l’accès…")) + "</p>"; return; }
     if (!UNL) {
-      pers.innerHTML = '<div class="aplock"><i class="aplk">' + svg("lock") + '</i><h2>' + esc(W("HS-Personeel", "Personnel CFH")) + '</h2><p>' + esc(W("Alleen voor medewerkers van de HS. Gebruik de Diensten-code of je passkey.", "Réservé au personnel CFH. Utilisez le code des services ou votre passkey.")) + '</p>' +
-        '<div id="aplf" class="aplf"><input id="aplc" type="password" inputmode="numeric" autocomplete="one-time-code" aria-label="' + esc(W("Code", "Code")) + '" placeholder="••••"><button type="button" class="apbig" id="aplb">' + esc(W("Ontgrendelen", "Déverrouiller")) + '</button>' +
+      pers.innerHTML = '<div class="aplock"><i class="aplk">' + svg("lock") + '</i><h2>' + esc(W("HS-Personeel", "Personnel CFH")) + '</h2><p>' + esc(W("Alleen voor medewerkers van de HS. Log in met je personeelsnummer en pincode, of met je passkey.", "Réservé au personnel CFH. Connecte-toi avec ton matricule et ton code PIN, ou avec ta clé d’accès.")) + '</p>' +
+        '<div id="aplf" class="aplf"><input id="apln" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="12" aria-label="' + esc(W("Personeelsnummer", "Matricule")) + '" placeholder="' + esc(W("Personeelsnummer", "Matricule")) + '"><input id="aplc" type="password" inputmode="numeric" autocomplete="current-password" aria-label="' + esc(W("Pincode", "Code PIN")) + '" placeholder="' + esc(W("Pincode", "Code PIN")) + '"><button type="button" class="apbig" id="aplb">' + esc(W("Ontgrendelen", "Déverrouiller")) + '</button>' +
         '<label class="apck"><input type="checkbox" id="aplr" checked> ' + esc(W("30 dagen onthouden op dit toestel", "Mémoriser 30 jours sur cet appareil")) + '</label><p class="aperr" id="aple" role="alert"></p></div>' +
         '<a class="appk" href="hs_diensten.html?na=app">' + svg("pass") + esc(W("Passkey gebruiken", "Utiliser une passkey")) + "</a></div>";
+      try { $("apln").value = localStorage.getItem("hs_dz_pid") || ""; } catch (e0) {}
+      $("apln").onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); $("aplc").focus(); } };
       $("aplc").onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); $("aplb").click(); } };
       $("aplb").onclick = function () {
-        var c = $("aplc").value.trim(), er = $("aple"); if (!c) { er.textContent = W("Vul de code in.", "Indiquez le code."); return; }
+        var c = $("aplc").value.trim(), n = $("apln").value.trim().toUpperCase(), er = $("aple"); if (!c) { er.textContent = W(n ? "Vul je pincode in." : "Vul je personeelsnummer en pincode in.", n ? "Indique ton code PIN." : "Indique ton matricule et ton code PIN."); return; }
+        /* zonder personeelsnummer = hoofdcode (beheer) */
+        var bd = n ? { pid: n, pin: c, dur: $("aplr").checked ? "m" : "d" } : { code: c, dur: $("aplr").checked ? "m" : "d" };
         er.textContent = W("Controleren…", "Vérification…");
-        fetch(TRAIN_API + "?unlock=1", { method: "POST", body: JSON.stringify({ code: c, dur: $("aplr").checked ? "m" : "d" }) }).then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); }).then(function (x) {
-          if (x.j && x.j.ok && x.j.token) { try { sessionStorage.setItem("hs_tok", x.j.token); if ($("aplr").checked) localStorage.setItem("hs_tok_keep", JSON.stringify({ t: x.j.token, u: x.j.exp || Date.now() + 30 * 864e5 })); } catch (e2) {} UNL = true; draw(); return; }
-          er.textContent = x.j && x.j.error === "slot" ? W("Inloggen met de code staat even op slot. Probeer het later opnieuw.", "La connexion par code est bloquée. Réessayez plus tard.") : x.s === 429 ? W("Te veel pogingen. Wacht even en probeer opnieuw.", "Trop de tentatives. Patientez puis réessayez.") : W("Deze code klopt niet.", "Code incorrect."); $("aplc").value = ""; $("aplc").focus();
+        fetch(TRAIN_API + "?unlock=1", { method: "POST", body: JSON.stringify(bd) }).then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); }).then(function (x) {
+          if (x.j && x.j.ok && x.j.token) { try { sessionStorage.setItem("hs_tok", x.j.token); sessionStorage.setItem("hs_role", x.j.role || "adm"); if (n) localStorage.setItem("hs_dz_pid", n); if ($("aplr").checked) localStorage.setItem("hs_tok_keep", JSON.stringify({ t: x.j.token, u: x.j.exp || Date.now() + 30 * 864e5 })); } catch (e2) {} UNL = true; draw(); return; }
+          er.textContent = x.j && x.j.error === "wait" ? W("Te vaak een verkeerde pincode. Probeer het over 15 minuten opnieuw.", "Trop de codes erronés. Réessaie dans 15 minutes.") : x.j && x.j.error === "pid" ? W("Dit personeelsnummer klopt niet.", "Ce matricule n’est pas valable.") : n && x.s === 401 ? W("Personeelsnummer of pincode klopt niet.", "Matricule ou code PIN incorrect.") + (x.j.left ? " " + W("Nog " + x.j.left + " pogingen.", "Encore " + x.j.left + " essais.") : "") : x.j && x.j.error === "slot" ? W("Inloggen met de code staat even op slot. Probeer het later opnieuw.", "La connexion par code est bloquée. Réessayez plus tard.") : x.s === 429 ? W("Te veel pogingen. Wacht even en probeer opnieuw.", "Trop de tentatives. Patientez puis réessayez.") : W("Deze code klopt niet.", "Code incorrect."); $("aplc").value = ""; $("aplc").focus();
         }).catch(function () { er.textContent = W("Geen verbinding.", "Pas de connexion."); });
       };
       return;

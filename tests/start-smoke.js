@@ -89,8 +89,10 @@ const server = http.createServer((req, res) => {
     await pg.route("**/*", (r) => {
       const u = r.request().url();
       const js = (o) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(o), headers: { "access-control-allow-origin": "*" } });
-      if (u.includes("workers.dev") && u.includes("unlock=1")) { const pd = r.request().postData() || ""; let ok1 = pd === "1234"; try { ok1 = ok1 || JSON.parse(pd).code === "1234"; } catch (e) {} return r.fulfill({ status: ok1 ? 200 : 401, contentType: "application/json", body: JSON.stringify(ok1 ? { ok: true, token: "T" } : { ok: false, left: 3 }), headers: { "access-control-allow-origin": "*" } }); }
-      if (u.includes("workers.dev") && u.includes("check=")) { let t = new URL(u).searchParams.get("check"); try { t = JSON.parse(r.request().postData() || "{}").token || t; } catch (e) {} return js({ ok: t === "T" }); }
+      if (u.includes("workers.dev") && u.includes("unlock=1")) { const pd = r.request().postData() || ""; let ok1 = pd === "1234", pj = {}; try { pj = JSON.parse(pd); ok1 = ok1 || pj.code === "1234"; } catch (e) {}
+        if (pj.pid) { const okp = pj.pid === "HS-7" && pj.pin === "246810"; return r.fulfill({ status: okp ? 200 : 401, contentType: "application/json", body: JSON.stringify(okp ? { ok: true, token: "P", role: "pers", pid: "HS-7", nm: "Test Persoon" } : { ok: false, left: 3 }), headers: { "access-control-allow-origin": "*" } }); }
+        return r.fulfill({ status: ok1 ? 200 : 401, contentType: "application/json", body: JSON.stringify(ok1 ? { ok: true, token: "T", role: "adm", pid: "" } : { ok: false, left: 3 }), headers: { "access-control-allow-origin": "*" } }); }
+      if (u.includes("workers.dev") && u.includes("check=")) { let t = new URL(u).searchParams.get("check"); try { t = JSON.parse(r.request().postData() || "{}").token || t; } catch (e) {} return js(t === "P" ? { ok: true, role: "pers", pid: "HS-7", nm: "Test Persoon" } : { ok: t === "T", role: "adm", pid: "" }); }
       if (u.includes("workers.dev")) return js(worker(u));
       if (u.includes("open-meteo")) return js(WX);
       if (u.includes("nominatim")) return js({ address: { city: "Assen" } });
@@ -210,12 +212,16 @@ const server = http.createServer((req, res) => {
   {
     const { pg, errs, ctx } = await page({ page: "hs_diensten.html", hash: "" });
     await check("Diensten: inlogscherm zichtbaar, dashboard verborgen", async () => ok(await pg.isVisible("#lk") && !(await pg.isVisible("#dash")), "inlogscherm niet zichtbaar"));
+    await check("Diensten: verkeerde pincode geeft een melding", async () => {
+      await pg.fill("#lkn", "HS-7"); await pg.fill("#lkc", "111111"); await pg.press("#lkc", "Enter"); await pg.waitForTimeout(800);
+      ok(/Onjuist personeelsnummer of pincode/.test(await pg.textContent("#lke")), "geen foutmelding: " + (await pg.textContent("#lke")));
+    });
     await check("Diensten: foute code geeft een melding", async () => {
-      await pg.keyboard.type("99"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(800);
+      await pg.click("#lkm"); await pg.focus("#lkc"); await pg.keyboard.type("99"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(800);
       ok(/Onjuiste code/.test(await pg.textContent("#lke")), "geen foutmelding: " + (await pg.textContent("#lke")));
     });
     await check("Diensten: goede code → animatie → tegels", async () => {
-      await pg.keyboard.type("1234"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(2600);
+      await pg.focus("#lkc"); await pg.keyboard.type("1234"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(2600);
       ok(await pg.isVisible("#dash"), "dashboard niet zichtbaar"); ok((await pg.$$("#g-diensten .t2, #g-diensten .tile")).length >= 10, "te weinig tegels");
       ok(!errs.length, errs.join(" | "));
     });
@@ -248,6 +254,17 @@ const server = http.createServer((req, res) => {
       ok(/hs_diensten\.html/.test(h.pg.url()), "geen hs_diensten.html maar " + h.pg.url());
     });
     await h.ctx.close();
+  }
+  {
+    const { pg, errs, ctx } = await page({ page: "hs_diensten.html", hash: "" });
+    await check("Diensten: inloggen met personeelsnummer + pincode → personeel ziet geen beheer", async () => {
+      await pg.fill("#lkn", "HS-7"); await pg.fill("#lkc", "246810"); await pg.press("#lkc", "Enter"); await pg.waitForTimeout(2600);
+      ok(await pg.isVisible("#dash"), "dashboard niet zichtbaar");
+      ok(await pg.evaluate(() => document.body.classList.contains("pers")), "body.pers ontbreekt");
+      ok(!(await pg.isVisible('#g-diensten [data-act="ps"]')), "HS-personeel-tegel zichtbaar voor personeel");
+      ok(!errs.length, errs.join(" | "));
+    });
+    await ctx.close();
   }
 
   // 5c. Storingen-tab met een actieve storing op twee stations
