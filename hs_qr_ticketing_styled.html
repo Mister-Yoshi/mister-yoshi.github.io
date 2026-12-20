@@ -277,7 +277,8 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
       <div class="off" id="camoff"><div><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/></svg><p><span class="nl">Start de camera en houd de QR- of Aztec-code van het kaartje in het kader.</span><span class="fr">Démarrez la caméra et placez le code QR ou Aztec du billet dans le cadre.</span></p></div></div>
      </div>
      <div class="ctl" id="cctl" hidden><button id="ctorch" type="button" hidden aria-label="Zaklamp / Lampe"><svg viewBox="0 0 24 24"><path d="M8 2h8l-1 6H9zM9 8h6v3l-1.5 2v9h-3v-9L9 11z"/></svg></button><div class="zm" id="czoom" hidden><span>1×</span><input type="range" id="czr" min="1" max="1" step="0.1" value="1" aria-label="Zoom"><span id="czv">1×</span></div><button id="cflip" type="button" hidden aria-label="Andere camera / Autre caméra"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><path d="M9 13a3 3 0 015-2l1 1M15 13a3 3 0 01-5 2l-1-1"/></svg></button></div>
-     <div class="scanacts il"><button class="go" id="cst" style="margin:0"><span class="nl">Camera starten</span><span class="fr">Démarrer la caméra</span></button></div>
+     <div class="scanacts il"><button class="go" id="cst" style="margin:0"><span class="nl">Camera starten</span><span class="fr">Démarrer la caméra</span></button><button class="ghost" id="cup" type="button" style="margin:0"><span class="nl">Afbeelding kiezen</span><span class="fr">Choisir une image</span></button><input type="file" id="cupf" accept="image/*" hidden></div>
+     <p style="color:#9fb0cf;font-size:13px;margin:8px 0 0"><span class="nl">Een foto of schermafbeelding van een kaartje wordt alleen op dit apparaat gelezen en nergens bewaard. Voor de controle van een buitenlands kaartje wordt alleen de sleutelcode bij de UIC-lijst opgevraagd.</span><span class="fr">Une photo ou capture d’écran d’un billet est lue uniquement sur cet appareil et n’est enregistrée nulle part. Pour un billet étranger, seul le code de la clé est demandé à la liste UIC.</span></p>
      <p class="msg" id="azw" style="color:var(--yel)" hidden><span class="nl">Deze browser kan alleen QR-kaartjes lezen, geen Aztec. Gebruik Chrome op Android om ook Aztec-kaartjes te controleren.</span><span class="fr">Ce navigateur ne lit que les billets QR, pas les Aztec. Utilisez Chrome sur Android pour contrôler aussi les billets Aztec.</span></p>
      <p class="msg" id="sce" role="alert"></p>
     </div>
@@ -2307,6 +2308,23 @@ function read(src,w,h){
   return qrFallback();
   function qrFallback(){if(DET||!window.jsQR)return null;var sc=Math.min(1,900/Math.max(w,h));cvs.width=Math.round(w*sc);cvs.height=Math.round(h*sc);cx.drawImage(src,0,0,cvs.width,cvs.height);
    var d=cx.getImageData(0,0,cvs.width,cvs.height),q=window.jsQR(d.data,d.width,d.height,{inversionAttempts:"dontInvert"});return q?q.data:null}})}
+/* Afbeelding kiezen: dezelfde lezers als de camera, op een foto of schermafbeelding; niets wordt bewaard */
+function upRead(im){var w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+ return(DET?DET.detect(im).catch(function(){return[]}):Promise.resolve([])).then(function(r){var hit=r&&r[0];if(hit&&hit.format!=="aztec"&&hit.rawValue)return hit.rawValue;
+  var sz=[1600,1100,800],k=0;
+  function next(){if(k>=sz.length)return hit&&hit.rawValue?hit.rawValue:qr();var m=sz[k++];return azDecode(frameGray(im,w,h,m,0)).then(function(b){return b&&b.length?bytesToLatin(b):next()})}
+  function qr(){if(!window.jsQR)return null;var sc=Math.min(1,1400/Math.max(w,h));cvs.width=Math.round(w*sc);cvs.height=Math.round(h*sc);cx.fillStyle="#fff";cx.fillRect(0,0,cvs.width,cvs.height);cx.drawImage(im,0,0,cvs.width,cvs.height);
+   var d=cx.getImageData(0,0,cvs.width,cvs.height),q=window.jsQR(d.data,d.width,d.height,{inversionAttempts:"attemptBoth"});return q?q.data:null}
+  return next()})}
+$("cup").onclick=function(){$("cupf").click()};
+$("cupf").onchange=function(){var f=this.files&&this.files[0];this.value="";if(!f)return;scanErr("");if(stream)camStop();
+ $("sres").innerHTML='<div class="res idle"><p>'+T("Afbeelding lezen…","Lecture de l’image…")+'</p></div>';
+ var u=URL.createObjectURL(f),im=new Image();
+ im.onload=function(){DETP.then(function(){return needJsQR2().catch(function(){})}).then(function(){return upRead(im)}).then(function(txt){URL.revokeObjectURL(u);
+   if(txt)handle(txt);else result("bad",T("Geen code gevonden","Aucun code trouvé"),T("In deze afbeelding staat geen leesbare QR- of Aztec-code. Neem een scherpere foto of een schermafbeelding van alleen de code.","Aucun code QR ou Aztec lisible dans cette image. Prends une photo plus nette ou une capture d’écran du code seul."))})
+  .catch(function(){URL.revokeObjectURL(u);result("bad",T("Kan de afbeelding niet lezen","Lecture de l’image impossible"),T("Probeer een andere foto.","Essaie une autre photo."))})};
+ im.onerror=function(){URL.revokeObjectURL(u);result("bad",T("Geen afbeelding","Pas une image"),T("Dit bestand kan niet als afbeelding worden geopend.","Ce fichier ne peut pas être ouvert comme image."))};
+ im.src=u};
 var stream=null,scanning=false,busy=false;
 /* Camera afstellen: beste achtercamera, continu scherpstellen, zaklamp en zoom (waar de telefoon het toestaat) */
 var camIds=[],camIx=0,torchOn=false;

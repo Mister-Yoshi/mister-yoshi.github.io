@@ -4,6 +4,15 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  "Afbeelding kiezen": "Bild auswählen",
+  "Een foto of schermafbeelding van een kaartje wordt alleen op dit apparaat gelezen en nergens bewaard. Voor de controle van een buitenlands kaartje wordt alleen de sleutelcode bij de UIC-lijst opgevraagd.": "Ein Foto oder Bildschirmfoto einer Fahrkarte wird nur auf diesem Gerät gelesen und nirgends gespeichert. Für die Prüfung einer ausländischen Fahrkarte wird nur die Schlüsselnummer bei der UIC-Liste abgefragt.",
+  "Afbeelding lezen…": "Bild wird gelesen…",
+  "Geen code gevonden": "Kein Code gefunden",
+  "In deze afbeelding staat geen leesbare QR- of Aztec-code. Neem een scherpere foto of een schermafbeelding van alleen de code.": "In diesem Bild ist kein lesbarer QR- oder Aztec-Code. Mach ein schärferes Foto oder ein Bildschirmfoto nur vom Code.",
+  "Kan de afbeelding niet lezen": "Bild kann nicht gelesen werden",
+  "Probeer een andere foto.": "Versuch ein anderes Foto.",
+  "Geen afbeelding": "Kein Bild",
+  "Dit bestand kan niet als afbeelding worden geopend.": "Diese Datei lässt sich nicht als Bild öffnen.",
   "Het spoornet aanpassen kan alleen de eigenaar, met de hoofdcode.": "Das Gleisnetz kann nur der Eigentümer ändern, mit dem Hauptcode.",
   "Alleen de eigenaar mag het spoornet aanpassen. Ontgrendel met de hoofdcode; je wijzigingen blijven als concept bewaard.": "Nur der Eigentümer darf das Gleisnetz ändern. Entsperre mit dem Hauptcode; deine Änderungen bleiben als Entwurf erhalten.",
   "beheerder": "Verwalter",
