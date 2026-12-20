@@ -71,6 +71,7 @@ await call2("hsauth=1", { token: ta, op: "setpin", pid: "HS-101", pin: "999000" 
 await call2("hsauth=1", { token: ta, op: "adm", pid: "HS-101", adm: true });
 r = await call2("unlock=1", { pid: "HS-101", pin: "999000" });
 ok(r.ok && r.role === "adm", "eigen account met beheerrechten");
+ok((await call2("hsnet=1", { token: r.token, net: { st: [], sp: [], ln: [] } }))._s === 403, "HS-net: ook een andere beheerder mag het net niet bewerken");
 { const r2 = await call2("hsauth=1", { token: r.token, op: "off", pid: "HS-101" }); const r3 = await call2("hsauth=1", { token: r.token, op: "adm", pid: "HS-101", adm: false });
   ok(!r2.ok && r2.error === "self" && !r3.ok && r3.error === "self", "eigen login of beheerrechten niet zelf uitzetten"); }
 // logboek

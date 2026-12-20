@@ -4,6 +4,8 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  "Het spoornet aanpassen kan alleen de eigenaar, met de hoofdcode.": "Das Gleisnetz kann nur der Eigentümer ändern, mit dem Hauptcode.",
+  "Alleen de eigenaar mag het spoornet aanpassen. Ontgrendel met de hoofdcode; je wijzigingen blijven als concept bewaard.": "Nur der Eigentümer darf das Gleisnetz ändern. Entsperre mit dem Hauptcode; deine Änderungen bleiben als Entwurf erhalten.",
   "beheerder": "Verwalter",
   "Beheerder": "Verwalter",
   "beheer": "Verwaltung",

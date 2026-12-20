@@ -412,7 +412,7 @@ async function handle(req, env, ctx) {
         if (txt.length > 900000) return out({ ok: false, error: "size" }, 413);
         let b; try { b = JSON.parse(txt); } catch (e) { return out({ ok: false, error: "json" }, 400); }
         const meN = await staffSes(env, b.token); if (!meN) return out({ ok: false, error: "token" }, 401);
-        if (meN.role === "pers") return out({ ok: false, error: "rol" }, 403); // het net bewerken: alleen de beheerder
+        if (meN.role === "pers" || meN.pid) return out({ ok: false, error: "rol" }, 403); // het net bewerken: alleen de eigenaar (hoofdcode of zijn eigen passkey), niet andere beheerders
         const n = b.net || {};
         if (!Array.isArray(n.st) || !Array.isArray(n.sp) || !Array.isArray(n.ln)) return out({ ok: false, error: "shape" }, 400);
         const prev = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null");
