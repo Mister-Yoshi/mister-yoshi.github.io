@@ -2787,7 +2787,9 @@ async function rooster(env, ctx, me, b) {
     const r = await kern(env, { op: "mcas", k: "hsrooster", key, rev: c.rev || 0, val: v }); if (r.ok) return [{ ok: true, dienst: r.val }]; } return [{ ok: false, error: "druk" }, 409]; };
   if (op === "mine") {
     const pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: true, pid: "", list: [] }];
-    const A = await all(); return [{ ok: true, pid, now, list: [today, rsDay(1)].map((d) => A[d + "|" + pid]).filter(Boolean) }];
+    const A = await all(), n = Math.max(2, Math.min(7, Math.round(+b.n) || 2)), D = []; for (let k = 0; k < n; k++) D.push(rsDay(k)); // HS In dienst: vandaag en morgen; Mijn planning: tot 7 dagen
+    const list = D.map((d) => A[d + "|" + pid]).filter(Boolean), nm = (list[0] && list[0].nm) || (await persNm(env, pid)) || "";
+    return [{ ok: true, pid, now, today, nm, list }];
   }
   if (op === "psub") { // meldingen over je dienst aan of uit (b.sub = PushSubscription, b.uit = uitzetten)
     const pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: false, error: "pid" }, 400];

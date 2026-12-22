@@ -1,0 +1,115 @@
+/* HS-Diensten – Mijn planning (variant B: weekstrook). Voor iedereen met een dienstfunctie: je eigen diensten van vandaag
+   en de komende 6 dagen, alleen lezen. Vandaag: akkoord geven op een bijsturing; bijsturing vragen gaat via HS In dienst.
+   Leest ?hsrooster op "mine" (alleen je eigen diensten). Een dag die er voor het eerst staat krijgt "nieuw" tot je hem bekeken hebt
+   (onthouden op dit apparaat). Nodig op de pagina: hs.js (T, esc, HS.logo), $, L, TOK, unl en TRAIN_API. */
+(function () {
+  "use strict";
+  var RS = null, SEL = "", BUSY = false, ERR = "";
+  function F() { return !!(L.fr && !L.nl); }
+  function de() { return window.HS && HS.isDE && HS.isDE(); }
+  function W(nl, fr) { return F() ? fr : de() ? HS.de(nl) : nl; }
+  function loc() { return F() ? "fr-BE" : de() ? "de-DE" : "nl-NL"; }
+  function api(o) { o.token = TOK; return fetch(TRAIN_API + "?hsrooster=1", { method: "POST", body: JSON.stringify(o), cache: "no-store" }).then(function (r) { return r.json(); }); }
+  function hm(t) { return new Date(t).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }); }
+  function dOf(s) { return new Date(s + "T12:00:00"); }
+  function plus(s, n) { var d = new Date(Date.parse(s + "T12:00:00Z") + n * 864e5); return d.toISOString().slice(0, 10); }
+  function nm(i, b) { return b ? (F() ? i.bnf || i.bn : i.bn) : (F() ? i.anf || i.an : i.an); }
+  function cat(c) { return c === "HST" ? (F() || de() ? "TGV" : "HST") : c || ""; }
+  function pend(v) { return v && v.pend && v.pend.st === "open" && v.pend.items ? v.pend : null; }
+  function seen() { try { return JSON.parse(localStorage.getItem("hs_mp_seen") || "{}"); } catch (e) { return {}; } }
+  function isNew(v) { return v && RS && v.d > RS.today && seen()[v.d] !== (v.rev || 0); }
+  function markSeen(v) { if (!v || !RS || v.d <= RS.today) return; try { var s = seen(); s[v.d] = v.rev || 0; Object.keys(s).forEach(function (k) { if (k < RS.today) delete s[k]; }); localStorage.setItem("hs_mp_seen", JSON.stringify(s)); } catch (e) {} }
+  function byDay(d) { return RS ? (RS.list || []).find(function (v) { return v.d === d; }) || null : null; }
+  function stat(v) { if (!v) return ""; if (pend(v)) return "y"; if (isNew(v)) return "n"; return "on"; }
+
+  function shell() {
+    if ($("mpd")) return;
+    var st = document.createElement("style");
+    st.textContent = "#mpd{width:min(560px,96vw)!important}#mpd .mpm{overflow:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:12px;min-height:0}" +
+      "#mpd .mpwho{color:var(--dm);font-size:13.5px}#mpd .mpwk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}" +
+      "#mpd .mpwk button{padding:6px 0 7px;display:grid;place-items:center;gap:1px;line-height:1.1;border-radius:12px;background:#0f1a34}#mpd .mpwk small{font-size:10.5px;color:var(--dm);text-transform:uppercase;font-weight:700}" +
+      "#mpd .mpwk b{font-size:17px;font-weight:900}#mpd .mpwk i{width:6px;height:6px;border-radius:50%;margin-top:2px}#mpd .mpwk i.on{background:#1fd38a}#mpd .mpwk i.y{background:#ffb020}#mpd .mpwk i.n{background:#4d7cff}" +
+      "#mpd .mpwk button[aria-pressed=true]{background:#4d7cff;border-color:#4d7cff}#mpd .mpwk button[aria-pressed=true] small{color:#dfe6ff}#mpd .mpwk button.td:not([aria-pressed=true]){border-color:#ff4136}" +
+      "#mpd .mplg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--dm)}#mpd .mplg span{display:flex;align-items:center;gap:5px}#mpd .mplg i{width:7px;height:7px;border-radius:50%}" +
+      "#mpd .mph{display:flex;align-items:baseline;justify-content:space-between;gap:10px}#mpd .mph b{font-size:18px;font-weight:900}#mpd .mph span{color:var(--dm);font:600 13px 'IBM Plex Mono',monospace}" +
+      "#mpd ol{list-style:none;margin:0;padding:0 0 0 16px;border-left:2px solid #22305a;display:grid;gap:8px}" +
+      "#mpd ol li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;background:#0f1a34;border:1px solid var(--ln);border-radius:12px;padding:8px 10px}" +
+      "#mpd ol li::before{content:'';position:absolute;left:-23px;top:13px;width:10px;height:10px;border-radius:50%;background:#0a1226;border:2px solid #4d7cff}" +
+      "#mpd ol li.be{border-color:rgba(31,211,138,.45)}#mpd ol li.be::before{background:#1fd38a;border-color:#1fd38a}#mpd ol li.pz::before,#mpd ol li.res::before{border-color:#a5a8ab}" +
+      "#mpd ol li.ps{border-color:rgba(155,107,255,.5);background:linear-gradient(160deg,rgba(155,107,255,.14),#0f1a34 70%)}#mpd ol li.ps::before{border-color:#9b6bff}" +
+      "#mpd ol li.dn{opacity:.55}#mpd ol li b{font-size:14.5px}#mpd ol li small{grid-column:1/-1;color:var(--dm);font-size:12.5px}#mpd ol .tm{font:700 14px 'IBM Plex Mono',monospace;color:#ffc917}" +
+      "#mpd .pt{display:inline-block;margin-left:6px;background:rgba(155,107,255,.25);color:#d9c9ff;font:800 11px Outfit,sans-serif;border-radius:6px;padding:1px 6px;vertical-align:1px}" +
+      "#mpd .mpn{border:1px solid rgba(255,176,32,.45);background:rgba(255,176,32,.08);border-radius:14px;padding:10px 12px;font-size:13.5px}#mpd .mpn b{display:block;color:#ffd27a}" +
+      "#mpd .mpa{display:flex;gap:8px;flex-wrap:wrap}#mpd .mpa>*{flex:1 1 160px;min-height:46px;border-radius:12px;font-weight:800;display:grid;place-items:center;text-align:center;text-decoration:none}" +
+      "#mpd .mpa .r{background:#ff4136;border-color:#ff4136;color:#fff}#mpd .mpa a{border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--ink);padding:9px 14px}" +
+      "#mpd .mpgo{display:flex;gap:8px;align-items:center;border-radius:12px;background:rgba(77,124,255,.12);border:1px solid rgba(77,124,255,.35);padding:10px 12px;font-size:13.5px;font-weight:700;color:var(--ink);text-decoration:none}" +
+      "#mpd .mpro{color:var(--dm);font-size:12.5px;margin:0}#mpd .mpfree{border:1px dashed var(--ln);border-radius:16px;padding:22px 14px;text-align:center;color:var(--dm)}#mpd .mpfree b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}";
+    document.head.appendChild(st);
+    var d = document.createElement("dialog"); d.id = "mpd"; d.className = "abx"; d.setAttribute("aria-labelledby", "mptt");
+    d.innerHTML = '<header class="abh"><div class="sblg">' + HS.logo(24) + '</div><div class="abhd"><h2 id="mptt">' + T("Mijn planning", "Mon planning") + '</h2><p>' + T("Je diensten van vandaag en de komende dagen.", "Tes services d’aujourd’hui et des prochains jours.") + '</p></div>' +
+      '<div class="sblng" role="group" aria-label="Taal / Langue"><button type="button" data-l="nl">NL</button><button type="button" data-l="fr">FR</button></div><button type="button" class="abclose" id="mpdx" aria-label="Sluiten / Fermer">✕</button></header><div class="mpm" id="mpm" aria-live="polite"></div>';
+    document.body.appendChild(d);
+    $("mpdx").onclick = function () { d.close(); };
+    d.querySelectorAll(".sblng [data-l]").forEach(function (b) { b.onclick = function () { if (window.tog) tog(b.dataset.l); draw(); }; });
+    d.addEventListener("click", click);
+  }
+
+  function row(i, cls, ti, tag, sub, t, done) {
+    return '<li class="' + cls + (done ? " dn" : "") + '"><b>' + esc(ti) + (tag ? '<span class="pt">' + esc(tag) + '</span>' : '') + '</b><span class="tm">' + hm(t) + '</span><small>' + esc(sub) + '</small></li>';
+  }
+  function list(v) {
+    var P = pend(v), I = P ? P.items : v.items || [], B = P && "beg" in P ? P.beg : v.beg, E = P && "end" in P ? P.end : v.end, now = Date.now(), h = "<ol>";
+    if (B) h += row(null, "be", W("Aanmelden", "Prise de service"), "", F() ? B.anf || B.an : B.an, B.t, B.t < now);
+    I.forEach(function (i) {
+      if (i.k === "rit" || i.k === "ps") h += row(i, i.k, (cat(i.c) + " " + i.nr).trim(), i.k === "ps" ? W("meerijden", "en voyageur") : "", nm(i) + " → " + nm(i, true) + (i.sp ? " · " + W("spoor", "voie") + " " + i.sp : ""), i.t0, i.t1 < now);
+      else h += row(i, i.k, i.k === "pz" ? W("Pauze", "Pause") : W("Reserve", "Réserve"), "", nm(i) + " · " + (i.k === "pz" ? Math.round((i.t1 - i.t0) / 6e4) + " min" : W("tot", "jusqu’à") + " " + hm(i.t1)), i.t0, i.t1 < now);
+    });
+    var L1 = I[I.length - 1];
+    if (E) h += row(null, "be", W("Uit dienst", "Fin de service"), "", F() ? E.anf || E.an : E.an, E.t, E.t < now);
+    else if (L1) h += row(null, "be", W("Einde dienst", "Fin de service"), "", nm(L1, L1.k === "rit" || L1.k === "ps"), L1.t1, L1.t1 < now);
+    return h + "</ol>";
+  }
+  function span(v) { var P = pend(v), I = P ? P.items : v.items || [], B = P && "beg" in P ? P.beg : v.beg, E = P && "end" in P ? P.end : v.end; if (!I.length) return ""; return hm(B ? B.t : I[0].t0) + "–" + hm(E ? E.t : I[I.length - 1].t1); }
+
+  function draw() {
+    var M = $("mpm"); if (!M) return;
+    if (!RS) { M.innerHTML = '<p class="abnote' + (ERR ? " bad" : "") + '">' + esc(ERR || T("Laden…", "Chargement…")) + '</p>'; return; }
+    if (!RS.pid) { M.innerHTML = '<div class="mpfree"><b>' + esc(W("Geen personeelsnummer", "Pas de numéro de personnel")) + '</b>' + esc(W("Log in met je personeelsnummer om je planning te zien.", "Connecte-toi avec ton numéro de personnel pour voir ton planning.")) + '</div>'; return; }
+    var days = []; for (var k = 0; k < 7; k++) days.push(plus(RS.today, k));
+    if (days.indexOf(SEL) < 0) SEL = days[0];
+    var v = byDay(SEL), dd = dOf(SEL), h = '<p class="mpwho">' + esc((RS.nm ? RS.nm + " · " : "") + RS.pid) + '</p><div class="mpwk" role="group" aria-label="' + esc(W("Dag kiezen", "Choisir le jour")) + '">';
+    days.forEach(function (d) { var x = dOf(d), s = stat(byDay(d)); h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === SEL) + '"' + (d === RS.today ? ' class="td"' : '') + '><small>' + esc(x.toLocaleDateString(loc(), { weekday: "short" }).replace(".", "")) + '</small><b>' + x.getDate() + '</b><i class="' + s + '"></i></button>'; });
+    h += '</div><div class="mplg"><span><i style="background:#1fd38a"></i>' + esc(W("gepland", "prévu")) + '</span><span><i style="background:#ffb020"></i>' + esc(W("wacht op akkoord", "attend ton accord")) + '</span><span><i style="background:#4d7cff"></i>' + esc(W("nieuw", "nouveau")) + '</span></div>';
+    var lab = SEL === RS.today ? W("Vandaag", "Aujourd’hui") : SEL === plus(RS.today, 1) ? W("Morgen", "Demain") : dd.toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" });
+    h += '<div class="mph"><b>' + esc(lab) + '</b><span>' + esc(v ? span(v) : "") + '</span></div>';
+    if (!v) h += '<div class="mpfree"><b>' + esc(W("Geen dienst", "Pas de service")) + '</b>' + esc(W("Er staat nog niets gepland voor deze dag.", "Rien n’est encore prévu pour ce jour.")) + '</div>';
+    else {
+      var P = pend(v);
+      if (P) h += '<div class="mpn"><b>' + esc(W("Je dienst is bijgestuurd", "Ton service a été régulé")) + '</b>' + esc(P.x || W("Bekijk de nieuwe dienst en geef akkoord.", "Regarde le nouveau service et donne ton accord.")) + '</div>';
+      else if (v.req && v.req.st === "open") h += '<div class="mpn"><b>' + esc(W("Je aanvraag voor bijsturing is open", "Ta demande de régulation est ouverte")) + '</b>' + esc(W("De planning kijkt ernaar. Je ziet het antwoord in HS In dienst.", "La régulation s’en occupe. Tu verras la réponse dans CFH En service.")) + '</div>';
+      h += list(v);
+      if (ERR) h += '<p class="abnote bad">' + esc(ERR) + '</p>';
+      if (SEL === RS.today) {
+        h += '<div class="mpa">' + (P ? '<button type="button" class="r" data-ok="1"' + (BUSY ? " disabled" : "") + '>' + esc(W("Akkoord", "D’accord")) + '</button>' : '') +
+          '<a href="hs_in_dienst.html#dienst">' + esc(P ? W("Niet akkoord of bijsturing vragen", "Pas d’accord ou demander une régulation") : W("Bijsturing vragen", "Demander une régulation")) + '</a></div>' +
+          '<a class="mpgo" href="hs_in_dienst.html">🕒 ' + esc(W("Naar HS In dienst om je aan te melden", "Vers CFH En service pour prendre ton service")) + ' →</a>';
+      } else h += '<p class="mpro">' + esc(W("Alleen lezen. Klopt er iets niet? Vraag het bij de planning.", "Consultation seulement. Un souci ? Demande à la régulation.")) + '</p>';
+      markSeen(v);
+    }
+    M.innerHTML = h;
+  }
+  function click(e) {
+    var b = e.target.closest("[data-d]"); if (b) { SEL = b.dataset.d; ERR = ""; draw(); var n = $("mpm").querySelector('[data-d="' + SEL + '"]'); if (n) n.focus(); return; }
+    if (e.target.closest("[data-ok]") && !BUSY) {
+      BUSY = true; ERR = ""; draw();
+      api({ op: "ack", ok: true }).then(function (j) { BUSY = false; if (j && j.ok) RS.list = RS.list.map(function (v) { return v.d === j.dienst.d ? j.dienst : v; }); else ERR = W("Dat lukte niet. Probeer het opnieuw.", "Cela n’a pas fonctionné. Réessaie."); draw(); })
+        .catch(function () { BUSY = false; ERR = W("Geen verbinding. Probeer het opnieuw.", "Pas de connexion. Réessaie."); draw(); });
+    }
+  }
+  function load() {
+    return api({ op: "mine", n: 7 }).then(function (j) { if (!j || !j.ok) throw new Error(j && j.error); RS = j; ERR = ""; draw(); })
+      .catch(function () { RS = null; ERR = W("Geen live data.", "Pas de données en direct."); draw(); });
+  }
+  function open() { if (!unl) return; shell(); var d = $("mpd"); if (!d.open) d.showModal(); RS = null; ERR = ""; SEL = ""; draw(); load(); }
+  window.HSMijnPlanning = { open: open, load: load };
+})();

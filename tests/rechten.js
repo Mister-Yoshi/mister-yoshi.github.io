@@ -71,6 +71,23 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await p.click('[data-act="sz"] >> nth=0'); await p.waitForSelector("#szd[open]");
   ok(/Alleen bekijken/.test(await p.locator("#szd").innerText()), "conducteur: storingen openen alleen-lezen");
   await p.keyboard.press("Escape");
+  // Mijn planning: eigen diensten, ook over een paar dagen
+  const rsCall = async (t, b) => (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify(Object.assign({ token: t }, b)) }), env, wctx)).json();
+  const d3 = (await rsCall(TOK.co, { op: "mine" })).today, D3 = new Date(Date.parse(d3 + "T12:00:00Z") + 3 * 864e5).toISOString().slice(0, 10), T3 = Date.parse(D3 + "T08:00:00");
+  const rr = await rsCall(TOK.adm, { op: "save", d: D3, pid: "HS-201", rev: 0, items: [{ k: "rit", nr: "", c: "S", a: "s1", an: "Adlersteen Centraal", anf: "Adlersteen Centraal", b: "s2", bn: "Rutledge Centraal", bnf: "Rutledge Centraal", t0: T3, t1: T3 + 36e5, sp: "3" }],
+    beg: { a: "s1", an: "Adlersteen Centraal", anf: "Adlersteen Centraal", t: T3 - 9e5 }, end: { a: "s2", an: "Rutledge Centraal", anf: "Rutledge Centraal", t: T3 + 42e5 } });
+  await rsCall(TOK.adm, { op: "save", d: D3, pid: "HS-202", rev: 0, items: [{ k: "pz", a: "s1", an: "Lier", t0: T3, t1: T3 + 18e5 }] });
+  ok(rr.ok && (await rsCall(TOK.co, { op: "mine", n: 7 })).list.length === 1 && (await rsCall(TOK.co, { op: "mine" })).list.length === 0, "Worker: mine geeft tot 7 dagen als je erom vraagt, standaard vandaag en morgen, alleen je eigen dienst");
+  p = await page("co", "hs_diensten.html"); s = await seen(p);
+  ok(has(s.tiles, /Mijn planning/), "conducteur: tegel Mijn planning");
+  await p.click('#g-diensten [data-act="mp"] >> nth=0'); await p.waitForSelector("#mpd[open] .mpwk button", { timeout: 6000 });
+  ok(await p.locator("#mpd .mpwk button").count() === 7 && /Geen dienst/.test(await p.locator("#mpm").innerText()), "Mijn planning: weekstrook van 7 dagen, vandaag geen dienst");
+  ok(await p.locator('#mpd [data-d="' + D3 + '"] i.n').count() === 1, "dag met een nieuwe dienst heeft een blauwe stip");
+  await p.click('#mpd [data-d="' + D3 + '"]'); if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "mijnplanning.png") }); const mt = await p.locator("#mpm").innerText();
+  ok(/Aanmelden/.test(mt) && /Rutledge Centraal/.test(mt) && /Uit dienst/.test(mt) && /Alleen lezen/.test(mt) && !/Lier/.test(mt), "andere dag: aanmelden, rit en uit dienst, alleen lezen, niet de dienst van een collega");
+  await p.click('#mpd [data-d="' + d3 + '"]');
+  ok(await p.locator('#mpd [data-d="' + D3 + '"] i.n').count() === 0 && await p.locator('#mpd [data-d="' + D3 + '"] i.on').count() === 1, "bekeken: blauwe stip wordt groen");
+  await p.keyboard.press("Escape");
   await p.evaluate(() => tog("fr")); await p.waitForTimeout(500); s = await seen(p);
   ok(s.body.includes("pers") && !has(s.tiles, /Abonnements|Personnel CFH|Planification/), "taalwissel: beheertegels komen niet terug (personeelsstand blijft)");
   await p.evaluate(() => tog("nl")); await p.waitForTimeout(300);
@@ -87,7 +104,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
 
   // machinist, stationsmedewerker, verkeersleiding, kantoor
   p = await page("mc", "hs_diensten.html"); s = await seen(p);
-  ok(has(s.tiles, /HS DMI/) && has(s.tiles, /HS In dienst/) && has(s.tiles, /^Storingen/) && s.tiles.filter((x) => !/HS Bijstand/.test(x)).length === 3, "machinist: DMI, HS In dienst en storingen (" + s.tiles.join(", ") + ")");
+  ok(has(s.tiles, /HS DMI/) && has(s.tiles, /HS In dienst/) && has(s.tiles, /^Storingen/) && s.tiles.filter((x) => !/HS Bijstand/.test(x)).length === 4 && has(s.tiles, /Mijn planning/), "machinist: DMI, HS In dienst, Mijn planning en storingen (" + s.tiles.join(", ") + ")");
   p = await page("st", "hs_diensten.html"); s = await seen(p);
   ok(has(s.tiles, /HS Reisinformatie/) && has(s.tiles, /Kaartje scannen/) && has(s.tiles, /Meldingen op mijn station/) && !has(s.tiles, /UvB|DMI/), "stationsmedewerker: borden, kaartje scannen, meldingen op mijn station (" + s.tiles.join(", ") + ")");
   p = await page("vl", "hs_diensten.html"); s = await seen(p);
