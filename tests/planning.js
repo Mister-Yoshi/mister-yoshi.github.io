@@ -28,7 +28,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   const ns = (Cls, e) => { const O = {}; return { idFromName: (x) => x, get: (id) => { if (!O[id]) { const o = new Cls({ storage: store() }, e); let q = Promise.resolve(); O[id] = { fetch: (u, x) => (q = q.then(() => o.fetch(new Request(u, x)))) }; } return O[id]; } }; };
   const env = { HS_KV: KV, DIENSTEN_CODE: "482915", KERN: ns(mod.HsKern, { HS_KV: KV }), TEGOED: ns(mod.HsTegoed, {}) }, wctx = { waitUntil() {} };
   const TPH = fs.readFileSync(path.join(__dirname, "fixtures", "treinposities-rittenvan.html"), "utf8");
-  const realFetch = globalThis.fetch; globalThis.fetch = async (u, o) => { if (String(u).startsWith("https://treinposities.nl/rittenvan/")) return new Response(TPH, { status: 200 }); throw new TypeError("geen internet in de test: " + String(u).slice(0, 60)); };
+  const realFetch = globalThis.fetch; globalThis.fetch = async (u, o) => { throw new TypeError("geen internet in de test: " + String(u).slice(0, 60)); };
   const net = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8")); M.set("hsnet-v1", JSON.stringify(net.net || net));
   const kern = async (b) => (await env.KERN.get("kern").fetch("https://kern/", { method: "POST", body: JSON.stringify(b) })).json();
   const ST0 = (net.net || net).st[0];
@@ -158,26 +158,34 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   const dt = await D.locator("#pld").innerText();
   ok(/Planung/.test(dt) && /Dienst planen/.test(dt) && /Heute/.test(dt) && /Disponieren/.test(dt) && !/Bijsturen|Vandaag/.test(dt), "Duits in het planningsvenster (Planung, Heute, Disponieren)");
 
-  // ---------- reisdag van treinposities.nl inlezen (echte treinen) ----------
+  // ---------- reisdag van treinposities.nl via de bladwijzerknop (echte treinen) ----------
+  const D3 = new Date(Date.now() + 3 * 864e5), d3 = D3.getFullYear() + "-" + String(D3.getMonth() + 1).padStart(2, "0") + "-" + String(D3.getDate()).padStart(2, "0");
+  const cT = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  await cT.route("https://treinposities.nl/**", (r) => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: TPH }));
+  const TP = await cT.newPage(); await TP.goto("https://treinposities.nl/rittenvan/HSPersoneel/" + d3 + "/?sharecode=abc123");
+  const bm = await A.evaluate(() => HSPlanning.bm);
+  ok(/^javascript:/.test(bm) && bm.length < 4000, "bladwijzerknop: javascript-bladwijzer (" + bm.length + " tekens)");
+  const opened = await TP.evaluate((code) => { let u = ""; window.open = (x) => { u = x; }; (0, eval)(code.slice("javascript:".length)); return u; }, bm);
+  ok(/^https:\/\/mister-yoshi\.github\.io\/hs_diensten\.html#reisdag=[A-Za-z0-9_-]+$/.test(opened) && !opened.includes("abc123"), "knop opent HS-Diensten met de ritten in het hekje, zonder deelcode");
   const cE = await browser.newContext({ viewport: { width: 1300, height: 900 } });
   await cE.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); } catch (e) {} }, ADM);
   await cE.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const E = await cE.newPage(); E.on("pageerror", (e) => errs.push("reisdag: " + e.message));
-  await E.goto(base + "hs_diensten.html"); await E.waitForTimeout(1200); await E.evaluate(() => HSPlanning.open()); await E.waitForSelector("#pld [data-new]", { timeout: 8000 });
-  for (let i = 0; i < 3; i++) await E.click('#pld [data-day="1"]');
-  const D3 = new Date(Date.now() + 3 * 864e5), d3 = D3.getFullYear() + "-" + String(D3.getMonth() + 1).padStart(2, "0") + "-" + String(D3.getDate()).padStart(2, "0");
-  await E.click("#pld [data-new]"); await E.click('#pld [data-pid="HS-102"]'); await E.click('#pld [data-k="tp"]');
-  await E.fill("#pltp", "https://treinposities.nl/rittenvan/HSPersoneel/" + d3 + "/?sharecode=abc123"); await E.click("#pld [data-tp]");
+  await E.goto(base + "hs_diensten.html" + opened.slice(opened.indexOf("#")));
+  await E.waitForSelector('#pld[open] .pltpd [data-tpd]', { timeout: 10000 });
+  ok(/Reisdag klaar: 4 echte treinen/.test(await E.locator("#pld .pltpd").innerText()) && !/reisdag=/.test(await E.evaluate(() => location.href)), "HS-Diensten: planning gaat open met de reisdag, hekje is weg");
+  await E.click('#pld [data-tpd]'); await E.click('#pld [data-pid="HS-102"]'); await E.click("#pld [data-tp]");
   await E.waitForSelector("#pld ol.pli li.nsr", { timeout: 8000 });
   const et = await E.locator("#pld").innerText();
-  ok(await E.locator("#pld ol.pli li.nsr").count() === 4 && /4 echte treinen ingelezen/.test(et), "reisdag ingelezen: 4 echte treinen in de dienst");
-  ok(/IC17 1726/.test(et) && /NS/.test(await E.locator("#pld .plns").first().innerText()) && /ICNG 3221/.test(et) && /RE4 26416/.test(et), "echte treinen met lijn, nummer, vervoerder en materieel");
+  ok(await E.locator("#pld ol.pli li.nsr").count() === 4 && /4 echte treinen ingelezen/.test(et), "dienst gemaakt: 4 echte treinen");
+  ok(/IC17 1726/.test(et) && /NS/.test(await E.locator("#pld .plns").first().innerText()) && /ICNG 3221/.test(et) && /RE4 26416/.test(et) && /Mönchengladbach Hbf/.test(et), "echte treinen met lijn, nummer, vervoerder, materieel en umlaut");
   ok((await E.inputValue("#plbs")) === "Assen" && (await E.inputValue("#ples")) === "Breda", "aanmelden bij de eerste trein (Assen), uit dienst bij de laatste (Breda)");
-  const gaps = await E.locator('#pld [data-gap][data-gk="pz"]').count(); ok(gaps >= 1, "gat zonder trein: knop om er een pauze van te maken");
+  ok(await E.locator('#pld [data-gap][data-gk="pz"]').count() >= 1, "gat zonder trein: knop om er een pauze van te maken");
   await E.locator('#pld [data-gap][data-gk="pz"]').first().click(); ok(await E.locator("#pld ol.pli li.pz").count() === 1, "gat is nu een pauze");
   await E.click("#pld [data-save]"); await E.waitForTimeout(1200);
   const sv = (await (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify({ token: ADM, op: "list", d: d3 }) }), env, wctx)).json()).list.find((x) => x.pid === "HS-102");
-  ok(sv && sv.items.filter((i) => i.k === "ns").length === 4 && sv.end.an === "Breda" && !JSON.stringify(sv).includes("abc123"), "opgeslagen: 4 echte treinen, eind Breda, deelcode niet bewaard");
+  ok(sv && sv.items.filter((i) => i.k === "ns").length === 4 && sv.end.an === "Breda", "opgeslagen: 4 echte treinen, uit dienst in Breda");
+  ok(await E.evaluate(() => !sessionStorage.getItem("hs_tp")), "reisdag na gebruik opgeruimd");
 
   ok(!errs.length, "geen fouten op de pagina's" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close(); srv.close(); globalThis.fetch = realFetch;

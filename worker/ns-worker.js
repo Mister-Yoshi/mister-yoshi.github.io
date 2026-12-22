@@ -222,16 +222,6 @@ async function handle(req, env, ctx) {
     // HS-personeel: eigen register (?hspers=1, POST {token, op: list | save | del | import}). Los van abonnementen.
     //   kern hspers = { <pid>: { nm, fn, tr, t } }   fn = mc | co | st | vl | kt | ov   tr = rijdt op de trein
     // Planning en bijsturing (?hsrooster=1, POST {token, op}): diensten per datum per collega, zie rooster() verderop.
-    if (q.has("tpritten")) { // reisdag van treinposities.nl ("ritten van", deellink) inlezen voor de planning: echte treinen, apart van HS
-      if (req.method !== "POST") return out({ ok: false }, 405);
-      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-      const m = TP_URL.exec(String(b.url || "").trim()); if (!m) return out({ ok: false, error: "link" }, 400);
-      const rl = await rlTake(env, "tpip:" + (await rlIp(req)), { max: 20, ttl: 36e5 }); if (!rl.go) return out({ ok: false, error: "veel" }, 429);
-      const r = await xf("https://treinposities.nl/rittenvan/" + m[1] + "/" + m[2] + "/" + (m[3] ? "?sharecode=" + m[3] : ""), { headers: { "user-agent": "Mozilla/5.0 (HS-Diensten; +https://mister-yoshi.github.io/)", accept: "text/html", "accept-language": "nl" } });
-      if (!r.ok) return out({ ok: false, error: "bron", src: "treinposities", why: "status", st: r.status }, 502);
-      const list = tpParse(await r.text());
-      return out({ ok: true, d: m[2], list }, 200);
-    }
     if (q.has("hsrooster")) {
       if (req.method !== "POST") return out({ ok: false }, 405);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
@@ -2702,30 +2692,6 @@ async function rkApi(env, b, req) {
 const RS_DAY = /^\d{4}-\d{2}-\d{2}$/, RS_WHY = ["rit", "uitval", "mat", "stop", "tijd", "bevoegd", "anders"];
 function rsTxt(x, m) { return String(x == null ? "" : x).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, m); }
 function rsDay(off) { return new Date(Date.parse(hsToday() + "T12:00:00Z") + (off || 0) * 864e5).toISOString().slice(0, 10); }
-/* treinposities.nl "ritten van": alleen deze vorm van link; de deelcode gaat één keer mee naar treinposities en wordt nergens bewaard */
-const TP_URL = /^https:\/\/(?:www\.)?treinposities\.nl\/rittenvan\/([A-Za-z0-9_.-]{1,40})\/(\d{4}-\d\d-\d\d)\/?(?:\?sharecode=([A-Za-z0-9]{1,80}))?$/;
-function tpTxt(h) { return String(h || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (x, n) => String.fromCharCode(+n)).replace(/&([a-zA-Z])(uml|acute|grave|circ|cedil);/g, (x, l, k) => (l + { uml: "\u0308", acute: "\u0301", grave: "\u0300", circ: "\u0302", cedil: "\u0327" }[k]).normalize("NFC")).replace(/&szlig;/g, "ß").replace(/\s+/g, " ").trim(); }
-function tpParse(html) {
-  const parts = String(html || "").split(/<div[^>]*class="[^"]*\bmijnritten-item\b[^"]*"[^>]*>/).slice(1), out = [];
-  for (const P of parts.slice(0, 40)) {
-    const intro = (P.split(/class="[^"]*\bmijnritten-route\b/)[0]) || "", route = ((P.split(/class="[^"]*\bmijnritten-route\b[^"]*">/)[1] || "").split(/<div[^>]*class="[^"]*\bmijnritten-mat\b/)[0]) || "", mat = (P.split(/class="[^"]*\bmijnritten-mat\b[^"]*">/)[1] || "");
-    const nrT = tpTxt((/<a[^>]*>\s*<strong>([\s\S]*?)<\/strong>/.exec(intro) || [])[1]);
-    // vervoerder en soort, met de lijn (IC17) in een eigen <span style=…> erbinnen
-    const opH = (/<span[^>]*class="[^"]*d-sm-inline[^"]*"[^>]*>((?:[^<]|<(?!\/?span\b)|<span\b[^>]*>[^<]*<\/span>)*)<\/span>/.exec(intro) || [])[1] || "";
-    const line = tpTxt((/<span\b[^>]*>([^<]*)<\/span>/.exec(opH) || [])[1]), op = tpTxt(opH.replace(/<span\b[^>]*>[^<]*<\/span>/, ""));
-    const ends = route.split(/<br\s*\/?>/i).slice(0, 2).map((h) => {
-      const sp = tpTxt((/<span[^>]*float-right[^>]*>([\s\S]*?)<\/span>/.exec(h) || [])[1]), t = (/<strong>\s*(\d\d:\d\d)\s*<\/strong>/.exec(h) || [])[1] || "";
-      const st = tpTxt(h.replace(/<span[^>]*float-right[^>]*>[\s\S]*?<\/span>/, "").replace(/<strong>[\s\S]*?<\/strong>/g, "").replace(/<span[^>]*>[\s\S]*?<\/span>/g, ""));
-      return { st, t, sp };
-    });
-    if (ends.length < 2 || !ends[0].st || !ends[1].st || !ends[0].t || !ends[1].t) continue;
-    let nr = nrT, c = line; const mm = /^([A-Za-z]{1,6}\d{0,3})\s+(\d{1,6})$/.exec(nrT); if (mm) { c = c || mm[1]; nr = mm[2]; }
-    const vt = /href="\/voertuig\/[a-z]+_([A-Za-z0-9]+)_(\d+)"/.exec(mat), mt = vt ? vt[1] + " " + vt[2] : tpTxt((/<a[^>]*>([\s\S]*?)<\/a>/.exec(mat.split(/vts_matinfo/)[1] || "") || [])[1]);
-    const km = +((/(\d+)\s*km/.exec(intro) || [])[1] || 0);
-    out.push({ nr: nr.slice(0, 12), c: c.slice(0, 10), op: op.slice(0, 30), an: ends[0].st.slice(0, 60), t0: ends[0].t, sp: ends[0].sp.slice(0, 8), bn: ends[1].st.slice(0, 60), t1: ends[1].t, sp2: ends[1].sp.slice(0, 8), mat: mt.slice(0, 30), km });
-  }
-  return out;
-}
 function rsItems(a) {
   if (!Array.isArray(a) || a.length > 40) return "items";
   const o = [];
@@ -2735,7 +2701,7 @@ function rsItems(a) {
     if (!(t0 > 0 && t1 >= t0 && t1 - t0 <= 16 * 36e5)) return "items";
     const it = { k, t0, t1, a: rsTxt(x.a, 40), an: rsTxt(x.an, 60), anf: rsTxt(x.anf, 60) };
     if (k === "rit" || k === "ps") { Object.assign(it, { nr: rsTxt(x.nr, 12), b: rsTxt(x.b, 40), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf, 60), sp: rsTxt(x.sp, 8), c: rsTxt(x.c, 10) }); /* treinnummer mag leeg (lijnen zonder eerste treinnummer) */ if (!it.an || !it.bn) return "items"; }
-    else if (k === "ns") { Object.assign(it, { nr: rsTxt(x.nr, 12), c: rsTxt(x.c, 10), op: rsTxt(x.op, 30), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf || x.bn, 60), sp: rsTxt(x.sp, 8), sp2: rsTxt(x.sp2, 8), mat: rsTxt(x.mat, 30) }); if (!it.an || !it.bn) return "items"; } // echte trein (treinposities), apart van HS
+    else if (k === "ns") { Object.assign(it, { nr: rsTxt(x.nr, 12), c: rsTxt(x.c, 10), op: rsTxt(x.op, 30), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf || x.bn, 60), sp: rsTxt(x.sp, 8), sp2: rsTxt(x.sp2, 8), mat: rsTxt(x.mat, 30) }); if (!it.an || !it.bn) return "items"; } // echte trein (reisdag van treinposities.nl via de bladwijzerknop in Planning), apart van HS
     else if (!it.an) return "items";
     o.push(it);
   }

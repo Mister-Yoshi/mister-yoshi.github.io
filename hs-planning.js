@@ -72,7 +72,7 @@
       "#pld .pc h5{margin:0;font-size:16px;font-weight:800}#pld .pc h5 small{font:600 12.5px 'IBM Plex Mono',ui-monospace,monospace;color:var(--dm);margin-left:6px}#pld .pc .ps{font-size:12.5px;color:var(--dm)}" +
       "#pld .pst{font-size:13px;border-radius:10px;padding:7px 10px}#pld .pst.y{background:rgba(255,201,23,.12);color:#ffd84d}#pld .pst.r{background:rgba(255,65,54,.14);color:#ff8a80}#pld .pst.g{background:rgba(31,211,138,.12);color:#5fe5ad}#pld .pst.b{background:rgba(77,124,255,.12);color:#a9bfff}" +
       "#pld ol.pli{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}#pld ol.pli li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.035)}" +
-      "#pld ol.pli li.be{background:rgba(31,211,138,.08);box-shadow:inset 3px 0 #1fd38a;font-weight:600}#pld ol.pli li.ps{background:rgba(155,107,255,.1);box-shadow:inset 3px 0 #9b6bff}#pld ol.pli li.nsr{background:rgba(255,201,23,.08);box-shadow:inset 3px 0 #ffc917}#pld .plns{display:inline-block;margin-left:6px;background:#ffc917;color:#1a1400;font:800 11px Outfit,sans-serif;border-radius:6px;padding:1px 6px;vertical-align:1px}#pld .pltg{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:rgba(155,107,255,.22);color:#cdb6ff}" +
+      "#pld ol.pli li.be{background:rgba(31,211,138,.08);box-shadow:inset 3px 0 #1fd38a;font-weight:600}#pld ol.pli li.ps{background:rgba(155,107,255,.1);box-shadow:inset 3px 0 #9b6bff}#pld ol.pli li.nsr{background:rgba(255,201,23,.08);box-shadow:inset 3px 0 #ffc917}#pld .pltpbm{display:inline-flex;align-items:center;gap:6px;background:#ffc917;color:#1a1400;font-weight:800;border-radius:12px;padding:10px 14px;text-decoration:none;cursor:grab}#pld .pltpd{border:1px solid rgba(255,201,23,.5);background:rgba(255,201,23,.08);border-radius:14px;padding:10px 12px;display:grid;gap:6px}#pld .pltpd small{color:var(--dm)}#pld .plns{display:inline-block;margin-left:6px;background:#ffc917;color:#1a1400;font:800 11px Outfit,sans-serif;border-radius:6px;padding:1px 6px;vertical-align:1px}#pld .pltg{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:rgba(155,107,255,.22);color:#cdb6ff}" +
       "#pld .plend{display:grid;grid-template-columns:auto minmax(0,1fr) 120px auto;gap:10px;align-items:end}#pld .plend .ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#16305f}#pld .plend input{width:100%;max-width:none}#pld .plend .std{font-size:12px;color:#5fe5ad;font-weight:700;padding-bottom:10px;white-space:nowrap}" +
       "#pld .plchk{border-radius:12px;padding:10px 12px;font-size:14px;background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.45)}#pld .plchk.ok{background:rgba(31,211,138,.1);border-color:rgba(31,211,138,.45)}#pld .plchk.bad{background:rgba(255,65,54,.1);border-color:rgba(255,65,54,.5)}#pld .plchk b{display:block}#pld .plchk .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#pld .plchk .sug{border-color:rgba(155,107,255,.6);background:rgba(155,107,255,.14);font-weight:700}" +
       "#pld .pltab button[data-k=ps][aria-pressed=true]{background:rgba(155,107,255,.3);border-color:#9b6bff}" +
@@ -166,7 +166,8 @@
   function overview() {
     var t = today(), h = '<div class="pldb"><button type="button" data-day="-1" aria-label="' + esc(W("Vorige dag", "Jour précédent")) + '">‹</button><h3>' + esc(dayTx(DAY)) + '</h3>' +
       (DAY !== t ? '<button type="button" data-day="0">' + esc(W("Vandaag", "Aujourd’hui")) + '</button>' : '') + '<button type="button" data-day="1" aria-label="' + esc(W("Volgende dag", "Jour suivant")) + '">›</button>' +
-      (DAY >= t && ADM() ? '<button type="button" class="abnew" data-new="1">+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</button>' : '') + '</div>' + msgH();
+      (DAY >= t && ADM() ? '<button type="button" class="abnew" data-new="1">+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</button>' : '') + '</div>' + msgH() +
+      (TPD && ADM() ? '<div class="pltpd"><b>' + esc(W("Reisdag klaar: " + TPD.list.length + " echte treinen van " + dayTx(TPD.d), "Journée prête : " + TPD.list.length + " vrais trains du " + dayTx(TPD.d))) + '</b><small>' + esc(tpPast() ? W("Die dag is voorbij. Kies op welke dag dezelfde ritten als dienst komen.", "Ce jour est passé. Choisis le jour où les mêmes trajets deviennent un service.") : W("Kies een collega en maak er een dienst van.", "Choisis un collègue et crées-en un service.")) + '</small><div class="plrow">' + tpPick() + '<button type="button" class="abnew" data-new="1" data-tpd="1">' + esc(W("Dienst maken", "Créer le service")) + '</button><button type="button" data-tpx="1">' + esc(W("Weggooien", "Abandonner")) + '</button></div></div>' : '');
     var IN = INBOX.map(function (v) { var s = state(v); if (!s || s[0] === "g" || s[0] === "b") return ""; var q = v.req && v.req.st === "open";
       return '<div class="plq ' + (s[0] === "y" ? "y" : "r") + '"><span class="ic"><span>' + (q ? "!" : s[0] === "y" ? "?" : "×") + '</span></span><span><b>' + esc(v.nm) + ' · ' + esc(v.pid) + '</b><small>' + esc(s[1]) + (q && v.req.wh && v.req.wh.st ? ' · ' + esc(W("nu: ", "maintenant : ") + v.req.wh.st + (v.req.wh.tr ? " · " + v.req.wh.tr : "")) : '') + '</small></span>' +
         '<span class="qa"><button type="button" class="' + (q ? "abnew" : "") + '" data-ed="' + esc(v.pid) + '" data-d="' + esc(v.d) + '">' + esc(W("Bijsturen", "Réguler")) + '</button>' + (q ? '<button type="button" data-keep="' + esc(v.pid) + '" data-d="' + esc(v.d) + '">' + esc(W("Geen wijziging", "Pas de changement")) + '</button>' : '') + '</span></div>'; }).join("");
@@ -270,9 +271,11 @@
     h += '<section class="plsec"><h4>' + esc(W("Toevoegen", "Ajouter")) + '</h4><div class="pltab" role="group">' + [["rit", W("Rit", "Train")], ["ps", W("Passagieren", "Voyager")], ["pz", W("Pauze", "Pause")], ["res", W("Reserve", "Réserve")]].concat(ADM() ? [["tp", W("Reisdag inlezen", "Importer une journée")]] : []).map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (ADD.k === x[0]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div>' +
       (ADD.k === "ps" ? '<p class="abmsg">' + esc(W("Meerijden als reiziger om op je plek te komen. Telt niet als dienstrit.", "Voyager comme passager pour rejoindre ton poste. Ne compte pas comme train de service.")) + '</p>' : '') + (ED.items.length ? '' : '<datalist id="plstl">' + S.map(function (s) { return '<option value="' + esc(F() ? s.nf || s.n : s.n) + '">'; }).join("") + '</datalist>');
     if (ADD.k === "tp") {
-      h += '<p class="abmsg">' + esc(W("Plak een deellink van treinposities.nl (“ritten van” een dag). De echte treinen van die dag worden de dienst, met aanmelden bij de eerste en uit dienst bij de laatste trein. Ze staan apart van HS-ritten (geel, met de vervoerder).", "Colle un lien de partage de treinposities.nl (« ritten van » d’une journée). Les vrais trains de ce jour deviennent le service, avec la prise de service au premier et la fin au dernier train. Ils restent séparés des trains CFH (jaune, avec l’exploitant).")) + '</p>' +
-        '<div class="plrow"><label class="abf" style="flex:1 1 320px"><span>' + esc(W("Deellink", "Lien de partage")) + '</span><input id="pltp" type="url" autocomplete="off" spellcheck="false" placeholder="https://treinposities.nl/rittenvan/…/2026-12-20/?sharecode=…" value="' + esc(ADD.tp || "") + '"></label><button type="button" class="abnew" data-tp="1"' + (ADD.tpBusy ? " disabled" : "") + '>' + esc(ADD.tpBusy ? W("Inlezen…", "Import…") : W("Dienst maken", "Créer le service")) + '</button></div>' +
-        '<p class="abnote" style="margin:0">' + esc(W("De deelcode gaat alleen naar treinposities.nl om de pagina op te halen en wordt niet bewaard.", "Le code de partage sert uniquement à lire la page sur treinposities.nl et n’est pas conservé.")) + '</p>';
+      if (TPD) h += '<div class="pltpd"><b>' + esc(W(TPD.list.length + " echte treinen van " + dayTx(TPD.d), TPD.list.length + " vrais trains du " + dayTx(TPD.d))) + '</b><small>' + esc(TPD.list.slice(0, 4).map(function (x) { return x.t0 + " " + x.an + " → " + x.bn; }).join(" · ") + (TPD.list.length > 4 ? " …" : "")) + '</small>' +
+        '<div class="plrow">' + (tpPast() && !ED.had ? tpPick() : '') + '<button type="button" class="abnew" data-tp="1">' + esc(W("Dienst maken", "Créer le service")) + '</button><button type="button" data-tpx="1">' + esc(W("Weggooien", "Abandonner")) + '</button></div></div>';
+      else h += '<p class="abmsg">' + esc(W("Zo zet je een reisdag van treinposities.nl in de planning: sleep de knop hieronder één keer naar je bladwijzerbalk. Open daarna je deellink (“ritten van” een dag) en klik op de bladwijzer. HS-Diensten opent met de echte treinen van die dag.", "Pour planifier une journée de treinposities.nl : glisse une fois le bouton ci-dessous dans ta barre de favoris. Ouvre ensuite ton lien (« ritten van » d’une journée) et clique sur le favori. CFH Services s’ouvre avec les vrais trains de ce jour.")) + '</p>' +
+        '<div class="plrow"><a class="pltpbm" href="' + esc(BM) + '" draggable="true">📥 ' + esc(W("HS reisdag", "CFH journée")) + '</a><button type="button" data-tpc="1">' + esc(W("Code kopiëren", "Copier le code")) + '</button></div>' +
+        '<p class="abnote" style="margin:0">' + esc(W("De ritten worden in je eigen browser gelezen; er gaat niets naar een server en de deelcode wordt niet gebruikt. Op een telefoon: kopieer de code en maak er zelf een bladwijzer van.", "Les trajets sont lus dans ton propre navigateur ; rien ne part vers un serveur et le code de partage n’est pas utilisé. Sur téléphone : copie le code et crée toi-même un favori.")) + '</p>';
     } else if (!net0) h += '<p class="abnote">' + T("HS-net laden…", "Chargement du réseau…") + '</p>';
     else if (ADD.k === "rit" || ADD.k === "ps") {
       h += '<div class="plrow"><label class="abf"><span>' + esc(W("Vanaf station", "Depuis la gare")) + '</span><input id="plst" list="plstl" autocomplete="off" value="' + esc(ADD.st) + '"></label><label class="abf" style="flex:0 1 130px"><span>' + esc(W("Vanaf", "À partir de")) + '</span><input id="pltm" type="time" value="' + esc(ADD.tm) + '"></label></div>';
@@ -292,23 +295,40 @@
     h += msgH() + '<div class="abacts"><div class="abside">' + (ED.had && DAY > today() && ADM() ? '<button type="button" class="psb del" data-rm="1">' + esc(W("Dienst verwijderen", "Supprimer le service")) + '</button>' : '') + '</div><button type="button" data-back="1">' + esc(W("Annuleren", "Annuler")) + '</button><button type="button" class="abme" data-save="1"' + (!ED.pid || !ED.items.length ? ' disabled' : '') + '>' + esc(ED.bij ? W("Bijsturen en versturen", "Réguler et envoyer") : W("Opslaan", "Enregistrer")) + '</button></div>';
     return h;
   }
-  /* reisdag van treinposities.nl: echte treinen (k "ns") als dienst, aanmelden 15 min voor de eerste, uit dienst 10 min na de laatste */
+  /* reisdag van treinposities.nl via de bladwijzerknop: de knop leest de ritten in je eigen browser op de "ritten van"-pagina en opent
+     HS-Diensten met #reisdag=<base64url JSON> (het hekje gaat niet naar een server). treinposities weigert de Worker (403), dus geen ophalen. */
+  var BM = 'javascript:(function(){var m=location.pathname.match(/^\\/rittenvan\\/[^\\/]+\\/(\\d{4}-\\d\\d-\\d\\d)/);if(!/treinposities\\.nl$/.test(location.hostname)||!m){alert("Open eerst een ‘ritten van’-pagina op treinposities.nl.");return}var T=function(e){return(e?e.textContent:"").replace(/\\s+/g," ").trim()};var L=[].slice.call(document.querySelectorAll("div.mijnritten-item")).map(function(x){var i=x.querySelector(".mijnritten-intro"),s=i&&i.querySelector("span.d-sm-inline"),ln=s&&s.querySelector("span"),nt=T(i&&i.querySelector("a strong")),r=x.querySelector(".mijnritten-route"),g=[[]];[].slice.call(r?r.childNodes:[]).forEach(function(n){if(n.nodeName==="BR")g.push([]);else g[g.length-1].push(n)});var E=g.slice(0,2).map(function(a){var o={st:"",t:"",sp:""},w=function(n){if(n.nodeType===3){o.st+=" "+n.textContent;return}if(n.nodeName==="SPAN"&&/float-right/.test(n.className)){o.sp=T(n);return}if(n.nodeName==="STRONG"){o.t=o.t||T(n);return}if(n.nodeName==="SPAN"||n.nodeName==="IMG")return;[].slice.call(n.childNodes).forEach(w)};a.forEach(w);o.st=o.st.replace(/\\s+/g," ").trim();return o});var v=x.querySelector(".mijnritten-mat a[href*=\'/voertuig/\']"),vm=v&&v.getAttribute("href").match(/_([A-Za-z0-9]+)_(\\d+)/),mat=vm?vm[1]+" "+vm[2]:T(x.querySelector(".vts_matinfo a")),nr=nt,c=T(ln),mm=nt.match(/^([A-Za-z]{1,6}\\d{0,3})\\s+(\\d{1,6})$/);if(mm){c=c||mm[1];nr=mm[2]}var op=s?T(s).replace(T(ln),"").trim():"";return E.length<2||!E[0].t||!E[1].t||!E[0].st||!E[1].st?null:{nr:nr,c:c,op:op,an:E[0].st,t0:E[0].t,sp:E[0].sp,bn:E[1].st,t1:E[1].t,sp2:E[1].sp,mat:mat}}).filter(Boolean);if(!L.length){alert("Geen ritten gevonden op deze pagina.");return}var d=btoa(unescape(encodeURIComponent(JSON.stringify({v:1,d:m[1],list:L})))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");window.open("https://mister-yoshi.github.io/hs_diensten.html#reisdag="+d,"_blank")})()';
+  var TPD = null; // reisdag die klaarstaat {d, list}
+  function tpTake(j) {
+    if (!j || !/^\d{4}-\d\d-\d\d$/.test(j.d || "") || !Array.isArray(j.list)) return null;
+    var tx = function (x, n) { return String(x == null ? "" : x).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, n); }, hm5 = /^\d\d:\d\d$/;
+    var L = j.list.slice(0, 40).map(function (x) { return x && hm5.test(x.t0) && hm5.test(x.t1) ? { nr: tx(x.nr, 12), c: tx(x.c, 10), op: tx(x.op, 30), an: tx(x.an, 60), t0: x.t0, sp: tx(x.sp, 8), bn: tx(x.bn, 60), t1: x.t1, sp2: tx(x.sp2, 8), mat: tx(x.mat, 30) } : null; }).filter(function (x) { return x && x.an && x.bn; });
+    return L.length ? { d: j.d, list: L } : null;
+  }
+  (function () { // binnenkomen met #reisdag=…: bewaren voor deze sessie en het hekje weghalen
+    var m = /^#reisdag=([A-Za-z0-9_-]+)$/.exec(location.hash || ""); if (!m) { try { TPD = tpTake(JSON.parse(sessionStorage.getItem("hs_tp") || "null")); } catch (e) {} return; }
+    try { var b = m[1].replace(/-/g, "+").replace(/_/g, "/"); TPD = tpTake(JSON.parse(decodeURIComponent(escape(atob(b + "===".slice((b.length + 3) % 4)))))); if (TPD) sessionStorage.setItem("hs_tp", JSON.stringify(TPD)); } catch (e) { TPD = null; }
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    if (TPD) { var n = 0, iv = setInterval(function () { n++; if (window.unl && typeof can === "function" && can("plview") && ADM()) { clearInterval(iv); DAY = TPD.d; open(); } else if (n > 600) clearInterval(iv); }, 500); }
+  })();
+  function tpPast() { return TPD && TPD.d < today(); }
+  function tpDay() { var e = $("pltpdd"), v = e && e.value; return tpPast() ? (/^\d{4}-\d\d-\d\d$/.test(v || "") && v >= today() ? v : today()) : TPD.d; }
+  function tpPick() { return tpPast() ? '<label class="abf" style="flex:0 1 190px"><span>' + esc(W("Voorbij: zelfde ritten op", "Passé : mêmes trajets le")) + '</span><input id="pltpdd" type="date" min="' + today() + '" value="' + esc(TPD.pick || today()) + '"></label>' : ''; }
+  function tpDone() { TPD = null; try { sessionStorage.removeItem("hs_tp"); } catch (e) {} }
   function tpLoad() {
-    var u = ($("pltp") && $("pltp").value || "").trim(); ADD.tp = u; if (!u) { MSG = W("Plak eerst een deellink van treinposities.nl.", "Colle d’abord un lien de treinposities.nl."); BAD = true; draw(); return; }
-    ADD.tpBusy = true; MSG = ""; draw();
-    fetch(TRAIN_API + "?tpritten=1", { method: "POST", body: JSON.stringify({ url: u }), cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
-      ADD.tpBusy = false;
-      if (!j || !j.ok) { MSG = j && j.error === "link" ? W("Dit is geen deellink van ‘ritten van’ op treinposities.nl.", "Ce n’est pas un lien « ritten van » de treinposities.nl.") : j && j.error === "veel" ? W("Te vaak geprobeerd. Wacht even.", "Trop d’essais. Patiente un peu.") : W("Treinposities.nl gaf geen antwoord. Probeer het later opnieuw.", "treinposities.nl ne répond pas. Réessaie plus tard."); BAD = true; draw(); return; }
-      if (!j.list.length) { MSG = W("Op die dag staan geen ritten.", "Aucun trajet ce jour-là."); BAD = true; draw(); return; }
-      if (j.d !== DAY) { if (ED.had) { MSG = W("Deze reisdag is van " + dayTx(j.d) + ". Open de planning van die dag.", "Cette journée date du " + dayTx(j.d) + ". Ouvre la planification de ce jour."); BAD = true; draw(); return; } DAY = j.d; ED.bij = false; }
+    if (!TPD) return; var j = { d: tpDay(), list: TPD.list };
+    if (j.d !== DAY) { if (ED.had) { MSG = W("Deze reisdag is van " + dayTx(j.d) + ". Open de planning van die dag.", "Cette journée date du " + dayTx(j.d) + ". Ouvre la planification de ce jour."); BAD = true; draw(); return; } DAY = j.d; ED.bij = false; }
+    tpApply(j); tpDone();
+  }
+  /* echte treinen (k "ns") als dienst, aanmelden 15 min voor de eerste, uit dienst 10 min na de laatste */
+  function tpApply(j) {
       var at = function (hmS) { return new Date(j.d + "T" + hmS + ":00").getTime(); }, prev = 0;
-      var add = j.list.map(function (x) { var t0 = at(x.t0), t1 = at(x.t1); if (t0 < prev) { t0 += 864e5; t1 += 864e5; } if (t1 < t0) t1 += 864e5; prev = t0;
-        return { k: "ns", nr: x.nr, c: x.c, op: x.op, an: x.an, anf: x.an, bn: x.bn, bnf: x.bn, t0: t0, t1: t1, sp: x.sp, sp2: x.sp2, mat: x.mat }; });
-      ED.items = ED.items.filter(function (i) { return i.k !== "ns"; }).concat(add); ED.items.sort(function (p, q) { return p.t0 - q.t0; });
-      var f = add[0], l = add[add.length - 1]; ED.bAuto = ED.eAuto = false;
-      ED.beg = { a: "", an: f.an, anf: f.an, t: Math.min(f.t0 - 15 * 6e4, ED.items[0].t0) }; ED.end = { a: "", an: l.bn, anf: l.bn, t: Math.max(l.t1 + 10 * 6e4, last().t1) };
-      ADD.k = "rit"; ADD.tp = ""; MSG = W(add.length + " echte treinen ingelezen van " + dayTx(j.d) + ". Kijk de gaten na en sla op.", add.length + " vrais trains importés du " + dayTx(j.d) + ". Vérifie les trous puis enregistre."); BAD = false; draw();
-    }).catch(function () { ADD.tpBusy = false; MSG = W("Geen verbinding met de Worker.", "Pas de connexion au Worker."); BAD = true; draw(); });
+    var add = j.list.map(function (x) { var t0 = at(x.t0), t1 = at(x.t1); if (t0 < prev) { t0 += 864e5; t1 += 864e5; } if (t1 < t0) t1 += 864e5; prev = t0;
+      return { k: "ns", nr: x.nr, c: x.c, op: x.op, an: x.an, anf: x.an, bn: x.bn, bnf: x.bn, t0: t0, t1: t1, sp: x.sp, sp2: x.sp2, mat: x.mat }; });
+    ED.items = ED.items.filter(function (i) { return i.k !== "ns"; }).concat(add); ED.items.sort(function (p, q) { return p.t0 - q.t0; });
+    var f = add[0], l = add[add.length - 1]; ED.bAuto = ED.eAuto = false;
+    ED.beg = { a: "", an: f.an, anf: f.an, t: Math.min(f.t0 - 15 * 6e4, ED.items[0].t0) }; ED.end = { a: "", an: l.bn, anf: l.bn, t: Math.max(l.t1 + 10 * 6e4, last().t1) };
+    ADD.k = "rit"; ADD.tp = ""; MSG = W(add.length + " echte treinen ingelezen van " + dayTx(j.d) + ". Kijk de gaten na en sla op.", add.length + " vrais trains importés du " + dayTx(j.d) + ". Vérifie les trous puis enregistre."); BAD = false; draw();
   }
   function addRit(e, k) {
     var tr = e.trip, nx = tr.stops.slice(e.j + 1).filter(function (x) { return !x.ps; }), x = nx[k]; if (!x) return;
@@ -332,7 +352,7 @@
   function click(e) {
     var b = e.target.closest("button"); if (!b) return; var ds = b.dataset;
     if (ds.day) { DAY = ds.day === "0" ? today() : addDay(DAY, +ds.day); LIST = null; MSG = ""; draw(); load(); return; }
-    if (ds.new) { if (ADM()) edit("", DAY >= today() ? DAY : today()); return; }
+    if (ds.new) { if (ADM()) { if (TPD && ds.tpd) TPD.pick = tpDay(); edit("", TPD && ds.tpd ? TPD.pick : DAY >= today() ? DAY : today()); if (TPD && ds.tpd) { ADD.k = "tp"; draw(); } } return; }
     if (ds.ed) { edit(ds.ed, ds.d); return; }
     if (ds.log) { OPENLOG[ds.log] = !OPENLOG[ds.log]; draw(); return; }
     if (ds.bev) { var w = (LIST || []).filter(function (x) { return x.pid === ds.bev && x.d === DAY; })[0]; if (!w) return; b.disabled = true;
@@ -345,6 +365,8 @@
     if (ds.gap) { var gi = +ds.gap, gp = ED.items[gi - 1], gc = ED.items[gi]; if (!gp || !gc) return; var ge = endSt(gp);
       ED.items.push({ k: ds.gk === "res" ? "res" : "pz", a: ge.id || "", an: ge.n, anf: ge.nf || ge.n, t0: gp.t1, t1: gc.t0 }); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); MSG = ""; draw(); return; }
     if (ds.tp) { tpLoad(); return; }
+    if (ds.tpx) { tpDone(); draw(); return; }
+    if (ds.tpc) { try { navigator.clipboard.writeText(BM); MSG = W("Code gekopieerd. Maak er een bladwijzer van met deze code als adres.", "Code copié. Crée un favori avec ce code comme adresse."); BAD = false; } catch (e) {} draw(); return; }
     if (ds.del) { ED.items.splice(+ds.del, 1); ends(); addDefaults(); draw(); return; }
     if (ds.sug) { var it = SUG[ds.sug]; if (!it) return; ED.items.push(it); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); if (ds.sug === "e" && ED.end && ED.end.t < it.t1 + 5 * 6e4) ED.end.t = it.t1 + 10 * 6e4; ends(); draw(); return; }
     if (ds.fixb) { var f0 = ED.items[0]; ED.beg = { a: f0.a, an: f0.an, anf: f0.anf, t: ED.beg ? Math.min(ED.beg.t, f0.t0) : f0.t0 - 15 * 6e4 }; ED.bAuto = false; draw(); return; }
@@ -365,5 +387,5 @@
     if (id === "plst") ADD.st = e.target.value; else if (id === "pltm") ADD.tm = e.target.value; else if (id === "pldur") ADD.dur = e.target.value; else if (id === "plt1") ADD.t1 = e.target.value; else return;
     if ((ADD.k === "rit" || ADD.k === "ps") && (id === "plst" || id === "pltm")) { ADD.pick = null; if (window.HS && HS.net && HS.net.get()) deps(); draw(); var f = $(id); if (f && id === "pltm") f.focus(); }
   }
-  window.HSPlanning = { open: open, edit: function (pid, d) { open(); edit(pid, d); }, load: load };
+  window.HSPlanning = { open: open, edit: function (pid, d) { open(); edit(pid, d); }, load: load, bm: BM };
 })();
