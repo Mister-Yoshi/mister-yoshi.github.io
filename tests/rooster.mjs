@@ -180,6 +180,20 @@ ok(!(await call(ADM, { op: "list", d: tomorrow })).list.some((x) => x.stand), "s
 r = await (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify({ op: "stand", k: "in", st: "x" }) }), env, ctx)).json();
 ok(!r.ok, "zonder inlog geen stand");
 
+// 14. de beheerder accepteert met de hoofdcode zijn eigen dienst ("Dit ben ik" in HS-personeel)
+const PS = async (b) => (await (await W.fetch(new Request("https://x/?hspers=1", { method: "POST", body: JSON.stringify(Object.assign({ token: ADM }, b)) }), env, ctx)).json());
+await call(ADM, { op: "save", d: tomorrow, pid: "HS-103", rev: 0, items: [rit("5004", "Adlersbrunn", "Gendtricht", T2 + 400 * min, T2 + 460 * min)] }).catch(() => {});
+let l14 = (await call(ADM, { op: "list", d: tomorrow })).list.find((x) => x.pid === "HS-103");
+if (l14 && l14.bev) { await call(ADM, { op: "save", d: tomorrow, pid: "HS-103", rev: l14.rev, items: [rit("5005", "Adlersbrunn", "Gendtricht", T2 + 400 * min, T2 + 460 * min)] }); }
+ok((await call(ADM, { op: "bev", d: tomorrow, pid: "HS-103" })).error === "ik", "hoofdcode: niet accepteren voor een ander");
+r = await PS({ op: "save", old: "HS-103", pid: "HS-103", nm: "Sara Vos", fn: "co", tr: true, ik: true });
+ok(r.ok && r.list.find((x) => x.pid === "HS-103").ik && !r.list.find((x) => x.pid === "HS-102").ik, "HS-personeel: 'Dit ben ik' bij één nummer");
+r = await PS({ op: "save", old: "HS-102", pid: "HS-102", nm: "Jules Martin", fn: "mc", tr: true, ik: true });
+ok(r.list.find((x) => x.pid === "HS-102").ik && !r.list.find((x) => x.pid === "HS-103").ik, "een ander nummer kiezen haalt het vorige weg");
+await PS({ op: "save", old: "HS-103", pid: "HS-103", nm: "Sara Vos", fn: "co", tr: true, ik: true });
+r = await call(ADM, { op: "bev", d: tomorrow, pid: "HS-103" });
+ok(r.ok && r.dienst.bev, "hoofdcode: eigen dienst (Dit ben ik) accepteren lukt");
+
 globalThis.fetch = realFetch;
 console.log("\n" + (n - fails) + " van " + n + " tests geslaagd");
 if (fails) process.exit(1);

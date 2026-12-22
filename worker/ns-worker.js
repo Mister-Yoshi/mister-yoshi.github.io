@@ -236,7 +236,7 @@ async function handle(req, env, ctx) {
       const adm = me.role !== "pers";
       if (b.op !== "list" && !adm) return out({ ok: false, error: "rol" }, 403);
       const AU = adm ? (await kern(env, { op: "get", k: "hsauth" })).v || {} : {};
-      const pub = (o) => Object.keys(o).map((pid) => Object.assign({ pid, nm: o[pid].nm, fn: o[pid].fn, tr: !!o[pid].tr, sp: o[pid].sp || "" }, adm ? { auth: authPub(AU[pid]) } : {})).sort((a, c) => a.pid.localeCompare(c.pid, undefined, { numeric: true }));
+      const pub = (o) => Object.keys(o).map((pid) => Object.assign({ pid, nm: o[pid].nm, fn: o[pid].fn, tr: !!o[pid].tr, sp: o[pid].sp || "", ik: !!o[pid].ik }, adm ? { auth: authPub(AU[pid]) } : {})).sort((a, c) => a.pid.localeCompare(c.pid, undefined, { numeric: true }));
       const all = async () => (await kern(env, { op: "get", k: "hspers" })).v || {};
       const okPid = (v) => { v = String(v || "").trim().toUpperCase(); return /^[A-Z0-9-]{1,12}$/.test(v) ? v : ""; };
       if (b.op === "list") return out({ ok: true, role: me.role, list: pub(await all()) });
@@ -249,7 +249,9 @@ async function handle(req, env, ctx) {
         if (pid !== old && A[pid]) return out({ ok: false, error: "piddub" }, 409);
         if (old && old !== pid) { await kern(env, { op: "mset", k: "hspers", key: old, val: null }); if (AU[old]) { await kern(env, { op: "mset", k: "hsauth", key: pid, val: AU[old] }); await kern(env, { op: "mset", k: "hsauth", key: old, val: null }); AU[pid] = AU[old]; delete AU[old]; await kern(env, { op: "sesDelPid", pid: old }); } }
         const sp = String(b.sp || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 60); // standplaats: standaard begin- en eindstation in de planning
-        await kern(env, { op: "mset", k: "hspers", key: pid, val: { nm, fn, tr: !!b.tr, ...(sp ? { sp } : {}), t: Date.now() } });
+        // ik: dit is het eigen nummer van de beheerder (accepteren met de hoofdcode); maar één nummer tegelijk
+        if (b.ik) for (const x of Object.keys(A)) if (x !== pid && A[x] && A[x].ik) { const o = Object.assign({}, A[x]); delete o.ik; await kern(env, { op: "mset", k: "hspers", key: x, val: o }); }
+        await kern(env, { op: "mset", k: "hspers", key: pid, val: { nm, fn, tr: !!b.tr, ...(sp ? { sp } : {}), ...(b.ik ? { ik: 1 } : {}), t: Date.now() } });
         return out({ ok: true, list: pub(await all()) });
       }
       if (b.op === "del") { const pid = okPid(b.pid); if (pid) { await kern(env, { op: "mset", k: "hspers", key: pid, val: null }); await kern(env, { op: "mset", k: "hsauth", key: pid, val: null }); await kern(env, { op: "sesDelPid", pid }); delete AU[pid]; } return out({ ok: true, list: pub(await all()) }); }
@@ -2822,8 +2824,10 @@ async function rooster(env, ctx, me, b) {
     await kern(env, { op: "mset", k: "rsstand", key, pk: today, val: { t: now, k, st: rsTxt(b.st, 60), tr: rsTxt(b.tr, 20), off: rsTxt(b.off, 60) } }); // pk: oude dagen weg
     return [{ ok: true }];
   }
-  if (op === "bev") { // planning accepteren (Mijn planning): eigen dienst van vandaag tot 6 dagen vooruit
+  if (op === "bev") { // planning accepteren (Mijn planning, HS In dienst): eigen dienst van vandaag tot 6 dagen vooruit
     const d = RS_DAY.test(b.d || "") ? b.d : today, pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: false, error: "pid" }, 400];
+    // met de hoofdcode (geen personeelsnummer) alleen voor het eigen nummer van de beheerder ("Dit ben ik" in HS-personeel)
+    if (!me.pid && !(((await kern(env, { op: "get", k: "hspers" })).v || {})[pid] || {}).ik) return [{ ok: false, error: "ik" }, 403];
     if (d < today || d > rsDay(6)) return [{ ok: false, error: "dag" }, 400];
     const r = await upd(d + "|" + pid, (v) => {
       if (v.pend && v.pend.st === "open") return [{ ok: false, error: "pend", dienst: v }, 409];

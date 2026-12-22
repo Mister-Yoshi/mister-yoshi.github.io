@@ -96,6 +96,7 @@
       '<label class="abf"><span>' + T("Standplaats", "Résidence") + '</span><input id="pssp" maxlength="60" autocomplete="off" list="pssl" value="' + esc(p.sp || "") + '"><small>' + T("Standaard begin- en eindstation in de planning.", "Gare de début et de fin par défaut dans la planification.") + '</small></label><datalist id="pssl">' + stOpts() + '</datalist>' +
       '<div class="abf"><span class="abnote" style="margin:0 0 6px;padding:0;display:block">' + T("Functie", "Fonction") + '</span><div class="psfn" id="psfn" role="group">' + ORD.map(function (k) { return '<button type="button" data-fn="' + k + '" aria-pressed="' + (p.fn === k) + '">' + esc(fnTx(k)) + '</button>'; }).join("") + '</div></div>' +
       '<label class="pssw"><input type="checkbox" id="pstr"' + (p.tr ? " checked" : "") + '><i></i><span><b>' + T("Werkt op de trein", "Travaille à bord") + '</b><small>' + T("Staat dan in de lijst van HS In dienst", "Apparaît alors dans CFH En service") + '</small></span></label>' +
+      '<label class="pssw"><input type="checkbox" id="psik"' + (p.ik ? " checked" : "") + '><i></i><span><b>' + T("Dit ben ik", "C’est moi") + '</b><small>' + T("Je eigen nummer: met de hoofdcode kun je dan je eigen dienst accepteren in Planning.", "Ton propre matricule : avec le code principal, tu peux alors accepter ton service dans la planification.") + '</small></span></label>' +
       (!NEW && p.auth ? loginBox(p) : '') +
       '<div class="psact"><button type="button" class="abok" id="pssv">' + (NEW ? T("Toevoegen", "Ajouter") : T("Opslaan", "Enregistrer")) + '</button>' + (NEW ? "" : '<button type="button" class="psb del" id="psdel">' + T("Verwijderen", "Supprimer") + '</button>') + '</div></div>';
     wireLogin(p);
@@ -104,7 +105,7 @@
       if (NEW) $("pstr").checked = fn === "mc" || fn === "co"; };
     $("pssv").onclick = function () {
       var b = this; b.disabled = true;
-      api({ op: "save", old: NEW ? "" : p.pid, pid: $("pspid").value, nm: $("psnm").value, fn: fn, tr: $("pstr").checked, sp: $("pssp").value }).then(function (j) {
+      api({ op: "save", old: NEW ? "" : p.pid, pid: $("pspid").value, nm: $("psnm").value, fn: fn, tr: $("pstr").checked, sp: $("pssp").value, ik: $("psik").checked }).then(function (j) {
         b.disabled = false; if (!j.ok) { MSG = errTx(j); BAD = true; edit(); return; }
         var pid = $("pspid").value.trim().toUpperCase(); LIST = j.list; CUR = LIST.filter(function (x) { return x.pid === pid; })[0] || null; NEW = false;
         MSG = W("Opgeslagen.", "Enregistré."); BAD = false; list(); edit();

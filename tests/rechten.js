@@ -116,6 +116,16 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   p = await page("kt", "hs_diensten.html"); s = await seen(p);
   ok(/geen tools/.test(s.empty) && !s.tiles.filter((x) => !/HS Bijstand/.test(x)).length, "kantoor: lege staat 'geen tools'");
 
+  // hoofdcode + "Dit ben ik": knop Voor mezelf accepteren in Planning
+  await W.fetch(new Request("https://x/?hspers=1", { method: "POST", body: JSON.stringify({ token: TOK.adm, op: "save", old: "HS-202", pid: "HS-202", nm: "HS-Personeel mc", fn: "mc", tr: true, ik: true }) }), env, wctx);
+  p = await page("adm", "hs_diensten.html"); await p.evaluate((d) => { HSPlanning.open(); }, D3); await p.waitForSelector("#pld[open]");
+  for (let i = 0; i < 3; i++) await p.click('#pld [data-day="1"]');
+  await p.waitForSelector('#pld [data-bev="HS-202"]', { timeout: 6000 });
+  ok(await p.locator('#pld [data-bev="HS-201"]').count() === 0, "Voor mezelf accepteren alleen bij je eigen kaart");
+  await p.click('#pld [data-bev="HS-202"]'); await p.waitForTimeout(1200);
+  ok(/Je eigen dienst is geaccepteerd/.test(await p.locator("#pld").innerText()) && /Geaccepteerd door de collega/.test(await p.locator("#pld").innerText()), "hoofdcode: eigen dienst geaccepteerd vanuit Planning");
+  await p.keyboard.press("Escape");
+
   // Vandaag en Wie is waar (beheerder en verkeersleiding)
   const NW = Date.now(), dT = (await rsCall(TOK.co, { op: "mine" })).today, Rt = (nr, a, b, t0, t1) => ({ k: "rit", nr, c: "IC", a: "s1", an: a, anf: a, b: "s2", bn: b, bnf: b, t0, t1, sp: "2" });
   await rsCall(TOK.adm, { op: "save", d: dT, pid: "HS-201", rev: 0, items: [Rt("4003", "Rutledge Centraal", "Damen", NW - 30 * 6e4, NW + 30 * 6e4)], beg: { a: "s1", an: "Rutledge Centraal", anf: "Rutledge Centraal", t: NW - 45 * 6e4 } });

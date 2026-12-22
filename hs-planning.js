@@ -27,7 +27,7 @@
       : e === "rev" ? W("Deze dienst is net ergens anders aangepast. Hij is opnieuw geladen; kijk hem na en sla opnieuw op.", "Ce service vient d’être modifié ailleurs. Il a été rechargé ; vérifie-le et enregistre à nouveau.")
       : e === "ends" ? W("Aanmelden moet voor de eerste rit liggen en uit dienst na de laatste.", "La prise de service doit précéder le premier train et la fin suivre le dernier.")
       : e === "overlap" ? W("Twee onderdelen vallen over elkaar heen.", "Deux éléments se chevauchent.")
-      : e === "items" ? W("Een onderdeel van de dienst is niet compleet (station of tijd ontbreekt). Haal het weg en kies het opnieuw.", "Un élément du service est incomplet (gare ou heure manquante). Supprime-le et choisis-le à nouveau.")
+      : e === "ik" ? W("Zet eerst ‘Dit ben ik’ bij je eigen nummer in HS-personeel.", "Coche d’abord « C’est moi » pour ton matricule dans le personnel.") : e === "al" ? W("Deze dienst is al geaccepteerd.", "Ce service est déjà accepté.") : e === "items" ? W("Een onderdeel van de dienst is niet compleet (station of tijd ontbreekt). Haal het weg en kies het opnieuw.", "Un élément du service est incomplet (gare ou heure manquante). Supprime-le et choisis-le à nouveau.")
       : e === "zelfde" ? W("Er is niets veranderd aan het stuk vanaf nu.", "Rien n’a changé à partir de maintenant.")
       : e === "loopt" ? W("Deze dienst loopt al en kan niet weg. Stuur hem bij.", "Ce service a commencé et ne peut pas être supprimé. Régule-le.")
       : e === "voorbij" ? W("Deze dag is voorbij.", "Ce jour est passé.")
@@ -156,6 +156,7 @@
       (s ? '<div class="pst ' + s[0] + '">' + esc(s[1]) + '</div>' : '') + rows(show, po ? v.items : null, null, B, E) +
       '<div class="pa">' + (ADM() || DAY === today() ? '<button type="button" data-ed="' + esc(v.pid) + '">' + esc(DAY === today() ? W("Bijsturen", "Réguler") : W("Bewerken", "Modifier")) + '</button>' : '') +
       (q && q.st === "open" ? '<button type="button" data-keep="' + esc(v.pid) + '">' + esc(W("Geen wijziging", "Pas de changement")) + '</button>' : '') +
+      (isMe(v.pid) && !v.bev && !po && v.d >= today() ? '<button type="button" class="abnew" data-bev="' + esc(v.pid) + '">' + esc(W("Voor mezelf accepteren", "Accepter pour moi")) + '</button>' : '') +
       '<button type="button" data-log="' + esc(v.pid) + '" aria-expanded="' + !!OPENLOG[v.pid] + '">' + esc(W("Logboek", "Journal")) + '</button></div>';
     if (OPENLOG[v.pid]) h += '<div class="plg">' + (v.log || []).slice(0, 12).map(function (l) { return '<div><span>' + hm(l.t) + '</span>' + esc(logTx(l)) + '</div>'; }).join("") + '</div>';
     return h + '</div>';
@@ -189,6 +190,7 @@
     VIEW = "ed"; MSG = ""; BAD = false; draw(); net().then(function () { if (VIEW === "ed") { if (ED.beg && !ED.beg.a) { var b = stObj(ED.beg.an); if (b) ED.beg = Object.assign(b, { t: ED.beg.t }); } if (ED.end && !ED.end.a) { var e = stObj(ED.end.an); if (e) ED.end = Object.assign(e, { t: ED.end.t }); } addDefaults(); draw(); } }).catch(function () { MSG = W("HS-net kon niet laden.", "Le réseau CFH n’a pas pu être chargé."); BAD = true; draw(); });
   }
   function last() { return ED.items[ED.items.length - 1] || null; }
+  function isMe(pid) { return !(window.PERM && PERM.pid) && ((PERS || []).filter(function (p) { return p.pid === pid; })[0] || {}).ik; } // hoofdcode + "Dit ben ik" in HS-personeel
   function spOf(pid) { return ((PERS || []).filter(function (p) { return p.pid === pid; })[0] || {}).sp || ""; }
   function stObj(name) { var s = window.HS && HS.net && HS.net.get() ? stFind(name) : null; return s ? { a: s.id, an: s.n, anf: s.nf || s.n } : name ? { a: "", an: name, anf: name } : null; }
   /* begin en eind automatisch: standplaats (of het eerste/laatste station), 15 min voor de eerste en 10 min na de laatste rit; met de hand aangepast = blijft staan */
@@ -310,6 +312,8 @@
     if (ds.new) { if (ADM()) edit("", DAY >= today() ? DAY : today()); return; }
     if (ds.ed) { edit(ds.ed, ds.d); return; }
     if (ds.log) { OPENLOG[ds.log] = !OPENLOG[ds.log]; draw(); return; }
+    if (ds.bev) { var w = (LIST || []).filter(function (x) { return x.pid === ds.bev && x.d === DAY; })[0]; if (!w) return; b.disabled = true;
+      api({ op: "bev", d: w.d, pid: w.pid }).then(function (j) { MSG = j.ok ? W("Je eigen dienst is geaccepteerd.", "Ton service est accepté.") : errTx(j); BAD = !j.ok; load(); }); return; }
     if (ds.keep) { var v = (LIST || []).concat(INBOX).filter(function (x) { return x.pid === ds.keep && x.d === (ds.d || DAY); })[0]; if (!v) return; b.disabled = true;
       api({ op: "keep", d: v.d, pid: v.pid, rev: v.rev }).then(function (j) { MSG = j.ok ? W("Beantwoord: " + v.nm + " volgt de oorspronkelijke dienst.", "Répondu : " + v.nm + " suit son service d’origine.") : errTx(j); BAD = !j.ok; load(); }); return; }
     if (ds.back) { VIEW = "ov"; ED = null; MSG = ""; draw(); load(); return; }

@@ -90,11 +90,15 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(await B.locator("#rs .rsl li").count() >= 3, "rit, pauze en einde dienst als spoor");
   const rsT = await B.locator("#rs").innerText();
   ok(/Aanmelden/.test(rsT) && /Uit dienst/.test(rsT), "HS In dienst: Aanmelden en Uit dienst in jouw dienst");
+  ok(await B.locator("#rs .rsacc").count() === 1, "HS In dienst: knop Akkoord, ik accepteer deze planning");
+  await B.click("#rs .rsacc"); await B.waitForSelector("#rs .rsacd", { timeout: 5000 }); ok(/Geaccepteerd/.test(await B.locator("#rs .rsacd").innerText()), "na Akkoord: Geaccepteerd");
   await B.evaluate(() => endDienst()); await B.waitForSelector("#rsh.open [data-ue]", { timeout: 5000 });
   ok(/Je dienst eindigt in/.test(await B.locator("#rsh").innerText()), "uit dienst op een ander station: eerst de vraag 'Je dienst eindigt in …'");
   await B.click('#rsh [data-ue="go"]'); ok(await B.evaluate(() => S.on === true), "'Eerst naar …' houdt je in dienst");
 
   // ---------- 3. beheerder stuurt bij ----------
+  await A.evaluate(() => HSPlanning.load()); await A.waitForTimeout(800); // collega heeft net geaccepteerd: verse stand
+  ok(/Geaccepteerd door de collega/.test(await A.locator("#pld").innerText()), "Planning: de collega heeft geaccepteerd (vanuit HS In dienst)");
   await A.click('#pld [data-ed="HS-102"]'); await A.waitForSelector("#pld [data-save]");
   ok(/Bijsturen en versturen/.test(await A.locator("#pld [data-save]").innerText()), "vandaag aanpassen = bijsturen (met akkoord)");
   await A.click('#pld [data-k="pz"]'); await A.fill("#pldur", "20"); await A.click("#pld [data-addx]");
