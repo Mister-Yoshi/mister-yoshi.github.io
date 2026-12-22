@@ -31,7 +31,7 @@ x: {
   "Weghalen": "Entfernen",
   "Bijsturen": "Disponieren", "Aanmelden": "Dienstbeginn", "Uit dienst": "Dienstende", "Passagieren": "Mitfahrt", "meerijden": "Mitfahrt", "Standplaats": "Heimatbahnhof",
   "Standaard begin- en eindstation in de planning.": "Standard-Anfangs- und Endbahnhof in der Planung.", "Meerijden als reiziger om op je plek te komen. Telt niet als dienstrit.": "Als Reisender mitfahren, um an deinen Einsatzort zu kommen. Zählt nicht als Dienstfahrt.",
-  "Aanmelden ligt na de eerste rit.": "Dienstbeginn liegt nach der ersten Fahrt.", "Uit dienst ligt voor het einde van de laatste rit.": "Dienstende liegt vor dem Ende der letzten Fahrt.",
+  "Een onderdeel van de dienst is niet compleet (station of tijd ontbreekt). Haal het weg en kies het opnieuw.": "Ein Teil des Dienstes ist unvollständig (Bahnhof oder Zeit fehlt). Entferne ihn und wähle ihn neu.", "Aanmelden ligt na de eerste rit.": "Dienstbeginn liegt nach der ersten Fahrt.", "Uit dienst ligt voor het einde van de laatste rit.": "Dienstende liegt vor dem Ende der letzten Fahrt.",
   "Geen wijziging": "Keine Änderung",
   "Vorige dag": "Vorheriger Tag",
   "Volgende dag": "Nächster Tag",

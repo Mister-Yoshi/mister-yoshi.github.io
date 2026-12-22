@@ -20,6 +20,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
 // register en logins
 await kern({ op: "mset", k: "hspers", key: "HS-102", val: { nm: "Jules Martin", fn: "mc", tr: 1 } });
 await kern({ op: "mset", k: "hspers", key: "HS-103", val: { nm: "Sara Vos", fn: "co", tr: 1 } });
+await kern({ op: "mset", k: "hspers", key: "HS-104", val: { nm: "Jamison", fn: "co", tr: 1, sp: "Adlersteen Centraal" } });
 const ADM = (await (await W.fetch(new Request("https://x/?unlock=1", { method: "POST", body: "482915" }), env, ctx)).json()).token;
 const P102 = (await kern({ op: "sesNew", via: "pin", pid: "HS-102", role: "pers" })).token;
 const P103 = (await kern({ op: "sesNew", via: "pin", pid: "HS-103", role: "pers" })).token;
@@ -144,6 +145,12 @@ r = await call(P103, { op: "uit", st: "Lier" });
 ok(r.ok && r.dienst.uit.elders && r.dienst.log[0].a === "uit" && /gepland: Turnhout/.test(r.dienst.log[0].x), "uit dienst in Lier in plaats van Turnhout: in het logboek");
 r = await call(P103, { op: "uit", st: "Turnhout" });
 ok(r.ok && !r.dienst.uit.elders, "uit dienst op het geplande station: geen afwijking");
+
+// 11. lijnen zonder eerste treinnummer: de rit wordt toch opgeslagen
+r = await call(ADM, { op: "save", d: tomorrow, pid: "HS-104", rev: 0, items: [Object.assign(rit("", "Adlersteen Centraal", "Rutledge Centraal", T2 + 60 * min, T2 + 120 * min), { nr: "" })] });
+ok(r.ok && r.dienst.items[0].nr === "", "rit zonder treinnummer opgeslagen (lijn zonder eerste treinnummer in HS-net)");
+r = await call(ADM, { op: "save", d: tomorrow, pid: "HS-104", rev: 1, items: [Object.assign(rit("1", "Adlersteen Centraal", "", T2 + 60 * min, T2 + 120 * min), { bn: "" })] });
+ok(r.error === "items", "rit zonder eindstation blijft geweigerd");
 
 globalThis.fetch = realFetch;
 console.log("\n" + (n - fails) + " van " + n + " tests geslaagd");

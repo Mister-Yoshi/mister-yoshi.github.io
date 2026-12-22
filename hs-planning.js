@@ -27,7 +27,7 @@
       : e === "rev" ? W("Deze dienst is net ergens anders aangepast. Hij is opnieuw geladen; kijk hem na en sla opnieuw op.", "Ce service vient d’être modifié ailleurs. Il a été rechargé ; vérifie-le et enregistre à nouveau.")
       : e === "ends" ? W("Aanmelden moet voor de eerste rit liggen en uit dienst na de laatste.", "La prise de service doit précéder le premier train et la fin suivre le dernier.")
       : e === "overlap" ? W("Twee onderdelen vallen over elkaar heen.", "Deux éléments se chevauchent.")
-      : e === "items" ? W("Voeg minstens één rit, pauze of reserve toe.", "Ajoute au moins un train, une pause ou une réserve.")
+      : e === "items" ? W("Een onderdeel van de dienst is niet compleet (station of tijd ontbreekt). Haal het weg en kies het opnieuw.", "Un élément du service est incomplet (gare ou heure manquante). Supprime-le et choisis-le à nouveau.")
       : e === "zelfde" ? W("Er is niets veranderd aan het stuk vanaf nu.", "Rien n’a changé à partir de maintenant.")
       : e === "loopt" ? W("Deze dienst loopt al en kan niet weg. Stuur hem bij.", "Ce service a commencé et ne peut pas être supprimé. Régule-le.")
       : e === "voorbij" ? W("Deze dag is voorbij.", "Ce jour est passé.")
@@ -46,6 +46,7 @@
     NETP.catch(function () { NETP = null; });
     return NETP;
   }
+  function tnr(e) { return String(e.nr || (e.line && e.line.nr) || "").slice(0, 12); } // geen treinnummer in HS-net: dan het lijnnummer
   function stName(id, f) { var s = HS.net.st(id); return s ? (f ? s.nf || s.n : s.n) : id; }
   function stFind(q) { q = String(q || "").trim().toLowerCase(); if (!q) return null; var S = (HS.net.get() || {}).st || []; return S.filter(function (s) { return (s.n || "").toLowerCase() === q || (s.nf || "").toLowerCase() === q; })[0] || null; }
   function isRit(i) { return i.k === "rit" || i.k === "ps"; } // ps = passagieren: meerijden als reiziger
@@ -205,7 +206,7 @@
     return best;
   }
   function psItem(r) { var e = r.e, tr = e.trip, a = tr.stops[e.j].s, b = tr.stops[r.k].s;
-    return { k: "ps", nr: String(e.nr || ""), c: HS.net.catTx(e.line.cat, false) || "", a: a, an: stName(a, false), anf: stName(a, true), b: b, bn: stName(b, false), bnf: stName(b, true), t0: e.pt, t1: r.arr, sp: String(e.tr || "") }; }
+    return { k: "ps", nr: tnr(e), c: HS.net.catTx(e.line.cat, false) || "", a: a, an: stName(a, false), anf: stName(a, true), b: b, bn: stName(b, false), bnf: stName(b, true), t0: e.pt, t1: r.arr, sp: String(e.tr || "") }; }
   var SUG = {};
   function checks() {
     var f = ED.items[0], l = last(), h = ""; SUG = {}; if (!f) return "";
@@ -285,7 +286,7 @@
   function addRit(e, k) {
     var tr = e.trip, nx = tr.stops.slice(e.j + 1).filter(function (x) { return !x.ps; }), x = nx[k]; if (!x) return;
     var a = tr.stops[e.j].s;
-    ED.items.push({ k: ADD.k === "ps" ? "ps" : "rit", nr: String(e.nr || ""), c: HS.net.catTx(e.line.cat, false) || "", a: a, an: stName(a, false), anf: stName(a, true), b: x.s, bn: stName(x.s, false), bnf: stName(x.s, true), t0: e.pt, t1: HS.net.ms(tr, x.arr), sp: String(e.tr || "") });
+    ED.items.push({ k: ADD.k === "ps" ? "ps" : "rit", nr: tnr(e), c: HS.net.catTx(e.line.cat, false) || "", a: a, an: stName(a, false), anf: stName(a, true), b: x.s, bn: stName(x.s, false), bnf: stName(x.s, true), t0: e.pt, t1: HS.net.ms(tr, x.arr), sp: String(e.tr || "") });
     ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); var kk = ADD.k; addDefaults(); ADD.k = kk; MSG = ""; draw();
   }
   function addX() {

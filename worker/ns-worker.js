@@ -2698,7 +2698,7 @@ function rsItems(a) {
     const k = x.k === "pz" ? "pz" : x.k === "res" ? "res" : x.k === "ps" ? "ps" : "rit", t0 = Math.round(+x.t0), t1 = Math.round(+x.t1); // ps = passagieren (meerijden als reiziger)
     if (!(t0 > 0 && t1 >= t0 && t1 - t0 <= 16 * 36e5)) return "items";
     const it = { k, t0, t1, a: rsTxt(x.a, 40), an: rsTxt(x.an, 60), anf: rsTxt(x.anf, 60) };
-    if (k === "rit" || k === "ps") { Object.assign(it, { nr: rsTxt(x.nr, 12), b: rsTxt(x.b, 40), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf, 60), sp: rsTxt(x.sp, 8), c: rsTxt(x.c, 10) }); if (!it.nr || !it.an || !it.bn) return "items"; }
+    if (k === "rit" || k === "ps") { Object.assign(it, { nr: rsTxt(x.nr, 12), b: rsTxt(x.b, 40), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf, 60), sp: rsTxt(x.sp, 8), c: rsTxt(x.c, 10) }); /* treinnummer mag leeg (lijnen zonder eerste treinnummer) */ if (!it.an || !it.bn) return "items"; }
     else if (!it.an) return "items";
     o.push(it);
   }
