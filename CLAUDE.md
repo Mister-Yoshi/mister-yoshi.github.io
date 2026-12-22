@@ -1,0 +1,89 @@
+# HS (Hoggynesische Spoorwegen): werkafspraken voor Claude
+
+Lees eerst **TODO.md**: daar staan de losse eindjes en ideeën. Werk die lijst bij als iets af is of erbij komt.
+
+## Het project
+- Fictief spoorbedrijf in het fictieve land Hoggynesië. Namen: **HS** (NL, Hoggynesische Spoorwegen), **CFH** (FR, Chemin de Fer Hoggynesiéns), **HE** (DE, Hoggynesische Eisenbahnen).
+- Site op GitHub Pages, branch **`HS-Look`**. Cloudflare Worker `worker/ns-worker.js` (naam `hs-trein`) gaat bij elke push automatisch naar Cloudflare (`.github/workflows/worker.yml`).
+- Schrijf in het **Nederlands** met de gebruiker.
+- Achtergrond per onderdeel: README.md.
+
+## Kaart van de repo
+Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedeelde scripts laden met `?v=`-versie; ophogen bij wijziging.
+
+**Gedeelde basis**
+- `hs.js` / `hs.css`: hulpjes voor alle pagina's (`T()`, `esc()`, `ls()`, `HS.lang()`, taalkeuze, logo). `hs-de.js`: Duitse vertaallaag.
+- `hs-net.js`: de **rekenmotor** van het HS-net (stations, lijnen, dienstregeling, ritten, routes, storingen, concept-dienstregeling). Haalt het net bij de Worker. Ook meegebundeld in de Worker.
+- `hs-impact.js`: gevolgen van een storing/werkzaamheid (borden, Insta-generator).
+- `sw.js`: service worker (eigen bestanden offline; live data nooit bewaard).
+
+**Startpagina en app** — `index.html` + `start/` (zie `start/README.md`): `1-kern` basis en tabs, `2-status-zoeken`, `3-reisplanner` (NS), `4-storingen` (NS), `5-bus` (Transitous), `6-vertrek` (HS-sectie), `7-instellingen-weer`, `8-ovapi-busrit` (OVapi, haltes uit `data/ovbtm`), `9-start`, `10-app` (telefoon-app met Reizen/Personeel). Stijl in `start/start.css`.
+
+**Reizigerspagina's**
+- `hs_reisinformatie.html`: stationsborden (overzicht, perron, informatiebord), taal per gewest.
+- `hs_reisplanner.html`, `hs_vertrekstaat.html` (affiche), `hs_spoorboekje.html`, `hs_lijnkaart.html` (ook live treinposities `?live=1`), `hs_materieel.html` (+ `hs-materieel.js`).
+- `hs_abonnement.html` = **Mijn HS**: kaartjes (wisselende code HSTK1), abonnementen (HSAB1), tegoed, UvB, meldingen, push. Gebruikt `hs-abo.js`, `hs-aztec.js`, `hs-qr.js`.
+- `hs_melden.html` (overlast/problemen), `HS_MentaleBijstand.html`, `kaartje.html` (foutpagina bij scannen met gewone camera), `hs_dienstkaart.html` (gedeelde dienstkaart).
+
+**Aan boord en cabine**
+- `hs_obis.html` (OBIS + RIS, HS-ritten en NS live), `hs_obis_bus.html` (vervangbus), `HS_DMI.html` (HCTS/HTC-cabinescherm, ritten uit HS Net; groot door ingebedde geluiden).
+
+**Personeel**
+- `hs_diensten.html` = **HS-Diensten**: inloggen (pincode/passkey/hoofdcode), tegels, vensters via `hs-popup.js`: `hs-storing.js` (storingsbeheer), `hs-abonnementen.js`, `hs-uvb.js`, `hs-meldingen.js`, `hs-tegoed.js`, `hs-personeel.js` (register, logins, logboek).
+- `hs_in_dienst.html` = **HS In dienst** (gedeelde opslag `hs-dienst.js`, dienstkaart `hs-kaart.js`). Wear OS-versie in `wearos/` (Kotlin, los, alleen op het horloge).
+- `hs_qr_ticketing_styled.html` = **HS Ticketing**: UIC 918.9-kaartjes maken, scannen (camera of afbeelding), buitenlandse kaartjes via `uic-lezer.js`. `hs_aztec.html` stuurt door.
+- `hs_net.html` = **HS Net**-editor (alleen eigenaar slaat op). `hs_omloop_generator_v5.html`, `hs_treinstats.html` (treinposities-CSV → deelplaatje), `hs_social.html` en `hs_insta.html` (beelden voor sociale media).
+
+**Worker** (`worker/ns-worker.js`, routes als `?naam=`)
+- NS-proxy: vertrek, ritten, materieel, reisplanner, storingen, voertuigen; OV via OVapi/Transitous.
+- HS: `hsnet` (net, KV `hsnet-v1`), `hsstatus`, `hstk`/`tkrev` (kaartjes), `hsab*` (abonnementen), `hsuvb*`, `hsmld*`, `rk` (tegoed), `hspers`, `hsauth`, `hssess`, `unlock`/`check`/`pk` (inloggen), `dkshare`/`dk` (dienstkaart-link), `uickey` (UIC-sleutelregister), `push`.
+- Opslag: KV `HS_KV`; Durable Objects `HsKern` (tellers, lijsten, sessies, `hspers`, `hsauth`, `audit`) en `HsTegoed` (saldo per rekening).
+- Discord-bot "HS Systeem" (`/discord`), Web Push, nachtelijke cron: dienstregelingswissel (`hsNxWissel`).
+- Geheimen (alleen in Cloudflare): `NS_KEY`, `DIENSTEN_CODE`, Discord-sleutels, VAPID.
+
+**Workflows** (`.github/workflows`): `worker.yml` (deploy), `tests.yml` (rekenmotor + Worker-tests), `start.yml` (rooktest, popups, dienst-sync), `wissel-proef.yml`, `hs-backup.yml` (nachtelijke back-up HS Net), `ov-btm.yml` (OV-haltes, `scripts/ov_btm.py`), `wearos.yml` (horloge-app bouwen).
+
+**Overig**: `data/hsr-geo.json` (gewesten uit Azgaar, `data/azgaar-extract.py`), `scripts/og.mjs` (linkvoorbeelden), `images/og/`, `achtergronden/`.
+
+## Geheimen
+- De NS-sleutel en andere geheimen staan **nooit** in HTML of in de repo. Alleen de Worker-URL staat in de pagina's.
+- Tokens en sleutels plakt de gebruiker zelf in Cloudflare, nooit in de chat. Claude vult nooit zelf inlogs of tokens in.
+
+## Git
+- Eerst fetch + rebase, dan pushen; nooit wijzigingen van de gebruiker overschrijven.
+- Claude mag zelf pushen als iets getest is en werkt, **behalve** bij een mockup of als de gebruiker zegt "push als ik het toesta".
+- Geen herindeling van de repo; nieuwe bestanden mogen.
+- Commit-trailer: `Co-Authored-By: Claude <noreply@anthropic.com>`.
+
+## Ontwerp en gesprek
+- Nieuw ontwerp of facelift: **eerst een mockup**, pas bouwen als de gebruiker kiest.
+- "(vraag)" of "nog niets doen" = alleen antwoorden, niet bouwen. "(talk)", "(praten)" of "(text)" = gesprek, niet bouwen.
+- Vraag na wat de gebruiker zelf heeft weggehaald; niet gokken of terugbouwen.
+- Geen beweging in de Vertrek-tab van de startpagina.
+
+## Data
+- Echte NS/OV-data en HS-data altijd gescheiden. **Nooit verzonnen live data**: geen data = "Geen live data".
+- De scanner toont echte kaartjes maar bewaart niets.
+
+## Talen
+- **Eén taal tegelijk** op schermen: NL, FR of DE. Duits is de derde taal overal behalve in de DMI.
+- Hogesnelheidstreinen: **HST** in NL, **TGV** in FR en DE.
+- Stationslijsten: alleen NL-namen in NL, alleen FR-namen in FR.
+- NS-inhoud wordt niet naar het Duits vertaald.
+- HS In dienst: NL "je", FR "tu", DE "du"; DE gebruikt "Umstieg/Umstiege".
+- Duits komt uit `hs-de.js` (x = vaste teksten, p = patronen). Na een wijziging het versienummer `hs-de.js?v=` ophogen.
+
+## HS-conventies
+- HS-kaartjes gebruiken RICS **9999**.
+- De naam van de gebruiker staat nooit in gedeelde samenvattingen of mockups: gebruik "HS-Personeel".
+- AI-gemaakte inhoud labelt de gebruiker zelf in bijschriften.
+
+## Logins
+- Personeel logt in met personeelsnummer + pincode (6 cijfers) of passkey. De hoofdcode (`DIENSTEN_CODE`) is alleen voor de beheerder.
+- Rollen: beheerder en personeel. **HS-net aanpassen kan alleen de eigenaar** (hoofdcode of passkey zonder personeelsnummer).
+
+## Testen
+- `node tests/run.js` (paginatests) en de Worker-tests `tests/*.mjs`. Bouw eerst de bundel:
+  `cat worker/hs-shim.js hs-net.js hs-abo.js worker/ns-worker.js > /tmp/worker.mjs`
+- Rooktest startpagina: `tests/start-smoke.js` (Playwright, lokale server op poort 8765).
+- Na een wijziging aan gecachte bestanden: `CACHE` in `sw.js` ophogen.
