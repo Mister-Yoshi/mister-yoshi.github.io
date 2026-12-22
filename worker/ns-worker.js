@@ -12,6 +12,24 @@
 export default {
   // Snelle routes uit de Cloudflare-cache: storingen (60 s) en stationslijst (1 dag)
   async fetch(req, env, ctx) {
+    try { return await route(req, env, ctx); }
+    catch (e) {
+      // Vangnet: elke onverwachte fout wordt een net JSON-antwoord mét CORS, zodat de pagina "Geen live data" kan tonen
+      // in plaats van een kale Cloudflare-foutpagina (1101) die de browser als CORS-fout weggooit.
+      const b = e instanceof BronFout;
+      try { console.error("HS-api", new URL(req.url).search.slice(0, 120), b ? e.src + ":" + e.why : (e && e.stack) || e); } catch (x) { /* log is bijzaak */ }
+      return new Response(JSON.stringify(b ? { ok: false, error: "bron", src: e.src, why: e.why } : { ok: false, error: "intern" }), {
+        status: b ? 502 : 500,
+        headers: { "Access-Control-Allow-Origin": "https://mister-yoshi.github.io", "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
+    }
+  },
+  // elke nacht net na middernacht: gaat vandaag een nieuwe HS-dienstregeling in, dan een sein in Discord
+  async scheduled(ev, env, ctx) { ctx.waitUntil(hsNxWissel(env).catch(() => {})); },
+};
+
+// Alle routes (aangeroepen vanuit het vangnet hierboven)
+async function route(req, env, ctx) {
     if (new URL(req.url).pathname === "/discord") return discord(req, env, ctx);
     const sp = new URL(req.url).searchParams;
     const key = ["disruptions", "stations"].find((k) => sp.has(k));
@@ -25,10 +43,27 @@ export default {
     }
     if (req.method === "POST") return auditWrap(req, env, ctx);
     return handle(req, env, ctx);
-  },
-  // elke nacht net na middernacht: gaat vandaag een nieuwe HS-dienstregeling in, dan een sein in Discord
-  async scheduled(ev, env, ctx) { ctx.waitUntil(hsNxWissel(env).catch(() => {})); },
-};
+}
+
+/* ---------- Externe bronnen (NS, OV, GitHub, Discord, push): altijd met timeout ----------
+   xf() is xf() met een tijdslimiet (standaard 6 s). Lukt het niet, dan gooit hij een BronFout met de bron en de reden
+   (traag = timeout, net = geen verbinding); het vangnet maakt daar 502 {ok:false, error:"bron", src, why} van.
+   bron() geeft hetzelfde antwoord als de bron wel antwoordt maar met een foutstatus (st), rjson() als er geen JSON komt. */
+class BronFout extends Error { constructor(src, why, st) { super(src + ":" + why); this.src = src; this.why = why; this.st = st; } }
+function bronNaam(u) {
+  const h = (() => { try { return new URL(String(u)).hostname; } catch (e) { return ""; } })();
+  return /ns\.nl$/.test(h) ? "ns" : /transitous|ovapi/.test(h) ? "ov" : /github/.test(h) ? "github" : /discord/.test(h) ? "discord" : h ? "extern" : "?";
+}
+async function xf(url, opts = {}, ms = 6000) {
+  try { return await fetch(url, { ...opts, signal: AbortSignal.timeout(ms) }); }
+  catch (e) { throw new BronFout(bronNaam(url), e && (e.name === "TimeoutError" || e.name === "AbortError") ? "traag" : "net"); }
+}
+async function rjson(r) { try { return await r.json(); } catch (e) { throw new BronFout(bronNaam(r.url), "json"); } }
+async function bron(out, r, detail) {
+  const o = { ok: false, error: "bron", src: bronNaam(r.url), why: "status", st: r.status };
+  if (detail) { try { o.detail = (await r.text()).slice(0, 300); } catch (e) { /* geen tekst */ } }
+  return out(o, 502);
+}
 
 async function handle(req, env, ctx) {
     const okOrigin = "https://mister-yoshi.github.io";
@@ -222,7 +257,7 @@ async function handle(req, env, ctx) {
       const codes = (q.get("ov") || "").split(",").map((c) => c.trim()).filter((c) => /^[A-Za-z0-9:_-]{3,20}$/.test(c)).slice(0, 40);
       if (!codes.length) return out({ ok: false, error: "codes" }, 400);
       let r;
-      try { r = await fetch("http://v0.ovapi.nl/tpc/" + codes.join(","), { headers: { "User-Agent": "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" }, cf: { cacheTtl: 15 } }); }
+      try { r = await xf("http://v0.ovapi.nl/tpc/" + codes.join(","), { headers: { "User-Agent": "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" }, cf: { cacheTtl: 15 } }); }
       catch (e) { return out({ ok: false, error: "fetch" }, 502); }
       if (!r.ok) return out({ ok: false, error: r.status }, 502);
       let j; try { j = await r.json(); } catch (e) { return out({ ok: false, error: "json" }, 502); }
@@ -245,7 +280,7 @@ async function handle(req, env, ctx) {
       if (await env.HS_KV.get("dcrun:" + id)) return out({ ok: true, dup: 1 });
       const gh = { "User-Agent": "hs-trein-worker", Accept: "application/vnd.github+json" };
       if (env.GH_TOKEN) gh.Authorization = "Bearer " + env.GH_TOKEN;
-      const r = await fetch("https://api.github.com/repos/Mister-Yoshi/mister-yoshi.github.io/actions/runs/" + id, { headers: gh });
+      const r = await xf("https://api.github.com/repos/Mister-Yoshi/mister-yoshi.github.io/actions/runs/" + id, { headers: gh });
       if (!r.ok) return out({ ok: false, error: "run" }, 404);
       const run = await r.json();
       if (!/ov-btm\.yml$/.test(run.path || "") || Date.now() - new Date(run.created_at).getTime() > 3 * 36e5) return out({ ok: false, error: "nee" }, 403);
@@ -274,7 +309,7 @@ async function handle(req, env, ctx) {
       if (state.d !== day) { state.d = day; state.n = 0; }
       const runInfo = async () => {
         try {
-          const r = await fetch(GH + "/runs?per_page=1", { headers: gh });
+          const r = await xf(GH + "/runs?per_page=1", { headers: gh });
           if (!r.ok) return { err: r.status };
           const x = ((await r.json()).workflow_runs || [])[0];
           return x ? { s: x.status, c: x.conclusion, t: x.run_started_at || x.created_at, u: x.updated_at, ev: x.event } : null;
@@ -282,7 +317,7 @@ async function handle(req, env, ctx) {
       };
       const info = async () => {
         let meta = null;
-        try { const m = await fetch("https://mister-yoshi.github.io/data/ovbtm/meta.json", { cf: { cacheTtl: 60 } }); if (m.ok) meta = await m.json(); } catch (e) {}
+        try { const m = await xf("https://mister-yoshi.github.io/data/ovbtm/meta.json", { cf: { cacheTtl: 60 } }); if (m.ok) meta = await m.json(); } catch (e) {}
         return { run: await runInfo(), meta, last: state.t || 0, next: state.t ? state.t + WAIT : 0, left: Math.max(0, MAXDAY - (state.n || 0)), token: !!env.GH_TOKEN };
       };
       if (q.get("ovupd") !== "start") return out({ ok: true, ...(await info()) });
@@ -298,7 +333,7 @@ async function handle(req, env, ctx) {
       if ((state.n || 0) >= MAXDAY) return out({ ok: false, error: "day", ...(await info()) }, 429);
       const ri = await runInfo();
       if (ri && (ri.s === "queued" || ri.s === "in_progress")) return out({ ok: false, error: "busy", ...(await info()) }, 409);
-      const r = await fetch(GH + "/dispatches", { method: "POST", headers: { ...gh, "Content-Type": "application/json" }, body: JSON.stringify({ ref: "HS-Look" }) });
+      const r = await xf(GH + "/dispatches", { method: "POST", headers: { ...gh, "Content-Type": "application/json" }, body: JSON.stringify({ ref: "HS-Look" }) });
       if (r.status !== 204) return out({ ok: false, error: "gh", status: r.status, detail: (await r.text()).slice(0, 200) }, 502);
       state.t = now; state.n = (state.n || 0) + 1;
       await kv.put("ovupd", JSON.stringify(state));
@@ -668,9 +703,9 @@ async function handle(req, env, ctx) {
     if (q.has("bushalte")) {
       const t = (q.get("bushalte") || "").trim();
       if (t.length < 2) return out({ stops: [] });
-      const r = await fetch(TRX + "/v1/geocode?type=STOP&place=52.993,6.562&text=" + encodeURIComponent(t), TH);
-      if (!r.ok) return out({ error: r.status }, r.status);
-      const j = await r.json();
+      const r = await xf(TRX + "/v1/geocode?type=STOP&place=52.993,6.562&text=" + encodeURIComponent(t), TH);
+      if (!r.ok) return bron(out, r);
+      const j = await rjson(r);
       const stops = (Array.isArray(j) ? j : []).filter((x) => x.id).slice(0, 8).map((x) => ({
         id: x.id, n: x.name || "",
         a: ((x.areas || []).find((ar) => ar.default) || (x.areas || [])[0] || {}).name || "",
@@ -680,9 +715,9 @@ async function handle(req, env, ctx) {
     if (q.has("bus")) {
       const id = q.get("bus") || "";
       const u = new URLSearchParams({ stopId: id, n: "14", mode: "BUS", radius: "80" });
-      const r = await fetch(TRX + "/v5/stoptimes?" + u, TH);
-      if (!r.ok) return out({ error: r.status }, r.status);
-      const j = await r.json();
+      const r = await xf(TRX + "/v5/stoptimes?" + u, TH);
+      if (!r.ok) return bron(out, r);
+      const j = await rjson(r);
       const deps = (j.stopTimes || []).map((s) => {
         const p = s.place || {};
         return {
@@ -705,9 +740,9 @@ async function handle(req, env, ctx) {
     };
     // Tussenhaltes van een busrit (?bustrip=<tripId>)
     if (q.has("bustrip")) {
-      const r = await fetch(TRX + "/v5/trip?tripId=" + encodeURIComponent(q.get("bustrip") || ""), TH);
-      if (!r.ok) return out({ error: r.status }, r.status);
-      const j = await r.json();
+      const r = await xf(TRX + "/v5/trip?tripId=" + encodeURIComponent(q.get("bustrip") || ""), TH);
+      if (!r.ok) return bron(out, r);
+      const j = await rjson(r);
       const leg = (j.legs || []).find((l) => l.mode !== "WALK") || {};
       const stops = [pl(leg.from)].concat((leg.intermediateStops || []).map(pl), [pl(leg.to)]).filter(Boolean);
       return out({ line: leg.routeShortName || leg.displayName || "", dir: leg.headsign || "", op: leg.agencyName || "", rit: leg.tripShortName || "", mode: leg.mode || "", stops }, 200, 30);
@@ -718,9 +753,9 @@ async function handle(req, env, ctx) {
       const u = new URLSearchParams({ fromPlace: q.get("from") || "", toPlace: q.get("to") || "", transitModes: "BUS,COACH,TRAM,SUBWAY,FERRY" });
       if (q.get("time")) u.set("time", q.get("time") || "");
       if (q.get("arr") === "1") u.set("arriveBy", "true");
-      const r = await fetch(TRX + "/v5/plan?" + u, TH);
-      if (!r.ok) return out({ error: r.status, detail: (await r.text()).slice(0, 300) }, r.status);
-      const j = await r.json();
+      const r = await xf(TRX + "/v5/plan?" + u, TH);
+      if (!r.ok) return bron(out, r, true);
+      const j = await rjson(r);
       const its = (j.itineraries || []).map((it) => ({
         dur: it.duration, tf: it.transfers,
         legs: (it.legs || []).map((l) => ({
@@ -735,9 +770,9 @@ async function handle(req, env, ctx) {
 
     // Live treinposities voor de kaart (?vehicles=1)
     if (q.has("vehicles")) {
-      const r = await fetch("https://gateway.apiportal.ns.nl/virtual-train-api/api/vehicle", H);
-      if (!r.ok) return out({ error: r.status }, r.status);
-      const j = await r.json();
+      const r = await xf("https://gateway.apiportal.ns.nl/virtual-train-api/api/vehicle", H);
+      if (!r.ok) return bron(out, r);
+      const j = await rjson(r);
       const list = ((j.payload && j.payload.treinen) || []).filter((t) => t.lat && t.lng).map((t) => ({
         nr: t.treinNummer, la: Math.round(t.lat * 1e5) / 1e5, lo: Math.round(t.lng * 1e5) / 1e5,
         v: Math.round(t.snelheid || 0), d: Math.round(t.richting || 0), ty: t.type || "",
@@ -749,9 +784,9 @@ async function handle(req, env, ctx) {
     if (q.has("units")) {
       const nr = (q.get("units") || "").replace(/\D/g, ""), st = (q.get("st") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!nr) return out({ error: 400 }, 400);
-      const r = await fetch("https://gateway.apiportal.ns.nl/virtual-train-api/api/v1/trein/" + nr + (st ? "/" + st : ""), H);
-      if (!r.ok) return out({ error: r.status }, r.status);
-      const t = await r.json();
+      const r = await xf("https://gateway.apiportal.ns.nl/virtual-train-api/api/v1/trein/" + nr + (st ? "/" + st : ""), H);
+      if (!r.ok) return bron(out, r);
+      const t = await rjson(r);
       if (q.get("raw") === "1") return out(t, 200, 30);
       const md = t.materieeldelen || [];
       return out({ nr, st: t.station || st, units: md.map((m) => ({ nr: String(m.materieelnummer || ""), type: m.type || "", dest: (m.eindbestemming && (m.eindbestemming.naam || m.eindbestemming)) || m.bestemming || "" })) }, 200, 30);
@@ -761,9 +796,9 @@ async function handle(req, env, ctx) {
     if (q.has("journey")) {
       const nr = (q.get("journey") || "").replace(/\D/g, "");
       if (!nr) return out({ error: 400 }, 400);
-      const r = await fetch(API + "/v2/journey?train=" + nr, H);
-      if (!r.ok) return out({ error: r.status }, r.status);
-      const j = await r.json();
+      const r = await xf(API + "/v2/journey?train=" + nr, H);
+      if (!r.ok) return bron(out, r);
+      const j = await rjson(r);
       if (q.get("raw") === "1") return out(j, 200, 30);
       /* treindelen per halte (materieelnummers) en, bij splitsen, alle vertrekken met hun bestemming */
       const sk = (s) => { const k = s.actualStock || s.plannedStock || {}; return (k.trainParts || []).map((p) => String(p.stockIdentifier || "")).filter((x) => x && x !== "0"); };
@@ -790,9 +825,9 @@ async function handle(req, env, ctx) {
 
     // Storingen en werkzaamheden (?disruptions=1): actieve meldingen, ingekort
     if (q.has("disruptions")) {
-      const r = await fetch("https://gateway.apiportal.ns.nl/disruptions/v3?isActive=true", H);
-      if (!r.ok) return out({ error: r.status }, r.status);
-      const j = await r.json();
+      const r = await xf("https://gateway.apiportal.ns.nl/disruptions/v3?isActive=true", H);
+      if (!r.ok) return bron(out, r);
+      const j = await rjson(r);
       const arr = Array.isArray(j) ? j : (j.payload || []);
       const lab = (x) => (x && (x.label || x.description || x.shortLabel)) || "";
       const list = arr.map((d) => {
@@ -828,9 +863,9 @@ async function handle(req, env, ctx) {
       const sh = await cache.match(sk);
       if (sh) land = await sh.json();
       else {
-        const r = await fetch(API + "/v2/stations", H);
-        if (!r.ok) return out({ error: r.status }, r.status);
-        const j = await r.json();
+        const r = await xf(API + "/v2/stations", H);
+        if (!r.ok) return bron(out, r);
+        const j = await rjson(r);
         land = { names: {}, codes: {} };
         (j.payload || []).forEach((s) => {
           const l = s.land || "";
@@ -854,7 +889,7 @@ async function handle(req, env, ctx) {
         /** @type {any} */ const o = { n: name, c: code, dep: [], arr: [] };
         if (!code) return o;
         const [d, a] = await Promise.all(["departures", "arrivals"].map((k) =>
-          fetch(base + k + "?station=" + code + "&maxJourneys=" + (BIG[code] || 40), H).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+          xf(base + k + "?station=" + code + "&maxJourneys=" + (BIG[code] || 40), H, 4000).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
         const prod = (x) => x.product || {};
         const key = name.toLowerCase();
         const abroad = (n) => !!L(n) && L(n) !== "NL";
@@ -883,9 +918,9 @@ async function handle(req, env, ctx) {
 
     // Reisplanner: stationslijst (?stations=1), compact en een dag te cachen
     if (q.has("stations")) {
-      const r = await fetch(API + "/v2/stations", H);
-      if (!r.ok) return out({ error: r.status }, r.status);
-      const j = await r.json();
+      const r = await xf(API + "/v2/stations", H);
+      if (!r.ok) return bron(out, r);
+      const j = await rjson(r);
       const list = (j.payload || []).map((s) => ({
         c: s.code, n: (s.namen && s.namen.lang) || s.code, l: s.land || "", la: s.lat || 0, lo: s.lng || 0, u: s.UICCode || "",
         s: (s.synoniemen || []).join("|"),
@@ -898,9 +933,9 @@ async function handle(req, env, ctx) {
       const u = new URLSearchParams({ fromStation: q.get("from") || "", toStation: q.get("to") || "" });
       if (q.get("dateTime")) u.set("dateTime", q.get("dateTime") || "");
       if (q.get("arr") === "1") u.set("searchForArrival", "true");
-      const r = await fetch(API + "/v3/trips?" + u, H);
-      if (!r.ok) return out({ error: r.status, detail: (await r.text()).slice(0, 300) }, r.status);
-      const j = await r.json();
+      const r = await xf(API + "/v3/trips?" + u, H);
+      if (!r.ok) return bron(out, r, true);
+      const j = await rjson(r);
       const pt = (x) => x && {
         n: x.name, pt: x.plannedDateTime, at: x.actualDateTime,
         ptr: x.plannedTrack, atr: x.actualTrack,
@@ -924,12 +959,12 @@ async function handle(req, env, ctx) {
     // ?n=1..30: aantal vertrekken (reisinformatieborden). ?stock=0: geen materieel; ?stock=t:4 alleen materieel voor spoor 4 (max. 2 treinen)
     const NJ = Math.max(1, Math.min(30, parseInt(q.get("n") || "8", 10) || 8));
     const SK = q.get("stock");
-    const r = await fetch(
+    const r = await xf(
       "https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/departures?" + (UIC ? "uicCode=" + UIC + "&maxJourneys=14" : "station=" + ST + "&maxJourneys=" + NJ),
       H
     );
-    if (!r.ok) return new Response(await r.text(), { status: r.status, headers: cors });
-    const j = await r.json();
+    if (!r.ok) return bron(out, r);
+    const j = await rjson(r);
     const deps = (j.payload && j.payload.departures) || [];
 
     // Dienst voorbij: lege lijst? Vraag de eerste trein van de ochtend op (vanaf 04:00 Nederlandse tijd).
@@ -942,7 +977,7 @@ async function handle(req, env, ctx) {
         if (+p.hour >= 4) day = new Date(day.getTime() + 864e5);
         const off = (p.timeZoneName.replace("GMT", "") || "+0").replace(/^([+-])(\d)$/, "$10$2").replace(/^([+-]\d\d)$/, "$1:00");
         const dt = day.toISOString().slice(0, 10) + "T04:00:00" + off;
-        const r2 = await fetch(
+        const r2 = await xf(
           "https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/departures?station=" + ST + "&maxJourneys=1&dateTime=" + encodeURIComponent(dt),
           H
         );
@@ -973,13 +1008,13 @@ async function handle(req, env, ctx) {
       const nr = d.product && d.product.number;
       if (!nr || UIC) return;
       try {
-        let v = await fetch(
+        let v = await xf(
           `https://gateway.apiportal.ns.nl/virtual-train-api/api/v1/trein/${nr}/${ST}`, H
         );
         let t = v.ok ? await v.json() : null;
         // geen samenstelling voor dit station (bijv. trein nog niet onderweg): probeer de trein zonder station
         if (!t || !(t.materieeldelen || []).length) {
-          v = await fetch(`https://gateway.apiportal.ns.nl/virtual-train-api/api/v1/trein/${nr}`, H);
+          v = await xf(`https://gateway.apiportal.ns.nl/virtual-train-api/api/v1/trein/${nr}`, H);
           if (v.ok) { const t2 = await v.json(); if ((t2.materieeldelen || []).length) t = t2; }
         }
         if (!t || !(t.materieeldelen || []).length) return;
@@ -1349,7 +1384,7 @@ async function uicRegistry() {
   const cache = typeof caches !== "undefined" ? /** @type {any} */ (caches).default : null;
   const ck = new Request("https://hs-cache.invalid/uic-keys");
   if (cache) { const hit = await cache.match(ck); if (hit) return hit.text(); }
-  const r = await fetch("https://railpublickey.uic.org/download.php", { headers: { "User-Agent": "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" } });
+  const r = await xf("https://railpublickey.uic.org/download.php", { headers: { "User-Agent": "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" } });
   if (!r.ok) throw new Error("registry " + r.status);
   const xml = await r.text();
   if (!/<key>/.test(xml)) throw new Error("geen sleutels");
@@ -1431,7 +1466,7 @@ async function vapidJwt(v, aud) {
 }
 async function pushOne(v, s, payload) {
   const body = await pushEncrypt(s.p256dh, s.auth, payload);
-  const r = await fetch(s.endpoint, {
+  const r = await xf(s.endpoint, {
     method: "POST", body,
     headers: { Authorization: "vapid t=" + (await vapidJwt(v, new URL(s.endpoint).origin)) + ", k=" + v.pub, "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "high" },
   });
@@ -1494,20 +1529,20 @@ const dcJson = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type
 const dcBot = (env) => ({ Authorization: "Bot " + (env.DISCORD_BOT_TOKEN || "").trim(), "Content-Type": "application/json", "User-Agent": "DiscordBot (https://mister-yoshi.github.io, 1)" });
 async function dcPost(env, msg) {
   if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_CHANNEL_ID) return false;
-  const r = await fetch(DC_API + "/channels/" + String(env.DISCORD_CHANNEL_ID).trim() + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, ...msg }) });
+  const r = await xf(DC_API + "/channels/" + String(env.DISCORD_CHANNEL_ID).trim() + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, ...msg }) });
   return r.ok;
 }
 async function dcRegister(env, force) {
   if (!env.DISCORD_APP_ID || !env.DISCORD_BOT_TOKEN || !env.HS_KV) return "ontbreekt";
   if (!force && (await env.HS_KV.get("dc:cmdv")) === DC_CMDV) return "al gedaan";
-  const r = await fetch(DC_API + "/applications/" + String(env.DISCORD_APP_ID).trim() + "/commands", { method: "PUT", headers: dcBot(env), body: JSON.stringify(DC_CMDS) });
+  const r = await xf(DC_API + "/applications/" + String(env.DISCORD_APP_ID).trim() + "/commands", { method: "PUT", headers: dcBot(env), body: JSON.stringify(DC_CMDS) });
   if (r.ok) { await env.HS_KV.put("dc:cmdv", DC_CMDV); await env.HS_KV.delete("dc:err"); return "ok"; }
   const e = r.status + " " + (await r.text()).slice(0, 200);
   await env.HS_KV.put("dc:err", new Date().toISOString() + " " + e);
   return e;
 }
 async function dcEdit(env, token, msg) {
-  await fetch(DC_API + "/webhooks/" + String(env.DISCORD_APP_ID).trim() + "/" + token + "/messages/@original", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ allowed_mentions: { parse: [] }, ...msg }) });
+  await xf(DC_API + "/webhooks/" + String(env.DISCORD_APP_ID).trim() + "/" + token + "/messages/@original", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ allowed_mentions: { parse: [] }, ...msg }) });
 }
 const dcHM = (t) => t ? new Date(t).toLocaleTimeString("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit" }) : "--:--";
 // OVapi-tijden zijn Nederlandse tijd zonder tijdzone: als tekst tonen
@@ -1529,7 +1564,7 @@ async function dcHaltes(q) {
   if (!w.length) return [];
   const k = /^[a-z]/.test(w[0][0]) ? w[0][0] : "_";
   if (!DC_HX[k] || Date.now() - DC_HX[k].t > 6 * 36e5) {
-    const r = await fetch("https://mister-yoshi.github.io/data/ovbtm/haltes-" + k + ".json", { cf: { cacheTtl: 3600 } });
+    const r = await xf("https://mister-yoshi.github.io/data/ovbtm/haltes-" + k + ".json", { cf: { cacheTtl: 3600 } });
     if (!r.ok) return [];
     DC_HX[k] = { t: Date.now(), l: ((await r.json()).h || []).map((h) => [norm(h[0]), h]) };
   }
@@ -1659,7 +1694,7 @@ async function discord(req, env, ctx) {
     if (raw.includes("|")) [nm, codes] = raw.split("|");
     else { const h = (await dcHaltes(raw))[0]; if (h) { nm = h[0]; codes = h[3]; } }
     if (!codes) return { content: "Halte \"" + raw + "\" niet gevonden. Kies er een uit de lijst." };
-    const r = await fetch("http://v0.ovapi.nl/tpc/" + codes, { headers: { "User-Agent": "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" }, cf: { cacheTtl: 15 } });
+    const r = await xf("http://v0.ovapi.nl/tpc/" + codes, { headers: { "User-Agent": "HS-Startpagina/1.0 (https://mister-yoshi.github.io)" }, cf: { cacheTtl: 15 } });
     if (!r.ok) return { content: "OVapi is nu niet bereikbaar (" + r.status + ")." };
     const j = await r.json(), P = [], seen = {};
     for (const c of codes.split(",")) for (const x of Object.values((j[c] || {}).Passes || {})) {
@@ -1713,10 +1748,10 @@ async function discord(req, env, ctx) {
     const t = async (f) => { const a = Date.now(); try { const ok = await f(); return [ok, Date.now() - a]; } catch (e) { return [false, Date.now() - a]; } };
     const gh = { "User-Agent": "hs-trein-worker", Accept: "application/vnd.github+json" };
     if (env.GH_TOKEN) gh.Authorization = "Bearer " + env.GH_TOKEN;
-    const lastRun = async (wf) => { try { const r = await fetch("https://api.github.com/repos/Mister-Yoshi/mister-yoshi.github.io/actions/workflows/" + wf + "/runs?per_page=1", { headers: gh }); return ((await r.json()).workflow_runs || [])[0] || null; } catch (e) { return null; } };
+    const lastRun = async (wf) => { try { const r = await xf("https://api.github.com/repos/Mister-Yoshi/mister-yoshi.github.io/actions/workflows/" + wf + "/runs?per_page=1", { headers: gh }); return ((await r.json()).workflow_runs || [])[0] || null; } catch (e) { return null; } };
     const [ns, ov, run, smoke] = await Promise.all([
       t(async () => (await handle(new Request("https://intern.invalid/?station=ASN&n=1&stock=0"), env)).ok),
-      t(async () => (await fetch("http://v0.ovapi.nl/tpc/15002851", { headers: { "User-Agent": "HS-Startpagina/1.0" } })).ok),
+      t(async () => (await xf("http://v0.ovapi.nl/tpc/15002851", { headers: { "User-Agent": "HS-Startpagina/1.0" } })).ok),
       lastRun("ov-btm.yml"), lastRun("start.yml"),
     ]);
     const st = (x) => (x[0] ? (x[1] > 3000 ? "🟡 traag (" + (x[1] / 1000).toFixed(1) + " s)" : "🟢 werkt") : "🔴 geen antwoord");
@@ -1748,12 +1783,12 @@ async function dcCheck(env) {
   if (!env.DISCORD_BOT_TOKEN) return {};
   const o = {};
   try {
-    const me = await fetch(DC_API + "/users/@me", { headers: dcBot(env) });
+    const me = await xf(DC_API + "/users/@me", { headers: dcBot(env) });
     o.botToken_werkt = me.ok;
     if (me.ok) { const u = await me.json(); o.bot = u.username; o.botIdStaart = String(u.id).slice(-4); }
     else o.botFout = me.status;
     o.appIdStaart = String(env.DISCORD_APP_ID || "").trim().slice(-4);
-    const c = await fetch(DC_API + "/applications/" + String(env.DISCORD_APP_ID).trim() + "/commands", { headers: dcBot(env) });
+    const c = await xf(DC_API + "/applications/" + String(env.DISCORD_APP_ID).trim() + "/commands", { headers: dcBot(env) });
     o.commandos = c.ok ? (await c.json()).map((x) => x.name + (x.contexts ? "[" + x.contexts + "]" : "") + (x.integration_types ? "{" + x.integration_types + "}" : "")) : "fout " + c.status;
   } catch (e) { o.err = String(e).slice(0, 100); }
   return o;
@@ -1799,7 +1834,7 @@ async function dcHsStatus(env, st, prev) {
   // opgelost / weer normaal: als antwoord op het bericht van de storing, zodat je de draad ziet
   const last = await env.HS_KV.get("dc:hsmsg");
   if (last && (st.rec || st.type === "operationeel")) msg.message_reference = { message_id: last, fail_if_not_exists: false };
-  const r = await fetch(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify(msg) });
+  const r = await xf(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify(msg) });
   if (r.ok && !st.rec && st.type !== "operationeel" && st.type !== "informatie") await env.HS_KV.put("dc:hsmsg", (await r.json()).id, { expirationTtl: 30 * 864e2 });
   if (st.type === "operationeel") await env.HS_KV.delete("dc:hsmsg");
 }
@@ -1849,8 +1884,8 @@ async function dcHsNet(env, prev, net) {
   emb[emb.length - 1].footer = { text: "HS Net · opgeslagen" + (M ? " (bijgewerkt)" : "") };
   emb[emb.length - 1].timestamp = new Date().toISOString();
   const body = JSON.stringify({ allowed_mentions: { parse: [] }, embeds: emb.slice(0, 4) });
-  if (M) { const r = await fetch(DC_API + "/channels/" + ch + "/messages/" + M.id, { method: "PATCH", headers: dcBot(env), body }); if (r.ok) { await env.HS_KV.put("dc:hsnetmsg", JSON.stringify({ id: M.id, t: now })); return; } }
-  const r = await fetch(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body });
+  if (M) { const r = await xf(DC_API + "/channels/" + ch + "/messages/" + M.id, { method: "PATCH", headers: dcBot(env), body }); if (r.ok) { await env.HS_KV.put("dc:hsnetmsg", JSON.stringify({ id: M.id, t: now })); return; } }
+  const r = await xf(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body });
   if (r.ok) { const j = await r.json(); await env.HS_KV.put("dc:hsnetmsg", JSON.stringify({ id: j.id, t: now })); await env.HS_KV.put("dc:hsnetbase", JSON.stringify(prev)); } }
 // het sein: vandaag gaat de nieuwe dienstregeling in (één keer per ingangsdatum)
 async function hsNxSein(env, prevNet, newNet, check) {
@@ -1860,7 +1895,7 @@ async function hsNxSein(env, prevNet, newNet, check) {
   const k = "dc:nxsein:" + X.d; if (await env.HS_KV.get(k)) return;
   await env.HS_KV.put(k, "1", { expirationTtl: 400 * 864e2 });
   const emb = hsSeinEmbed(net, check), ch = String(env.DISCORD_INFO_CHANNEL_ID || env.DISCORD_CHANNEL_ID || "").trim();
-  if (ch) await fetch(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [emb] }) });
+  if (ch) await xf(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [emb] }) });
   return true;
 }
 function hsSeinEmbed(net, check) {
@@ -1896,7 +1931,7 @@ async function hsWisselProef(env) {
   /* 5 Discord */
   const ch = String(env.DISCORD_INFO_CHANNEL_ID || env.DISCORD_CHANNEL_ID || "").trim();
   if (!env.DISCORD_BOT_TOKEN || !ch) add(false, "Discord-bot of kanaal niet ingesteld: het sein kan niet verstuurd worden");
-  else { let ok = false; try { const r2 = await fetch(DC_API + "/channels/" + ch, { headers: dcBot(env) }); ok = r2.ok; } catch (e) {} add(ok, ok ? "De bot kan het infokanaal bereiken voor het sein" : "De bot kan het infokanaal niet bereiken (rechten?)"); }
+  else { let ok = false; try { const r2 = await xf(DC_API + "/channels/" + ch, { headers: dcBot(env) }); ok = r2.ok; } catch (e) {} add(ok, ok ? "De bot kan het infokanaal bereiken voor het sein" : "De bot kan het infokanaal niet bereiken (rechten?)"); }
   const bad = R.some((x) => x.startsWith("⛔")), warn = R.some((x) => x.startsWith("⚠️"));
   const res = { title: "🧪 Proefwissel " + (bad ? "· er gaat iets mis" : warn ? "· werkt, met opmerkingen" : "· alles klaar"), color: bad ? 0xf23f43 : warn ? 0xf0b232 : 0x23a55a, description: R.join("\n") + "\n\nEr is niets veranderd of verstuurd: dit was een proef.", footer: { text: "Hieronder: zo ziet het sein eruit" } };
   const prev = hsSeinEmbed(net, "✅ Automatisch ingevoerd om 00:01\n✅ Vorige dienstregeling gearchiveerd\n✅ " + (conc ? conc.ln.length + " lijnen en " + conc.st.length + " stations actief" : "…"));
@@ -1984,7 +2019,7 @@ async function hsNxWissel(env) {
   try { await hsNxWissel0(env); } catch (e) {
     /* mislukt: meteen melden in het systeemkanaal, zodat het niet onopgemerkt blijft (de volgende nacht of het eerste bezoek probeert opnieuw) */
     const ch = String(env.DISCORD_CHANNEL_ID || env.DISCORD_INFO_CHANNEL_ID || "").trim();
-    if (ch && env.DISCORD_BOT_TOKEN) await fetch(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [{ title: "⛔ Dienstregelingswissel mislukt", color: 0xf23f43, description: "De automatische wissel gaf een fout: `" + String(e && e.message || e).slice(0, 300) + "`\nHij wordt opnieuw geprobeerd bij het volgende bezoek of de volgende nacht. Controleer met `/wissel`.", timestamp: new Date().toISOString() }] }) }).catch(() => {});
+    if (ch && env.DISCORD_BOT_TOKEN) await xf(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [{ title: "⛔ Dienstregelingswissel mislukt", color: 0xf23f43, description: "De automatische wissel gaf een fout: `" + String(e && e.message || e).slice(0, 300) + "`\nHij wordt opnieuw geprobeerd bij het volgende bezoek of de volgende nacht. Controleer met `/wissel`.", timestamp: new Date().toISOString() }] }) }).catch(() => {});
   }
 }
 async function hsNxWissel0(env) {
@@ -2383,8 +2418,8 @@ async function dcDM(env, msg) {
   if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_OWNER_ID) return false;
   try {
     let ch = env.HS_KV ? await env.HS_KV.get("dc-dm") : null;
-    if (!ch) { const r = await fetch(DC_API + "/users/@me/channels", { method: "POST", headers: dcBot(env), body: JSON.stringify({ recipient_id: String(env.DISCORD_OWNER_ID).trim() }) }); if (!r.ok) return false; ch = (await r.json()).id; if (ch && env.HS_KV) await env.HS_KV.put("dc-dm", ch); }
-    const r2 = await fetch(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, ...msg }) });
+    if (!ch) { const r = await xf(DC_API + "/users/@me/channels", { method: "POST", headers: dcBot(env), body: JSON.stringify({ recipient_id: String(env.DISCORD_OWNER_ID).trim() }) }); if (!r.ok) return false; ch = (await r.json()).id; if (ch && env.HS_KV) await env.HS_KV.put("dc-dm", ch); }
+    const r2 = await xf(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, ...msg }) });
     if (!r2.ok && env.HS_KV) await env.HS_KV.delete("dc-dm");
     return r2.ok;
   } catch (e) { return false; }

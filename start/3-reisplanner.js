@@ -38,7 +38,7 @@ function pPlan(d,arr){if(pM==="ov")return ovPlan(d,arr);var f=$("pfi").dataset.c
  if(!f||!t){$("pr").innerHTML='<div class="card pms">'+T("Vul zowel Van als Naar in.","Indiquez une gare de départ et une gare d’arrivée.")+'</div>';return}
  pLast={f:f,t:t};$("pr").innerHTML='<div class="card pms">'+T("Reisadvies ophalen…","Recherche de l'itinéraire…")+'</div>';
  fetch(TRAIN_API+"?from="+encodeURIComponent(f)+"&to="+encodeURIComponent(t)+"&dateTime="+encodeURIComponent(d.toISOString())+(arr?"&arr=1":"")).then(function(r){return r.json().then(function(j){if(!r.ok)throw j;return j})})
- .then(function(j){pDraw(j.trips||[])}).catch(function(e){$("pr").innerHTML='<div class="card pms">'+(e&&e.error?T("NS kon geen reisadvies geven (fout "+e.error+"). Controleer de stations.","NS n'a pas pu calculer d'itinéraire (erreur "+e.error+"). Vérifiez les gares."):T("Geen live data. Is de Worker bijgewerkt met de reisplanner?","Pas de données. Le Worker est-il à jour avec le planificateur ?"))+'</div>'})}
+ .then(function(j){pDraw(j.trips||[])}).catch(function(e){var fc=e&&(e.st||(typeof e.error=="number"?e.error:0));$("pr").innerHTML='<div class="card pms">'+(fc?T("NS kon geen reisadvies geven (fout "+fc+"). Controleer de stations.","NS n'a pas pu calculer d'itinéraire (erreur "+fc+"). Vérifiez les gares."):T("Geen live data. Is de Worker bijgewerkt met de reisplanner?","Pas de données. Le Worker est-il à jour avec le planificateur ?"))+'</div>'})}
 function dl(a,b){return a&&b?Math.round((new Date(a)-new Date(b))/6e4):0}
 function tmS(x){var l=dl(x.at,x.pt);return hm(x.pt)+(l>0?'<s>+'+l+'</s>':'')}
 function dur(m){return m==null?"":Math.floor(m/60)+":"+p2(m%60)}

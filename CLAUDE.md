@@ -39,6 +39,7 @@ Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedee
 - HS: `hsnet` (net, KV `hsnet-v1`), `hsstatus`, `hstk`/`tkrev` (kaartjes), `hsab*` (abonnementen), `hsuvb*`, `hsmld*`, `rk` (tegoed), `hspers`, `hsauth`, `hssess`, `unlock`/`check`/`pk` (inloggen), `dkshare`/`dk` (dienstkaart-link), `uickey` (UIC-sleutelregister), `push`.
 - Opslag: KV `HS_KV`; Durable Objects `HsKern` (tellers, lijsten, sessies, `hspers`, `hsauth`, `audit`) en `HsTegoed` (saldo per rekening).
 - Discord-bot "HS Systeem" (`/discord`), Web Push, nachtelijke cron: dienstregelingswissel (`hsNxWissel`).
+- Robuustheid: alle externe verzoeken via `xf()` (timeout 6 s, grensstations 4 s). Fout bij een bron = `502 {ok:false, error:"bron", src, why: traag|net|status|json, st}`; onverwachte fout = vangnet `500 {ok:false, error:"intern"}`, altijd mét CORS. Test: `tests/bron.mjs`.
 - Geheimen (alleen in Cloudflare): `NS_KEY`, `DIENSTEN_CODE`, Discord-sleutels, VAPID.
 
 **Workflows** (`.github/workflows`): `worker.yml` (deploy), `tests.yml` (rekenmotor + Worker-tests), `start.yml` (rooktest, popups, dienst-sync), `wissel-proef.yml`, `hs-backup.yml` (nachtelijke back-up HS Net), `ov-btm.yml` (OV-haltes, `scripts/ov_btm.py`), `wearos.yml` (horloge-app bouwen).
