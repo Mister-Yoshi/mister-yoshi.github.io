@@ -169,6 +169,19 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   p = await page("co", "hs_diensten.html#mijnplanning");
   ok(await p.waitForSelector("#mpd[open]", { timeout: 6000 }).then(() => true, () => false), "snelkoppeling Mijn planning opent het venster meteen");
 
+  // Worker-status (alleen beheerder): balk op het overzicht en venster Systeemstatus
+  await W.scheduled({ cron: "* * * * *", scheduledTime: Date.now() }, env, { waitUntil: (x) => x }); await new Promise((r) => setTimeout(r, 100));
+  p = await page("adm", "hs_diensten.html"); await p.waitForSelector("#wkb:not([hidden]) .wkb", { timeout: 8000 });
+  const wb = await p.locator("#wkb").innerText();
+  ok(/Worker: alles werkt|Bron hapert/.test(wb) && /Details/.test(wb), "beheerder: balk met de Worker-status, zonder internet 'Bron hapert' (" + wb.replace(/\s+/g, " ").slice(0, 80) + ")");
+  await p.click('#wkb [data-act="std"]'); await p.waitForSelector("#std[open] .mt", { timeout: 6000 });
+  await p.waitForFunction(() => /HsKern/.test(document.getElementById("std").innerText), null, { timeout: 6000 }).catch(() => {});
+  const sw = await p.locator("#std").innerText();
+  ok(/Daglimieten/i.test(sw) && /Lijsten/.test(sw) && /HsKern/.test(sw) && /Minuutklok/.test(sw) && /HS-net/.test(sw) && /Fouten/i.test(sw), "Details: venster Systeemstatus met daglimieten, onderdelen en fouten");
+  if (process.env.SHOTS) await p.locator("#std").screenshot({ path: path.join(process.env.SHOTS, "status.png") });
+  await p.keyboard.press("Escape");
+  p = await page("co", "hs_diensten.html"); await p.waitForTimeout(1500); ok(await p.locator("#wkb").isHidden(), "conducteur ziet de Worker-status niet");
+
   ok(!errs.length, "geen fouten op de pagina's" + (errs.length ? ": " + errs.slice(0, 3).join(" | ") : ""));
   await browser.close(); srv.close(); globalThis.fetch = realFetch;
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd");

@@ -39,6 +39,8 @@ jobs:
           # Durable Objects (SQLite, ook op het gratis plan): HsTegoed als TEGOED (saldo per rekening), HsKern als KERN (tellers en gedeelde lijsten, één verzoek tegelijk).
           # Een migratie maakt een klasse één keer aan (v1: HsTegoed, v2: HsKern); daarna uploaden we zonder migratie.
           BIND='"bindings":[{"type":"durable_object_namespace","name":"TEGOED","class_name":"HsTegoed"},{"type":"durable_object_namespace","name":"KERN","class_name":"HsKern"}]'
+          # versie (eerste 7 tekens van de commit) voor de Systeemstatus in HS-Diensten
+          BIND="${BIND%]}"',{"type":"plain_text","name":"HS_VERSIE","text":"'"${GITHUB_SHA::7}"'"}]'
           KEEP='"keep_bindings":["secret_text","secret_key","kv_namespace","plain_text"]'
           up() {
             echo "{\"main_module\":\"worker.js\",\"compatibility_date\":\"2025-09-01\",$KEEP,$BIND$1}" > /tmp/meta.json

@@ -12,7 +12,8 @@
 export default {
   // Snelle routes uit de Cloudflare-cache: storingen (60 s) en stationslijst (1 dag)
   async fetch(req, env, ctx) {
-    env = kvWrap(env);
+    env = kvWrap(env, new URL(req.url).search.split("&")[0]);
+    if (ctx && ctx.waitUntil) ctx.waitUntil(new Promise((ok) => setTimeout(ok, 0)).then(() => gzFlush(env)).catch(() => {}));
     try { return await route(req, env, ctx); }
     catch (e) {
       // Vangnet: elke onverwachte fout wordt een net JSON-antwoord mét CORS, zodat de pagina "Geen live data" kan tonen
@@ -32,7 +33,7 @@ export default {
     env = kvWrap(env);
     const d = new Date((ev && ev.scheduledTime) || Date.now());
     if (!ev || ev.cron !== "* * * * *" || ((d.getUTCHours() === 22 || d.getUTCHours() === 23) && d.getUTCMinutes() === 1)) ctx.waitUntil(hsNxWissel(env).catch(() => {}));
-    if (ev && ev.cron === "* * * * *") ctx.waitUntil(rsTick(env).catch(() => {}));
+    if (ev && ev.cron === "* * * * *") ctx.waitUntil(rsTick(env).catch(() => {}).then(() => gzFlush(env, "tick")));
   },
 };
 
@@ -41,8 +42,11 @@ export default {
    bijgewerkt bij elke put/delete. list() leest dat register; alleen de eerste keer per voorvoegsel wordt het één keer opgebouwd
    met een echte KV.list (met cursor). Mislukt dat (limiet op), dan gewoon de echte list en de volgende keer opnieuw proberen. */
 const KV_IDX = ["hsmld:", "hsuvb:", "hsab:", "pk:"];
-function kvWrap(env) {
-  const K = env && env.HS_KV; if (!K || K.__w || !env.KERN) return env;
+function kvWrap(env, q) {
+  const K0 = env && env.HS_KV; if (!K0 || K0.__w || !env.KERN) return env;
+  const cnt = (k, op, key, f) => async (...a) => { GZ[k]++; try { return await f(...a); } catch (e) { gzErr(op, key(a), e, q); throw e; } };
+  const K = { get: cnt("r", "get", (a) => a[0], (...a) => K0.get(...a)), getWithMetadata: cnt("r", "get", (a) => a[0], (...a) => K0.getWithMetadata(...a)),
+    put: cnt("w", "put", (a) => a[0], (...a) => K0.put(...a)), delete: cnt("d", "delete", (a) => a[0], (...a) => K0.delete(...a)), list: cnt("l", "list", (a) => a[0] && a[0].prefix, (...a) => K0.list(...a)) };
   const pre = (k) => KV_IDX.find((p) => String(k || "").startsWith(p)), e2 = Object.assign({}, env);
   const W = {
     __w: true,
@@ -90,11 +94,35 @@ async function route(req, env, ctx) {
 class BronFout extends Error { constructor(src, why, st) { super(src + ":" + why); this.src = src; this.why = why; this.st = st; } }
 function bronNaam(u) {
   const h = (() => { try { return new URL(String(u)).hostname; } catch (e) { return ""; } })();
-  return /ns\.nl$/.test(h) ? "ns" : /transitous|ovapi/.test(h) ? "ov" : /github/.test(h) ? "github" : /discord/.test(h) ? "discord" : h ? "extern" : "?";
+  return /fcm\.googleapis|push\.services\.mozilla|notify\.windows|push\.apple/.test(h) ? "push" : /ns\.nl$/.test(h) ? "ns" : /transitous|ovapi/.test(h) ? "ov" : /github/.test(h) ? "github" : /discord/.test(h) ? "discord" : h ? "extern" : "?";
 }
 async function xf(url, opts = {}, ms = 6000) {
-  try { return await fetch(url, { ...opts, signal: AbortSignal.timeout(ms) }); }
-  catch (e) { throw new BronFout(bronNaam(url), e && (e.name === "TimeoutError" || e.name === "AbortError") ? "traag" : "net"); }
+  const t0 = Date.now(), src = bronNaam(url);
+  try { const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(ms) }); gzSrc(src, r.status < 500 && r.status !== 429, Date.now() - t0, r.status < 500 && r.status !== 429 ? "" : "status " + r.status); return r; }
+  catch (e) { const why = e && (e.name === "TimeoutError" || e.name === "AbortError") ? "traag" : "net"; gzSrc(src, false, Date.now() - t0, why); throw new BronFout(src, why); }
+}
+/* ---------- gezondheid (Systeemstatus in HS-Diensten): tellen in het geheugen, af en toe naar HsKern ("gz") ----------
+   KV-acties per dag (Cloudflare geeft dat niet live door, dus een schatting), laatste resultaat per bron, KV-fouten, de minuutklok.
+   Bij 25/50/75/100% van een daglimiet één Discord-bericht. Telt zelf geen KV: alles staat in HsKern (niet gekopieerd naar KV). */
+const GZ_LIM = { r: 100000, w: 1000, l: 1000, d: 1000 }, GZ_TX = { r: "Lezen", w: "Schrijven", l: "Lijsten", d: "Verwijderen" };
+const GZ = { r: 0, w: 0, l: 0, d: 0, err: [], src: {}, last: Date.now() };
+function gzSrc(src, ok, ms, why) { if (src && src !== "?") GZ.src[src] = { t: Date.now(), ok: !!ok, ms: Math.round(ms || 0), why: why || "" }; }
+function gzErr(op, key, e, q) { GZ.err.push({ t: Date.now(), op, k: String(key || "").split(":")[0].slice(0, 20), m: String((e && e.message) || e).slice(0, 120), q: String(q || "").slice(0, 40) }); if (GZ.err.length > 20) GZ.err.shift(); }
+function gzDay(t) { return new Date(t || Date.now()).toISOString().slice(0, 10); } // Cloudflare telt per UTC-dag
+async function gzFlush(env, force) {
+  if (!env || !env.KERN) return;
+  const n = GZ.r + GZ.w + GZ.l + GZ.d, has = n || GZ.err.length || Object.keys(GZ.src).length;
+  if (!has && !force) return; if (!force && !GZ.err.length && Date.now() - GZ.last < 20000) return;
+  const add = { r: GZ.r, w: GZ.w, l: GZ.l, d: GZ.d }, err = GZ.err.splice(0), src = GZ.src; GZ.r = GZ.w = GZ.l = GZ.d = 0; GZ.src = {}; GZ.last = Date.now();
+  try {
+    const r = await kern(env, { op: "gz", d: gzDay(), add, err, src, ...(force === "tick" ? { tick: Date.now() } : {}) });
+    for (const x of (r && r.up) || []) { // nieuwe drempel gehaald: één bericht
+      const rood = x.p >= 100, kleur = x.p >= 100 ? 0xff4136 : x.p >= 75 ? 0xff8a1f : x.p >= 50 ? 0xffb020 : 0xffc917;
+      await dcDM(env, { embeds: [{ author: { name: "HS Systeem · Worker" }, title: (rood ? "Daglimiet op: " : x.p + "% van de daglimiet: ") + GZ_TX[x.k] + " (Cloudflare KV)", color: kleur,
+        description: [x.n.toLocaleString("nl-NL") + " van " + GZ_LIM[x.k].toLocaleString("nl-NL") + " vandaag (geteld door de Worker).", rood ? "Wat KV nodig heeft, kan nu mislukken tot de nieuwe dag (00:00 UTC, 01:00 bij ons)." : "Nieuwe dag om 00:00 UTC (01:00 bij ons)."].join("\n"),
+        url: "https://mister-yoshi.github.io/hs_diensten.html#status", footer: { text: "HS-Diensten → Systeemstatus" }, timestamp: new Date().toISOString() }] }).catch(() => false);
+    }
+  } catch (e) { /* volgende keer */ }
 }
 async function rjson(r) { try { return await r.json(); } catch (e) { throw new BronFout(bronNaam(r.url), "json"); } }
 async function bron(out, r, detail) {
@@ -254,6 +282,17 @@ async function handle(req, env, ctx) {
     // HS-personeel: eigen register (?hspers=1, POST {token, op: list | save | del | import}). Los van abonnementen.
     //   kern hspers = { <pid>: { nm, fn, tr, t } }   fn = mc | co | st | vl | kt | ov   tr = rijdt op de trein
     // Planning en bijsturing (?hsrooster=1, POST {token, op}): diensten per datum per collega, zie rooster() verderop.
+    if (q.has("hsgezond")) { // Systeemstatus (alleen beheerder)
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
+      const pm = await perms(env, me); if (!pm || !pm.adm) return out({ ok: false, error: "rol" }, 403);
+      await gzFlush(env, true);
+      const g = (await kern(env, { op: "get", k: "gz" })).v || {}, d = gzDay(), now = Date.now(), use = Object.assign({ r: 0, w: 0, l: 0, d: 0 }, ((g.days || {})[d]) || {});
+      let net = null; if (b.full) { try { const n = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null"); net = n ? { st: (n.st || []).length, ln: (n.ln || []).length, rev: n.rev || "", t: n.t || 0, nx: n.nx ? n.nx.d || "" : "" } : { leeg: 1 }; } catch (e) { net = { fout: 1 }; } }
+      return out({ ok: true, now, ver: String(env.HS_VERSIE || "").slice(0, 7), day: d, reset: Date.parse(d + "T00:00:00Z") + 864e5, use: { r: use.r, w: use.w, l: use.l, d: use.d }, lim: GZ_LIM,
+        tick: g.tick || 0, src: g.src || {}, err: (g.err || []).filter((e) => now - e.t < 864e5).slice(-30).reverse(), kern: true, net });
+    }
     if (q.has("hsrooster")) {
       if (req.method !== "POST") return out({ ok: false }, 405);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
@@ -2984,7 +3023,7 @@ async function rooster(env, ctx, me, b) {
    Daarom gaan deze sleutels via één Durable Object (binding KERN, één exemplaar "kern"). Bij het eerste gebruik van een sleutel
    neemt HsKern de waarde uit KV over; na elke wijziging schrijft hij een kopie terug naar KV (reservekopie en voor de back-up).
    Zonder binding (lokaal testen, of als Cloudflare de koppeling mist) draait dezelfde logica direct op KV. */
-const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", audit: "a", hsrooster: "o", rspush: "o" };
+const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);
@@ -3081,7 +3120,7 @@ async function kern(env, b) {
   return kernRun(async (k) => kernParse(await KV.get(k)), (k, v) => KV.put(k, JSON.stringify(v)), b, X);
 }
 /* geen reservekopie naar KV voor sleutels die vaak veranderen en af te leiden zijn (KV: 1.000 schrijfacties per dag op het gratis plan) */
-const KERN_NOKV = ["rsstand", "kvidx"];
+const KERN_NOKV = ["rsstand", "kvidx", "gz"];
 export class HsKern {
   constructor(state, env) { this.s = state.storage; this.env = env; this.q = Promise.resolve(); }
   /* eigen wachtrij: ook het overnemen uit KV en de kopie naar KV horen bij hetzelfde verzoek */
@@ -3093,10 +3132,25 @@ export class HsKern {
   async run(b) {
     const S = this.s, KV = this.env && this.env.HS_KV;
     const get = async (k) => { let v = await S.get("k:" + k); if (v === undefined) { v = KV ? kernParse(await KV.get(k)) : null; await S.put("k:" + k, v); } return v; };
-    const put = async (k, v) => { await S.put("k:" + k, v); if (KV && !KERN_NOKV.includes(k)) { try { await KV.put(k, JSON.stringify(v)); } catch (e) { /* kopie mislukt: HsKern blijft leidend */ } } };
+    const put = async (k, v) => { await S.put("k:" + k, v); if (KV && !KERN_NOKV.includes(k)) { this.mw = (this.mw || 0) + 1; try { await KV.put(k, JSON.stringify(v)); } catch (e) { /* kopie mislukt: HsKern blijft leidend */ } } };
     const X = { get: async (k) => (await S.get("x:" + k)) ?? null, put: (k, v) => S.put("x:" + k, v), del: (k) => S.delete("x:" + k),
       list: async (p) => [...(await S.list({ prefix: "x:" + p })).entries()].map(([k, v]) => [k.slice(2), v]) };
+    if (b.op === "gz") return this.gz(b, get, put);
     return kernRun(get, put, b, X);
+  }
+  /* gezondheid: tellers per UTC-dag (3 dagen), fouten (24 uur), bronnen, minuutklok; geeft nieuw gehaalde drempels terug */
+  async gz(b, get, put) {
+    const g = (await get("gz")) || {}, d = /^\d{4}-\d\d-\d\d$/.test(b.d || "") ? b.d : new Date().toISOString().slice(0, 10), now = Date.now();
+    g.days = g.days || {}; const u = g.days[d] = g.days[d] || { r: 0, w: 0, l: 0, d: 0, lv: {} }, a = b.add || {};
+    for (const k of ["r", "w", "l", "d"]) u[k] += Math.max(0, Math.round(+a[k] || 0));
+    u.w += this.mw || 0; this.mw = 0; // reservekopieën van HsKern naar KV tellen ook als schrijven
+    for (const x of Object.keys(g.days).sort().slice(0, -3)) delete g.days[x];
+    const up = []; for (const k of ["r", "w", "l", "d"]) { const p = [100, 75, 50, 25].find((q) => u[k] >= GZ_LIM[k] * q / 100) || 0; if (p > (u.lv[k] || 0)) { u.lv[k] = p; up.push({ k, p, n: u[k] }); } }
+    g.err = (g.err || []).concat(Array.isArray(b.err) ? b.err.slice(0, 20) : []).filter((e) => e && now - e.t < 864e5).slice(-50);
+    g.src = Object.assign(g.src || {}, b.src && typeof b.src === "object" ? b.src : {});
+    if (b.tick) g.tick = b.tick;
+    await put("gz", g);
+    return { ok: true, up };
   }
 }
 
