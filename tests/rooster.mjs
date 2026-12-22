@@ -152,6 +152,23 @@ ok(r.ok && r.dienst.items[0].nr === "", "rit zonder treinnummer opgeslagen (lijn
 r = await call(ADM, { op: "save", d: tomorrow, pid: "HS-104", rev: 1, items: [Object.assign(rit("1", "Adlersteen Centraal", "", T2 + 60 * min, T2 + 120 * min), { bn: "" })] });
 ok(r.error === "items", "rit zonder eindstation blijft geweigerd");
 
+// 12. planning accepteren (Mijn planning) en een bericht voor de beheerder
+DM.length = 0;
+r = await call(P102, { op: "bev", d: tomorrow });
+ok(r.ok && r.dienst.bev && r.dienst.log[0].a === "bev", "collega accepteert zijn planning van morgen (in het logboek)");
+ok(DM.some((x) => x.embeds[0].title === "Planning geaccepteerd: Jules Martin" && x.embeds[0].color === 0x1fd38a && /Aanmelden in Diest, uit dienst in Diest/.test(x.embeds[0].description)), "Discord: 'Planning geaccepteerd' met dag, tijden en begin/eind");
+ok((await call(P102, { op: "bev", d: tomorrow })).error === "al", "twee keer accepteren kan niet");
+ok((await call(P103, { op: "bev", d: tomorrow, pid: "HS-102" })).error === "geen", "alleen je eigen planning (een ander nummer telt niet)");
+ok((await call(P102, { op: "bev", d: "2020-01-01" })).error === "dag", "geen dagen in het verleden");
+let v12 = (await call(ADM, { op: "list", d: tomorrow })).list.find((x) => x.pid === "HS-102");
+r = await call(ADM, { op: "save", d: tomorrow, pid: "HS-102", rev: v12.rev, items: DD.slice(0, 2), beg, end: Object.assign({}, end, { t: T2 + 260 * min }) });
+ok(r.ok && !r.dienst.bev, "planning aangepast: opnieuw accepteren nodig");
+DM.length = 0; v12 = (await call(ADM, { op: "list", d: today })).list.find((x) => x.pid === "HS-103");
+r = await call(ADM, { op: "save", d: today, pid: "HS-103", rev: v12.rev, items: I2, beg: b2, end: { a: "lier", an: "Lier", anf: "Lier", t: T0 + 45 * min } });
+ok(r.ok && r.bij && (await call(P103, { op: "bev" })).error === "pend", "bijsturing open: accepteren gaat via Akkoord op de bijsturing");
+r = await call(P103, { op: "ack", ok: true });
+ok(r.ok && r.dienst.bev && DM.some((x) => x.embeds[0].title === "Bijsturing geaccepteerd: Sara Vos"), "akkoord op een bijsturing: geaccepteerd en een Discord-bericht");
+
 globalThis.fetch = realFetch;
 console.log("\n" + (n - fails) + " van " + n + " tests geslaagd");
 if (fails) process.exit(1);

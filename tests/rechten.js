@@ -82,11 +82,13 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(has(s.tiles, /Mijn planning/), "conducteur: tegel Mijn planning");
   await p.click('#g-diensten [data-act="mp"] >> nth=0'); await p.waitForSelector("#mpd[open] .mpwk button", { timeout: 6000 });
   ok(await p.locator("#mpd .mpwk button").count() === 7 && /Geen dienst/.test(await p.locator("#mpm").innerText()), "Mijn planning: weekstrook van 7 dagen, vandaag geen dienst");
-  ok(await p.locator('#mpd [data-d="' + D3 + '"] i.n').count() === 1, "dag met een nieuwe dienst heeft een blauwe stip");
+  ok(await p.locator('#mpd [data-d="' + D3 + '"] i.n').count() === 1, "dag met een dienst die nog geaccepteerd moet worden heeft een blauwe stip");
   await p.click('#mpd [data-d="' + D3 + '"]'); if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "mijnplanning.png") }); const mt = await p.locator("#mpm").innerText();
-  ok(/Aanmelden/.test(mt) && /Rutledge Centraal/.test(mt) && /Uit dienst/.test(mt) && /Alleen lezen/.test(mt) && !/Lier/.test(mt), "andere dag: aanmelden, rit en uit dienst, alleen lezen, niet de dienst van een collega");
-  await p.click('#mpd [data-d="' + d3 + '"]');
-  ok(await p.locator('#mpd [data-d="' + D3 + '"] i.n').count() === 0 && await p.locator('#mpd [data-d="' + D3 + '"] i.on').count() === 1, "bekeken: blauwe stip wordt groen");
+  ok(/Aanmelden/.test(mt) && /Rutledge Centraal/.test(mt) && /Uit dienst/.test(mt) && /Akkoord, ik accepteer/.test(mt) && !/Lier/.test(mt), "andere dag: aanmelden, rit, uit dienst en Akkoord, niet de dienst van een collega");
+  await p.click("#mpd [data-bev]"); await p.waitForSelector("#mpd .mpok", { timeout: 5000 });
+  ok(await p.locator('#mpd [data-d="' + D3 + '"] i.on').count() === 1 && await p.locator("#mpd [data-bev]").count() === 0, "Akkoord: geaccepteerd, stip wordt groen");
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "mijnplanning-ok.png") });
+  ok((await rsCall(TOK.adm, { op: "list", d: D3 })).list.find((x) => x.pid === "HS-201").log[0].a === "bev", "beheerder ziet 'planning geaccepteerd' in het logboek");
   await p.keyboard.press("Escape");
   await p.evaluate(() => tog("fr")); await p.waitForTimeout(500); s = await seen(p);
   ok(s.body.includes("pers") && !has(s.tiles, /Abonnements|Personnel CFH|Planification/), "taalwissel: beheertegels komen niet terug (personeelsstand blijft)");

@@ -1,7 +1,7 @@
 /* HS-Diensten – Mijn planning (variant B: weekstrook). Voor iedereen met een dienstfunctie: je eigen diensten van vandaag
-   en de komende 6 dagen, alleen lezen. Vandaag: akkoord geven op een bijsturing; bijsturing vragen gaat via HS In dienst.
-   Leest ?hsrooster op "mine" (alleen je eigen diensten). Een dag die er voor het eerst staat krijgt "nieuw" tot je hem bekeken hebt
-   (onthouden op dit apparaat). Nodig op de pagina: hs.js (T, esc, HS.logo), $, L, TOK, unl en TRAIN_API. */
+   en de komende 6 dagen. Per dag Akkoord om de planning te accepteren (?hsrooster op "bev"; de beheerder krijgt een Discord-bericht).
+   Vandaag: akkoord geven op een bijsturing ("ack"); niet akkoord of bijsturing vragen gaat via HS In dienst.
+   Stippen: groen geaccepteerd, blauw nog accepteren, oranje bijsturing wacht op akkoord. Nodig op de pagina: hs.js (T, esc, HS.logo), $, L, TOK, unl en TRAIN_API. */
 (function () {
   "use strict";
   var RS = null, SEL = "", BUSY = false, ERR = "";
@@ -16,11 +16,8 @@
   function nm(i, b) { return b ? (F() ? i.bnf || i.bn : i.bn) : (F() ? i.anf || i.an : i.an); }
   function cat(c) { return c === "HST" ? (F() || de() ? "TGV" : "HST") : c || ""; }
   function pend(v) { return v && v.pend && v.pend.st === "open" && v.pend.items ? v.pend : null; }
-  function seen() { try { return JSON.parse(localStorage.getItem("hs_mp_seen") || "{}"); } catch (e) { return {}; } }
-  function isNew(v) { return v && RS && v.d > RS.today && seen()[v.d] !== (v.rev || 0); }
-  function markSeen(v) { if (!v || !RS || v.d <= RS.today) return; try { var s = seen(); s[v.d] = v.rev || 0; Object.keys(s).forEach(function (k) { if (k < RS.today) delete s[k]; }); localStorage.setItem("hs_mp_seen", JSON.stringify(s)); } catch (e) {} }
   function byDay(d) { return RS ? (RS.list || []).find(function (v) { return v.d === d; }) || null : null; }
-  function stat(v) { if (!v) return ""; if (pend(v)) return "y"; if (isNew(v)) return "n"; return "on"; }
+  function stat(v) { if (!v) return ""; if (pend(v)) return "y"; return v.bev ? "on" : "n"; }
 
   function shell() {
     if ($("mpd")) return;
@@ -43,7 +40,7 @@
       "#mpd .mpa{display:flex;gap:8px;flex-wrap:wrap}#mpd .mpa>*{flex:1 1 160px;min-height:46px;border-radius:12px;font-weight:800;display:grid;place-items:center;text-align:center;text-decoration:none}" +
       "#mpd .mpa .r{background:#ff4136;border-color:#ff4136;color:#fff}#mpd .mpa a{border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--ink);padding:9px 14px}" +
       "#mpd .mpgo{display:flex;gap:8px;align-items:center;border-radius:12px;background:rgba(77,124,255,.12);border:1px solid rgba(77,124,255,.35);padding:10px 12px;font-size:13.5px;font-weight:700;color:var(--ink);text-decoration:none}" +
-      "#mpd .mpro{color:var(--dm);font-size:12.5px;margin:0}#mpd .mpfree{border:1px dashed var(--ln);border-radius:16px;padding:22px 14px;text-align:center;color:var(--dm)}#mpd .mpfree b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}";
+      "#mpd .mpok{margin:0;border-radius:12px;background:rgba(31,211,138,.12);border:1px solid rgba(31,211,138,.4);color:#7ff0bf;padding:10px 12px;font-weight:700;font-size:14px}#mpd .mpro{color:var(--dm);font-size:12.5px;margin:0}#mpd .mpfree{border:1px dashed var(--ln);border-radius:16px;padding:22px 14px;text-align:center;color:var(--dm)}#mpd .mpfree b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}";
     document.head.appendChild(st);
     var d = document.createElement("dialog"); d.id = "mpd"; d.className = "abx"; d.setAttribute("aria-labelledby", "mptt");
     d.innerHTML = '<header class="abh"><div class="sblg">' + HS.logo(24) + '</div><div class="abhd"><h2 id="mptt">' + T("Mijn planning", "Mon planning") + '</h2><p>' + T("Je diensten van vandaag en de komende dagen.", "Tes services d’aujourd’hui et des prochains jours.") + '</p></div>' +
@@ -79,7 +76,7 @@
     if (days.indexOf(SEL) < 0) SEL = days[0];
     var v = byDay(SEL), dd = dOf(SEL), h = '<p class="mpwho">' + esc((RS.nm ? RS.nm + " · " : "") + RS.pid) + '</p><div class="mpwk" role="group" aria-label="' + esc(W("Dag kiezen", "Choisir le jour")) + '">';
     days.forEach(function (d) { var x = dOf(d), s = stat(byDay(d)); h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === SEL) + '"' + (d === RS.today ? ' class="td"' : '') + '><small>' + esc(x.toLocaleDateString(loc(), { weekday: "short" }).replace(".", "")) + '</small><b>' + x.getDate() + '</b><i class="' + s + '"></i></button>'; });
-    h += '</div><div class="mplg"><span><i style="background:#1fd38a"></i>' + esc(W("gepland", "prévu")) + '</span><span><i style="background:#ffb020"></i>' + esc(W("wacht op akkoord", "attend ton accord")) + '</span><span><i style="background:#4d7cff"></i>' + esc(W("nieuw", "nouveau")) + '</span></div>';
+    h += '</div><div class="mplg"><span><i style="background:#1fd38a"></i>' + esc(W("geaccepteerd", "accepté")) + '</span><span><i style="background:#ffb020"></i>' + esc(W("bijsturing wacht op akkoord", "régulation en attente d’accord")) + '</span><span><i style="background:#4d7cff"></i>' + esc(W("nog accepteren", "à accepter")) + '</span></div>';
     var lab = SEL === RS.today ? W("Vandaag", "Aujourd’hui") : SEL === plus(RS.today, 1) ? W("Morgen", "Demain") : dd.toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" });
     h += '<div class="mph"><b>' + esc(lab) + '</b><span>' + esc(v ? span(v) : "") + '</span></div>';
     if (!v) h += '<div class="mpfree"><b>' + esc(W("Geen dienst", "Pas de service")) + '</b>' + esc(W("Er staat nog niets gepland voor deze dag.", "Rien n’est encore prévu pour ce jour.")) + '</div>';
@@ -89,20 +86,21 @@
       else if (v.req && v.req.st === "open") h += '<div class="mpn"><b>' + esc(W("Je aanvraag voor bijsturing is open", "Ta demande de régulation est ouverte")) + '</b>' + esc(W("De planning kijkt ernaar. Je ziet het antwoord in HS In dienst.", "La régulation s’en occupe. Tu verras la réponse dans CFH En service.")) + '</div>';
       h += list(v);
       if (ERR) h += '<p class="abnote bad">' + esc(ERR) + '</p>';
-      if (SEL === RS.today) {
-        h += '<div class="mpa">' + (P ? '<button type="button" class="r" data-ok="1"' + (BUSY ? " disabled" : "") + '>' + esc(W("Akkoord", "D’accord")) + '</button>' : '') +
-          '<a href="hs_in_dienst.html#dienst">' + esc(P ? W("Niet akkoord of bijsturing vragen", "Pas d’accord ou demander une régulation") : W("Bijsturing vragen", "Demander une régulation")) + '</a></div>' +
-          '<a class="mpgo" href="hs_in_dienst.html">🕒 ' + esc(W("Naar HS In dienst om je aan te melden", "Vers CFH En service pour prendre ton service")) + ' →</a>';
-      } else h += '<p class="mpro">' + esc(W("Alleen lezen. Klopt er iets niet? Vraag het bij de planning.", "Consultation seulement. Un souci ? Demande à la régulation.")) + '</p>';
-      markSeen(v);
+      var td = SEL === RS.today, okb = P ? '<button type="button" class="r" data-ok="1"' + (BUSY ? " disabled" : "") + '>' + esc(W("Akkoord", "D’accord")) + '</button>'
+        : !v.bev ? '<button type="button" class="r" data-bev="1"' + (BUSY ? " disabled" : "") + '>' + esc(W("Akkoord, ik accepteer deze planning", "D’accord, j’accepte ce planning")) + '</button>' : '';
+      if (v.bev && !P) h += '<p class="mpok">✓ ' + esc(W("Geaccepteerd", "Accepté")) + ' · ' + esc(new Date(v.bev.t).toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "short" }) + " " + hm(v.bev.t)) + '</p>';
+      if (okb || td) h += '<div class="mpa">' + okb + (td ? '<a href="hs_in_dienst.html#dienst">' + esc(P ? W("Niet akkoord of bijsturing vragen", "Pas d’accord ou demander une régulation") : W("Bijsturing vragen", "Demander une régulation")) + '</a>' : '') + '</div>';
+      if (td) h += '<a class="mpgo" href="hs_in_dienst.html">🕒 ' + esc(W("Naar HS In dienst om je aan te melden", "Vers CFH En service pour prendre ton service")) + ' →</a>';
+      else h += '<p class="mpro">' + esc(W("Klopt er iets niet? Vraag het bij de planning.", "Un souci ? Demande à la régulation.")) + '</p>';
     }
     M.innerHTML = h;
   }
   function click(e) {
     var b = e.target.closest("[data-d]"); if (b) { SEL = b.dataset.d; ERR = ""; draw(); var n = $("mpm").querySelector('[data-d="' + SEL + '"]'); if (n) n.focus(); return; }
-    if (e.target.closest("[data-ok]") && !BUSY) {
+    var ok = e.target.closest("[data-ok]"), bev = e.target.closest("[data-bev]");
+    if ((ok || bev) && !BUSY) {
       BUSY = true; ERR = ""; draw();
-      api({ op: "ack", ok: true }).then(function (j) { BUSY = false; if (j && j.ok) RS.list = RS.list.map(function (v) { return v.d === j.dienst.d ? j.dienst : v; }); else ERR = W("Dat lukte niet. Probeer het opnieuw.", "Cela n’a pas fonctionné. Réessaie."); draw(); })
+      api(ok ? { op: "ack", ok: true } : { op: "bev", d: SEL }).then(function (j) { BUSY = false; if (j && j.ok) RS.list = RS.list.map(function (v) { return v.d === j.dienst.d ? j.dienst : v; }); else ERR = W("Dat lukte niet. Probeer het opnieuw.", "Cela n’a pas fonctionné. Réessaie."); draw(); })
         .catch(function () { BUSY = false; ERR = W("Geen verbinding. Probeer het opnieuw.", "Pas de connexion. Réessaie."); draw(); });
     }
   }

@@ -69,7 +69,7 @@
       "#pld .plc{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}" +
       "#pld .pc{background:#0b1530;border:1px solid var(--ln);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}#pld .pc.y{border-color:rgba(255,201,23,.55)}#pld .pc.r{border-color:rgba(255,65,54,.6)}" +
       "#pld .pc h5{margin:0;font-size:16px;font-weight:800}#pld .pc h5 small{font:600 12.5px 'IBM Plex Mono',ui-monospace,monospace;color:var(--dm);margin-left:6px}#pld .pc .ps{font-size:12.5px;color:var(--dm)}" +
-      "#pld .pst{font-size:13px;border-radius:10px;padding:7px 10px}#pld .pst.y{background:rgba(255,201,23,.12);color:#ffd84d}#pld .pst.r{background:rgba(255,65,54,.14);color:#ff8a80}#pld .pst.g{background:rgba(31,211,138,.12);color:#5fe5ad}" +
+      "#pld .pst{font-size:13px;border-radius:10px;padding:7px 10px}#pld .pst.y{background:rgba(255,201,23,.12);color:#ffd84d}#pld .pst.r{background:rgba(255,65,54,.14);color:#ff8a80}#pld .pst.g{background:rgba(31,211,138,.12);color:#5fe5ad}#pld .pst.b{background:rgba(77,124,255,.12);color:#a9bfff}" +
       "#pld ol.pli{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}#pld ol.pli li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.035)}" +
       "#pld ol.pli li.be{background:rgba(31,211,138,.08);box-shadow:inset 3px 0 #1fd38a;font-weight:600}#pld ol.pli li.ps{background:rgba(155,107,255,.1);box-shadow:inset 3px 0 #9b6bff}#pld .pltg{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:rgba(155,107,255,.22);color:#cdb6ff}" +
       "#pld .plend{display:grid;grid-template-columns:auto minmax(0,1fr) 120px auto;gap:10px;align-items:end}#pld .plend .ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#16305f}#pld .plend input{width:100%;max-width:none}#pld .plend .std{font-size:12px;color:#5fe5ad;font-weight:700;padding-bottom:10px;white-space:nowrap}" +
@@ -133,6 +133,8 @@
     if (p && p.st === "open") { var late = now - p.t > 15 * 6e4 || firstChg(v) - now < 5 * 6e4; return ["y", (late ? W("Nog niet gezien", "Pas encore vu") : W("Bijgestuurd, wacht op akkoord", "Régulé, en attente d’accord")) + W(" · sinds ", " · depuis ") + hm(p.t)]; }
     if (p && p.st === "ok" && now - p.at < 60 * 6e4) return ["g", W("Akkoord om ", "Accord à ") + hm(p.at)];
     if (q && q.st === "done" && now - q.rsp < 60 * 6e4) return ["g", q.keep ? W("Aanvraag beantwoord: geen wijziging", "Demande traitée : pas de changement") : W("Aanvraag beantwoord met bijsturing", "Demande traitée par une régulation")];
+    if (v.bev) return ["g", W("Geaccepteerd door de collega", "Accepté par le collègue") + " · " + (new Date(v.bev.t).toDateString() === new Date().toDateString() ? "" : new Date(v.bev.t).toLocaleDateString(F() ? "fr-BE" : "nl-NL", { day: "numeric", month: "short" }) + " ") + hm(v.bev.t)];
+    if (v.items && v.items.length) return ["b", W("Nog niet geaccepteerd", "Pas encore accepté")];
     return null;
   }
   function firstChg(v) { var p = v.pend; if (!p || !p.items) return Infinity; var o = JSON.stringify; for (var i = 0; i < p.items.length; i++) if (!v.items[i] || o(v.items[i]) !== o(p.items[i])) return p.items[i].t0; return Infinity; }
@@ -158,12 +160,12 @@
     if (OPENLOG[v.pid]) h += '<div class="plg">' + (v.log || []).slice(0, 12).map(function (l) { return '<div><span>' + hm(l.t) + '</span>' + esc(logTx(l)) + '</div>'; }).join("") + '</div>';
     return h + '</div>';
   }
-  function logTx(l) { var M = { plan: ["gepland", "planifié"], wijz: ["aangepast", "modifié"], bij: ["bijgestuurd", "régulé"], ok: ["akkoord", "d’accord"], nok: ["niet akkoord", "pas d’accord"], req: ["bijsturing gevraagd", "régulation demandée"], keep: ["geen wijziging", "pas de changement"], uit: ["uit dienst", "fin de service"] }, m = M[l.a]; return (m ? W(m[0], m[1]) : l.a) + (l.x && l.a !== "ok" ? " · " + l.x : ""); }
+  function logTx(l) { var M = { plan: ["gepland", "planifié"], wijz: ["aangepast", "modifié"], bij: ["bijgestuurd", "régulé"], ok: ["akkoord", "d’accord"], bev: ["planning geaccepteerd", "planning accepté"], nok: ["niet akkoord", "pas d’accord"], req: ["bijsturing gevraagd", "régulation demandée"], keep: ["geen wijziging", "pas de changement"], uit: ["uit dienst", "fin de service"] }, m = M[l.a]; return (m ? W(m[0], m[1]) : l.a) + (l.x && l.a !== "ok" ? " · " + l.x : ""); }
   function overview() {
     var t = today(), h = '<div class="pldb"><button type="button" data-day="-1" aria-label="' + esc(W("Vorige dag", "Jour précédent")) + '">‹</button><h3>' + esc(dayTx(DAY)) + '</h3>' +
       (DAY !== t ? '<button type="button" data-day="0">' + esc(W("Vandaag", "Aujourd’hui")) + '</button>' : '') + '<button type="button" data-day="1" aria-label="' + esc(W("Volgende dag", "Jour suivant")) + '">›</button>' +
       (DAY >= t && ADM() ? '<button type="button" class="abnew" data-new="1">+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</button>' : '') + '</div>' + msgH();
-    var IN = INBOX.map(function (v) { var s = state(v); if (!s || s[0] === "g") return ""; var q = v.req && v.req.st === "open";
+    var IN = INBOX.map(function (v) { var s = state(v); if (!s || s[0] === "g" || s[0] === "b") return ""; var q = v.req && v.req.st === "open";
       return '<div class="plq ' + (s[0] === "y" ? "y" : "r") + '"><span class="ic"><span>' + (q ? "!" : s[0] === "y" ? "?" : "×") + '</span></span><span><b>' + esc(v.nm) + ' · ' + esc(v.pid) + '</b><small>' + esc(s[1]) + (q && v.req.wh && v.req.wh.st ? ' · ' + esc(W("nu: ", "maintenant : ") + v.req.wh.st + (v.req.wh.tr ? " · " + v.req.wh.tr : "")) : '') + '</small></span>' +
         '<span class="qa"><button type="button" class="' + (q ? "abnew" : "") + '" data-ed="' + esc(v.pid) + '" data-d="' + esc(v.d) + '">' + esc(W("Bijsturen", "Réguler")) + '</button>' + (q ? '<button type="button" data-keep="' + esc(v.pid) + '" data-d="' + esc(v.d) + '">' + esc(W("Geen wijziging", "Pas de changement")) + '</button>' : '') + '</span></div>'; }).join("");
     if (IN) h += '<section class="plin" aria-label="' + esc(W("Postbak", "À traiter")) + '"><h4>' + esc(W("Wacht op jou (vandaag)", "En attente (aujourd’hui)")) + '</h4>' + IN + '</section>';

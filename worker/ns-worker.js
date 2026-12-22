@@ -2708,6 +2708,7 @@ function rsItems(a) {
 }
 /* aanmelden (beg) en uit dienst (end): { a, an, anf, t }; zonder = afgeleid uit de eerste en laatste rit */
 function rsEnd(x) { if (x == null || x === "") return null; if (typeof x !== "object") return "ends"; const t = Math.round(+x.t), o = { a: rsTxt(x.a, 40), an: rsTxt(x.an, 60), anf: rsTxt(x.anf, 60), t }; return t > 0 && o.an ? o : "ends"; }
+function rsDayTx(d) { const x = new Date(d + "T12:00:00Z"); return ["zo", "ma", "di", "wo", "do", "vr", "za"][x.getUTCDay()] + " " + x.getUTCDate() + " " + ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"][x.getUTCMonth()]; }
 function rsLog(v, a, x) { v.log = [{ t: Date.now(), a, x: rsTxt(x, 140) }].concat(v.log || []).slice(0, 60); }
 function rsFb(v, now) { const nx = (v.items || []).find((i) => i.k === "rit" && i.t0 > now); return Math.min(now + 15 * 6e4, nx ? nx.t0 - 5 * 6e4 : Infinity); }
 const RS_WTX = { rit: "haalt de volgende rit niet", uitval: "trein valt uit of rijdt niet verder", mat: "probleem met het materieel", stop: "moet eerder stoppen", tijd: "al over de diensttijd", bevoegd: "niet bevoegd voor dit materieel of deze lijn", anders: "anders" };
@@ -2813,6 +2814,18 @@ async function rooster(env, ctx, me, b) {
     if (r[0].ok && dm) await rsDM(env, ctx, dm[0], r[0].dienst, [dm[1]], 0xffb020);
     return r;
   }
+  if (op === "bev") { // planning accepteren (Mijn planning): eigen dienst van vandaag tot 6 dagen vooruit
+    const d = RS_DAY.test(b.d || "") ? b.d : today, pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: false, error: "pid" }, 400];
+    if (d < today || d > rsDay(6)) return [{ ok: false, error: "dag" }, 400];
+    const r = await upd(d + "|" + pid, (v) => {
+      if (v.pend && v.pend.st === "open") return [{ ok: false, error: "pend", dienst: v }, 409];
+      if (v.bev) return [{ ok: false, error: "al", dienst: v }, 409];
+      v.bev = { t: now }; rsLog(v, "bev", "planning geaccepteerd"); return null;
+    });
+    if (r[0].ok) { const v = r[0].dienst, I = v.items || [], B = v.beg, E = v.end;
+      await rsDM(env, ctx, "Planning geaccepteerd: " + (v.nm || pid), v, [rsDayTx(d) + (I.length ? " · " + dcHM(B ? B.t : I[0].t0) + "–" + dcHM(E ? E.t : I[I.length - 1].t1) : ""), B || E ? "Aanmelden in " + ((B && B.an) || "?") + ", uit dienst in " + ((E && E.an) || "?") : ""], 0x1fd38a); }
+    return r;
+  }
   if (op === "ack" || op === "req") {
     const d = RS_DAY.test(b.d || "") ? b.d : today, pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: false, error: "pid" }, 400];
     if (d !== today) return [{ ok: false, error: "dag" }, 400];
@@ -2820,7 +2833,7 @@ async function rooster(env, ctx, me, b) {
     const r = await upd(key, (v) => {
       if (op === "ack") {
         if (!v.pend || v.pend.st !== "open") return [{ ok: false, error: "al", dienst: v }, 409];
-        if (b.ok) { v.items = v.pend.items; if ("beg" in v.pend) v.beg = v.pend.beg; if ("end" in v.pend) v.end = v.pend.end; v.pend = Object.assign({}, v.pend, { st: "ok", at: now, items: undefined, old: undefined, beg: undefined, end: undefined }); rsLog(v, "ok", "akkoord"); }
+        if (b.ok) { v.items = v.pend.items; if ("beg" in v.pend) v.beg = v.pend.beg; if ("end" in v.pend) v.end = v.pend.end; v.pend = Object.assign({}, v.pend, { st: "ok", at: now, items: undefined, old: undefined, beg: undefined, end: undefined }); v.bev = { t: now }; rsLog(v, "ok", "akkoord"); dm = ["Bijsturing geaccepteerd: " + (v.nm || pid), "Akkoord met de bijgestuurde dienst van vandaag.", 0x1fd38a]; }
         else { const w = RS_WHY.includes(b.why) ? b.why : "anders"; v.pend.st = "nok"; v.pend.at = now; v.pend.why = w; v.pend.x = rsTxt(b.x, 140); rsLog(v, "nok", RS_WTX[w] + (v.pend.x ? ": " + v.pend.x : "")); dm = ["Niet akkoord: " + (v.nm || pid), RS_WTX[w] + (v.pend.x ? " · " + v.pend.x : ""), 0xff4136]; }
       } else {
         const w = RS_WHY.includes(b.why) ? b.why : "anders", wh = b.wh && typeof b.wh === "object" ? b.wh : {};
@@ -2875,8 +2888,8 @@ async function rooster(env, ctx, me, b) {
     if (JSON.stringify([m, beg || null, end || null]) === JSON.stringify([cur.items, cur.beg || null, cur.end || null])) return [{ ok: false, error: "zelfde" }, 400];
     v.pend = { t: now, st: "open", items: m, beg: beg || null, end: end || null, old: cur.items, x: rsTxt(b.x, 140) };
     if (v.req && v.req.st === "open") { v.req.st = "done"; v.req.rsp = now; }
-    rsLog(v, "bij", b.x || "dienst bijgestuurd");
-  } else { v.items = items; v.beg = beg || null; v.end = end || null; v.pend = null; rsLog(v, cur ? "wijz" : "plan", cur ? "dienst aangepast" : "dienst gepland"); }
+    v.bev = null; rsLog(v, "bij", b.x || "dienst bijgestuurd");
+  } else { v.items = items; v.beg = beg || null; v.end = end || null; v.pend = null; v.bev = null; rsLog(v, cur ? "wijz" : "plan", cur ? "dienst aangepast" : "dienst gepland"); }
   const r = await cas(key, b.rev, v);
   if (r.ok) rsPush(env, ctx, bij ? "bij" : cur ? "wijz" : "plan", r.val);
   return r.ok ? [{ ok: true, dienst: r.val, bij }] : [{ ok: false, error: "rev", cur: r.cur }, 409];
