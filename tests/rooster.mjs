@@ -194,6 +194,27 @@ await PS({ op: "save", old: "HS-103", pid: "HS-103", nm: "Sara Vos", fn: "co", t
 r = await call(ADM, { op: "bev", d: tomorrow, pid: "HS-103" });
 ok(r.ok && r.dienst.bev, "hoofdcode: eigen dienst (Dit ben ik) accepteren lukt");
 
+// 15. vrij en verlof
+const dP = (k) => new Date(Date.parse(today + "T12:00:00Z") + k * 864e5).toISOString().slice(0, 10);
+r = await call(ADM, { op: "save", d: dP(4), pid: "HS-102", rev: 0, vrij: "vrij", x: "Kerstavond" });
+ok(r.ok && r.dienst.vrij === "vrij" && r.dienst.vx === "Kerstavond" && !r.dienst.items.length && r.dienst.log[0].a === "vrij", "vrije dag gepland (geen ritten, met notitie, in het logboek)");
+ok((await call(P102, { op: "bev", d: dP(4) })).error === "vrij", "vrije dag hoeft niet geaccepteerd te worden");
+ok((await call(P102, { op: "save", d: dP(5), pid: "HS-102", rev: 0, vrij: "vrij" })).error === "rol", "collega kan geen vrij plannen");
+let v15 = (await call(ADM, { op: "list", d: dP(4) })).list.find((x) => x.pid === "HS-102");
+r = await call(ADM, { op: "save", d: dP(4), pid: "HS-102", rev: v15.rev, items: [rit("3006", "Diest", "Turnhout", Date.parse(dP(4) + "T08:00:00+01:00"), Date.parse(dP(4) + "T09:00:00+01:00"))] });
+ok(r.ok && !r.dienst.vrij && r.dienst.items.length === 1, "toch een dienst: vrij is weg");
+await call(ADM, { op: "save", d: dP(8), pid: "HS-103", rev: 0, items: [rit("3007", "Lier", "Diest", Date.parse(dP(8) + "T08:00:00+01:00"), Date.parse(dP(8) + "T09:00:00+01:00"))] });
+r = await call(ADM, { op: "vrijreeks", pid: "HS-103", d0: dP(7), d1: dP(11), vrij: "verlof", x: "op vakantie" });
+ok(r.error === "conflict" && r.days.length === 1 && r.days[0] === dP(8), "reeks over een bestaande dienst: eerst vragen (conflict met die dag)");
+r = await call(ADM, { op: "vrijreeks", pid: "HS-103", d0: dP(7), d1: dP(11), vrij: "verlof", x: "op vakantie", vervang: true });
+const L15 = (await call(P103, { op: "mine", n: 7 })).list;
+ok(r.ok && r.n === 5 && L15.filter((x) => x.vrij === "verlof").length === 0, "5 dagen verlof gepland");
+const all15 = []; for (let k = 7; k <= 11; k++) all15.push((await call(ADM, { op: "list", d: dP(k) })).list.find((x) => x.pid === "HS-103"));
+ok(all15.every((x) => x && x.vrij === "verlof" && x.vx === "op vakantie" && x.van === dP(7) && x.tot === dP(11) && !x.items.length), "alle 5 dagen verlof, ook de dag met de dienst (vervangen)");
+ok((await call(ADM, { op: "vrijreeks", pid: "HS-103", d0: dP(1), d1: dP(40), vrij: "vrij" })).error === "lang", "maximaal 31 dagen");
+ok((await call(ADM, { op: "vrijreeks", pid: "HS-103", d0: "2020-01-01", d1: "2020-01-02", vrij: "vrij" })).error === "voorbij", "niet in het verleden");
+ok((await call(P103, { op: "vrijreeks", pid: "HS-103", d0: dP(1), d1: dP(2), vrij: "vrij" })).error === "rol", "collega kan geen reeks plannen");
+
 globalThis.fetch = realFetch;
 console.log("\n" + (n - fails) + " van " + n + " tests geslaagd");
 if (fails) process.exit(1);

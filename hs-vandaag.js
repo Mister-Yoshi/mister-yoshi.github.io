@@ -5,7 +5,7 @@
    Leest ?hsrooster op "list" (vandaag, met stand, en morgen). Nodig op de pagina: $, TX, esc, hm, ago, api, can, L. */
 (function () {
   "use strict";
-  var TD = null, TM = null, INB = [], FLT = "", LOADED = false, ERR = false;
+  var TD = null, TM = null, VRIJ = [], INB = [], FLT = "", LOADED = false, ERR = false;
   var LATE = 5 * 6e4;
   function begT(v) { return v.beg ? v.beg.t : v.items && v.items[0] ? v.items[0].t0 : 0; }
   function endT(v) { var I = v.items || []; return v.end ? v.end.t : I.length ? I[I.length - 1].t1 : 0; }
@@ -57,6 +57,7 @@
       return '<div class="wr' + (s[1] === "lt2" ? " warn" : "") + '"><span class="av" aria-hidden="true">' + esc(String(v.nm || "?").charAt(0).toUpperCase()) + '</span><span class="wn"><b>' + esc(v.nm || v.pid) + '</b><small>' + esc(v.pid) + '</small></span>' +
         '<span class="ww"><b>' + esc(s[3]) + '</b><small>' + esc(s[4]) + '</small></span><span class="wst ' + (q ? "nog" : s[1]) + '">' + esc(q ? TX("wacht op jou", "attend ta réponse") : s[2]) + '</span></div>';
     }).join("");
+    if (VRIJ.length) h += '<p class="pcm wiwv">🌿 <span>' + esc(TX("Vrij of verlof vandaag", "En repos ou congé aujourd’hui")) + '</span>: ' + esc(VRIJ.map(function (v) { return (v.nm || v.pid) + " (" + (v.vrij === "verlof" ? TX("verlof", "congé") : TX("vrij", "repos")) + ")"; }).join(", ")) + '</p>';
     return h + '<p class="pcm wiwn">' + esc(TX("Waar iemand is komt uit HS In dienst (aangemeld, overstap, pauze, uit dienst), niet van een telefoonlocatie.", "La position vient de CFH En service (prise de service, correspondance, pause, fin), jamais du téléphone.")) + '</p>';
   }
   function draw() {
@@ -78,7 +79,7 @@
     if (!can("plview")) { draw(); return Promise.resolve(); }
     return Promise.all([api("hsrooster", { op: "list" }), api("hsrooster", { op: "list", d: tomorrow() })]).then(function (r) {
       if (!r[0] || !r[0].ok) throw new Error("list");
-      TD = r[0].list || []; INB = r[0].inbox || []; TM = r[1] && r[1].ok ? r[1].list || [] : []; LOADED = true; ERR = false; draw();
+      var L0 = r[0].list || []; TD = L0.filter(function (v) { return !v.vrij; }); VRIJ = L0.filter(function (v) { return v.vrij; }); INB = r[0].inbox || []; TM = (r[1] && r[1].ok ? r[1].list || [] : []).filter(function (v) { return !v.vrij; }); LOADED = true; ERR = false; draw();
       if (window.dzRooster) dzRooster(INB);
     }).catch(function () { ERR = true; draw(); });
   }

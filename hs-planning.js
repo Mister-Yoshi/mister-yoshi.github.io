@@ -27,7 +27,7 @@
       : e === "rev" ? W("Deze dienst is net ergens anders aangepast. Hij is opnieuw geladen; kijk hem na en sla opnieuw op.", "Ce service vient d’être modifié ailleurs. Il a été rechargé ; vérifie-le et enregistre à nouveau.")
       : e === "ends" ? W("Aanmelden moet voor de eerste rit liggen en uit dienst na de laatste.", "La prise de service doit précéder le premier train et la fin suivre le dernier.")
       : e === "overlap" ? W("Twee onderdelen vallen over elkaar heen.", "Deux éléments se chevauchent.")
-      : e === "ik" ? W("Zet eerst ‘Dit ben ik’ bij je eigen nummer in HS-personeel.", "Coche d’abord « C’est moi » pour ton matricule dans le personnel.") : e === "al" ? W("Deze dienst is al geaccepteerd.", "Ce service est déjà accepté.") : e === "items" ? W("Een onderdeel van de dienst is niet compleet (station of tijd ontbreekt). Haal het weg en kies het opnieuw.", "Un élément du service est incomplet (gare ou heure manquante). Supprime-le et choisis-le à nouveau.")
+      : e === "conflict" ? W("Er staan al diensten op die dagen.", "Des services sont déjà prévus ces jours-là.") : e === "lang" ? W("Maximaal 31 dagen tegelijk.", "31 jours maximum à la fois.") : e === "reeks" ? W("Kies een collega, een soort en een geldige periode.", "Choisis un collègue, un type et une période valide.") : e === "loopt" ? W("Die dienst is al begonnen.", "Ce service a déjà commencé.") : e === "vrij" ? W("Een vrije dag hoeft niet geaccepteerd te worden.", "Un jour de repos n’a pas besoin d’être accepté.") : e === "ik" ? W("Zet eerst ‘Dit ben ik’ bij je eigen nummer in HS-personeel.", "Coche d’abord « C’est moi » pour ton matricule dans le personnel.") : e === "al" ? W("Deze dienst is al geaccepteerd.", "Ce service est déjà accepté.") : e === "items" ? W("Een onderdeel van de dienst is niet compleet (station of tijd ontbreekt). Haal het weg en kies het opnieuw.", "Un élément du service est incomplet (gare ou heure manquante). Supprime-le et choisis-le à nouveau.")
       : e === "zelfde" ? W("Er is niets veranderd aan het stuk vanaf nu.", "Rien n’a changé à partir de maintenant.")
       : e === "loopt" ? W("Deze dienst loopt al en kan niet weg. Stuur hem bij.", "Ce service a commencé et ne peut pas être supprimé. Régule-le.")
       : e === "voorbij" ? W("Deze dag is voorbij.", "Ce jour est passé.")
@@ -72,7 +72,7 @@
       "#pld .pc h5{margin:0;font-size:16px;font-weight:800}#pld .pc h5 small{font:600 12.5px 'IBM Plex Mono',ui-monospace,monospace;color:var(--dm);margin-left:6px}#pld .pc .ps{font-size:12.5px;color:var(--dm)}" +
       "#pld .pst{font-size:13px;border-radius:10px;padding:7px 10px}#pld .pst.y{background:rgba(255,201,23,.12);color:#ffd84d}#pld .pst.r{background:rgba(255,65,54,.14);color:#ff8a80}#pld .pst.g{background:rgba(31,211,138,.12);color:#5fe5ad}#pld .pst.b{background:rgba(77,124,255,.12);color:#a9bfff}" +
       "#pld ol.pli{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}#pld ol.pli li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.035)}" +
-      "#pld ol.pli li.be{background:rgba(31,211,138,.08);box-shadow:inset 3px 0 #1fd38a;font-weight:600}#pld ol.pli li.ps{background:rgba(155,107,255,.1);box-shadow:inset 3px 0 #9b6bff}#pld ol.pli li.nsr{background:rgba(255,201,23,.08);box-shadow:inset 3px 0 #ffc917}#pld .pltpbm{display:inline-flex;align-items:center;gap:6px;background:#ffc917;color:#1a1400;font-weight:800;border-radius:12px;padding:10px 14px;text-decoration:none;cursor:grab}#pld .pltpd{border:1px solid rgba(255,201,23,.5);background:rgba(255,201,23,.08);border-radius:14px;padding:10px 12px;display:grid;gap:6px}#pld .pltpd small{color:var(--dm)}#pld .plns{display:inline-block;margin-left:6px;background:#ffc917;color:#1a1400;font:800 11px Outfit,sans-serif;border-radius:6px;padding:1px 6px;vertical-align:1px}#pld .pltg{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:rgba(155,107,255,.22);color:#cdb6ff}" +
+      "#pld ol.pli li.be{background:rgba(31,211,138,.08);box-shadow:inset 3px 0 #1fd38a;font-weight:600}#pld ol.pli li.ps{background:rgba(155,107,255,.1);box-shadow:inset 3px 0 #9b6bff}#pld ol.pli li.nsr{background:rgba(255,201,23,.08);box-shadow:inset 3px 0 #ffc917}#pld .pc.pv.v{border-color:rgba(62,214,200,.5);background:linear-gradient(160deg,rgba(62,214,200,.12),var(--p,#0d1733) 70%)}#pld .pc.pv.l{border-color:rgba(185,128,255,.5);background:linear-gradient(160deg,rgba(185,128,255,.12),var(--p,#0d1733) 70%)}#pld .pvc{justify-self:start;font-weight:800;font-size:12px;border-radius:999px;padding:3px 10px;background:rgba(62,214,200,.2);color:#9ff2ea}#pld .pc.pv.l .pvc{background:rgba(185,128,255,.22);color:#e3d2ff}#pld .plvt .vrij[aria-pressed=true]{background:#3ed6c8;border-color:#3ed6c8;color:#062824}#pld .plvt .verlof[aria-pressed=true]{background:#b980ff;border-color:#b980ff;color:#1c0b38}#pld .plvbig{border-radius:16px;padding:14px;display:grid;gap:4px;border:1px solid rgba(62,214,200,.45);background:linear-gradient(160deg,rgba(62,214,200,.16),transparent 70%)}#pld .plvbig.l{border-color:rgba(185,128,255,.45);background:linear-gradient(160deg,rgba(185,128,255,.16),transparent 70%)}#pld .plvbig small{color:var(--dm)}#pld .pltpbm{display:inline-flex;align-items:center;gap:6px;background:#ffc917;color:#1a1400;font-weight:800;border-radius:12px;padding:10px 14px;text-decoration:none;cursor:grab}#pld .pltpd{border:1px solid rgba(255,201,23,.5);background:rgba(255,201,23,.08);border-radius:14px;padding:10px 12px;display:grid;gap:6px}#pld .pltpd small{color:var(--dm)}#pld .plns{display:inline-block;margin-left:6px;background:#ffc917;color:#1a1400;font:800 11px Outfit,sans-serif;border-radius:6px;padding:1px 6px;vertical-align:1px}#pld .pltg{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:rgba(155,107,255,.22);color:#cdb6ff}" +
       "#pld .plend{display:grid;grid-template-columns:auto minmax(0,1fr) 120px auto;gap:10px;align-items:end}#pld .plend .ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#16305f}#pld .plend input{width:100%;max-width:none}#pld .plend .std{font-size:12px;color:#5fe5ad;font-weight:700;padding-bottom:10px;white-space:nowrap}" +
       "#pld .plchk{border-radius:12px;padding:10px 12px;font-size:14px;background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.45)}#pld .plchk.ok{background:rgba(31,211,138,.1);border-color:rgba(31,211,138,.45)}#pld .plchk.bad{background:rgba(255,65,54,.1);border-color:rgba(255,65,54,.5)}#pld .plchk b{display:block}#pld .plchk .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#pld .plchk .sug{border-color:rgba(155,107,255,.6);background:rgba(155,107,255,.14);font-weight:700}" +
       "#pld .pltab button[data-k=ps][aria-pressed=true]{background:rgba(155,107,255,.3);border-color:#9b6bff}" +
@@ -124,7 +124,29 @@
       .then(function (j) { PERS = (j && j.list) || []; if (VIEW === "ed") draw(); }).catch(function () { PERS = []; });
   }
   function msgH() { return MSG ? '<p class="abmsg' + (BAD ? " bad" : "") + '" role="status">' + esc(MSG) + '</p>' : ''; }
-  function draw() { var E = $("plm"); if (!E) return; E.innerHTML = VIEW === "ed" && ED ? editor() : overview(); }
+  function draw() { var E = $("plm"); if (!E) return; E.innerHTML = VIEW === "ed" && ED ? editor() : VIEW === "vr" ? vrForm() : overview(); }
+  /* B: vrij of verlof voor een reeks dagen */
+  var VR = null;
+  function vrForm() {
+    var P = (PERS || []).slice().sort(function (a, b) { return (b.tr ? 1 : 0) - (a.tr ? 1 : 0) || a.pid.localeCompare(b.pid); }), n = 0;
+    if (VR.d0 && VR.d1 && VR.d1 >= VR.d0) n = Math.round((Date.parse(VR.d1 + "T12:00:00Z") - Date.parse(VR.d0 + "T12:00:00Z")) / 864e5) + 1;
+    var h = '<div class="pldb"><button type="button" data-back="1">‹ ' + esc(W("Overzicht", "Aperçu")) + '</button><h3>' + esc(W("Vrij of verlof plannen", "Planifier repos ou congé")) + '</h3></div>';
+    h += '<section class="plsec"><h4>' + esc(W("Collega", "Collègue")) + '</h4>' + (PERS === null ? '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>' : '<div class="plpers">' + P.map(function (p) { return '<button type="button" data-vpid="' + esc(p.pid) + '" aria-pressed="' + (VR.pid === p.pid) + '">' + esc(p.nm) + '<small>' + esc(p.pid + " · " + fnTx(p.fn)) + '</small></button>'; }).join("") + '</div>') + '</section>';
+    h += '<section class="plsec"><h4>' + esc(W("Soort", "Type")) + '</h4><div class="pltab plvt" role="group">' + ["vrij", "verlof"].map(function (k) { return '<button type="button" class="' + k + '" data-vk="' + k + '" aria-pressed="' + (VR.k === k) + '">' + esc(vrTx(k)) + '</button>'; }).join("") + '</div>' +
+      '<div class="plrow"><label class="abf" style="flex:0 1 190px"><span>' + esc(W("Van", "Du")) + '</span><input id="plv0" type="date" min="' + today() + '" value="' + esc(VR.d0) + '"></label><label class="abf" style="flex:0 1 190px"><span>' + esc(W("Tot en met", "Au (inclus)")) + '</span><input id="plv1" type="date" min="' + today() + '" value="' + esc(VR.d1) + '"></label></div>' +
+      '<label class="abf"><span>' + esc(W("Notitie (optioneel, zichtbaar voor de collega)", "Note (facultatif, visible pour le collègue)")) + '</span><input id="plvx" maxlength="80" value="' + esc(VR.x) + '"></label></section>';
+    if (VR.conf && VR.conf.length) h += '<div class="plchk"><b>' + esc(W("Er staan al diensten op: ", "Services déjà prévus le : ") + VR.conf.map(dayTx).join(", ")) + '</b>' + esc(W("Vervangen door " + vrTx(VR.k).toLowerCase() + "?", "Remplacer par " + vrTx(VR.k).toLowerCase() + " ?")) + '<div class="row"><button type="button" class="sug" data-vgo="2">' + esc(W("Ja, vervangen", "Oui, remplacer")) + '</button></div></div>';
+    h += msgH() + '<div class="abacts"><div class="abside"></div><button type="button" data-back="1">' + esc(W("Annuleren", "Annuler")) + '</button><button type="button" class="abok" data-vgo="1"' + (VR.pid && n > 0 && n <= 31 ? '' : ' disabled') + '>' + esc(n > 1 ? W(n + " dagen " + vrTx(VR.k).toLowerCase() + " plannen", "Planifier " + n + " jours de " + vrTx(VR.k).toLowerCase()) : W(vrTx(VR.k) + " plannen", "Planifier " + vrTx(VR.k).toLowerCase())) + '</button></div>';
+    return h;
+  }
+  function vrGo(vervang) {
+    VR.x = ($("plvx") || {}).value || ""; var b = $("pld").querySelector('[data-vgo="1"]'); if (b) b.disabled = true;
+    api({ op: "vrijreeks", pid: VR.pid, d0: VR.d0, d1: VR.d1, vrij: VR.k, x: VR.x, vervang: !!vervang }).then(function (j) {
+      if (j.ok) { var nm = ((PERS || []).filter(function (p) { return p.pid === VR.pid; })[0] || {}).nm || VR.pid; MSG = W(nm + ": " + j.n + (j.n === 1 ? " dag " : " dagen ") + vrTx(VR.k).toLowerCase() + " gepland.", nm + " : " + j.n + " jour(s) de " + vrTx(VR.k).toLowerCase() + " planifié(s)."); BAD = false; DAY = VR.d0; VR = null; VIEW = "ov"; load(); return; }
+      if (j.error === "conflict") { VR.conf = j.days || []; MSG = ""; draw(); return; }
+      MSG = errTx(j); BAD = true; draw();
+    }).catch(function () { MSG = W("Geen verbinding met de Worker.", "Pas de connexion avec le Worker."); BAD = true; draw(); });
+  }
 
   /* ---------- overzicht ---------- */
   function state(v) { // wat er speelt bij deze dienst
@@ -151,7 +173,11 @@
       return '<li class="' + cls.trim() + '"><span class="tm">' + hm(i.t0) + '</span><span>' + tx + '</span>' + del + '</li>' + (lock === "ed" ? warn(items, k) : '');
     }).join("") + be(end, "Uit dienst", "Fin de service") + '</ol>';
   }
+  function vrTx(k) { return k === "verlof" ? W("Verlof", "Congé") : W("Vrij", "Repos"); }
   function card(v) {
+    if (v.vrij) return '<div class="pc pv ' + (v.vrij === "verlof" ? "l" : "v") + '"><h5>' + esc(v.nm) + '<small>' + esc(v.pid) + '</small></h5><span class="pvc">' + esc(vrTx(v.vrij)) + '</span>' +
+      (v.van && v.tot && v.van !== v.tot ? '<div class="ps">' + esc(dayTx(v.van) + " – " + dayTx(v.tot)) + '</div>' : '') + (v.vx ? '<div class="ps">“' + esc(v.vx) + '”</div>' : '') +
+      (ADM() ? '<div class="pa">' + (DAY >= today() ? '<button type="button" data-ed="' + esc(v.pid) + '">' + esc(W("Toch een dienst", "Plutôt un service")) + '</button><button type="button" data-vdel="' + esc(v.pid) + '">' + esc(W("Weghalen", "Retirer")) + '</button>' : '') + '</div>' : '') + '</div>';
     var s = state(v), p = v.pend, q = v.req, po = p && p.st === "open" && p.items, show = po ? p.items : v.items, B = po && "beg" in p ? p.beg : v.beg, E = po && "end" in p ? p.end : v.end;
     var h = '<div class="pc ' + (s ? s[0] : "") + '"><h5>' + esc(v.nm) + '<small>' + esc(v.pid) + '</small></h5><div class="ps">' + esc(fnTx(v.fn)) + ' · ' + hm(B ? B.t : v.items[0].t0) + '–' + hm(E ? E.t : v.items[v.items.length - 1].t1) + '</div>' +
       (s ? '<div class="pst ' + s[0] + '">' + esc(s[1]) + '</div>' : '') + rows(show, po ? v.items : null, null, B, E) +
@@ -162,18 +188,18 @@
     if (OPENLOG[v.pid]) h += '<div class="plg">' + (v.log || []).slice(0, 12).map(function (l) { return '<div><span>' + hm(l.t) + '</span>' + esc(logTx(l)) + '</div>'; }).join("") + '</div>';
     return h + '</div>';
   }
-  function logTx(l) { var M = { plan: ["gepland", "planifié"], wijz: ["aangepast", "modifié"], bij: ["bijgestuurd", "régulé"], ok: ["akkoord", "d’accord"], bev: ["planning geaccepteerd", "planning accepté"], nok: ["niet akkoord", "pas d’accord"], req: ["bijsturing gevraagd", "régulation demandée"], keep: ["geen wijziging", "pas de changement"], uit: ["uit dienst", "fin de service"] }, m = M[l.a]; return (m ? W(m[0], m[1]) : l.a) + (l.x && l.a !== "ok" ? " · " + l.x : ""); }
+  function logTx(l) { var M = { plan: ["gepland", "planifié"], wijz: ["aangepast", "modifié"], bij: ["bijgestuurd", "régulé"], ok: ["akkoord", "d’accord"], bev: ["planning geaccepteerd", "planning accepté"], vrij: ["vrij / verlof gepland", "repos / congé planifié"], nok: ["niet akkoord", "pas d’accord"], req: ["bijsturing gevraagd", "régulation demandée"], keep: ["geen wijziging", "pas de changement"], uit: ["uit dienst", "fin de service"] }, m = M[l.a]; return (m ? W(m[0], m[1]) : l.a) + (l.x && l.a !== "ok" ? " · " + l.x : ""); }
   function overview() {
     var t = today(), h = '<div class="pldb"><button type="button" data-day="-1" aria-label="' + esc(W("Vorige dag", "Jour précédent")) + '">‹</button><h3>' + esc(dayTx(DAY)) + '</h3>' +
       (DAY !== t ? '<button type="button" data-day="0">' + esc(W("Vandaag", "Aujourd’hui")) + '</button>' : '') + '<button type="button" data-day="1" aria-label="' + esc(W("Volgende dag", "Jour suivant")) + '">›</button>' +
-      (DAY >= t && ADM() ? '<button type="button" class="abnew" data-new="1">+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</button>' : '') + '</div>' + msgH() +
+      (DAY >= t && ADM() ? '<button type="button" class="abnew" data-new="1">+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</button><button type="button" data-vr="1">🌿 ' + esc(W("Vrij / verlof plannen", "Planifier repos / congé")) + '</button>' : '') + '</div>' + msgH() +
       (TPD && ADM() ? '<div class="pltpd"><b>' + esc(W("Reisdag klaar: " + TPD.list.length + " echte treinen van " + dayTx(TPD.d), "Journée prête : " + TPD.list.length + " vrais trains du " + dayTx(TPD.d))) + '</b><small>' + esc(tpPast() ? W("Die dag is voorbij. Kies op welke dag dezelfde ritten als dienst komen.", "Ce jour est passé. Choisis le jour où les mêmes trajets deviennent un service.") : W("Kies een collega en maak er een dienst van.", "Choisis un collègue et crées-en un service.")) + '</small><div class="plrow">' + tpPick() + '<button type="button" class="abnew" data-new="1" data-tpd="1">' + esc(W("Dienst maken", "Créer le service")) + '</button><button type="button" data-tpx="1">' + esc(W("Weggooien", "Abandonner")) + '</button></div></div>' : '');
     var IN = INBOX.map(function (v) { var s = state(v); if (!s || s[0] === "g" || s[0] === "b") return ""; var q = v.req && v.req.st === "open";
       return '<div class="plq ' + (s[0] === "y" ? "y" : "r") + '"><span class="ic"><span>' + (q ? "!" : s[0] === "y" ? "?" : "×") + '</span></span><span><b>' + esc(v.nm) + ' · ' + esc(v.pid) + '</b><small>' + esc(s[1]) + (q && v.req.wh && v.req.wh.st ? ' · ' + esc(W("nu: ", "maintenant : ") + v.req.wh.st + (v.req.wh.tr ? " · " + v.req.wh.tr : "")) : '') + '</small></span>' +
         '<span class="qa"><button type="button" class="' + (q ? "abnew" : "") + '" data-ed="' + esc(v.pid) + '" data-d="' + esc(v.d) + '">' + esc(W("Bijsturen", "Réguler")) + '</button>' + (q ? '<button type="button" data-keep="' + esc(v.pid) + '" data-d="' + esc(v.d) + '">' + esc(W("Geen wijziging", "Pas de changement")) + '</button>' : '') + '</span></div>'; }).join("");
     if (IN) h += '<section class="plin" aria-label="' + esc(W("Postbak", "À traiter")) + '"><h4>' + esc(W("Wacht op jou (vandaag)", "En attente (aujourd’hui)")) + '</h4>' + IN + '</section>';
     if (LIST === null) return h + '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>';
-    var L = LIST.slice().sort(function (a, b) { return (a.items[0] || {}).t0 - (b.items[0] || {}).t0; });
+    var L = LIST.slice().sort(function (a, b) { return (a.vrij ? 1 : 0) - (b.vrij ? 1 : 0) || ((a.items[0] || {}).t0 || 0) - ((b.items[0] || {}).t0 || 0); });
     h += '<div class="plc">' + L.map(card).join("") + (DAY >= t && ADM() ? '<button type="button" class="pce" data-new="1"><span><b>+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</b>' + esc(L.length ? W("voor een andere collega", "pour un autre collègue") : W("Nog niemand ingepland op deze dag.", "Personne n’est encore planifié ce jour-là.")) + '</span></button>' : '') + '</div>';
     if (!L.length && DAY < t) h += '<p class="abnote">' + esc(W("Geen diensten op deze dag.", "Aucun service ce jour-là.")) + '</p>';
     return h;
@@ -185,7 +211,7 @@
     var v = pid && (LIST || []).concat(INBOX).filter(function (x) { return x.pid === pid && x.d === DAY; })[0];
     var base = v ? (v.pend && v.pend.st === "open" && v.pend.items ? v.pend.items : v.items) : [];
     var po = v && v.pend && v.pend.st === "open" && v.pend.items, B = v ? (po && "beg" in v.pend ? v.pend.beg : v.beg) : null, E = v ? (po && "end" in v.pend ? v.pend.end : v.end) : null;
-    ED = { pid: v ? v.pid : "", nm: v ? v.nm : "", rev: v ? v.rev : 0, items: JSON.parse(JSON.stringify(base)), bij: !!(v && DAY === today()), had: !!v, x: "",
+    ED = { pid: v ? v.pid : "", nm: v ? v.nm : "", rev: v ? v.rev : 0, items: JSON.parse(JSON.stringify(base)), bij: !!(v && DAY === today() && !v.vrij), had: !!v, x: "", vrij: "", vx: v && v.vrij ? v.vx || "" : "",
       beg: B ? Object.assign({}, B) : null, end: E ? Object.assign({}, E) : null, bAuto: !B, eAuto: !E, sp: v ? spOf(v.pid) : "" };
     if (v && !B && !E) ends();
     ADD = { k: "rit", st: "", tm: "", deps: null, pick: null, dur: 30, t1: "" }; addDefaults();
@@ -261,6 +287,13 @@
       h += '<section class="plsec"><h4>' + esc(W("Collega", "Collègue")) + '</h4>' + (PERS === null ? '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>' : P.length ? '<div class="plpers">' + P.map(function (p) {
         var busy = taken.indexOf(p.pid) >= 0; return '<button type="button" data-pid="' + esc(p.pid) + '" aria-pressed="' + (ED.pid === p.pid) + '"' + (busy ? ' disabled title="' + esc(W("Heeft al een dienst op deze dag", "A déjà un service ce jour-là")) + '"' : '') + '>' + esc(p.nm) + '<small>' + esc(p.pid + " · " + fnTx(p.fn)) + (busy ? " · " + esc(W("al ingepland", "déjà planifié")) : "") + '</small></button>'; }).join("") + '</div>' : '<p class="abnote">' + esc(W("Nog niemand in het register. Voeg collega’s toe bij HS-personeel.", "Personne dans le registre. Ajoute des collègues dans Personnel CFH.")) + '</p>') + '</section>';
     } else h += '<section class="plsec"><h4>' + esc(W("Collega", "Collègue")) + '</h4><b>' + esc(ED.nm) + ' · ' + esc(ED.pid) + '</b></section>';
+    // soort: dienst, vrij of verlof (A)
+    if (ADM() && !ED.bij) h += '<section class="plsec"><div class="pltab plvt" role="group" aria-label="' + esc(W("Soort", "Type")) + '">' + [["", W("Dienst", "Service")], ["vrij", vrTx("vrij")], ["verlof", vrTx("verlof")]].map(function (x) { return '<button type="button" class="' + x[0] + '" data-ek="' + x[0] + '" aria-pressed="' + (ED.vrij === x[0]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div></section>';
+    if (ED.vrij) {
+      h += '<div class="plvbig ' + (ED.vrij === "verlof" ? "l" : "v") + '"><b>' + esc((ED.nm || W("De collega", "Le collègue")) + W(ED.vrij === "verlof" ? " heeft verlof op " : " is vrij op ", ED.vrij === "verlof" ? " est en congé le " : " est en repos le ") + dayTx(DAY)) + '</b><small>' + esc(W("Geen ritten. Staat zo in Mijn planning en HS In dienst; hoeft niet geaccepteerd te worden.", "Pas de trains. Visible dans Mon planning et CFH En service ; pas besoin d’accepter.")) + '</small></div>' +
+        '<label class="abf"><span>' + esc(W("Notitie (optioneel, zichtbaar voor de collega)", "Note (facultatif, visible pour le collègue)")) + '</span><input id="plvx1" maxlength="80" value="' + esc(ED.vx) + '"></label>';
+      return h + msgH() + '<div class="abacts"><div class="abside"></div><button type="button" data-back="1">' + esc(W("Annuleren", "Annuler")) + '</button><button type="button" class="abok" data-save="1"' + (ED.pid ? '' : ' disabled') + '>' + esc(W(vrTx(ED.vrij) + " plannen", "Planifier " + vrTx(ED.vrij).toLowerCase())) + '</button></div>';
+    }
     // onderdelen
     var net1 = window.HS && HS.net && HS.net.get(), S1 = net1 ? (net1.st || []) : [];
     h += '<section class="plsec"><h4>' + esc(W("Dienst", "Service")) + (ED.items.length ? ' · ' + hm(ED.beg ? ED.beg.t : ED.items[0].t0) + '–' + hm(ED.end ? ED.end.t : last().t1) : '') + '</h4>' +
@@ -344,8 +377,9 @@
   }
   function save() {
     var b = $("pld").querySelector("[data-save]"); if (b) b.disabled = true;
-    api({ op: "save", d: DAY, pid: ED.pid, rev: ED.rev, items: ED.items, beg: ED.beg, end: ED.end, x: ED.x }).then(function (j) {
-      if (j.ok) { MSG = j.bij ? W("Bijgestuurd. " + ED.nm + " krijgt de wijziging in HS In dienst.", "Régulé. " + ED.nm + " reçoit la modification dans CFH En service.") : W("Dienst opgeslagen.", "Service enregistré."); BAD = false; VIEW = "ov"; ED = null; load(); return; }
+    if (ED.vrij) ED.vx = ($("plvx1") || {}).value || "";
+    api(ED.vrij ? { op: "save", d: DAY, pid: ED.pid, rev: ED.rev, vrij: ED.vrij, x: ED.vx } : { op: "save", d: DAY, pid: ED.pid, rev: ED.rev, items: ED.items, beg: ED.beg, end: ED.end, x: ED.x }).then(function (j) {
+      if (j.ok) { MSG = ED.vrij ? W(ED.nm + ": " + vrTx(ED.vrij).toLowerCase() + " op " + dayTx(DAY) + ".", ED.nm + " : " + vrTx(ED.vrij).toLowerCase() + " le " + dayTx(DAY) + ".") : j.bij ? W("Bijgestuurd. " + ED.nm + " krijgt de wijziging in HS In dienst.", "Régulé. " + ED.nm + " reçoit la modification dans CFH En service.") : W("Dienst opgeslagen.", "Service enregistré."); BAD = false; VIEW = "ov"; ED = null; load(); return; }
       MSG = errTx(j); BAD = true; if (j.error === "rev" && j.cur) { ED.rev = j.cur.rev; } draw();
     }).catch(function () { MSG = W("Geen verbinding met de Worker.", "Pas de connexion avec le Worker."); BAD = true; draw(); });
   }
@@ -360,12 +394,18 @@
     if (ds.keep) { var v = (LIST || []).concat(INBOX).filter(function (x) { return x.pid === ds.keep && x.d === (ds.d || DAY); })[0]; if (!v) return; b.disabled = true;
       api({ op: "keep", d: v.d, pid: v.pid, rev: v.rev }).then(function (j) { MSG = j.ok ? W("Beantwoord: " + v.nm + " volgt de oorspronkelijke dienst.", "Répondu : " + v.nm + " suit son service d’origine.") : errTx(j); BAD = !j.ok; load(); }); return; }
     if (ds.back) { VIEW = "ov"; ED = null; MSG = ""; draw(); load(); return; }
+    if (ds.vr) { VR = { pid: "", k: "verlof", d0: DAY >= today() ? DAY : today(), d1: DAY >= today() ? DAY : today(), x: "", conf: null }; VIEW = "vr"; MSG = ""; draw(); return; }
+    if (ds.vpid) { VR.pid = ds.vpid; VR.conf = null; draw(); return; }
+    if (ds.vk) { VR.k = ds.vk; draw(); return; }
+    if (ds.vgo) { VR.d0 = ($("plv0") || {}).value || VR.d0; VR.d1 = ($("plv1") || {}).value || VR.d1; vrGo(ds.vgo === "2"); return; }
+    if (ds.vdel) { var vd = (LIST || []).filter(function (x) { return x.pid === ds.vdel && x.d === DAY; })[0]; if (!vd) return; b.disabled = true;
+      api({ op: "del", d: vd.d, pid: vd.pid, rev: vd.rev }).then(function (j) { MSG = j.ok ? W("Weggehaald.", "Retiré.") : errTx(j); BAD = !j.ok; load(); }); return; }
+    if (ds.tpx) { tpDone(); draw(); return; }
     if (!ED) return;
     if (ds.pid) { ED.pid = ds.pid; ED.nm = ((PERS || []).filter(function (p) { return p.pid === ds.pid; })[0] || {}).nm || ds.pid; ED.sp = spOf(ds.pid); ED.bAuto = ED.eAuto = true; ends(); draw(); return; }
     if (ds.gap) { var gi = +ds.gap, gp = ED.items[gi - 1], gc = ED.items[gi]; if (!gp || !gc) return; var ge = endSt(gp);
       ED.items.push({ k: ds.gk === "res" ? "res" : "pz", a: ge.id || "", an: ge.n, anf: ge.nf || ge.n, t0: gp.t1, t1: gc.t0 }); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); MSG = ""; draw(); return; }
     if (ds.tp) { tpLoad(); return; }
-    if (ds.tpx) { tpDone(); draw(); return; }
     if (ds.tpc) { try { navigator.clipboard.writeText(BM); MSG = W("Code gekopieerd. Maak er een bladwijzer van met deze code als adres.", "Code copié. Crée un favori avec ce code comme adresse."); BAD = false; } catch (e) {} draw(); return; }
     if (ds.del) { ED.items.splice(+ds.del, 1); ends(); addDefaults(); draw(); return; }
     if (ds.sug) { var it = SUG[ds.sug]; if (!it) return; ED.items.push(it); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); if (ds.sug === "e" && ED.end && ED.end.t < it.t1 + 5 * 6e4) ED.end.t = it.t1 + 10 * 6e4; ends(); draw(); return; }
@@ -377,6 +417,7 @@
     if (ds.off) { addRit(ADD.pick, +ds.off); return; }
     if (ds.addx) { addX(); return; }
     if (ds.save) { save(); return; }
+    if ("ek" in ds) { ED.vrij = ds.ek; MSG = ""; draw(); return; }
     if (ds.rm) { if (Date.now() - ARM > 4000) { ARM = Date.now(); b.textContent = W("Zeker? Tik nogmaals", "Sûr ? Appuie encore"); return; } ARM = 0;
       api({ op: "del", d: DAY, pid: ED.pid, rev: ED.rev }).then(function (j) { MSG = j.ok ? W("Dienst verwijderd.", "Service supprimé.") : errTx(j); BAD = !j.ok; if (j.ok) { VIEW = "ov"; ED = null; } load(); draw(); }); return; }
   }

@@ -17,7 +17,7 @@
   function cat(c) { return c === "HST" ? (F() || de() ? "TGV" : "HST") : c || ""; }
   function pend(v) { return v && v.pend && v.pend.st === "open" && v.pend.items ? v.pend : null; }
   function byDay(d) { return RS ? (RS.list || []).find(function (v) { return v.d === d; }) || null : null; }
-  function stat(v) { if (!v) return ""; if (pend(v)) return "y"; return v.bev ? "on" : "n"; }
+  function stat(v) { if (!v) return ""; if (v.vrij) return v.vrij === "verlof" ? "vl" : "vr"; if (pend(v)) return "y"; return v.bev ? "on" : "n"; }
 
   function shell() {
     if ($("mpd")) return;
@@ -25,7 +25,9 @@
     st.textContent = "#mpd{width:min(560px,96vw)!important}#mpd .mpm{overflow:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:12px;min-height:0}" +
       "#mpd .mpwho{color:var(--dm);font-size:13.5px}#mpd .mpwk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}" +
       "#mpd .mpwk button{padding:6px 0 7px;display:grid;place-items:center;gap:1px;line-height:1.1;border-radius:12px;background:#0f1a34}#mpd .mpwk small{font-size:10.5px;color:var(--dm);text-transform:uppercase;font-weight:700}" +
-      "#mpd .mpwk b{font-size:17px;font-weight:900}#mpd .mpwk i{width:6px;height:6px;border-radius:50%;margin-top:2px}#mpd .mpwk i.on{background:#1fd38a}#mpd .mpwk i.y{background:#ffb020}#mpd .mpwk i.n{background:#4d7cff}" +
+      "#mpd .mpwk b{font-size:17px;font-weight:900}#mpd .mpwk i{width:6px;height:6px;border-radius:50%;margin-top:2px}#mpd .mpwk i.on{background:#1fd38a}#mpd .mpwk i.y{background:#ffb020}#mpd .mpwk i.n{background:#4d7cff}#mpd .mpwk i.vr{background:#3ed6c8}#mpd .mpwk i.vl{background:#b980ff}" +
+      "#mpd .mpvrij{border-radius:16px;padding:16px;display:grid;gap:4px;border:1px solid rgba(62,214,200,.45);background:linear-gradient(160deg,rgba(62,214,200,.16),transparent 70%);color:var(--dm)}#mpd .mpvrij b{color:var(--ink);font-size:18px}#mpd .mpvrij.l{border-color:rgba(185,128,255,.45);background:linear-gradient(160deg,rgba(185,128,255,.16),transparent 70%)}" +
+      "" +
       "#mpd .mpwk button[aria-pressed=true]{background:#4d7cff;border-color:#4d7cff}#mpd .mpwk button[aria-pressed=true] small{color:#dfe6ff}#mpd .mpwk button.td:not([aria-pressed=true]){border-color:#ff4136}" +
       "#mpd .mplg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--dm)}#mpd .mplg span{display:flex;align-items:center;gap:5px}#mpd .mplg i{width:7px;height:7px;border-radius:50%}" +
       "#mpd .mph{display:flex;align-items:baseline;justify-content:space-between;gap:10px}#mpd .mph b{font-size:18px;font-weight:900}#mpd .mph span{color:var(--dm);font:600 13px 'IBM Plex Mono',monospace}" +
@@ -67,7 +69,9 @@
     else if (L1) h += row(null, "be", W("Einde dienst", "Fin de service"), "", nm(L1, L1.k === "rit" || L1.k === "ps" || L1.k === "ns"), L1.t1, L1.t1 < now);
     return h + "</ol>";
   }
-  function span(v) { var P = pend(v), I = P ? P.items : v.items || [], B = P && "beg" in P ? P.beg : v.beg, E = P && "end" in P ? P.end : v.end; if (!I.length) return ""; return hm(B ? B.t : I[0].t0) + "–" + hm(E ? E.t : I[I.length - 1].t1); }
+  function span(v) { if (v.vrij) return "";
+    return span2(v); }
+  function span2(v) { var P = pend(v), I = P ? P.items : v.items || [], B = P && "beg" in P ? P.beg : v.beg, E = P && "end" in P ? P.end : v.end; if (!I.length) return ""; return hm(B ? B.t : I[0].t0) + "–" + hm(E ? E.t : I[I.length - 1].t1); }
 
   function draw() {
     var M = $("mpm"); if (!M) return;
@@ -77,10 +81,11 @@
     if (days.indexOf(SEL) < 0) SEL = days[0];
     var v = byDay(SEL), dd = dOf(SEL), h = '<p class="mpwho">' + esc((RS.nm ? RS.nm + " · " : "") + RS.pid) + '</p><div class="mpwk" role="group" aria-label="' + esc(W("Dag kiezen", "Choisir le jour")) + '">';
     days.forEach(function (d) { var x = dOf(d), s = stat(byDay(d)); h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === SEL) + '"' + (d === RS.today ? ' class="td"' : '') + '><small>' + esc(x.toLocaleDateString(loc(), { weekday: "short" }).replace(".", "")) + '</small><b>' + x.getDate() + '</b><i class="' + s + '"></i></button>'; });
-    h += '</div><div class="mplg"><span><i style="background:#1fd38a"></i>' + esc(W("geaccepteerd", "accepté")) + '</span><span><i style="background:#ffb020"></i>' + esc(W("bijsturing wacht op akkoord", "régulation en attente d’accord")) + '</span><span><i style="background:#4d7cff"></i>' + esc(W("nog accepteren", "à accepter")) + '</span></div>';
+    h += '</div><div class="mplg"><span><i style="background:#1fd38a"></i>' + esc(W("geaccepteerd", "accepté")) + '</span><span><i style="background:#ffb020"></i>' + esc(W("bijsturing wacht op akkoord", "régulation en attente d’accord")) + '</span><span><i style="background:#4d7cff"></i>' + esc(W("nog accepteren", "à accepter")) + '</span><span><i style="background:#3ed6c8"></i>' + esc(W("vrij", "repos")) + '</span><span><i style="background:#b980ff"></i>' + esc(W("verlof", "congé")) + '</span></div>';
     var lab = SEL === RS.today ? W("Vandaag", "Aujourd’hui") : SEL === plus(RS.today, 1) ? W("Morgen", "Demain") : dd.toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" });
     h += '<div class="mph"><b>' + esc(lab) + '</b><span>' + esc(v ? span(v) : "") + '</span></div>';
-    if (!v) h += '<div class="mpfree"><b>' + esc(W("Geen dienst", "Pas de service")) + '</b>' + esc(W("Er staat nog niets gepland voor deze dag.", "Rien n’est encore prévu pour ce jour.")) + '</div>';
+    if (v && v.vrij) h += '<div class="mpvrij ' + (v.vrij === "verlof" ? "l" : "") + '"><b>' + esc(v.vrij === "verlof" ? W("Verlof", "Congé") : W("Vrij", "Repos")) + ' 🌿</b>' + esc(v.vx ? "“" + v.vx + "”" : W("Geen dienst op deze dag.", "Pas de service ce jour-là.")) + '</div>';
+    else if (!v) h += '<div class="mpfree"><b>' + esc(W("Geen dienst", "Pas de service")) + '</b>' + esc(W("Er staat nog niets gepland voor deze dag.", "Rien n’est encore prévu pour ce jour.")) + '</div>';
     else {
       var P = pend(v);
       if (P) h += '<div class="mpn"><b>' + esc(W("Je dienst is bijgestuurd", "Ton service a été régulé")) + '</b>' + esc(P.x || W("Bekijk de nieuwe dienst en geef akkoord.", "Regarde le nouveau service et donne ton accord.")) + '</div>';

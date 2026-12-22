@@ -147,6 +147,13 @@ await call(ADM, { op: "save", d: today, pid: "HS-103", rev: v.rev, items: I4, en
 m = last(s4.endpoint);
 ok(m && m.title === "HS · Je dienst is gewijzigd" && m.body === "Je dienst eindigt nu in Diest om " + hm(now + 90 * min) + ". Tik om akkoord te geven.", "ander eindstation: 'Je dienst eindigt nu in Diest om …'");
 
+// 10c. vrij en verlof: een melding met de dag of de periode
+const dq = (k) => new Date(Date.parse(today + "T12:00:00Z") + k * 864e5).toISOString().slice(0, 10);
+SENT = []; await call(ADM, { op: "save", d: dq(3), pid: "HS-103", rev: 0, vrij: "vrij", x: "fijne dag" });
+m = last(s4.endpoint); ok(m && m.title === "HS · Je bent vrij" && /je bent vrij “fijne dag”/.test(m.body), "vrije dag: 'HS · Je bent vrij' met de dag en de notitie");
+SENT = []; await call(ADM, { op: "vrijreeks", pid: "HS-103", d0: dq(5), d1: dq(9), vrij: "verlof" });
+m = last(s4.endpoint); ok(m && m.title === "HS · Je hebt verlof" && /^Je hebt verlof van \S+ \d+ \S+ tot en met \S+ \d+ \S+\.$/.test(m.body), "verlof-reeks: 'Je hebt verlof van … tot en met …' (" + (m && m.body) + ")");
+
 // 11. zonder cron (zoals wissel-proef) draait alleen de nachtelijke wissel, niet de minuutklok
 SENT = []; await W.scheduled({}, env, ctx); await flush();
 ok(!SENT.length, "scheduled() zonder minuutklok stuurt geen dienstmeldingen");

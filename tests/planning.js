@@ -187,6 +187,35 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(sv && sv.items.filter((i) => i.k === "ns").length === 4 && sv.end.an === "Breda", "opgeslagen: 4 echte treinen, uit dienst in Breda");
   ok(await E.evaluate(() => !sessionStorage.getItem("hs_tp")), "reisdag na gebruik opgeruimd");
 
+  // ---------- vrij en verlof ----------
+  const dK = (k) => { const x = new Date(Date.now() + k * 864e5); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+  await E.evaluate(() => HSPlanning.open()); await E.waitForSelector("#pld [data-vr]", { timeout: 8000 });
+  if (await E.locator('#pld [data-day="0"]').count()) { await E.click('#pld [data-day="0"]'); await E.waitForTimeout(400); }
+  for (let i = 0; i < 5; i++) await E.click('#pld [data-day="1"]');
+  // A: losse dag in de editor
+  await E.click("#pld [data-new]"); await E.click('#pld [data-pid="HS-102"]'); await E.click('#pld [data-ek="vrij"]');
+  ok(/is vrij op/.test(await E.locator("#pld .plvbig").innerText()) && await E.locator('#pld [data-k="rit"]').count() === 0, "A: Vrij gekozen, geen ritten toevoegen");
+  await E.fill("#plvx1", "Kerstavond"); await E.click("#pld [data-save]"); await E.waitForSelector("#pld .pc.pv.v", { timeout: 6000 });
+  ok(/Vrij/.test(await E.locator("#pld .pc.pv.v").innerText()) && /Kerstavond/.test(await E.locator("#pld .pc.pv.v").innerText()), "A: kaart 'Vrij' met notitie in het overzicht");
+  // B: reeks over een dag met een dienst (de reisdag van hierboven)
+  await E.click("#pld [data-vr]"); await E.click('#pld [data-vpid="HS-102"]'); await E.click('#pld [data-vk="verlof"]');
+  await E.fill("#plv0", dK(2)); await E.fill("#plv1", dK(4)); await E.click('#pld [data-vgo="1"]');
+  await E.waitForSelector('#pld [data-vgo="2"]', { timeout: 6000 });
+  ok(/Er staan al diensten op/.test(await E.locator("#pld").innerText()), "B: reeks over een bestaande dienst vraagt eerst om te vervangen");
+  await E.click('#pld [data-vgo="2"]'); await E.waitForSelector("#pld .pc.pv.l", { timeout: 6000 });
+  ok(/3 dagen verlof gepland/.test(await E.locator("#pld").innerText()), "B: 3 dagen verlof gepland");
+  const v3 = (await (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify({ token: ADM, op: "list", d: dK(3) }) }), env, wctx)).json()).list.find((x) => x.pid === "HS-102");
+  ok(v3 && v3.vrij === "verlof" && !v3.items.length, "B: de dag met de reisdag is nu verlof");
+  // bij de collega: Mijn planning
+  const cF = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  await cF.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "pers"); } catch (e) {} }, P102);
+  await cF.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
+  const F = await cF.newPage(); F.on("pageerror", (e) => errs.push("mijn planning vrij: " + e.message));
+  await F.goto(base + "hs_diensten.html"); await F.waitForTimeout(1200); await F.evaluate(() => HSMijnPlanning.open()); await F.waitForSelector("#mpd .mpwk button", { timeout: 6000 });
+  ok(await F.locator('#mpd [data-d="' + dK(5) + '"] i.vr').count() === 1 && await F.locator('#mpd [data-d="' + dK(3) + '"] i.vl').count() === 1, "Mijn planning: turquoise stip (vrij) en paarse stip (verlof)");
+  await F.click('#mpd [data-d="' + dK(5) + '"]'); const mv = await F.locator("#mpm").innerText();
+  ok(/Vrij/.test(mv) && /Kerstavond/.test(mv) && !/Akkoord, ik accepteer/.test(mv), "Mijn planning: vrije dag met notitie, zonder Akkoord-knop");
+
   ok(!errs.length, "geen fouten op de pagina's" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close(); srv.close(); globalThis.fetch = realFetch;
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd");

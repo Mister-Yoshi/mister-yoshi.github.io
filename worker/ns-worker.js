@@ -2711,6 +2711,7 @@ function rsItems(a) {
 }
 /* aanmelden (beg) en uit dienst (end): { a, an, anf, t }; zonder = afgeleid uit de eerste en laatste rit */
 function rsEnd(x) { if (x == null || x === "") return null; if (typeof x !== "object") return "ends"; const t = Math.round(+x.t), o = { a: rsTxt(x.a, 40), an: rsTxt(x.an, 60), anf: rsTxt(x.anf, 60), t }; return t > 0 && o.an ? o : "ends"; }
+const RS_VRIJ = ["vrij", "verlof"];
 function rsDayTx(d) { const x = new Date(d + "T12:00:00Z"); return ["zo", "ma", "di", "wo", "do", "vr", "za"][x.getUTCDay()] + " " + x.getUTCDate() + " " + ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"][x.getUTCMonth()]; }
 function rsLog(v, a, x) { v.log = [{ t: Date.now(), a, x: rsTxt(x, 140) }].concat(v.log || []).slice(0, 60); }
 function rsFb(v, now) { const nx = (v.items || []).find((i) => i.k === "rit" && i.t0 > now); return Math.min(now + 15 * 6e4, nx ? nx.t0 - 5 * 6e4 : Infinity); }
@@ -2729,6 +2730,8 @@ const RS_PT = {
   del: [["Dienst vervallen", "Je dienst van {dag2} is vervallen."], ["Service annulé", "Ton service de {dag2} est annulé."], ["Dienst entfällt", "Dein Dienst am {dag2} entfällt."]],
   keep: [["Antwoord van de bijsturing", "Geen wijziging: volg je oorspronkelijke dienst."], ["Réponse de la régulation", "Pas de changement : suis ton service d’origine."], ["Antwort der Disposition", "Keine Änderung: Folge deinem ursprünglichen Dienst."]],
   fb: [["Geen reactie van de bijsturing", "Volg je oorspronkelijke dienst{nx}."], ["Pas de réponse de la régulation", "Suis ton service d’origine{nx}."], ["Keine Antwort der Disposition", "Folge deinem ursprünglichen Dienst{nx}."]],
+  vrij: [["{vsoort}", "{dag}: {vtx}{vx}"], ["{vsoort}", "{dag} : {vtx}{vx}"], ["{vsoort}", "{dag}: {vtx}{vx}"]],
+  vrijr: [["{vsoort}", "{vtx} van {van2} tot en met {tot2}.{vx}"], ["{vsoort}", "{vtx} du {van2} au {tot2}.{vx}"], ["{vsoort}", "{vtx} vom {van2} bis {tot2}.{vx}"]],
   test: [["Meldingen over je dienst staan aan", "Je krijgt hier een seintje als je dienst verandert."], ["Notifications de service activées", "Tu recevras un signal ici si ton service change."], ["Dienst-Benachrichtigungen sind an", "Du bekommst hier ein Signal, wenn sich dein Dienst ändert."]],
 };
 function rsPtx(kind, v, lang) {
@@ -2749,9 +2752,13 @@ function rsPtx(kind, v, lang) {
     const e0 = v.end || null; if (E && (!e0 || e0.a !== E.a || e0.an !== E.an)) wat = (wat ? wat + " " : "") + ["Je dienst eindigt nu in {s} om {t}.", "Ton service se termine maintenant à {s} à {t}.", "Dein Dienst endet jetzt in {s} um {t}."][L].replace("{s}", L === 1 ? E.anf || E.an : E.an).replace("{t}", hm(E.t)); }
   const nx = (v.items || []).find((i) => i.k === "rit" && i.t0 > Date.now());
   const P = RS_PT[kind][L], o = { dag, dag2: L === 0 ? (v.d === td ? "vandaag" : v.d === tm ? "morgen" : wd) : L === 1 ? (v.d === td ? "aujourd’hui" : v.d === tm ? "demain" : wd) : (v.d === td ? "heute" : v.d === tm ? "morgen" : wd),
+    vsoort: [{ vrij: "Je bent vrij", verlof: "Je hebt verlof" }, { vrij: "Tu es en repos", verlof: "Tu es en congé" }, { vrij: "Du hast frei", verlof: "Du hast Urlaub" }][L][v.vrij] || "",
+    vtx: [{ vrij: "je bent vrij", verlof: "je hebt verlof" }, { vrij: "tu es en repos", verlof: "tu es en congé" }, { vrij: "du hast frei", verlof: "du hast Urlaub" }][L][v.vrij] || "",
+    vx: v.vx ? " “" + v.vx + "”" : "", van2: v.van2 || "", tot2: v.tot2 || "",
     van: B ? hm(B.t) : i0 ? hm(i0.t0) : "", tot: E ? hm(E.t) : iN ? hm(iN.t1) : "", st: B ? (L === 1 ? B.anf || B.an : B.an) : i0 ? nm(i0) : "", wat, nx: nx ? [": {nr} om {t}", " : le {nr} à {t}", ": {nr} um {t}"][L].replace("{nr}", nx.nr).replace("{t}", hm(nx.t0)) : "" };
   const f = (x) => x.replace(/\{(\w+)\}/g, (m, k) => o[k] || "").replace(/\s+/g, " ").trim();
-  return { title: ["HS · ", "CFH · ", "HE · "][L] + P[0], body: f(P[1]) };
+  if (kind === "vrijr") o.vtx = o.vtx.charAt(0).toUpperCase() + o.vtx.slice(1);
+  return { title: ["HS · ", "CFH · ", "HE · "][L] + f(P[0]), body: f(P[1]) };
 }
 async function rsPush(env, ctx, kind, v) {
   const job = (async () => {
@@ -2833,6 +2840,7 @@ async function rooster(env, ctx, me, b) {
     if (d < today || d > rsDay(6)) return [{ ok: false, error: "dag" }, 400];
     const r = await upd(d + "|" + pid, (v) => {
       if (v.pend && v.pend.st === "open") return [{ ok: false, error: "pend", dienst: v }, 409];
+      if (v.vrij) return [{ ok: false, error: "vrij", dienst: v }, 409];
       if (v.bev) return [{ ok: false, error: "al", dienst: v }, 409];
       v.bev = { t: now }; rsLog(v, "bev", "planning geaccepteerd"); return null;
     });
@@ -2868,6 +2876,25 @@ async function rooster(env, ctx, me, b) {
     for (const k of Object.keys(A)) { const v = A[k]; if (v.d === d) list.push(SD[k] ? Object.assign({}, v, { stand: SD[k] }) : v); if (v.d === today && ((v.pend && v.pend.st !== "ok") || (v.req && v.req.st === "open"))) inbox.push(v); }
     return [{ ok: true, d, today, now, list, inbox }];
   }
+  if (op === "vrijreeks") { // vrij of verlof voor een reeks dagen (van–tot, max 31); bestaande diensten alleen met vervang
+    if (!adm) return [{ ok: false, error: "rol" }, 403];
+    const pid = okPid(b.pid), d0 = b.d0, d1 = b.d1, soort = RS_VRIJ.includes(b.vrij) ? b.vrij : "";
+    if (!pid || !soort || !RS_DAY.test(d0 || "") || !RS_DAY.test(d1 || "") || d1 < d0) return [{ ok: false, error: "reeks" }, 400];
+    if (d0 < today) return [{ ok: false, error: "voorbij" }, 400];
+    const days = []; for (let t = Date.parse(d0 + "T12:00:00Z"); t <= Date.parse(d1 + "T12:00:00Z"); t += 864e5) days.push(new Date(t).toISOString().slice(0, 10));
+    if (days.length > 31) return [{ ok: false, error: "lang" }, 400];
+    const P = (await kern(env, { op: "get", k: "hspers" })).v || {}, pp = P[pid]; if (!pp) return [{ ok: false, error: "pers" }, 400];
+    const A = await all(), conf = days.filter((x) => { const c = A[x + "|" + pid]; return c && c.items && c.items.length; }), loopt = days.filter((x) => { const c = A[x + "|" + pid]; return x === today && c && (c.items || []).some((i) => i.t0 <= now); });
+    if (loopt.length) return [{ ok: false, error: "loopt", days: loopt }, 400];
+    if (conf.length && !b.vervang) return [{ ok: false, error: "conflict", days: conf }, 409];
+    const vx = rsTxt(b.x, 80); let n = 0;
+    for (const x of days) { const key = x + "|" + pid; for (let i = 0; i < 4; i++) { const c = (await all())[key] || null;
+      const v = { d: x, pid, nm: pp.nm, fn: pp.fn || "", t: now, by: me.pid || "beheer", vrij: soort, vx, van: d0, tot: d1, items: [], beg: null, end: null, pend: null, log: (c && c.log) || [] };
+      rsLog(v, "vrij", (soort === "verlof" ? "verlof" : "vrij") + " " + d0 + " t/m " + d1 + (vx ? ": " + vx : ""));
+      const r = await cas(key, c ? c.rev || 0 : 0, v); if (r.ok) { n++; break; } } }
+    const nlD = (x) => rsDayTx(x); rsPush(env, ctx, "vrijr", { d: d0, pid, vrij: soort, vx, van2: nlD(d0), tot2: nlD(d1) });
+    return [{ ok: true, n, days }];
+  }
   const d = b.d, pid = okPid(b.pid);
   if (!RS_DAY.test(d || "") || !pid) return [{ ok: false, error: "pid" }, 400];
   if (d < today) return [{ ok: false, error: "voorbij" }, 400];
@@ -2885,6 +2912,15 @@ async function rooster(env, ctx, me, b) {
     const r = await cas(key, b.rev, v); if (r.ok) rsPush(env, ctx, "keep", r.val);
     return r.ok ? [{ ok: true, dienst: r.val }] : [{ ok: false, error: "rev", cur: r.cur }, 409];
   }
+  if (op === "save" && RS_VRIJ.includes(b.vrij)) { // vrije dag of verlof: één regel zonder ritten; geen akkoord nodig
+    if (!adm) return [{ ok: false, error: "rol" }, 403];
+    if (cur && d === today && (cur.items || []).some((i) => i.t0 <= now)) return [{ ok: false, error: "loopt" }, 400];
+    const P = (await kern(env, { op: "get", k: "hspers" })).v || {}, pp = P[pid]; if (!pp) return [{ ok: false, error: "pers" }, 400];
+    const v = { d, pid, nm: pp.nm, fn: pp.fn || "", t: now, by: me.pid || "beheer", vrij: b.vrij, vx: rsTxt(b.x, 80), items: [], beg: null, end: null, pend: null, log: (cur && cur.log) || [] };
+    rsLog(v, "vrij", (b.vrij === "verlof" ? "verlof" : "vrij") + (v.vx ? ": " + v.vx : ""));
+    const r = await cas(key, b.rev, v); if (r.ok) rsPush(env, ctx, "vrij", r.val);
+    return r.ok ? [{ ok: true, dienst: r.val }] : [{ ok: false, error: "rev", cur: r.cur }, 409];
+  }
   if (op !== "save") return [{ ok: false, error: "op" }, 400];
   let items = rsItems(b.items); if (typeof items === "string") return [{ ok: false, error: items }, 400];
   if (!items.length) return [{ ok: false, error: "items" }, 400];
@@ -2893,6 +2929,7 @@ async function rooster(env, ctx, me, b) {
   if (!items.every((i) => i.t0 >= Date.parse(d + "T00:00:00Z") - 36e5 * 3 && i.t0 < Date.parse(d + "T00:00:00Z") + 30 * 36e5)) return [{ ok: false, error: "dag" }, 400];
   const P = (await kern(env, { op: "get", k: "hspers" })).v || {}, pp = P[pid]; if (!pp) return [{ ok: false, error: "pers" }, 400];
   const v = cur ? structuredClone(cur) : { d, pid, log: [] };
+  delete v.vrij; delete v.vx; // was het een vrije dag, dan nu weer een dienst
   v.nm = pp.nm; v.fn = pp.fn || ""; v.t = now; v.by = me.pid || "beheer";
   const bij = !!(cur && cur.items && cur.items.length && d === today);
   if (bij) {
