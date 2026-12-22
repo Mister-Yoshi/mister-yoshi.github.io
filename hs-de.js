@@ -29,7 +29,9 @@ x: {
   "Aanvraag beantwoord: geen wijziging": "Anfrage beantwortet: keine Änderung",
   "Aanvraag beantwoord met bijsturing": "Anfrage mit Disposition beantwortet",
   "Weghalen": "Entfernen",
-  "Bijsturen": "Disponieren",
+  "Bijsturen": "Disponieren", "Aanmelden": "Dienstbeginn", "Uit dienst": "Dienstende", "Passagieren": "Mitfahrt", "meerijden": "Mitfahrt", "Standplaats": "Heimatbahnhof",
+  "Standaard begin- en eindstation in de planning.": "Standard-Anfangs- und Endbahnhof in der Planung.", "Meerijden als reiziger om op je plek te komen. Telt niet als dienstrit.": "Als Reisender mitfahren, um an deinen Einsatzort zu kommen. Zählt nicht als Dienstfahrt.",
+  "Aanmelden ligt na de eerste rit.": "Dienstbeginn liegt nach der ersten Fahrt.", "Uit dienst ligt voor het einde van de laatste rit.": "Dienstende liegt vor dem Ende der letzten Fahrt.",
   "Geen wijziging": "Keine Änderung",
   "Vorige dag": "Vorheriger Tag",
   "Volgende dag": "Nächster Tag",
@@ -1043,6 +1045,10 @@ x: {
 "Rijdt niet":"Fährt nicht","Vertraging":"Verspätung","Op tijd":"Pünktlich","Overstappen":"Umsteigen","overstap":"Umstieg","overstappen":"Umstiege","Rechtstreeks":"Direkt","Geldig":"Gültig","Ongeldig":"Ungültig","Verlopen":"Abgelaufen","Volwassene":"Erwachsener","Kind":"Kind","Senior":"Senior","Enkele reis":"Einfache Fahrt","Retour":"Hin und zurück","Dagkaart":"Tageskarte"
 },
 p: [
+  [/^Laatste rit eindigt in (.+), uit dienst in (.+)\.$/, "Letzte Fahrt endet in $1, Dienstende in $2."], [/^Eerste rit begint in (.+), aanmelden in (.+)\.$/, "Erste Fahrt beginnt in $1, Dienstbeginn in $2."],
+  [/^Hoe komt (.+) daar\? Passagieren met een trein:$/, "Wie kommt $1 dorthin? Mitfahrt mit einem Zug:"], [/^Passagieren met (.+) \(aan (\d\d:\d\d)\)$/, "Mitfahrt mit $1 (an $2)"],
+  [/^Aanmelden in (.+), eerste rit vanaf (.+)\.$/, "Dienstbeginn in $1, erste Fahrt ab $2."], [/^Hoe komt (.+) daar\?$/, "Wie kommt $1 dorthin?"],
+  [/^Aanmelden in (.+)$/, "Dienstbeginn in $1"], [/^Uit dienst in (.+)$/, "Dienstende in $1"], [/^Sluit aan: aanmelden in (.+), uit dienst in (.+)\.$/, "Passt: Dienstbeginn in $1, Dienstende in $2."],
   [/^Bijgestuurd\. (.+) krijgt de wijziging in HS In dienst\.$/, "Disponiert. $1 bekommt die Änderung in HE Im Dienst."],
   [/^Beantwoord: (.+) volgt de oorspronkelijke dienst\.$/, "Beantwortet: $1 folgt dem ursprünglichen Dienst."],
   [/^(\d+) min zonder pauze of reserve\.$/, "$1 Min. ohne Pause oder Reserve."],

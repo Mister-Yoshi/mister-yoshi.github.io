@@ -24,6 +24,8 @@ ok((await P({ op: "save", pid: "HS-9", nm: "Dubbel", fn: "co" }))._s === 409, "z
 ok((await P({ op: "save", pid: "a b", nm: "x" })).error === "pid" && (await P({ op: "save", pid: "HS-5", nm: " " })).error === "naam", "ongeldig nummer of lege naam geweigerd");
 r = await P({ op: "save", old: "HS-9", pid: "HS-10", nm: "Kantoor", fn: "zzz", tr: false });
 ok(r.list.length === 2 && !r.list.some((x) => x.pid === "HS-9") && r.list.find((x) => x.pid === "HS-10").fn === "ov", "nummer wijzigen hernoemt; onbekende functie wordt Overig");
+r = await P({ op: "save", old: "HS-101", pid: "HS-101", nm: "HS-Personeel", fn: "mc", tr: true, sp: "  Diest  " });
+ok(r.list.find((x) => x.pid === "HS-101").sp === "Diest", "standplaats opgeslagen (voor begin en eind in de planning)");
 r = await P({ op: "del", pid: "HS-10" });
 ok(r.list.length === 1, "verwijderen");
 M.set("hsab:HS-AB-0001", JSON.stringify({ nr: "HS-AB-0001", naam: "Uit abo", pid: "HS-7", prod: ["pers"] }));

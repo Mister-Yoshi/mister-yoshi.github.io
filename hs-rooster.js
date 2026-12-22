@@ -13,6 +13,8 @@
       ask: "Bijsturing vragen", asks: "Wat is er aan de hand?", auto: "Gaat automatisch mee", sent: "Aanvraag verstuurd", open: "Aanvraag open", wait: "wacht op de bijsturing", fbk: "Geen reactie: volg je oorspronkelijke dienst",
       fbt: "tot de terugval om {t}", fbx: "Komt er geen reactie, dan volg je je oorspronkelijke dienst.", keep: "Geen wijziging", keeps: "De bijsturing laat je dienst zoals hij is.", send: "Versturen", close: "Sluiten", why: "Waarom niet akkoord?",
       anders: "Wat is er? (kort)", err: "Niet gelukt. Probeer het opnieuw.", nokw: "Je oude dienst blijft gelden tot de bijsturing opnieuw stuurt.", begin: "begint om {t} in {s}", note: "Toelichting",
+      aan: "Aanmelden", uitd: "Uit dienst", meer: "meerijden", meers: "geen dienst in deze trein", nxu: "Uit dienst volgens je dienst",
+      ue: "Je dienst eindigt in {s}", ues: "Volgens je laatste overstap ben je in {h}. Je dienst eindigt om {t} in {s}.", ue1: "Eerst naar {s}", ue1s: "{nr} om {t}, spoor {sp}", ue1n: "de dienst gaat daar verder", ue2: "Toch hier uit dienst ({h})", ue2s: "de bijsturing ziet dat je in {h} stopte", ue3s: "bijvoorbeeld als je trein niet rijdt", endc: "Uit dienst: {a} → {b}",
       pu: "Meldingen over je dienst", puon: "aan", puoff: "uit", puy: "Meldingen staan aan", pun: "Meldingen staan uit", publ: "Meldingen zijn geblokkeerd. Sta ze toe in de instellingen van je browser.",
       puno: "Deze browser kan geen meldingen ontvangen.", puios: "Op iPhone: zet HS In dienst eerst op je beginscherm en open het vanaf daar.", puerr: "Aanzetten lukte niet. Probeer het straks opnieuw.", none: "Nog geen dienst ingepland.",
       R: { rit: ["Ik haal mijn volgende rit niet", "vertraging of te krappe overstap"], uitval: ["Mijn trein valt uit", "of rijdt niet verder"], mat: ["Probleem met het materieel", "defect, schade, niet rijklaar"], stop: ["Ik moet eerder stoppen", "onwel of iets thuis"], anders: ["Anders", "kort typen wat er is"] },
@@ -22,6 +24,8 @@
       ask: "Demander une régulation", asks: "Que se passe-t-il ?", auto: "Envoyé automatiquement", sent: "Demande envoyée", open: "Demande ouverte", wait: "en attente de la régulation", fbk: "Pas de réponse : suis ton service d’origine",
       fbt: "avant le repli à {t}", fbx: "Sans réponse, tu suis ton service d’origine.", keep: "Pas de changement", keeps: "La régulation garde ton service tel quel.", send: "Envoyer", close: "Fermer", why: "Pourquoi pas d’accord ?",
       anders: "Que se passe-t-il ? (bref)", err: "Échec. Réessaie.", nokw: "Ton ancien service reste valable jusqu’à une nouvelle régulation.", begin: "commence à {t} à {s}", note: "Explication",
+      aan: "Prise de service", uitd: "Fin de service", meer: "en voyageur", meers: "pas de service dans ce train", nxu: "Fin de service prévue",
+      ue: "Ton service se termine à {s}", ues: "D’après ta dernière correspondance, tu es à {h}. Ton service se termine à {t} à {s}.", ue1: "D’abord vers {s}", ue1s: "{nr} à {t}, voie {sp}", ue1n: "le service continue là-bas", ue2: "Terminer ici quand même ({h})", ue2s: "la régulation verra que tu t’es arrêté à {h}", ue3s: "par exemple si ton train ne circule pas", endc: "Fin de service : {a} → {b}",
       pu: "Notifications de service", puon: "activées", puoff: "désactivées", puy: "Notifications activées", pun: "Notifications désactivées", publ: "Les notifications sont bloquées. Autorise-les dans les réglages du navigateur.",
       puno: "Ce navigateur ne peut pas recevoir de notifications.", puios: "Sur iPhone : ajoute d’abord CFH En service à l’écran d’accueil et ouvre-le depuis là.", puerr: "Échec de l’activation. Réessaie plus tard.", none: "Aucun service planifié pour l’instant.",
       R: { rit: ["Je ne peux pas assurer mon prochain train", "retard ou correspondance trop courte"], uitval: ["Mon train est supprimé", "ou ne va pas plus loin"], mat: ["Problème de matériel", "panne, dégât, pas prêt"], stop: ["Je dois arrêter plus tôt", "malaise ou souci à la maison"], anders: ["Autre", "écris brièvement ce qui se passe"] },
@@ -41,7 +45,10 @@
     "Meldingen over je dienst": "Benachrichtigungen zu deinem Dienst", "aan": "an", "uit": "aus", "Meldingen staan aan": "Benachrichtigungen sind an", "Meldingen staan uit": "Benachrichtigungen sind aus",
     "Meldingen zijn geblokkeerd. Sta ze toe in de instellingen van je browser.": "Benachrichtigungen sind blockiert. Erlaube sie in den Einstellungen deines Browsers.", "Deze browser kan geen meldingen ontvangen.": "Dieser Browser kann keine Benachrichtigungen empfangen.",
     "Op iPhone: zet HS In dienst eerst op je beginscherm en open het vanaf daar.": "Auf dem iPhone: Leg HE Im Dienst zuerst auf deinen Home-Bildschirm und öffne es von dort.", "Aanzetten lukte niet. Probeer het straks opnieuw.": "Einschalten hat nicht geklappt. Versuch es gleich nochmal.",
-    "Nog geen dienst ingepland.": "Noch kein Dienst eingeplant." });
+    "Nog geen dienst ingepland.": "Noch kein Dienst eingeplant.", "Aanmelden": "Dienstbeginn", "Uit dienst": "Dienstende", "meerijden": "Mitfahrt", "geen dienst in deze trein": "kein Dienst in diesem Zug",
+    "Uit dienst volgens je dienst": "Dienstende laut deinem Dienst", "de dienst gaat daar verder": "der Dienst geht dort weiter", "bijvoorbeeld als je trein niet rijdt": "zum Beispiel, wenn dein Zug nicht fährt" });
+  if (window.HSDE && HSDE.p) HSDE.p.unshift([/^Je dienst eindigt in (.+)$/, "Dein Dienst endet in $1"], [/^Eerst naar (.+)$/, "Erst nach $1"], [/^Toch hier uit dienst \((.+)\)$/, "Trotzdem hier Dienstende ($1)"], [/^de bijsturing ziet dat je in (.+) stopte$/, "die Disposition sieht, dass du in $1 aufgehört hast"],
+    [/^Volgens je laatste overstap ben je in (.+)\. Je dienst eindigt om (\d\d:\d\d) in (.+)\.$/, "Laut deinem letzten Umstieg bist du in $1. Dein Dienst endet um $2 in $3."], [/^(.+) om (\d\d:\d\d), spoor (.+)$/, "$1 um $2, Gleis $3"], [/^Uit dienst: (.+) → (.+)$/, "Dienstende: $1 → $2"]);
   if (window.HSDE && HSDE.p) HSDE.p.unshift([/^tot de terugval om (\d\d:\d\d)$/, "bis zum Rückfall um $1"], [/^begint om (\d\d:\d\d) in (.+)$/, "beginnt um $1 in $2"], [/^spoor (.+)$/, "Gleis $1"], [/^tot (\d\d:\d\d)$/, "bis $1"]);
 
   let RS = null, BUSY = false, SHM = "", WHYK = "", PU = null, PUSUB = null, PUMSG = "";
@@ -72,6 +79,8 @@
       ".rsl li.dn{opacity:.5}.rsl li.dn::before{border-color:var(--ok)}.rsl li.p::before{border-color:var(--amb)}.rsl li.nx{border-color:#2c4f9a;background:linear-gradient(160deg,#12285a,var(--card) 70%)}.rsl li.nx::before{background:var(--blue)}" +
       ".rsl li.ch{border-color:rgba(255,201,23,.55)}.rsl li.ch::before{border-color:#ffc917;border-radius:3px;transform:rotate(45deg)}.rsl li.old{opacity:.45}.rsl li.old b{text-decoration:line-through}" +
       ".rsl li b{display:block;padding-right:52px}.rsl li small{color:var(--dm)}.rsl li .tm{position:absolute;top:10px;right:12px;font:600 13px var(--mono);color:#cfd9ef}.rsl .nk{display:inline-block;margin-left:6px;background:#ffc917;color:#0b1630;font:800 11px Outfit,sans-serif;border-radius:6px;padding:1px 6px;vertical-align:1px}" +
+      ".rsl li.be{border-color:rgba(62,224,161,.45)}.rsl li.be::before{border-color:#3ee0a1;background:#3ee0a1}.rsl li.ps{border-color:rgba(155,107,255,.5);background:linear-gradient(160deg,rgba(155,107,255,.14),var(--card) 70%)}.rsl li.ps::before{border-color:#9b6bff}" +
+      ".rsl .pt{display:inline-block;margin-left:6px;background:rgba(155,107,255,.25);color:#d9c9ff;font:800 11px Outfit,sans-serif;border-radius:6px;padding:1px 6px;vertical-align:1px}" +
       ".board.rsb{grid-template-columns:auto minmax(0,1fr) auto}.board.rsb small{grid-column:1/-1;font:600 11px Outfit,sans-serif;color:#8fa6d6;margin-bottom:-4px}" +
       ".rsr{display:flex;align-items:center;gap:14px}.rsr svg{width:72px;height:72px;transform:rotate(-90deg);flex:none}.rsr circle{fill:none;stroke-width:8}.rsr .bg{stroke:#1e3263}.rsr .fg{stroke:var(--blue);stroke-linecap:round;stroke-dasharray:201;transition:stroke-dashoffset 1s linear}" +
       ".rsr b{font:600 30px var(--mono);display:block;line-height:1.1}.rsr small{color:#a9bbe2;font-size:12.5px}";
@@ -86,11 +95,15 @@
     n.addEventListener("click", noteClick); s.addEventListener("click", noteClick);
   }
   function hasPend(v) { return v && v.pend && v.pend.st === "open" && v.pend.items; }
-  function nextRit(items) { const now = Date.now(); return (items || []).find((i) => i.k === "rit" && i.t0 > now - 6e4) || null; }
+  const isRit = (i) => i.k === "rit" || i.k === "ps"; // ps = passagieren (meerijden)
+  function begOf(v) { return hasPend(v) && "beg" in v.pend ? v.pend.beg : v.beg; }
+  function endOf(v) { return hasPend(v) && "end" in v.pend ? v.pend.end : v.end; }
+  const bn = (x) => (x ? (lang === "fr" ? x.anf || x.an : x.an) : "");
+  function nextRit(items) { const now = Date.now(); return (items || []).find((i) => isRit(i) && i.t0 > now - 6e4) || null; }
   function li(i, cls, tag) {
-    const x = t(), sub = i.k === "rit" ? esc(nm(i) + " → " + nm(i, true)) + (i.sp ? " · <span>" + esc(x.sp + " " + i.sp) + "</span>" : "") : i.k === "pz" ? esc(nm(i) + " · " + Math.round((i.t1 - i.t0) / 6e4) + " min") : esc(nm(i)) + " · <span>" + esc(x.tot + " " + hm(i.t1)) + "</span>";
-    const ti = i.k === "rit" ? (i.c && i.c !== "HST" ? i.c + " " : i.c === "HST" ? (lang === "fr" ? "TGV " : "HST ") : "") + i.nr : i.k === "pz" ? x.pz : x.res;
-    return "<li class='" + cls + "'><b>" + esc(ti) + (tag ? "<span class='nk'>" + esc(tag) + "</span>" : "") + "</b><small>" + sub + "</small><span class='tm'>" + hm(i.t0) + "</span></li>";
+    const x = t(), sub = isRit(i) ? esc(nm(i) + " → " + nm(i, true)) + (i.sp ? " · <span>" + esc(x.sp + " " + i.sp) + "</span>" : "") + (i.k === "ps" ? " · <span>" + esc(x.meers) + "</span>" : "") : i.k === "pz" ? esc(nm(i) + " · " + Math.round((i.t1 - i.t0) / 6e4) + " min") : esc(nm(i)) + " · <span>" + esc(x.tot + " " + hm(i.t1)) + "</span>";
+    const ti = isRit(i) ? (i.c && i.c !== "HST" ? i.c + " " : i.c === "HST" ? (lang === "fr" ? "TGV " : "HST ") : "") + i.nr : i.k === "pz" ? x.pz : x.res;
+    return "<li class='" + cls + (i.k === "ps" ? " ps" : "") + "'><b>" + esc(ti) + (i.k === "ps" ? "<span class='pt'>" + esc(x.meer) + "</span>" : "") + (tag ? "<span class='nk'>" + esc(tag) + "</span>" : "") + "</b><small>" + sub + "</small><span class='tm'>" + hm(i.t0) + "</span></li>";
   }
   function list(v) {
     const now = Date.now(), J = JSON.stringify, chg = hasPend(v), cur = v.items, nw = chg ? v.pend.items : cur, oldS = cur.map(J), nwS = nw.map(J), nx = nextRit(cur);
@@ -101,17 +114,20 @@
       out.push(li(i, cls.trim(), isNew ? (lang === "fr" ? "nouveau" : "nieuw") : ""));
     });
     if (chg) cur.forEach((o, k) => { if (!seen.has(k) && nwS.indexOf(J(o)) < 0) out.push(li(o, "old")); });
-    const e = (chg ? nw : cur)[(chg ? nw : cur).length - 1];
-    out.push("<li class='" + (e.t1 < now ? "dn" : "") + "'><b>" + esc(t().end) + "</b><small>" + esc(nm(e, true)) + "</small><span class='tm'>" + hm(e.t1) + "</span></li>");
+    const e = (chg ? nw : cur)[(chg ? nw : cur).length - 1], B = begOf(v), E = endOf(v);
+    if (B) out.unshift("<li class='be" + (B.t < now ? " dn" : "") + "'><b>" + esc(t().aan) + "</b><small>" + esc(bn(B)) + "</small><span class='tm'>" + hm(B.t) + "</span></li>");
+    out.push(E ? "<li class='be" + (E.t < now ? " dn" : "") + (chg && v.end && v.end.an !== E.an ? " ch" : "") + "'><b>" + esc(t().uitd) + "</b><small>" + esc(bn(E)) + "</small><span class='tm'>" + hm(E.t) + "</span></li>"
+      : "<li class='" + (e.t1 < now ? "dn" : "") + "'><b>" + esc(t().end) + "</b><small>" + esc(nm(e, true)) + "</small><span class='tm'>" + hm(e.t1) + "</span></li>");
     return "<ul class='rsl'>" + out.join("") + "</ul>";
   }
   function note(v) {
     const x = t(), now = Date.now(), p = v.pend, q = v.req;
     if (hasPend(v)) {
       const J = JSON.stringify, os = v.items.map(J), ns = p.items.map(J), gone = v.items.filter((i) => ns.indexOf(J(i)) < 0 && i.t1 > now), add = p.items.filter((i) => os.indexOf(J(i)) < 0);
-      const row = (i, o) => "<div" + (o ? " class='o'" : "") + "><span class='tm'>" + hm(i.t0) + "</span><span>" + (o ? "" : "<b>") + esc(i.k === "rit" ? i.nr + " " + nm(i) + " → " + nm(i, true) : i.k === "pz" ? x.pz + " · " + nm(i) : x.res + " · " + nm(i)) + (o ? "" : "</b>") + (!o && i.sp ? " · " + esc(x.sp + " " + i.sp) : "") + "</span></div>";
+      const row = (i, o) => "<div" + (o ? " class='o'" : "") + "><span class='tm'>" + hm(i.t0) + "</span><span>" + (o ? "" : "<b>") + esc(isRit(i) ? i.nr + " " + nm(i) + " → " + nm(i, true) : i.k === "pz" ? x.pz + " · " + nm(i) : x.res + " · " + nm(i)) + (o ? "" : "</b>") + (!o && i.sp ? " · " + esc(x.sp + " " + i.sp) : "") + "</span></div>";
+      const E0 = v.end, E1 = "end" in p ? p.end : v.end, endRow = E1 && (!E0 || E0.an !== E1.an || E0.t !== E1.t) ? "<div><span class='tm'>" + hm(E1.t) + "</span><span><b>" + esc(f(x.endc, { a: bn(E0) || "–", b: bn(E1) })) + "</b></span></div>" : "";
       return "<div class='ntc y anim'><div class='hd'><span class='ic'>🔁</span><div><b>" + esc(x.chg) + "</b><small><span>" + esc(x.by) + "</span> · " + hm(p.t) + "</small></div></div>" +
-        (p.x ? "<div style='font-size:14px'><span>" + esc(x.note) + "</span>: " + esc(p.x) + "</div>" : "") + "<div class='swp'>" + gone.map((i) => row(i, 1)).join("") + add.map((i) => row(i, 0)).join("") + "</div>" +
+        (p.x ? "<div style='font-size:14px'><span>" + esc(x.note) + "</span>: " + esc(p.x) + "</div>" : "") + "<div class='swp'>" + gone.map((i) => row(i, 1)).join("") + add.map((i) => row(i, 0)).join("") + endRow + "</div>" +
         "<div class='r2b'><button type='button' class='pbtn blue' data-rk='ok'>" + esc(x.ok) + "</button><button type='button' class='pbtn redb' data-rk='nok'>" + esc(x.nok) + "</button></div></div>";
     }
     if (q && q.st === "open") {
@@ -140,14 +156,16 @@
     }
     const nh = note(v); N.innerHTML = nh; N.classList.toggle("hid", !nh);
     const I = v.items, nx = nextRit(I), qo = v.req && v.req.st === "open";
-    R.innerHTML = "<div class='lh'><h2>" + esc(x.jd) + "</h2><small>" + hm(I[0].t0) + " – " + hm(I[I.length - 1].t1) + " · <span>" + esc(x.by) + "</span></small></div>" + list(v) +
+    R.innerHTML = "<div class='lh'><h2>" + esc(x.jd) + "</h2><small>" + hm(v.beg ? v.beg.t : I[0].t0) + " – " + hm(v.end ? v.end.t : I[I.length - 1].t1) + " · <span>" + esc(x.by) + "</span></small></div>" + list(v) +
       (qo && Date.now() <= v.req.fb ? "" : "<button type='button' class='pbtn w' data-rk='ask'><span aria-hidden='true'>🔁</span> <span>" + esc(x.ask) + "</span></button>") + bell();
     R.classList.remove("hid");
     // dienst nog niet begonnen: hij staat dan bovenaan, anders onder de dienstkaart
     const main = document.querySelector("main"); if (S.on) main.insertBefore(R, $("ov")); else main.insertBefore(R, $("fm"));
-    if (nx && S.on) { B.innerHTML = "<small>" + esc(x.nx) + "</small><span class='t'>" + hm(nx.t0) + "</span><span class='d'>" + esc(nx.nr + " " + nm(nx, true)) + "</span><span class='p'>" + esc(nx.sp || "") + "</span>"; B.classList.remove("hid"); }
+    const Ev = v.end;
+    if (nx && S.on) { B.innerHTML = "<small>" + esc(x.nx) + "</small><span class='t'>" + hm(nx.t0) + "</span><span class='d'>" + esc(nx.nr + " " + nm(nx, true) + (nx.k === "ps" ? " · " + x.meer : "")) + "</span><span class='p'>" + esc(nx.sp || "") + "</span>"; B.classList.remove("hid"); }
+    else if (Ev && S.on && Ev.t > Date.now() - 36e5) { B.innerHTML = "<small>" + esc(x.nxu) + "</small><span class='t'>" + hm(Ev.t) + "</span><span class='d'>" + esc(bn(Ev)) + "</span><span class='p'>■</span>"; B.classList.remove("hid"); }
     else B.classList.add("hid");
-    if (!S.on && I[0] && $("s0") && !$("s0").value && document.activeElement !== $("s0")) { const i0 = I.find((i) => i.k === "rit") || I[0]; $("s0").value = nm(i0); }
+    if (!S.on && I[0] && $("s0") && !$("s0").value && document.activeElement !== $("s0")) { const i0 = I.find((i) => i.k === "rit") || I[0]; $("s0").value = v.beg ? bn(v.beg) : nm(i0); }
     if (SHM === "sent") sheetDraw();
   }
 
@@ -187,6 +205,10 @@
   }
   function sheetClick(e) {
     if (e.target.closest("[data-rx]")) { shClose("rsh"); SHM = ""; return; }
+    const u = e.target.closest("[data-ue]");
+    if (u) { const k = u.dataset.ue; if (k === "go") { shClose("rsh"); SHM = ""; if (typeof render === "function") render(); }
+      else if (k === "here") { shClose("rsh"); SHM = ""; UEOK = true; endDienst(); }
+      else { SHM = "ask"; WHYK = ""; sheetDraw(); } return; }
     const b = e.target.closest("[data-rw],[data-rs]"); if (!b) return;
     if (b.dataset.rs) { send(); return; }
     WHYK = b.dataset.rw; if (WHYK === "anders") { sheetDraw(); return; } send();
@@ -219,6 +241,22 @@
   /* tik op een melding: HS In dienst opent op #dienst → naar de melding of je dienst scrollen */
   function toHash() { if (location.hash !== "#dienst") return; load(); setTimeout(() => { const n = $("rsn"), r = $("rs"), el = n && !n.classList.contains("hid") ? n : r && !r.classList.contains("hid") ? r : null; if (el) el.scrollIntoView({ block: "start", behavior: RM() ? "auto" : "smooth" }); }, 700); }
   addEventListener("hashchange", toHash);
+
+  /* ---------- uit dienst: op het geplande eindstation? ---------- */
+  function here() { const L = typeof curLeg === "function" ? curLeg() : null; return (L && (L.off || L.at)) || S.troff || S.s0 || ""; }
+  let UEOK = false;
+  function ueDraw(v) {
+    const x = t(), E = v.end, h = here(), ps = (v.items || []).find((i) => i.k === "ps" && i.t0 > Date.now() - 6e4 && (i.b === E.a || i.bn === E.an));
+    $("rsht").textContent = f(x.ue, { s: bn(E) });
+    const o = (k, ic, b, sm) => "<button type='button' class='opt' data-ue='" + k + "'><span class='ic' aria-hidden='true'>" + ic + "</span><span><b>" + esc(b) + "</b><small>" + esc(sm) + "</small></span></button>";
+    $("rshb").innerHTML = "<p class='mu' style='margin:-6px 0 0'>" + esc(f(x.ues, { h: h || "?", t: hm(E.t), s: bn(E) })) + "</p>" +
+      o("go", "🚆", f(x.ue1, { s: bn(E) }), ps ? f(x.ue1s, { nr: ps.nr, t: hm(ps.t0), sp: ps.sp || "–" }) : x.ue1n) + o("here", "📍", f(x.ue2, { h: h || "?" }), f(x.ue2s, { h: h || "?" })) + o("ask", "🔁", x.ask, x.ue3s);
+  }
+  function uitLog() { const v = cur(); if (v && psTok()) api({ op: "uit", st: here() }).catch(() => {}); }
+  if (typeof endDienst === "function") { const e0 = endDienst; endDienst = function () { // eslint-disable-line no-global-assign
+    const v = cur(), E = v && v.end, h = here().trim().toLowerCase();
+    if (!UEOK && E && h && h !== String(E.an || "").toLowerCase() && h !== String(E.anf || "").toLowerCase()) { cf = 0; SHM = "ue"; ueDraw(v); shOpen("rsh"); return; }
+    UEOK = false; uitLog(); return e0.apply(this, arguments); }; }
 
   /* ---------- aansluiten op de pagina ---------- */
   const r0 = render; render = function () { r0.apply(this, arguments); try { draw(); } catch (e) {} }; // eslint-disable-line no-global-assign

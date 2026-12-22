@@ -30,7 +30,8 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   const realFetch = globalThis.fetch; globalThis.fetch = async (u, o) => { throw new TypeError("geen internet in de test: " + String(u).slice(0, 60)); };
   const net = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8")); M.set("hsnet-v1", JSON.stringify(net.net || net));
   const kern = async (b) => (await env.KERN.get("kern").fetch("https://kern/", { method: "POST", body: JSON.stringify(b) })).json();
-  await kern({ op: "mset", k: "hspers", key: "HS-102", val: { nm: "Jules Martin", fn: "mc", tr: 1 } });
+  const ST0 = (net.net || net).st[0];
+  await kern({ op: "mset", k: "hspers", key: "HS-102", val: { nm: "Jules Martin", fn: "mc", tr: 1, sp: ST0.n } }); // standplaats = eerste station van het testnet
   const ADM = (await (await W.fetch(new Request("https://x/?unlock=1", { method: "POST", body: "482915" }), env, wctx)).json()).token;
   const P102 = (await kern({ op: "sesNew", via: "pin", pid: "HS-102", role: "pers" })).token;
 
@@ -62,9 +63,16 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(await A.locator("#pld [data-dep]").count() > 0, "vertrekken uit het HS-net om een rit te kiezen (" + first.n + ")");
   await A.click('#pld [data-dep="0"]'); await A.waitForSelector("#pld [data-off]");
   await A.click('#pld [data-off="0"]');
-  ok(await A.locator("#pld ol.pli li").count() === 1, "rit staat in de dienst");
-  await A.click('#pld [data-k="pz"]'); await A.click("#pld [data-addx]");
-  ok(await A.locator("#pld ol.pli li").count() === 2, "pauze erachter, op het eindstation van de rit");
+  const items = () => A.locator("#pld ol.pli li:not(.be):not(.plw)").count();
+  ok(await items() === 1, "rit staat in de dienst");
+  ok(await A.locator("#pld ol.pli li.be").count() === 2 && (await A.inputValue("#plbs")) === ST0.n && (await A.inputValue("#ples")) === ST0.n, "aanmelden en uit dienst staan vanzelf op de standplaats (" + ST0.n + ")");
+  const chk = await A.locator("#pld .plchk").first().innerText();
+  ok(/Laatste rit eindigt in/.test(chk), "waarschuwing: laatste rit eindigt elders dan uit dienst");
+  if (await A.locator('#pld [data-sug="e"]').count()) { await A.click('#pld [data-sug="e"]'); ok(await A.locator("#pld ol.pli li.ps").count() === 1 && /Sluit aan/.test(await A.locator("#pld .plchk").first().innerText()), "voorstel overgenomen: meerijdrit terug naar de standplaats, en het sluit aan"); }
+  else { await A.click("#pld [data-fixe]"); ok(/Sluit aan/.test(await A.locator("#pld .plchk").first().innerText()), "geen trein terug: uit dienst op het laatste station gezet"); }
+  const n0 = await items(); await A.click('#pld [data-k="pz"]'); await A.click("#pld [data-addx]");
+  ok(await items() === n0 + 1, "pauze erachter, op het eindstation van het laatste onderdeel");
+  ok(await A.locator('#pld [data-k="ps"]').count() === 1, "tabblad Passagieren bij Toevoegen");
   await A.click("#pld [data-save]"); await A.waitForSelector("#pld .pc", { timeout: 8000 });
   ok(/Jules Martin/.test(await A.locator("#pld .pc").first().innerText()), "kaart van de collega in het overzicht (variant B)");
 
@@ -80,12 +88,17 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(/Jouw dienst/.test(await B.locator("#rs").innerText()), "HS In dienst: Jouw dienst staat er");
   ok(/Meldingen over je dienst/.test(await B.locator('#rs [data-rk="push"]').innerText()), "knop: Meldingen over je dienst");
   ok(await B.locator("#rs .rsl li").count() >= 3, "rit, pauze en einde dienst als spoor");
+  const rsT = await B.locator("#rs").innerText();
+  ok(/Aanmelden/.test(rsT) && /Uit dienst/.test(rsT), "HS In dienst: Aanmelden en Uit dienst in jouw dienst");
+  await B.evaluate(() => endDienst()); await B.waitForSelector("#rsh.open [data-ue]", { timeout: 5000 });
+  ok(/Je dienst eindigt in/.test(await B.locator("#rsh").innerText()), "uit dienst op een ander station: eerst de vraag 'Je dienst eindigt in …'");
+  await B.click('#rsh [data-ue="go"]'); ok(await B.evaluate(() => S.on === true), "'Eerst naar …' houdt je in dienst");
 
   // ---------- 3. beheerder stuurt bij ----------
   await A.click('#pld [data-ed="HS-102"]'); await A.waitForSelector("#pld [data-save]");
   ok(/Bijsturen en versturen/.test(await A.locator("#pld [data-save]").innerText()), "vandaag aanpassen = bijsturen (met akkoord)");
   await A.click('#pld [data-k="pz"]'); await A.fill("#pldur", "20"); await A.click("#pld [data-addx]");
-  ok(await A.locator("#pld ol.pli li:not(.plw)").count() === 3, "extra pauze toegevoegd bij het bijsturen");
+  ok(await A.locator("#pld ol.pli li.pz").count() >= 2, "extra pauze toegevoegd bij het bijsturen");
   await A.fill("#plx", "extra reserve"); await A.click("#pld [data-save]"); await A.waitForSelector("#pld .pc.y", { timeout: 8000 });
   ok(/wacht op akkoord|Nog niet gezien/.test(await A.locator("#pld .pc").first().innerText()), "kaart toont: wacht op akkoord"); await shot(A, "a-overzicht.png");
 

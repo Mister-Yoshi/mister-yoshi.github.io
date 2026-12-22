@@ -25,6 +25,7 @@
     return e === "token" ? W("Je toegang is verlopen. Log opnieuw in.", "Ton accès a expiré. Reconnecte-toi.")
       : e === "rol" ? W("Alleen de beheerder plant en stuurt bij.", "Seul le gestionnaire planifie et régule.")
       : e === "rev" ? W("Deze dienst is net ergens anders aangepast. Hij is opnieuw geladen; kijk hem na en sla opnieuw op.", "Ce service vient d’être modifié ailleurs. Il a été rechargé ; vérifie-le et enregistre à nouveau.")
+      : e === "ends" ? W("Aanmelden moet voor de eerste rit liggen en uit dienst na de laatste.", "La prise de service doit précéder le premier train et la fin suivre le dernier.")
       : e === "overlap" ? W("Twee onderdelen vallen over elkaar heen.", "Deux éléments se chevauchent.")
       : e === "items" ? W("Voeg minstens één rit, pauze of reserve toe.", "Ajoute au moins un train, une pause ou une réserve.")
       : e === "zelfde" ? W("Er is niets veranderd aan het stuk vanaf nu.", "Rien n’a changé à partir de maintenant.")
@@ -47,7 +48,10 @@
   }
   function stName(id, f) { var s = HS.net.st(id); return s ? (f ? s.nf || s.n : s.n) : id; }
   function stFind(q) { q = String(q || "").trim().toLowerCase(); if (!q) return null; var S = (HS.net.get() || {}).st || []; return S.filter(function (s) { return (s.n || "").toLowerCase() === q || (s.nf || "").toLowerCase() === q; })[0] || null; }
-  function endSt(i) { return i.k === "rit" ? { id: i.b, n: i.bn, nf: i.bnf } : { id: i.a, n: i.an, nf: i.anf }; }
+  function isRit(i) { return i.k === "rit" || i.k === "ps"; } // ps = passagieren: meerijden als reiziger
+  function endSt(i) { return isRit(i) ? { id: i.b, n: i.bn, nf: i.bnf } : { id: i.a, n: i.an, nf: i.anf }; }
+  function bName(x) { return x ? (F() ? x.anf || x.an : x.an) : ""; }
+  function sameSt(a, b) { return !!a && !!b && (a.id && b.id ? a.id === b.id : String(a.n || "").toLowerCase() === String(b.n || "").toLowerCase()); }
   function iName(i, end) { var x = end ? endSt(i) : { n: i.an, nf: i.anf }; return F() ? x.nf || x.n : x.n; }
 
   /* ---------- venster ---------- */
@@ -66,6 +70,10 @@
       "#pld .pc h5{margin:0;font-size:16px;font-weight:800}#pld .pc h5 small{font:600 12.5px 'IBM Plex Mono',ui-monospace,monospace;color:var(--dm);margin-left:6px}#pld .pc .ps{font-size:12.5px;color:var(--dm)}" +
       "#pld .pst{font-size:13px;border-radius:10px;padding:7px 10px}#pld .pst.y{background:rgba(255,201,23,.12);color:#ffd84d}#pld .pst.r{background:rgba(255,65,54,.14);color:#ff8a80}#pld .pst.g{background:rgba(31,211,138,.12);color:#5fe5ad}" +
       "#pld ol.pli{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}#pld ol.pli li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.035)}" +
+      "#pld ol.pli li.be{background:rgba(31,211,138,.08);box-shadow:inset 3px 0 #1fd38a;font-weight:600}#pld ol.pli li.ps{background:rgba(155,107,255,.1);box-shadow:inset 3px 0 #9b6bff}#pld .pltg{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:rgba(155,107,255,.22);color:#cdb6ff}" +
+      "#pld .plend{display:grid;grid-template-columns:auto minmax(0,1fr) 120px auto;gap:10px;align-items:end}#pld .plend .ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#16305f}#pld .plend input{width:100%;max-width:none}#pld .plend .std{font-size:12px;color:#5fe5ad;font-weight:700;padding-bottom:10px;white-space:nowrap}" +
+      "#pld .plchk{border-radius:12px;padding:10px 12px;font-size:14px;background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.45)}#pld .plchk.ok{background:rgba(31,211,138,.1);border-color:rgba(31,211,138,.45)}#pld .plchk.bad{background:rgba(255,65,54,.1);border-color:rgba(255,65,54,.5)}#pld .plchk b{display:block}#pld .plchk .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#pld .plchk .sug{border-color:rgba(155,107,255,.6);background:rgba(155,107,255,.14);font-weight:700}" +
+      "#pld .pltab button[data-k=ps][aria-pressed=true]{background:rgba(155,107,255,.3);border-color:#9b6bff}" +
       "#pld ol.pli li.dn{opacity:.5}#pld ol.pli li.nw{box-shadow:inset 3px 0 #ffc917}#pld ol.pli li.pz{color:#ffcf70}#pld ol.pli li.rs{color:#cfd9ef;font-style:italic}#pld ol.pli .tm{font:600 12.5px 'IBM Plex Mono',ui-monospace,monospace;color:#cfd9ef}" +
       "#pld ol.pli .x{width:30px;height:30px;padding:0;border-radius:9px;font-size:13px}#pld .pc .pa{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}#pld .pc .pa button{font-size:13.5px}" +
       "#pld .plg{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dm);border-top:1px solid var(--ln);padding-top:8px}#pld .plg span{font-family:'IBM Plex Mono',ui-monospace,monospace;color:#cfd9ef;margin-right:6px}" +
@@ -127,28 +135,29 @@
     return null;
   }
   function firstChg(v) { var p = v.pend; if (!p || !p.items) return Infinity; var o = JSON.stringify; for (var i = 0; i < p.items.length; i++) if (!v.items[i] || o(v.items[i]) !== o(p.items[i])) return p.items[i].t0; return Infinity; }
-  function rows(items, other, lock) {
+  function rows(items, other, lock, beg, end) {
     var now = Date.now(), o = JSON.stringify, oth = (other || []).map(o);
-    return '<ol class="pli">' + items.map(function (i, k) {
-      var cls = (i.t1 < now && DAY === today() ? "dn " : "") + (other && oth.indexOf(o(i)) < 0 ? "nw " : "") + (i.k === "pz" ? "pz" : i.k === "res" ? "rs" : "");
-      var tx = i.k === "rit" ? '<b>' + esc((i.c ? i.c + " " : "") + i.nr) + '</b> ' + esc(iName(i)) + ' → ' + esc(iName(i, true)) + (i.sp ? ' · ' + W("spoor ", "voie ") + esc(i.sp) : '')
+    var be = function (x, nl, fr) { return x ? '<li class="be' + (x.t < now && DAY === today() ? " dn" : "") + '"><span class="tm">' + hm(x.t) + '</span><span>' + esc(W(nl, fr)) + ' · ' + esc(bName(x)) + '</span><span></span></li>' : ""; };
+    return '<ol class="pli">' + be(beg, "Aanmelden", "Prise de service") + items.map(function (i, k) {
+      var cls = (i.t1 < now && DAY === today() ? "dn " : "") + (other && oth.indexOf(o(i)) < 0 ? "nw " : "") + (i.k === "pz" ? "pz" : i.k === "res" ? "rs" : i.k === "ps" ? "ps" : "");
+      var tx = isRit(i) ? '<b>' + esc((i.c ? i.c + " " : "") + i.nr) + '</b>' + (i.k === "ps" ? '<span class="pltg">' + esc(W("meerijden", "voyage")) + '</span>' : '') + ' ' + esc(iName(i)) + ' → ' + esc(iName(i, true)) + (i.sp ? ' · ' + W("spoor ", "voie ") + esc(i.sp) : '')
         : i.k === "pz" ? W("Pauze", "Pause") + ' · ' + esc(iName(i)) + ' · ' + Math.round((i.t1 - i.t0) / 6e4) + ' min'
         : W("Reserve", "Réserve") + ' · ' + esc(iName(i)) + ' · ' + W("tot ", "jusqu’à ") + hm(i.t1);
       var del = lock === "ed" ? (ED && ED.bij && i.t0 <= now ? '<span aria-label="vast">🔒</span>' : '<button type="button" class="x" data-del="' + k + '" aria-label="' + esc(W("Weghalen", "Retirer")) + '">✕</button>') : '';
       return '<li class="' + cls.trim() + '"><span class="tm">' + hm(i.t0) + '</span><span>' + tx + '</span>' + del + '</li>' + (lock === "ed" ? warn(items, k) : '');
-    }).join("") + '</ol>';
+    }).join("") + be(end, "Uit dienst", "Fin de service") + '</ol>';
   }
   function card(v) {
-    var s = state(v), p = v.pend, q = v.req, show = p && p.st === "open" && p.items ? p.items : v.items;
-    var h = '<div class="pc ' + (s ? s[0] : "") + '"><h5>' + esc(v.nm) + '<small>' + esc(v.pid) + '</small></h5><div class="ps">' + esc(fnTx(v.fn)) + ' · ' + hm(v.items[0].t0) + '–' + hm(v.items[v.items.length - 1].t1) + '</div>' +
-      (s ? '<div class="pst ' + s[0] + '">' + esc(s[1]) + '</div>' : '') + rows(show, p && p.st === "open" ? v.items : null) +
+    var s = state(v), p = v.pend, q = v.req, po = p && p.st === "open" && p.items, show = po ? p.items : v.items, B = po && "beg" in p ? p.beg : v.beg, E = po && "end" in p ? p.end : v.end;
+    var h = '<div class="pc ' + (s ? s[0] : "") + '"><h5>' + esc(v.nm) + '<small>' + esc(v.pid) + '</small></h5><div class="ps">' + esc(fnTx(v.fn)) + ' · ' + hm(B ? B.t : v.items[0].t0) + '–' + hm(E ? E.t : v.items[v.items.length - 1].t1) + '</div>' +
+      (s ? '<div class="pst ' + s[0] + '">' + esc(s[1]) + '</div>' : '') + rows(show, po ? v.items : null, null, B, E) +
       '<div class="pa">' + (ADM() || DAY === today() ? '<button type="button" data-ed="' + esc(v.pid) + '">' + esc(DAY === today() ? W("Bijsturen", "Réguler") : W("Bewerken", "Modifier")) + '</button>' : '') +
       (q && q.st === "open" ? '<button type="button" data-keep="' + esc(v.pid) + '">' + esc(W("Geen wijziging", "Pas de changement")) + '</button>' : '') +
       '<button type="button" data-log="' + esc(v.pid) + '" aria-expanded="' + !!OPENLOG[v.pid] + '">' + esc(W("Logboek", "Journal")) + '</button></div>';
     if (OPENLOG[v.pid]) h += '<div class="plg">' + (v.log || []).slice(0, 12).map(function (l) { return '<div><span>' + hm(l.t) + '</span>' + esc(logTx(l)) + '</div>'; }).join("") + '</div>';
     return h + '</div>';
   }
-  function logTx(l) { var M = { plan: ["gepland", "planifié"], wijz: ["aangepast", "modifié"], bij: ["bijgestuurd", "régulé"], ok: ["akkoord", "d’accord"], nok: ["niet akkoord", "pas d’accord"], req: ["bijsturing gevraagd", "régulation demandée"], keep: ["geen wijziging", "pas de changement"] }, m = M[l.a]; return (m ? W(m[0], m[1]) : l.a) + (l.x && l.a !== "ok" ? " · " + l.x : ""); }
+  function logTx(l) { var M = { plan: ["gepland", "planifié"], wijz: ["aangepast", "modifié"], bij: ["bijgestuurd", "régulé"], ok: ["akkoord", "d’accord"], nok: ["niet akkoord", "pas d’accord"], req: ["bijsturing gevraagd", "régulation demandée"], keep: ["geen wijziging", "pas de changement"], uit: ["uit dienst", "fin de service"] }, m = M[l.a]; return (m ? W(m[0], m[1]) : l.a) + (l.x && l.a !== "ok" ? " · " + l.x : ""); }
   function overview() {
     var t = today(), h = '<div class="pldb"><button type="button" data-day="-1" aria-label="' + esc(W("Vorige dag", "Jour précédent")) + '">‹</button><h3>' + esc(dayTx(DAY)) + '</h3>' +
       (DAY !== t ? '<button type="button" data-day="0">' + esc(W("Vandaag", "Aujourd’hui")) + '</button>' : '') + '<button type="button" data-day="1" aria-label="' + esc(W("Volgende dag", "Jour suivant")) + '">›</button>' +
@@ -169,11 +178,56 @@
     if (d && d !== DAY) DAY = d;
     var v = pid && (LIST || []).concat(INBOX).filter(function (x) { return x.pid === pid && x.d === DAY; })[0];
     var base = v ? (v.pend && v.pend.st === "open" && v.pend.items ? v.pend.items : v.items) : [];
-    ED = { pid: v ? v.pid : "", nm: v ? v.nm : "", rev: v ? v.rev : 0, items: JSON.parse(JSON.stringify(base)), bij: !!(v && DAY === today()), had: !!v, x: "" };
+    var po = v && v.pend && v.pend.st === "open" && v.pend.items, B = v ? (po && "beg" in v.pend ? v.pend.beg : v.beg) : null, E = v ? (po && "end" in v.pend ? v.pend.end : v.end) : null;
+    ED = { pid: v ? v.pid : "", nm: v ? v.nm : "", rev: v ? v.rev : 0, items: JSON.parse(JSON.stringify(base)), bij: !!(v && DAY === today()), had: !!v, x: "",
+      beg: B ? Object.assign({}, B) : null, end: E ? Object.assign({}, E) : null, bAuto: !B, eAuto: !E, sp: v ? spOf(v.pid) : "" };
+    if (v && !B && !E) ends();
     ADD = { k: "rit", st: "", tm: "", deps: null, pick: null, dur: 30, t1: "" }; addDefaults();
-    VIEW = "ed"; MSG = ""; BAD = false; draw(); net().then(function () { if (VIEW === "ed") { addDefaults(); draw(); } }).catch(function () { MSG = W("HS-net kon niet laden.", "Le réseau CFH n’a pas pu être chargé."); BAD = true; draw(); });
+    VIEW = "ed"; MSG = ""; BAD = false; draw(); net().then(function () { if (VIEW === "ed") { if (ED.beg && !ED.beg.a) { var b = stObj(ED.beg.an); if (b) ED.beg = Object.assign(b, { t: ED.beg.t }); } if (ED.end && !ED.end.a) { var e = stObj(ED.end.an); if (e) ED.end = Object.assign(e, { t: ED.end.t }); } addDefaults(); draw(); } }).catch(function () { MSG = W("HS-net kon niet laden.", "Le réseau CFH n’a pas pu être chargé."); BAD = true; draw(); });
   }
   function last() { return ED.items[ED.items.length - 1] || null; }
+  function spOf(pid) { return ((PERS || []).filter(function (p) { return p.pid === pid; })[0] || {}).sp || ""; }
+  function stObj(name) { var s = window.HS && HS.net && HS.net.get() ? stFind(name) : null; return s ? { a: s.id, an: s.n, anf: s.nf || s.n } : name ? { a: "", an: name, anf: name } : null; }
+  /* begin en eind automatisch: standplaats (of het eerste/laatste station), 15 min voor de eerste en 10 min na de laatste rit; met de hand aangepast = blijft staan */
+  function ends() {
+    var f = ED.items[0], l = last(); if (!f) return;
+    if (ED.bAuto) { var b = ED.sp ? stObj(ED.sp) : { a: f.a, an: f.an, anf: f.anf }; if (b) ED.beg = Object.assign(b, { t: f.t0 - 15 * 6e4 }); }
+    else if (ED.beg && ED.beg.t > f.t0) ED.beg.t = f.t0;
+    if (ED.eAuto) { var e = ED.sp ? stObj(ED.sp) : (function (x) { return { a: x.id, an: x.n, anf: x.nf }; })(endSt(l)); if (e) ED.end = Object.assign(e, { t: l.t1 + 10 * 6e4 }); }
+    else if (ED.end && ED.end.t < l.t1) ED.end.t = l.t1;
+  }
+  /* een trein om te passagieren van→naar, vertrek na "na"; voor = uiterlijk aankomen (optioneel) */
+  function ride(from, to, na, voor) {
+    if (!from || !to || !(window.HS && HS.net && HS.net.get())) return null;
+    var D = HS.net.departures(from, new Date(na), 40) || [], best = null;
+    D.forEach(function (e) { if (best || e.pass || e.np || e.x || !e.trip || !e.trip.stops) return; var S = e.trip.stops;
+      for (var k = e.j + 1; k < S.length; k++) if (S[k].s === to && !S[k].ps) { var arr = HS.net.ms(e.trip, S[k].arr); if (!voor || arr <= voor) best = { e: e, k: k, arr: arr }; return; } });
+    return best;
+  }
+  function psItem(r) { var e = r.e, tr = e.trip, a = tr.stops[e.j].s, b = tr.stops[r.k].s;
+    return { k: "ps", nr: String(e.nr || ""), c: HS.net.catTx(e.line.cat, false) || "", a: a, an: stName(a, false), anf: stName(a, true), b: b, bn: stName(b, false), bnf: stName(b, true), t0: e.pt, t1: r.arr, sp: String(e.tr || "") }; }
+  var SUG = {};
+  function checks() {
+    var f = ED.items[0], l = last(), h = ""; SUG = {}; if (!f) return "";
+    if (ED.beg && ED.beg.t > f.t0) h += '<div class="plchk bad"><b>' + esc(W("Aanmelden ligt na de eerste rit.", "La prise de service est après le premier train.")) + '</b></div>';
+    if (ED.end && ED.end.t < l.t1) h += '<div class="plchk bad"><b>' + esc(W("Uit dienst ligt voor het einde van de laatste rit.", "La fin de service précède la fin du dernier train.")) + '</b></div>';
+    if (ED.beg && ED.beg.a && f.a && ED.beg.a !== f.a) {
+      var r1 = ride(ED.beg.a, f.a, ED.beg.t, f.t0 - 3 * 6e4); if (r1) SUG.b = psItem(r1);
+      h += '<div class="plchk"><b>' + esc(W("Aanmelden in " + bName(ED.beg) + ", eerste rit vanaf " + iName(f) + ".", "Prise de service à " + bName(ED.beg) + ", premier train depuis " + iName(f) + ".")) + '</b>' + esc(W("Hoe komt " + (ED.pid || "de collega") + " daar?", "Comment " + (ED.pid || "le collègue") + " s’y rend-il ?")) +
+        '<div class="row">' + (SUG.b ? '<button type="button" class="sug" data-sug="b">' + esc(W("Passagieren met ", "Voyager avec ") + SUG.b.nr + " " + hm(SUG.b.t0) + " → " + iName(SUG.b, true) + W(" (aan ", " (arr. ") + hm(SUG.b.t1) + ")") + '</button>' : '') + '<button type="button" data-fixb="1">' + esc(W("Aanmelden in ", "Prise de service à ") + iName(f)) + '</button></div></div>';
+    }
+    var le = endSt(l);
+    if (ED.end && ED.end.a && le.id && ED.end.a !== le.id) {
+      var r2 = ride(le.id, ED.end.a, l.t1 + 2 * 6e4, null); if (r2) SUG.e = psItem(r2);
+      h += '<div class="plchk"><b>' + esc(W("Laatste rit eindigt in " + iName(l, true) + ", uit dienst in " + bName(ED.end) + ".", "Le dernier train arrive à " + iName(l, true) + ", fin de service à " + bName(ED.end) + ".")) + '</b>' + esc(W("Hoe komt " + (ED.pid || "de collega") + " daar? Passagieren met een trein:", "Comment " + (ED.pid || "le collègue") + " s’y rend-il ? Voyager avec un train :")) +
+        '<div class="row">' + (SUG.e ? '<button type="button" class="sug" data-sug="e">' + esc(W("Passagieren met ", "Voyager avec ") + SUG.e.nr + " " + hm(SUG.e.t0) + " → " + iName(SUG.e, true) + W(" (aan ", " (arr. ") + hm(SUG.e.t1) + ")") + '</button>' : '') + '<button type="button" data-fixe="1">' + esc(W("Uit dienst in ", "Fin de service à ") + iName(l, true)) + '</button></div></div>';
+    } else if (ED.end && ED.beg && f) h += '<div class="plchk ok">✓ ' + esc(W("Sluit aan: aanmelden in " + bName(ED.beg) + ", uit dienst in " + bName(ED.end) + ".", "Cohérent : prise de service à " + bName(ED.beg) + ", fin à " + bName(ED.end) + ".")) + '</div>';
+    return h;
+  }
+  function endRow(k, x) {
+    var nl = k === "b" ? "Aanmelden in" : "Uit dienst in", fr = k === "b" ? "Prise de service à" : "Fin de service à", isSp = ED.sp && x && bName(x).toLowerCase() === String(ED.sp).toLowerCase();
+    return '<div class="plend"><span class="ico" aria-hidden="true">' + (k === "b" ? "▶" : "■") + '</span><label class="abf"><span>' + esc(W(nl, fr)) + '</span><input id="pl' + k + 's" list="plstl" autocomplete="off" value="' + esc(bName(x)) + '"></label><label class="abf"><span>' + esc(W("Om", "À")) + '</span><input id="pl' + k + 't" type="time" value="' + (x ? hhmm(x.t) : "") + '"></label><span class="std">' + (isSp ? esc(W("= standplaats", "= résidence")) : "") + '</span></div>';
+  }
   function hhmm(t) { var d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
   function at(tm) { return new Date(DAY + "T" + (tm || "00:00")).getTime(); }
   function addDefaults() { var l = last(); if (l) { var e = endSt(l); ADD.st = F() ? e.nf || e.n : e.n; ADD.tm = hhmm(l.t1); } else { ADD.tm = ADD.tm || (DAY === today() ? hhmm(Date.now() + 10 * 6e4) : "06:00"); } ADD.deps = null; ADD.pick = null; if (ADD.st && window.HS && HS.net && HS.net.get()) deps(); }
@@ -186,8 +240,8 @@
     if (!k) return ""; var p = items[k - 1], c = items[k], pe = endSt(p).id, gap = Math.round((c.t0 - p.t1) / 6e4);
     if (c.t0 < p.t1) return '<li class="plw bad">⚠ ' + esc(W("Valt over het vorige onderdeel heen.", "Chevauche l’élément précédent.")) + '</li>';
     if (pe && c.a && pe !== c.a) return '<li class="plw">⚠ ' + esc(W("Sluit niet aan: ", "Ne se suit pas : ") + iName(p, true) + " ≠ " + iName(c)) + '</li>';
-    if (p.k === "rit" && c.k === "rit" && gap < 3) return '<li class="plw">⚠ ' + esc(W("Krappe overstap: ", "Correspondance courte : ") + gap + " min") + '</li>';
-    if (gap > 60 && c.k === "rit" && p.k === "rit") return '<li class="plw">ℹ ' + esc(W(gap + " min zonder pauze of reserve.", gap + " min sans pause ni réserve.")) + '</li>';
+    if (isRit(p) && isRit(c) && gap < 3) return '<li class="plw">⚠ ' + esc(W("Krappe overstap: ", "Correspondance courte : ") + gap + " min") + '</li>';
+    if (gap > 60 && isRit(c) && isRit(p)) return '<li class="plw">ℹ ' + esc(W(gap + " min zonder pauze of reserve.", gap + " min sans pause ni réserve.")) + '</li>';
     return "";
   }
   function editor() {
@@ -201,13 +255,16 @@
         var busy = taken.indexOf(p.pid) >= 0; return '<button type="button" data-pid="' + esc(p.pid) + '" aria-pressed="' + (ED.pid === p.pid) + '"' + (busy ? ' disabled title="' + esc(W("Heeft al een dienst op deze dag", "A déjà un service ce jour-là")) + '"' : '') + '>' + esc(p.nm) + '<small>' + esc(p.pid + " · " + fnTx(p.fn)) + (busy ? " · " + esc(W("al ingepland", "déjà planifié")) : "") + '</small></button>'; }).join("") + '</div>' : '<p class="abnote">' + esc(W("Nog niemand in het register. Voeg collega’s toe bij HS-personeel.", "Personne dans le registre. Ajoute des collègues dans Personnel CFH.")) + '</p>') + '</section>';
     } else h += '<section class="plsec"><h4>' + esc(W("Collega", "Collègue")) + '</h4><b>' + esc(ED.nm) + ' · ' + esc(ED.pid) + '</b></section>';
     // onderdelen
-    h += '<section class="plsec"><h4>' + esc(W("Dienst", "Service")) + (ED.items.length ? ' · ' + hm(ED.items[0].t0) + '–' + hm(last().t1) : '') + '</h4>' + (ED.items.length ? rows(ED.items, v && ED.bij ? v.items : null, "ed") : '<p class="abnote">' + esc(W("Nog leeg. Voeg hieronder ritten, pauzes of reserve toe.", "Encore vide. Ajoute ci-dessous des trains, des pauses ou de la réserve.")) + '</p>') + '</section>';
+    var net1 = window.HS && HS.net && HS.net.get(), S1 = net1 ? (net1.st || []) : [];
+    h += '<section class="plsec"><h4>' + esc(W("Dienst", "Service")) + (ED.items.length ? ' · ' + hm(ED.beg ? ED.beg.t : ED.items[0].t0) + '–' + hm(ED.end ? ED.end.t : last().t1) : '') + '</h4>' +
+      '<datalist id="plstl">' + S1.map(function (s) { return '<option value="' + esc(F() ? s.nf || s.n : s.n) + '">'; }).join("") + '</datalist>' +
+      (ED.items.length ? endRow("b", ED.beg) + rows(ED.items, v && ED.bij ? v.items : null, "ed", ED.beg, ED.end) + checks() + endRow("e", ED.end) : '<p class="abnote">' + esc(W("Nog leeg. Voeg hieronder ritten, pauzes of reserve toe. Aanmelden en uit dienst komen dan vanzelf op de standplaats.", "Encore vide. Ajoute ci-dessous des trains, des pauses ou de la réserve. La prise et la fin de service se mettent sur la résidence.")) + '</p>') + '</section>';
     // toevoegen
     var net0 = window.HS && HS.net && HS.net.get(), S = net0 ? (net0.st || []) : [];
-    h += '<section class="plsec"><h4>' + esc(W("Toevoegen", "Ajouter")) + '</h4><div class="pltab" role="group">' + [["rit", W("Rit", "Train")], ["pz", W("Pauze", "Pause")], ["res", W("Reserve", "Réserve")]].map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (ADD.k === x[0]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div>' +
-      '<datalist id="plstl">' + S.map(function (s) { return '<option value="' + esc(F() ? s.nf || s.n : s.n) + '">'; }).join("") + '</datalist>';
+    h += '<section class="plsec"><h4>' + esc(W("Toevoegen", "Ajouter")) + '</h4><div class="pltab" role="group">' + [["rit", W("Rit", "Train")], ["ps", W("Passagieren", "Voyager")], ["pz", W("Pauze", "Pause")], ["res", W("Reserve", "Réserve")]].map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (ADD.k === x[0]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div>' +
+      (ADD.k === "ps" ? '<p class="abmsg">' + esc(W("Meerijden als reiziger om op je plek te komen. Telt niet als dienstrit.", "Voyager comme passager pour rejoindre ton poste. Ne compte pas comme train de service.")) + '</p>' : '') + (ED.items.length ? '' : '<datalist id="plstl">' + S.map(function (s) { return '<option value="' + esc(F() ? s.nf || s.n : s.n) + '">'; }).join("") + '</datalist>');
     if (!net0) h += '<p class="abnote">' + T("HS-net laden…", "Chargement du réseau…") + '</p>';
-    else if (ADD.k === "rit") {
+    else if (ADD.k === "rit" || ADD.k === "ps") {
       h += '<div class="plrow"><label class="abf"><span>' + esc(W("Vanaf station", "Depuis la gare")) + '</span><input id="plst" list="plstl" autocomplete="off" value="' + esc(ADD.st) + '"></label><label class="abf" style="flex:0 1 130px"><span>' + esc(W("Vanaf", "À partir de")) + '</span><input id="pltm" type="time" value="' + esc(ADD.tm) + '"></label></div>';
       if (ADD.pick) {
         var e = ADD.pick, tr = e.trip, nx = tr.stops.slice(e.j + 1).filter(function (x) { return !x.ps; });
@@ -228,18 +285,18 @@
   function addRit(e, k) {
     var tr = e.trip, nx = tr.stops.slice(e.j + 1).filter(function (x) { return !x.ps; }), x = nx[k]; if (!x) return;
     var a = tr.stops[e.j].s;
-    ED.items.push({ k: "rit", nr: String(e.nr || ""), c: HS.net.catTx(e.line.cat, false) || "", a: a, an: stName(a, false), anf: stName(a, true), b: x.s, bn: stName(x.s, false), bnf: stName(x.s, true), t0: e.pt, t1: HS.net.ms(tr, x.arr), sp: String(e.tr || "") });
-    ED.items.sort(function (p, q) { return p.t0 - q.t0; }); addDefaults(); MSG = ""; draw();
+    ED.items.push({ k: ADD.k === "ps" ? "ps" : "rit", nr: String(e.nr || ""), c: HS.net.catTx(e.line.cat, false) || "", a: a, an: stName(a, false), anf: stName(a, true), b: x.s, bn: stName(x.s, false), bnf: stName(x.s, true), t0: e.pt, t1: HS.net.ms(tr, x.arr), sp: String(e.tr || "") });
+    ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); var kk = ADD.k; addDefaults(); ADD.k = kk; MSG = ""; draw();
   }
   function addX() {
     var s = stFind(($("plst") || {}).value), t0 = at(($("pltm") || {}).value), t1 = ADD.k === "pz" ? t0 + Math.max(5, Math.min(180, +($("pldur") || {}).value || 30)) * 6e4 : at(($("plt1") || {}).value);
     if (!s) { MSG = W("Kies een station uit de lijst.", "Choisis une gare dans la liste."); BAD = true; draw(); return; }
     if (!(t1 > t0)) { MSG = W("De eindtijd moet na de begintijd liggen.", "L’heure de fin doit suivre l’heure de début."); BAD = true; draw(); return; }
-    ED.items.push({ k: ADD.k, a: s.id, an: s.n, anf: s.nf || s.n, t0: t0, t1: t1 }); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ADD.k = "rit"; addDefaults(); MSG = ""; draw();
+    ED.items.push({ k: ADD.k, a: s.id, an: s.n, anf: s.nf || s.n, t0: t0, t1: t1 }); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); ADD.k = "rit"; addDefaults(); MSG = ""; draw();
   }
   function save() {
     var b = $("pld").querySelector("[data-save]"); if (b) b.disabled = true;
-    api({ op: "save", d: DAY, pid: ED.pid, rev: ED.rev, items: ED.items, x: ED.x }).then(function (j) {
+    api({ op: "save", d: DAY, pid: ED.pid, rev: ED.rev, items: ED.items, beg: ED.beg, end: ED.end, x: ED.x }).then(function (j) {
       if (j.ok) { MSG = j.bij ? W("Bijgestuurd. " + ED.nm + " krijgt de wijziging in HS In dienst.", "Régulé. " + ED.nm + " reçoit la modification dans CFH En service.") : W("Dienst opgeslagen.", "Service enregistré."); BAD = false; VIEW = "ov"; ED = null; load(); return; }
       MSG = errTx(j); BAD = true; if (j.error === "rev" && j.cur) { ED.rev = j.cur.rev; } draw();
     }).catch(function () { MSG = W("Geen verbinding met de Worker.", "Pas de connexion avec le Worker."); BAD = true; draw(); });
@@ -254,9 +311,12 @@
       api({ op: "keep", d: v.d, pid: v.pid, rev: v.rev }).then(function (j) { MSG = j.ok ? W("Beantwoord: " + v.nm + " volgt de oorspronkelijke dienst.", "Répondu : " + v.nm + " suit son service d’origine.") : errTx(j); BAD = !j.ok; load(); }); return; }
     if (ds.back) { VIEW = "ov"; ED = null; MSG = ""; draw(); load(); return; }
     if (!ED) return;
-    if (ds.pid) { ED.pid = ds.pid; ED.nm = ((PERS || []).filter(function (p) { return p.pid === ds.pid; })[0] || {}).nm || ds.pid; draw(); return; }
-    if (ds.del) { ED.items.splice(+ds.del, 1); addDefaults(); draw(); return; }
-    if (ds.k) { ADD.k = ds.k; if (ds.k !== "rit") { var l = last(); ADD.st = l ? iName(l, true) : ADD.st; ADD.tm = l ? hhmm(l.t1) : ADD.tm; ADD.t1 = l ? hhmm(l.t1 + 2 * 36e5) : ""; } else addDefaults(); draw(); return; }
+    if (ds.pid) { ED.pid = ds.pid; ED.nm = ((PERS || []).filter(function (p) { return p.pid === ds.pid; })[0] || {}).nm || ds.pid; ED.sp = spOf(ds.pid); ED.bAuto = ED.eAuto = true; ends(); draw(); return; }
+    if (ds.del) { ED.items.splice(+ds.del, 1); ends(); addDefaults(); draw(); return; }
+    if (ds.sug) { var it = SUG[ds.sug]; if (!it) return; ED.items.push(it); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); if (ds.sug === "e" && ED.end && ED.end.t < it.t1 + 5 * 6e4) ED.end.t = it.t1 + 10 * 6e4; ends(); draw(); return; }
+    if (ds.fixb) { var f0 = ED.items[0]; ED.beg = { a: f0.a, an: f0.an, anf: f0.anf, t: ED.beg ? Math.min(ED.beg.t, f0.t0) : f0.t0 - 15 * 6e4 }; ED.bAuto = false; draw(); return; }
+    if (ds.fixe) { var l0 = endSt(last()); ED.end = { a: l0.id, an: l0.n, anf: l0.nf, t: ED.end ? Math.max(ED.end.t, last().t1) : last().t1 + 10 * 6e4 }; ED.eAuto = false; draw(); return; }
+    if (ds.k) { ADD.k = ds.k; if (ds.k !== "rit" && ds.k !== "ps") { var l = last(); ADD.st = l ? iName(l, true) : ADD.st; ADD.tm = l ? hhmm(l.t1) : ADD.tm; ADD.t1 = l ? hhmm(l.t1 + 2 * 36e5) : ""; } else addDefaults(); draw(); return; }
     if (ds.dep) { ADD.pick = ADD.deps[+ds.dep]; draw(); return; }
     if (ds.unpick) { ADD.pick = null; draw(); return; }
     if (ds.off) { addRit(ADD.pick, +ds.off); return; }
@@ -267,8 +327,10 @@
   }
   function change(e) {
     if (!ED || !ADD) return; var id = e.target.id;
+    if (/^pl[be][st]$/.test(id)) { var k = id[2], key = k === "b" ? "beg" : "end", cur = ED[key] || {}; if (id[3] === "s") { var o = stObj(e.target.value); if (o) ED[key] = Object.assign(o, { t: cur.t || (k === "b" ? ED.items[0].t0 - 15 * 6e4 : last().t1 + 10 * 6e4) }); }
+      else if (e.target.value) ED[key] = Object.assign({}, cur, { t: at(e.target.value) }); ED[k === "b" ? "bAuto" : "eAuto"] = false; draw(); return; }
     if (id === "plst") ADD.st = e.target.value; else if (id === "pltm") ADD.tm = e.target.value; else if (id === "pldur") ADD.dur = e.target.value; else if (id === "plt1") ADD.t1 = e.target.value; else return;
-    if (ADD.k === "rit" && (id === "plst" || id === "pltm")) { ADD.pick = null; if (window.HS && HS.net && HS.net.get()) deps(); draw(); var f = $(id); if (f && id === "pltm") f.focus(); }
+    if ((ADD.k === "rit" || ADD.k === "ps") && (id === "plst" || id === "pltm")) { ADD.pick = null; if (window.HS && HS.net && HS.net.get()) deps(); draw(); var f = $(id); if (f && id === "pltm") f.focus(); }
   }
   window.HSPlanning = { open: open, edit: function (pid, d) { open(); edit(pid, d); }, load: load };
 })();

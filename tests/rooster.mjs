@@ -118,6 +118,33 @@ ok(r.ok, "dienst van morgen verwijderd");
 r = await call(ADM, { op: "save", d: "2020-01-01", pid: "HS-102", rev: 0, items: D0 });
 ok(r.error === "voorbij", "geen diensten in het verleden plannen");
 
+// 10. begin, eind en passagieren
+const T2 = Date.parse(tomorrow + "T06:00:00+01:00"), ps = (nr, a, b, t0, t1) => Object.assign(rit(nr, a, b, t0, t1), { k: "ps" });
+const beg = { a: "diest", an: "Diest", anf: "Diest", t: T2 + 30 * min }, end = { a: "diest", an: "Diest", anf: "Diest", t: T2 + 300 * min };
+const DD = [rit("3006", "Diest", "Turnhout", T2 + 42 * min, T2 + 90 * min), rit("3017", "Turnhout", "Lier", T2 + 200 * min, T2 + 250 * min), ps("3022", "Lier", "Diest", T2 + 252 * min, T2 + 284 * min)];
+r = await call(ADM, { op: "save", d: tomorrow, pid: "HS-102", rev: 0, items: DD, beg, end });
+ok(r.ok && r.dienst.beg.an === "Diest" && r.dienst.end.t === end.t && r.dienst.items[2].k === "ps", "dienst met aanmelden, uit dienst en een meerijdrit (passagieren) opgeslagen");
+r = await call(ADM, { op: "save", d: tomorrow, pid: "HS-102", rev: 1, items: DD, beg: Object.assign({}, beg, { t: T2 + 60 * min }), end });
+ok(r.error === "ends", "aanmelden na de eerste rit wordt geweigerd");
+r = await call(ADM, { op: "save", d: tomorrow, pid: "HS-102", rev: 1, items: DD, beg, end: Object.assign({}, end, { t: T2 + 270 * min }) });
+ok(r.error === "ends", "uit dienst voor het einde van de laatste rit wordt geweigerd");
+r = await call(P102, { op: "mine" });
+ok(r.list.find((x) => x.d === tomorrow).end.an === "Diest", "collega ziet zijn uit-dienst-station");
+// bijsturen: alleen het eindstation verandert → wacht op akkoord
+const T0 = Date.now(), b2 = { a: "diest", an: "Diest", anf: "Diest", t: T0 - 60 * min }, I2 = [rit("3011", "Diest", "Lier", T0 - 50 * min, T0 + 20 * min)];
+await call(ADM, { op: "save", d: today, pid: "HS-103", rev: 0, items: I2, beg: b2, end: { a: "lier", an: "Lier", anf: "Lier", t: T0 + 30 * min } });
+let v10 = (await call(ADM, { op: "list", d: today })).list.find((x) => x.pid === "HS-103");
+r = await call(ADM, { op: "save", d: today, pid: "HS-103", rev: v10.rev, items: I2, beg: Object.assign({}, b2, { an: "Elders", t: T0 - 70 * min }), end: { a: "turnhout", an: "Turnhout", anf: "Turnhout", t: T0 + 40 * min } });
+ok(r.ok && r.bij && r.dienst.pend.end.an === "Turnhout" && r.dienst.end.an === "Lier", "ander eindstation = bijsturing: wacht op akkoord, oude eindstation geldt nog");
+ok(r.dienst.pend.beg.an === "Diest", "al aangemeld: het begin ligt vast (Elders wordt genegeerd)");
+r = await call(P103, { op: "ack", ok: true });
+ok(r.ok && r.dienst.end.an === "Turnhout" && r.dienst.beg.an === "Diest", "akkoord: nieuw eindstation geldt");
+// uit dienst op een ander station
+r = await call(P103, { op: "uit", st: "Lier" });
+ok(r.ok && r.dienst.uit.elders && r.dienst.log[0].a === "uit" && /gepland: Turnhout/.test(r.dienst.log[0].x), "uit dienst in Lier in plaats van Turnhout: in het logboek");
+r = await call(P103, { op: "uit", st: "Turnhout" });
+ok(r.ok && !r.dienst.uit.elders, "uit dienst op het geplande station: geen afwijking");
+
 globalThis.fetch = realFetch;
 console.log("\n" + (n - fails) + " van " + n + " tests geslaagd");
 if (fails) process.exit(1);

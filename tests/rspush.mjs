@@ -138,6 +138,15 @@ ok(r.ok && !r.on && !SENT.length, "meldingen uit: geen seintjes meer");
 r = await call(P102, { op: "psub", sub: { endpoint: "https://evil.example/x", keys: s1.keys } });
 ok(r.error === "endpoint", "alleen echte pushdiensten");
 
+// 10b. bijsturen met een ander eindstation: de melding zegt het erbij
+const s4 = await phone("sara-2"); await call(P103, { op: "psub", sub: s4, lang: "nl" });
+const I4 = [rit("3017", "Turnhout", "Lier", now - 20 * min, now + 30 * min)];
+await call(ADM, { op: "save", d: today, pid: "HS-103", rev: 0, items: I4, end: { a: "lier", an: "Lier", anf: "Lier", t: now + 40 * min } });
+SENT = []; v = (await call(ADM, { op: "list", d: today })).list.find((x) => x.pid === "HS-103");
+await call(ADM, { op: "save", d: today, pid: "HS-103", rev: v.rev, items: I4, end: { a: "diest", an: "Diest", anf: "Diest", t: now + 90 * min } });
+m = last(s4.endpoint);
+ok(m && m.title === "HS · Je dienst is gewijzigd" && m.body === "Je dienst eindigt nu in Diest om " + hm(now + 90 * min) + ". Tik om akkoord te geven.", "ander eindstation: 'Je dienst eindigt nu in Diest om …'");
+
 // 11. zonder cron (zoals wissel-proef) draait alleen de nachtelijke wissel, niet de minuutklok
 SENT = []; await W.scheduled({}, env, ctx); await flush();
 ok(!SENT.length, "scheduled() zonder minuutklok stuurt geen dienstmeldingen");

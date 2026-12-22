@@ -236,7 +236,7 @@ async function handle(req, env, ctx) {
       const adm = me.role !== "pers";
       if (b.op !== "list" && !adm) return out({ ok: false, error: "rol" }, 403);
       const AU = adm ? (await kern(env, { op: "get", k: "hsauth" })).v || {} : {};
-      const pub = (o) => Object.keys(o).map((pid) => Object.assign({ pid, nm: o[pid].nm, fn: o[pid].fn, tr: !!o[pid].tr }, adm ? { auth: authPub(AU[pid]) } : {})).sort((a, c) => a.pid.localeCompare(c.pid, undefined, { numeric: true }));
+      const pub = (o) => Object.keys(o).map((pid) => Object.assign({ pid, nm: o[pid].nm, fn: o[pid].fn, tr: !!o[pid].tr, sp: o[pid].sp || "" }, adm ? { auth: authPub(AU[pid]) } : {})).sort((a, c) => a.pid.localeCompare(c.pid, undefined, { numeric: true }));
       const all = async () => (await kern(env, { op: "get", k: "hspers" })).v || {};
       const okPid = (v) => { v = String(v || "").trim().toUpperCase(); return /^[A-Z0-9-]{1,12}$/.test(v) ? v : ""; };
       if (b.op === "list") return out({ ok: true, role: me.role, list: pub(await all()) });
@@ -248,7 +248,8 @@ async function handle(req, env, ctx) {
         const fn = PERS_FN.includes(b.fn) ? b.fn : "ov", A = await all();
         if (pid !== old && A[pid]) return out({ ok: false, error: "piddub" }, 409);
         if (old && old !== pid) { await kern(env, { op: "mset", k: "hspers", key: old, val: null }); if (AU[old]) { await kern(env, { op: "mset", k: "hsauth", key: pid, val: AU[old] }); await kern(env, { op: "mset", k: "hsauth", key: old, val: null }); AU[pid] = AU[old]; delete AU[old]; await kern(env, { op: "sesDelPid", pid: old }); } }
-        await kern(env, { op: "mset", k: "hspers", key: pid, val: { nm, fn, tr: !!b.tr, t: Date.now() } });
+        const sp = String(b.sp || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 60); // standplaats: standaard begin- en eindstation in de planning
+        await kern(env, { op: "mset", k: "hspers", key: pid, val: { nm, fn, tr: !!b.tr, ...(sp ? { sp } : {}), t: Date.now() } });
         return out({ ok: true, list: pub(await all()) });
       }
       if (b.op === "del") { const pid = okPid(b.pid); if (pid) { await kern(env, { op: "mset", k: "hspers", key: pid, val: null }); await kern(env, { op: "mset", k: "hsauth", key: pid, val: null }); await kern(env, { op: "sesDelPid", pid }); delete AU[pid]; } return out({ ok: true, list: pub(await all()) }); }
@@ -1072,7 +1073,7 @@ const can = (pm, k) => !!pm && (pm.adm || pm.can.includes(k));
 async function mldScope(env, pm, b) {
   const R = (await kern(env, { op: "get", k: "hsrooster" })).v || {}, v = R[rsDay(0) + "|" + pm.pid], low = (x) => String(x || "").trim().toLowerCase();
   const tr = new Set((Array.isArray(b.tr) ? b.tr : []).slice(0, 3).map((x) => String(x).replace(/\D/g, "")).filter(Boolean)), st = new Set((Array.isArray(b.st) ? b.st : []).slice(0, 3).map(low).filter(Boolean));
-  for (const i of (v && v.items) || []) { if (i.k === "rit" && i.nr) tr.add(String(i.nr).replace(/\D/g, "")); [i.an, i.anf, i.bn, i.bnf].forEach((x) => x && st.add(low(x))); }
+  for (const i of ((v && v.items) || []).concat(v && v.beg ? [{ an: v.beg.an, anf: v.beg.anf }] : [], v && v.end ? [{ an: v.end.an, anf: v.end.anf }] : [])) { if (i.k === "rit" && i.nr) tr.add(String(i.nr).replace(/\D/g, "")); [i.an, i.anf, i.bn, i.bnf].forEach((x) => x && st.add(low(x))); }
   return (m) => { const w = (m && m.waar) || {}; return pm.fn === "co" ? w.t === "tr" && tr.has(String(w.tr || "").replace(/\D/g, "")) : pm.fn === "st" ? st.has(low(w.st)) : false; };
 }
 async function staffSes(env, token) { if (!token || typeof token !== "string" || token.length < 20 || token.length > 100) return null; const r = await kern(env, { op: "sesChk", token }); return r && r.ok ? r.s : null; }
@@ -2694,10 +2695,10 @@ function rsItems(a) {
   const o = [];
   for (const x of a) {
     if (!x || typeof x !== "object") return "items";
-    const k = x.k === "pz" ? "pz" : x.k === "res" ? "res" : "rit", t0 = Math.round(+x.t0), t1 = Math.round(+x.t1);
+    const k = x.k === "pz" ? "pz" : x.k === "res" ? "res" : x.k === "ps" ? "ps" : "rit", t0 = Math.round(+x.t0), t1 = Math.round(+x.t1); // ps = passagieren (meerijden als reiziger)
     if (!(t0 > 0 && t1 >= t0 && t1 - t0 <= 16 * 36e5)) return "items";
     const it = { k, t0, t1, a: rsTxt(x.a, 40), an: rsTxt(x.an, 60), anf: rsTxt(x.anf, 60) };
-    if (k === "rit") { Object.assign(it, { nr: rsTxt(x.nr, 12), b: rsTxt(x.b, 40), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf, 60), sp: rsTxt(x.sp, 8), c: rsTxt(x.c, 10) }); if (!it.nr || !it.an || !it.bn) return "items"; }
+    if (k === "rit" || k === "ps") { Object.assign(it, { nr: rsTxt(x.nr, 12), b: rsTxt(x.b, 40), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf, 60), sp: rsTxt(x.sp, 8), c: rsTxt(x.c, 10) }); if (!it.nr || !it.an || !it.bn) return "items"; }
     else if (!it.an) return "items";
     o.push(it);
   }
@@ -2705,6 +2706,8 @@ function rsItems(a) {
   for (let i = 1; i < o.length; i++) if (o[i].t0 < o[i - 1].t1) return "overlap";
   return o;
 }
+/* aanmelden (beg) en uit dienst (end): { a, an, anf, t }; zonder = afgeleid uit de eerste en laatste rit */
+function rsEnd(x) { if (x == null || x === "") return null; if (typeof x !== "object") return "ends"; const t = Math.round(+x.t), o = { a: rsTxt(x.a, 40), an: rsTxt(x.an, 60), anf: rsTxt(x.anf, 60), t }; return t > 0 && o.an ? o : "ends"; }
 function rsLog(v, a, x) { v.log = [{ t: Date.now(), a, x: rsTxt(x, 140) }].concat(v.log || []).slice(0, 60); }
 function rsFb(v, now) { const nx = (v.items || []).find((i) => i.k === "rit" && i.t0 > now); return Math.min(now + 15 * 6e4, nx ? nx.t0 - 5 * 6e4 : Infinity); }
 const RS_WTX = { rit: "haalt de volgende rit niet", uitval: "trein valt uit of rijdt niet verder", mat: "probleem met het materieel", stop: "moet eerder stoppen", tijd: "al over de diensttijd", bevoegd: "niet bevoegd voor dit materieel of deze lijn", anders: "anders" };
@@ -2731,15 +2734,18 @@ function rsPtx(kind, v, lang) {
   const dd = new Date(v.d + "T12:00:00Z"), td = rsDay(0), tm = rsDay(1);
   const wd = dd.toLocaleDateString(loc, { ...tz, weekday: "long", day: "numeric", month: "long" });
   const dag = v.d === td ? ["Vandaag", "Aujourd’hui", "Heute"][L] : v.d === tm ? ["Morgen", "Demain", "Morgen"][L] : wd.charAt(0).toUpperCase() + wd.slice(1);
-  const I = (kind === "bij" || kind === "rem") && v.pend && v.pend.items ? v.pend.items : v.items || [], i0 = I[0], iN = I[I.length - 1];
+  const P2 = (kind === "bij" || kind === "rem") && v.pend && v.pend.items, I = P2 ? v.pend.items : v.items || [], i0 = I[0], iN = I[I.length - 1];
+  const B = P2 && "beg" in v.pend ? v.pend.beg : v.beg, E = P2 && "end" in v.pend ? v.pend.end : v.end;
   let wat = "";
   if (v.pend && v.pend.items) { const J = JSON.stringify, os = (v.items || []).map(J), n1 = v.pend.items.find((i) => os.indexOf(J(i)) < 0);
     if (n1) wat = n1.k === "rit" ? ["Om {t} rij je {nr} naar {b}.", "À {t}, tu fais le {nr} vers {b}.", "Um {t} fährst du {nr} nach {b}."][L].replace("{t}", hm(n1.t0)).replace("{nr}", n1.nr).replace("{b}", nm(n1, true))
       : n1.k === "pz" ? ["Vanaf {t}: pauze in {a}.", "À partir de {t} : pause à {a}.", "Ab {t}: Pause in {a}."][L].replace("{t}", hm(n1.t0)).replace("{a}", nm(n1))
-      : ["Vanaf {t}: reserve in {a}.", "À partir de {t} : réserve à {a}.", "Ab {t}: Reserve in {a}."][L].replace("{t}", hm(n1.t0)).replace("{a}", nm(n1)); }
+      : n1.k === "ps" ? ["Om {t} rij je mee met {nr} naar {b}.", "À {t}, tu voyages avec le {nr} vers {b}.", "Um {t} fährst du mit {nr} nach {b} mit."][L].replace("{t}", hm(n1.t0)).replace("{nr}", n1.nr).replace("{b}", nm(n1, true))
+      : ["Vanaf {t}: reserve in {a}.", "À partir de {t} : réserve à {a}.", "Ab {t}: Reserve in {a}."][L].replace("{t}", hm(n1.t0)).replace("{a}", nm(n1));
+    const e0 = v.end || null; if (E && (!e0 || e0.a !== E.a || e0.an !== E.an)) wat = (wat ? wat + " " : "") + ["Je dienst eindigt nu in {s} om {t}.", "Ton service se termine maintenant à {s} à {t}.", "Dein Dienst endet jetzt in {s} um {t}."][L].replace("{s}", L === 1 ? E.anf || E.an : E.an).replace("{t}", hm(E.t)); }
   const nx = (v.items || []).find((i) => i.k === "rit" && i.t0 > Date.now());
   const P = RS_PT[kind][L], o = { dag, dag2: L === 0 ? (v.d === td ? "vandaag" : v.d === tm ? "morgen" : wd) : L === 1 ? (v.d === td ? "aujourd’hui" : v.d === tm ? "demain" : wd) : (v.d === td ? "heute" : v.d === tm ? "morgen" : wd),
-    van: i0 ? hm(i0.t0) : "", tot: iN ? hm(iN.t1) : "", st: i0 ? nm(i0) : "", wat, nx: nx ? [": {nr} om {t}", " : le {nr} à {t}", ": {nr} um {t}"][L].replace("{nr}", nx.nr).replace("{t}", hm(nx.t0)) : "" };
+    van: B ? hm(B.t) : i0 ? hm(i0.t0) : "", tot: E ? hm(E.t) : iN ? hm(iN.t1) : "", st: B ? (L === 1 ? B.anf || B.an : B.an) : i0 ? nm(i0) : "", wat, nx: nx ? [": {nr} om {t}", " : le {nr} à {t}", ": {nr} um {t}"][L].replace("{nr}", nx.nr).replace("{t}", hm(nx.t0)) : "" };
   const f = (x) => x.replace(/\{(\w+)\}/g, (m, k) => o[k] || "").replace(/\s+/g, " ").trim();
   return { title: ["HS · ", "CFH · ", "HE · "][L] + P[0], body: f(P[1]) };
 }
@@ -2796,6 +2802,15 @@ async function rooster(env, ctx, me, b) {
     return [{ ok: true, on: !b.uit, n: L.length }];
   }
   if (op === "pstat") { const pid = me.pid || (adm ? okPid(b.pid) : ""), ep = String(b.endpoint || ""); const L = ((await kern(env, { op: "get", k: "rspush" })).v || {})[pid] || []; return [{ ok: true, on: !!L.find((x) => x.endpoint === ep) }]; }
+  if (op === "uit") { // collega gaat uit dienst: in het logboek, en een seintje als het niet op het geplande station is
+    const pid = me.pid || (adm ? okPid(b.pid) : ""), key = today + "|" + pid, st = rsTxt(b.st, 60); if (!pid) return [{ ok: false, error: "pid" }, 400];
+    let dm = null;
+    const r = await upd(key, (v) => { const E = v.end, plan = E ? E.an : "", elders = !!(E && st && st.toLowerCase() !== String(E.an || "").toLowerCase() && st.toLowerCase() !== String(E.anf || "").toLowerCase());
+      v.uit = { t: now, st, elders }; rsLog(v, "uit", "uit dienst" + (st ? " in " + st : "") + (elders ? " (gepland: " + plan + ")" : ""));
+      if (elders) dm = ["Uit dienst op een ander station: " + (v.nm || pid), st + " in plaats van " + plan + " om " + dcHM(now) + "."]; return null; });
+    if (r[0].ok && dm) await rsDM(env, ctx, dm[0], r[0].dienst, [dm[1]], 0xffb020);
+    return r;
+  }
   if (op === "ack" || op === "req") {
     const d = RS_DAY.test(b.d || "") ? b.d : today, pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: false, error: "pid" }, 400];
     if (d !== today) return [{ ok: false, error: "dag" }, 400];
@@ -2803,7 +2818,7 @@ async function rooster(env, ctx, me, b) {
     const r = await upd(key, (v) => {
       if (op === "ack") {
         if (!v.pend || v.pend.st !== "open") return [{ ok: false, error: "al", dienst: v }, 409];
-        if (b.ok) { v.items = v.pend.items; v.pend = Object.assign({}, v.pend, { st: "ok", at: now, items: undefined, old: undefined }); rsLog(v, "ok", "akkoord"); }
+        if (b.ok) { v.items = v.pend.items; if ("beg" in v.pend) v.beg = v.pend.beg; if ("end" in v.pend) v.end = v.pend.end; v.pend = Object.assign({}, v.pend, { st: "ok", at: now, items: undefined, old: undefined, beg: undefined, end: undefined }); rsLog(v, "ok", "akkoord"); }
         else { const w = RS_WHY.includes(b.why) ? b.why : "anders"; v.pend.st = "nok"; v.pend.at = now; v.pend.why = w; v.pend.x = rsTxt(b.x, 140); rsLog(v, "nok", RS_WTX[w] + (v.pend.x ? ": " + v.pend.x : "")); dm = ["Niet akkoord: " + (v.nm || pid), RS_WTX[w] + (v.pend.x ? " · " + v.pend.x : ""), 0xff4136]; }
       } else {
         const w = RS_WHY.includes(b.why) ? b.why : "anders", wh = b.wh && typeof b.wh === "object" ? b.wh : {};
@@ -2843,6 +2858,8 @@ async function rooster(env, ctx, me, b) {
   if (op !== "save") return [{ ok: false, error: "op" }, 400];
   let items = rsItems(b.items); if (typeof items === "string") return [{ ok: false, error: items }, 400];
   if (!items.length) return [{ ok: false, error: "items" }, 400];
+  let beg = rsEnd(b.beg), end = rsEnd(b.end); if (beg === "ends" || end === "ends") return [{ ok: false, error: "ends" }, 400];
+  if ((beg && beg.t > items[0].t0) || (end && end.t < items[items.length - 1].t1)) return [{ ok: false, error: "ends" }, 400];
   if (!items.every((i) => i.t0 >= Date.parse(d + "T00:00:00Z") - 36e5 * 3 && i.t0 < Date.parse(d + "T00:00:00Z") + 30 * 36e5)) return [{ ok: false, error: "dag" }, 400];
   const P = (await kern(env, { op: "get", k: "hspers" })).v || {}, pp = P[pid]; if (!pp) return [{ ok: false, error: "pers" }, 400];
   const v = cur ? structuredClone(cur) : { d, pid, log: [] };
@@ -2852,11 +2869,12 @@ async function rooster(env, ctx, me, b) {
     // wat al gereden is (of loopt) blijft zoals het was; alleen het stuk vanaf nu verandert
     const keep = cur.items.filter((i) => i.t0 <= now), rest = items.filter((i) => i.t0 > now);
     const m = rsItems(keep.concat(rest)); if (typeof m === "string") return [{ ok: false, error: m }, 400];
-    if (JSON.stringify(m) === JSON.stringify(cur.items)) return [{ ok: false, error: "zelfde" }, 400];
-    v.pend = { t: now, st: "open", items: m, old: cur.items, x: rsTxt(b.x, 140) };
+    if (cur.beg && cur.beg.t <= now) beg = cur.beg; // al aangemeld: het begin ligt vast
+    if (JSON.stringify([m, beg || null, end || null]) === JSON.stringify([cur.items, cur.beg || null, cur.end || null])) return [{ ok: false, error: "zelfde" }, 400];
+    v.pend = { t: now, st: "open", items: m, beg: beg || null, end: end || null, old: cur.items, x: rsTxt(b.x, 140) };
     if (v.req && v.req.st === "open") { v.req.st = "done"; v.req.rsp = now; }
     rsLog(v, "bij", b.x || "dienst bijgestuurd");
-  } else { v.items = items; v.pend = null; rsLog(v, cur ? "wijz" : "plan", cur ? "dienst aangepast" : "dienst gepland"); }
+  } else { v.items = items; v.beg = beg || null; v.end = end || null; v.pend = null; rsLog(v, cur ? "wijz" : "plan", cur ? "dienst aangepast" : "dienst gepland"); }
   const r = await cas(key, b.rev, v);
   if (r.ok) rsPush(env, ctx, bij ? "bij" : cur ? "wijz" : "plan", r.val);
   return r.ok ? [{ ok: true, dienst: r.val, bij }] : [{ ok: false, error: "rev", cur: r.cur }, 409];

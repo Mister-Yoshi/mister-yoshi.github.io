@@ -8,6 +8,9 @@
   var ORD = ["mc", "co", "st", "vl", "kt", "ov"];
   function F() { return !!(L.fr && !L.nl); }
   function W(nl, fr) { return F() ? fr : (window.HS && HS.isDE && HS.isDE() ? HS.de(nl) : nl); }
+  /* stationsnamen voor de standplaats (uit het HS-net, als dat al geladen is; anders gewoon vrij invullen) */
+  function stOpts() { var N = window.HS && HS.net && HS.net.get && HS.net.get(); if (!N) { if (window.HS && !HS.net && !document.getElementById("psnetjs")) { var s = document.createElement("script"); s.id = "psnetjs"; s.src = "hs-net.js?v=20261217j"; s.onload = function () { HS.net.load().then(function () { var d = $("pssl"); if (d) d.innerHTML = stOpts(); }).catch(function () {}); }; document.head.appendChild(s); } return ""; }
+    return (N.st || []).map(function (s) { return '<option value="' + esc(F() ? s.nf || s.n : s.n) + '">'; }).join(""); }
   function fnTx(k) { var f = FN[k] || FN.ov; return W(f[0], f[1]); }
   var ST = { actief: ["Login actief", "Connexion active", "#7ff0c3"], uitgenodigd: ["Uitgenodigd", "Invité", "#ffcf70"], uit: ["Login uit", "Connexion désactivée", "#ff8a80"], geen: ["Geen login", "Pas de connexion", "#9fb0cf"] };
   function stTag(a) { var x = ST[a.st] || ST.geen; return '<span style="color:' + x[2] + ';font-weight:700">' + esc(W(x[0], x[1])) + (a.adm ? ' · ' + esc(W("beheerder", "gestionnaire")) : '') + '</span>'; }
@@ -90,6 +93,7 @@
     E.innerHTML = '<div class="abeh"><h3>' + (NEW ? T("Nieuwe medewerker", "Nouvel agent") : esc(p.nm) + ' <span class="mono" style="font-size:.7em;font-weight:500;opacity:.75">' + esc(p.pid) + '</span>') + '</h3></div>' + note +
       '<div class="abf"><label class="abf"><span>' + T("Personeelsnummer", "Matricule") + '</span><input id="pspid" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" value="' + esc(p.pid) + '"></label>' +
       '<label class="abf"><span>' + T("Naam", "Nom") + '</span><input id="psnm" maxlength="40" autocomplete="off" value="' + esc(p.nm) + '"></label>' +
+      '<label class="abf"><span>' + T("Standplaats", "Résidence") + '</span><input id="pssp" maxlength="60" autocomplete="off" list="pssl" value="' + esc(p.sp || "") + '"><small>' + T("Standaard begin- en eindstation in de planning.", "Gare de début et de fin par défaut dans la planification.") + '</small></label><datalist id="pssl">' + stOpts() + '</datalist>' +
       '<div class="abf"><span class="abnote" style="margin:0 0 6px;padding:0;display:block">' + T("Functie", "Fonction") + '</span><div class="psfn" id="psfn" role="group">' + ORD.map(function (k) { return '<button type="button" data-fn="' + k + '" aria-pressed="' + (p.fn === k) + '">' + esc(fnTx(k)) + '</button>'; }).join("") + '</div></div>' +
       '<label class="pssw"><input type="checkbox" id="pstr"' + (p.tr ? " checked" : "") + '><i></i><span><b>' + T("Werkt op de trein", "Travaille à bord") + '</b><small>' + T("Staat dan in de lijst van HS In dienst", "Apparaît alors dans CFH En service") + '</small></span></label>' +
       (!NEW && p.auth ? loginBox(p) : '') +
@@ -100,7 +104,7 @@
       if (NEW) $("pstr").checked = fn === "mc" || fn === "co"; };
     $("pssv").onclick = function () {
       var b = this; b.disabled = true;
-      api({ op: "save", old: NEW ? "" : p.pid, pid: $("pspid").value, nm: $("psnm").value, fn: fn, tr: $("pstr").checked }).then(function (j) {
+      api({ op: "save", old: NEW ? "" : p.pid, pid: $("pspid").value, nm: $("psnm").value, fn: fn, tr: $("pstr").checked, sp: $("pssp").value }).then(function (j) {
         b.disabled = false; if (!j.ok) { MSG = errTx(j); BAD = true; edit(); return; }
         var pid = $("pspid").value.trim().toUpperCase(); LIST = j.list; CUR = LIST.filter(function (x) { return x.pid === pid; })[0] || null; NEW = false;
         MSG = W("Opgeslagen.", "Enregistré."); BAD = false; list(); edit();
