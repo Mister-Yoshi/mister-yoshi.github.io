@@ -342,7 +342,19 @@ body:not(.only-nl):not(.only-fr) :is(#ab,#uv,#md,#rkd,#psd,#pld,#szd,#mpd) .nl+.
 .pc h3{margin:0 0 10px;font-size:15px;font-weight:700}.pcm{margin:6px 0;color:var(--dm);font-size:13.5px}
 .q{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--ln);background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}.q:first-child{border-top:0}
 .q:hover .qa{text-decoration:underline}.q:focus-visible{outline:2px solid var(--y);outline-offset:2px;border-radius:8px}
-.tgl{flex:none;font:700 11px "IBM Plex Mono",monospace;padding:3px 8px;border-radius:6px;color:#fff;letter-spacing:.03em}.tgl.r{background:#e8213f}.tgl.y{background:var(--y);color:#1a1400}.tgl.p{background:#7c4dff}
+.tgl{flex:none;font:700 11px "IBM Plex Mono",monospace;padding:3px 8px;border-radius:6px;color:#fff;letter-spacing:.03em}.tgl.r{background:#e8213f}.tgl.y{background:var(--y);color:#1a1400}.tgl.p{background:#7c4dff}.tgl.b{background:#4d7cff}
+.vdg{margin-top:12px}.vdg>h3{margin-bottom:0}.vk4{grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-top:10px}
+.k.vk .n{font-size:26px}.k.vk.g .n{color:#1fd38a}.k.vk.r{border-color:rgba(255,65,54,.5)}.k.vk.r .n{color:#ff8a80}.k.vk.b .n{color:#a9bfff}
+.wiwh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 8px}.wiwh h3{margin:0 auto 0 0;font-size:15px}
+.wiwf{display:flex;gap:6px;flex-wrap:wrap}.wiwf button{font:inherit;font-weight:700;font-size:13px;border:1px solid var(--ln);background:none;color:var(--dm);border-radius:999px;padding:5px 12px;cursor:pointer}
+.wiwf button[aria-pressed=true]{background:#4d7cff;border-color:#4d7cff;color:#fff}.wiwf button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.wr{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;padding:10px 12px;margin-top:8px;border:1px solid var(--ln);border-radius:14px;background:rgba(255,255,255,.02)}
+.wr.warn{border-color:rgba(255,65,54,.55)}.wr .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:#1b2a55}
+.wr b{display:block;font-size:14.5px}.wr small{display:block;color:var(--dm);font-size:12.5px}
+.wst{font-weight:700;font-size:12px;border-radius:999px;padding:3px 10px;white-space:nowrap}.wst.rit{background:rgba(77,124,255,.2);color:#b7c9ff}.wst.pz{background:rgba(165,168,171,.18);color:#d3d6d9}
+.wst.st2{background:rgba(31,211,138,.16);color:#7ff0bf}.wst.lt2{background:rgba(255,65,54,.18);color:#ff8a80}.wst.nog{background:rgba(255,176,32,.16);color:#ffd27a}.wiwn{margin-top:10px}
+@media(max-width:1100px){.vk4{grid-template-columns:1fr 1fr!important}}
+@media(max-width:860px){.wr{grid-template-columns:36px minmax(0,1fr) auto}.wr .ww{grid-column:2/-1}}
 .qt{min-width:0;flex:1}.qt b{display:block;font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qt small{display:block;color:var(--dm);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qa{flex:none;font-size:13px;font-weight:700;color:var(--b2)}
 .pce{display:flex;align-items:center;gap:12px;padding:14px 0;color:#9fd9bf;font-size:14px}
@@ -497,6 +509,7 @@ body.pers .admo,body.pers [data-act="ps"],body.pers #dcl,body.pers #ovc,body.per
    <div class="chips" id="chips"></div>
    <div id="ban"></div>
    <div class="kpi" id="vd"></div>
+   <section class="pc vdg" id="vdg" hidden aria-label="Vandaag"><h3><span class="nl">Vandaag</span><span class="fr">Aujourd’hui</span></h3><div class="kpi vk4" id="vdk"></div><div id="wiw"></div></section>
    <section class="pc wqs" id="wqs" hidden><h3><span class="nl">Wacht op jou</span><span class="fr">En attente</span></h3><div id="wq"></div></section>
    <div class="rec" id="rec" hidden></div>
    <div class="h2r" id="alh" hidden><button type="button" class="flx" id="flx"></button></div>
@@ -519,6 +532,7 @@ body.pers .admo,body.pers [data-act="ps"],body.pers #dcl,body.pers #ovc,body.per
 <script src="hs-planning.js?v=20261222e"></script>
 <script src="hs-storingzien.js?v=20261222a"></script>
 <script src="hs-mijnplanning.js?v=20261222b"></script>
+<script src="hs-vandaag.js?v=20261222a"></script>
 <script src="hs-popup.js?v=20261222c"></script>
 <script>
 /* HS-Diensten: inlogscherm (dienstcode of passkey), tegels, passkeys beheren en haltegegevens vernieuwen.
@@ -655,7 +669,7 @@ function dzStatic(){var h=new Date().getHours();$("hig").textContent=h<6?TX("Goe
  $("chips").innerHTML=[["u","hs_qr_ticketing_styled.html","ticket",TX("Kaartje maken","Créer un billet")],["a","uvn","receipt",TX("UvB schrijven","Rédiger un report")],["a","sb","alert",TX("Storing melden","Signaler une perturbation")],["u","hs_in_dienst.html","clock",TX("In dienst melden","Prendre son service")],["u","hs_social.html","camera",TX("Social-plaatje maken","Créer une image")]].map(function(x){
   return x[0]==="u"?'<a class="chip" href="'+x[1]+'">'+ic(x[2],17)+esc(x[3])+'</a>':'<button type="button" class="chip" data-act="'+x[1]+'">'+ic(x[2],17)+esc(x[3])+'</button>'}).join("");
  var on=null;try{on=JSON.parse(localStorage.getItem("hsdienst")||"null")}catch(e){}$("whos").textContent=on&&on.on?TX("in dienst sinds ","en service depuis ")+hm(on.t):TX("ontgrendeld","déverrouillé");if(!(on&&on.on))sesWho();
- dzWait();dzToday()}
+ dzWait();dzToday();if(window.HSVandaag)HSVandaag.draw()}
 function wk(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+3-(d.getDay()+6)%7);var w1=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-w1)/864e5-3+(w1.getDay()+6)%7)/7)}
 var CLT=0;function clk(){var e=$("hclk");if(!e)return;var d=new Date();e.textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");clearTimeout(CLT);CLT=setTimeout(clk,(60-d.getSeconds())*1e3+50)}
 function stTx(s,short){var t=s&&s.type||"operationeel",M={operationeel:["HS rijdt normaal","La CFH circule normalement"],storing:["Storing op het HS-net","Perturbation sur le réseau CFH"],werkzaamheden:["Werkzaamheden","Travaux"],staking:["Staking","Grève"],nacht:["Nachtonderbreking","Interruption de nuit"],informatie:["Informatie","Information"]}[t]||["HS-status","Statut CFH"];return TX(M[0],M[1])}
@@ -669,6 +683,7 @@ function dzWait(){var E=$("wq");if(!E)return;if(ML===null&&UL===null){E.innerHTM
   R.push('<button type="button" class="q" data-act="uv"><span class="tgl p">UVB</span><span class="qt"><b>'+esc(u.nr)+' · '+esc(TX("reactie reiziger","réponse du voyageur"))+'</b><small>'+(r?'“'+esc(String(r).slice(0,80))+'”':esc(u.naam||""))+'</small></span><span class="qa">'+esc(TX("Beoordelen","Examiner"))+' →</span></button>')});
  (RL||[]).forEach(function(v){var q=v.req&&v.req.st==="open",w=q?v.req.why:v.pend.why,WT={rit:["haalt volgende rit niet","manque le prochain train"],uitval:["trein valt uit","train supprimé"],mat:["materieel","matériel"],stop:["moet eerder stoppen","doit arrêter plus tôt"],tijd:["over diensttijd","temps de service dépassé"],bevoegd:["niet bevoegd","pas habilité"],anders:["anders","autre"]}[w]||["",""];
   R.unshift('<button type="button" class="q" data-act="pl"><span class="tgl r">'+esc(q?TX("BIJSTURING","RÉGULATION"):TX("NIET AKKOORD","PAS D’ACCORD"))+'</span><span class="qt"><b>'+esc(v.nm+" · "+v.pid)+'</b><small>'+esc(TX(WT[0],WT[1]))+(q&&v.req.wh&&v.req.wh.st?' · '+esc(v.req.wh.st):'')+' · '+esc(ago(q?v.req.t:v.pend.at))+'</small></span><span class="qa">'+esc(TX("Bijsturen","Réguler"))+' →</span></button>')});
+ if(window.HSVandaag)R=R.concat(HSVandaag.wait());
  var W=$("wqs");if(W)W.hidden=!R.length;E.innerHTML=R.length?R.slice(0,6).join("")+(R.length>6?'<p class="pcm">+ '+(R.length-6)+T(" meer"," de plus")+'</p>':''):'<div class="pce">'+ic("spark",22)+'<span>'+T("Niets dat op je wacht. Fijne dienst!","Rien en attente. Bon service !")+'</span></div>'}
 var BTY={storing:["#ff4136","alert","STORING","PERTURBATION"],staking:["#ff4136","alert","STAKING","GRÈVE"],werkzaamheden:["#ffc917","alert","WERKZAAMHEDEN","TRAVAUX","#1a1400"],nacht:["#6f97ff","clock","NACHT","NUIT"],informatie:["#6f97ff","spark","INFORMATIE","INFORMATION"]};
 function dzToday(){var E=$("vd"),B=$("ban");if(!E||!B)return;var s=HST,t=s&&s.type||"operationeel",msg=s&&(L.fr&&!L.nl?s.fr||s.nl:HS.deFree(t,s.nl||s.fr,false,s&&s.de)),fr=L.fr&&!L.nl,loc=fr?"fr-BE":"nl-NL";
@@ -697,7 +712,7 @@ function api(w,o){o.token=TOK;return fetch(TRAIN_API+"?"+w+"=1",{method:"POST",b
 var DZT=0;function dzLoad(){if(!unl)return;
  if(can("mld"))api("hsmld",mldHint({op:"list"})).then(function(j){if(j.ok){ML=j.list||[];dzNav();dzWait();dzToday()}}).catch(function(){});else ML=[];
  if(PERM.adm)api("hsuvb",{op:"list"}).then(function(j){if(j.ok){UL=j.list||[];dzNav();dzWait();dzToday()}}).catch(function(){});else UL=[];
- if(plAdm())api("hsrooster",{op:"list"}).then(function(j){if(j.ok)dzRooster(j.inbox)}).catch(function(){});
+ if(plAdm()&&window.HSVandaag)HSVandaag.load();
  fetch(TRAIN_API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){HST=j&&j.status?j.status:j;dzStatic()}).catch(function(){});
  clearTimeout(DZT);DZT=setTimeout(function(){if(!document.hidden)dzLoad();else DZT=setTimeout(dzLoad,6e4)},6e4)}
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&unl)dzLoad()});

@@ -116,6 +116,22 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   p = await page("kt", "hs_diensten.html"); s = await seen(p);
   ok(/geen tools/.test(s.empty) && !s.tiles.filter((x) => !/HS Bijstand/.test(x)).length, "kantoor: lege staat 'geen tools'");
 
+  // Vandaag en Wie is waar (beheerder en verkeersleiding)
+  const NW = Date.now(), dT = (await rsCall(TOK.co, { op: "mine" })).today, Rt = (nr, a, b, t0, t1) => ({ k: "rit", nr, c: "IC", a: "s1", an: a, anf: a, b: "s2", bn: b, bnf: b, t0, t1, sp: "2" });
+  await rsCall(TOK.adm, { op: "save", d: dT, pid: "HS-201", rev: 0, items: [Rt("4003", "Rutledge Centraal", "Damen", NW - 30 * 6e4, NW + 30 * 6e4)], beg: { a: "s1", an: "Rutledge Centraal", anf: "Rutledge Centraal", t: NW - 45 * 6e4 } });
+  await rsCall(TOK.adm, { op: "save", d: dT, pid: "HS-202", rev: 0, items: [Rt("4011", "Lier", "Turnhout", NW + 15 * 6e4, NW + 60 * 6e4)], beg: { a: "s3", an: "Lier", anf: "Lier", t: NW - 17 * 6e4 } });
+  ok((await rsCall(TOK.co, { op: "stand", k: "rit", tr: "4003", st: "Rutledge Centraal" })).ok, "conducteur geeft zijn stand door (in IC 4003)");
+  p = await page("adm", "hs_diensten.html"); await p.waitForSelector("#vdg:not([hidden]) .wr", { timeout: 8000 });
+  const vk = await p.locator("#vdk").innerText(), wi = await p.locator("#wiw").innerText();
+  ok(/1\s*in dienst/.test(vk) && /van 2 gepland/.test(vk) && /1\s*te laat/.test(vk), "Vandaag: 1 in dienst van 2, 1 te laat");
+  ok(/in de trein/.test(wi) && /IC 4003 Rutledge Centraal → Damen/.test(wi) && /te laat 17 min/.test(wi) && /Nog niet aangemeld/.test(wi), "Wie is waar: HS-201 in de trein, HS-202 te laat");
+  ok(/TE LAAT/.test(await p.locator("#wq").innerText()), "Wacht op jou: wie te laat is");
+  await p.click('#vdg [data-vf="nog"]'); ok(await p.locator("#wiw .wr").count() === 1 && /HS-202/.test(await p.locator("#wiw").innerText()), "filter Nog niet: alleen HS-202");
+  if (process.env.SHOTS) { await p.click('#vdg [data-vf=""]'); await p.locator("#vdg").screenshot({ path: path.join(process.env.SHOTS, "vandaag.png") }); }
+  p = await page("vl", "hs_diensten.html"); await p.waitForSelector("#vdg:not([hidden]) .wr", { timeout: 8000 }); ok(true, "verkeersleiding ziet Vandaag en Wie is waar");
+  p = await page("co", "hs_diensten.html"); await p.waitForTimeout(1500); ok(await p.locator("#vdg").isHidden(), "conducteur ziet Vandaag en Wie is waar niet");
+  ok((await rsCall(TOK.co, { op: "list", d: dT })).error === "rol", "Worker: conducteur kan de lijst niet opvragen");
+
   ok(!errs.length, "geen fouten op de pagina's" + (errs.length ? ": " + errs.slice(0, 3).join(" | ") : ""));
   await browser.close(); srv.close(); globalThis.fetch = realFetch;
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd");

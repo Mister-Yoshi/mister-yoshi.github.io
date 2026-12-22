@@ -59,7 +59,7 @@
   const nm = (i, end) => { const fr = lang === "fr"; return end ? (fr ? i.bnf || i.bn : i.bn) || (fr ? i.anf || i.an : i.an) : (fr ? i.anf || i.an : i.an); };
   const pid = () => (S && S.nr ? String(S.nr).toUpperCase() : "") || (typeof ME !== "undefined" && ME && ME.pid) || "";
   function api(o) { const k = psTok(); if (!k) return Promise.reject(new Error("tok")); o.token = k; o.pid = o.pid || pid(); return fetch(API + "?hsrooster=1", { method: "POST", body: JSON.stringify(o), cache: "no-store" }).then((r) => r.json()); }
-  function load() { if (!psTok()) { RS = null; draw(); return; } api({ op: "mine" }).then((j) => { RS = j && j.ok ? j : null; draw(); }).catch(() => {}); }
+  function load() { if (!psTok()) { RS = null; draw(); return; } api({ op: "mine" }).then((j) => { RS = j && j.ok ? j : null; draw(); try { standSync(); } catch (e) {} }).catch(() => {}); }
   function cur() { return RS ? (RS.list || []).find((v) => v.d === today()) || null : null; }
   function later() { return RS ? (RS.list || []).find((v) => v.d > today()) || null : null; }
 
@@ -258,8 +258,24 @@
     if (!UEOK && E && h && h !== String(E.an || "").toLowerCase() && h !== String(E.anf || "").toLowerCase()) { cf = 0; SHM = "ue"; ueDraw(v); shOpen("rsh"); return; }
     UEOK = false; uitLog(); return e0.apply(this, arguments); }; }
 
+  /* ---------- stand doorgeven voor "Wie is waar" (HS-Diensten): alleen als je dienst hebt en ingelogd bent, geen locatie ---------- */
+  let SSIG = "", SBUSY = false;
+  function standOf() {
+    if (!S.on) return null;
+    const L = typeof curLeg === "function" ? curLeg() : null;
+    if (S.p) return { k: "pz", st: (L && (L.off || L.at)) || S.troff || S.s0 || "" };
+    if (L && L.s && !L.off) return { k: "rit", tr: L.s, st: L.at || S.s0 || "" };
+    if (L && L.s && L.off) return { k: "in", st: L.off };
+    return { k: "in", st: S.s0 || "" };
+  }
+  function standSync() {
+    const v = cur(), o = standOf(); if (!v || !o || !psTok() || SBUSY) return;
+    const sig = JSON.stringify(o); if (sig === SSIG) return;
+    SBUSY = true; api(Object.assign({ op: "stand" }, o)).then((j) => { if (j && j.ok) SSIG = sig; }).catch(() => {}).then(() => { SBUSY = false; });
+  }
+
   /* ---------- aansluiten op de pagina ---------- */
-  const r0 = render; render = function () { r0.apply(this, arguments); try { draw(); } catch (e) {} }; // eslint-disable-line no-global-assign
+  const r0 = render; render = function () { r0.apply(this, arguments); try { draw(); } catch (e) {} try { standSync(); } catch (e) {} }; // eslint-disable-line no-global-assign
   load(); pushInit(); toHash();
   setInterval(() => { if (!document.hidden) load(); }, 60000);
   setInterval(() => { const v = cur(); if (v && (v.req || SHM === "sent")) { if (SHM === "sent") sheetDraw(); draw(); } }, 1000 * 15);

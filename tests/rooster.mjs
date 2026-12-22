@@ -169,6 +169,17 @@ ok(r.ok && r.bij && (await call(P103, { op: "bev" })).error === "pend", "bijstur
 r = await call(P103, { op: "ack", ok: true });
 ok(r.ok && r.dienst.bev && DM.some((x) => x.embeds[0].title === "Bijsturing geaccepteerd: Sara Vos"), "akkoord op een bijsturing: geaccepteerd en een Discord-bericht");
 
+// 13. stand uit HS In dienst voor "Wie is waar"
+v12 = (await call(ADM, { op: "list", d: today })).list.find((x) => x.pid === "HS-103");
+r = await call(P103, { op: "stand", k: "rit", tr: "3011", st: "Diest" });
+let L13 = (await call(ADM, { op: "list", d: today })).list.find((x) => x.pid === "HS-103");
+ok(r.ok && L13.stand && L13.stand.k === "rit" && L13.stand.tr === "3011" && L13.rev === v12.rev, "stand opgeslagen en in de lijst, rev van de dienst blijft gelijk (geen botsing met bijsturen)");
+ok((await call(ADM, { op: "stand", pid: "HS-104", k: "in", st: "Lier" })).error === "geen", "geen dienst vandaag: geen stand");
+ok((await call(P103, { op: "stand", k: "xx" })).error === "k", "alleen in, rit of pz");
+ok(!(await call(ADM, { op: "list", d: tomorrow })).list.some((x) => x.stand), "stand alleen bij vandaag");
+r = await (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify({ op: "stand", k: "in", st: "x" }) }), env, ctx)).json();
+ok(!r.ok, "zonder inlog geen stand");
+
 globalThis.fetch = realFetch;
 console.log("\n" + (n - fails) + " van " + n + " tests geslaagd");
 if (fails) process.exit(1);

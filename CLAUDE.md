@@ -29,7 +29,7 @@ Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedee
 - `hs_obis.html` (OBIS + RIS, HS-ritten en NS live), `hs_obis_bus.html` (vervangbus), `HS_DMI.html` (HCTS/HTC-cabinescherm, ritten uit HS Net; groot door ingebedde geluiden).
 
 **Personeel**
-- `hs_diensten.html` = **HS-Diensten**: inloggen (pincode/passkey/hoofdcode), tegels, vensters via `hs-popup.js`: `hs-storing.js` (storingsbeheer), `hs-abonnementen.js`, `hs-uvb.js`, `hs-meldingen.js`, `hs-tegoed.js`, `hs-personeel.js` (register, logins, logboek), `hs-planning.js` (Planning en bijsturing; verkeersleiding alleen bijsturen), `hs-storingzien.js` (storingen bekijken, alleen lezen), `hs-mijnplanning.js` (Mijn planning: eigen diensten, 7 dagen).
+- `hs_diensten.html` = **HS-Diensten**: inloggen (pincode/passkey/hoofdcode), tegels, vensters via `hs-popup.js`: `hs-storing.js` (storingsbeheer), `hs-abonnementen.js`, `hs-uvb.js`, `hs-meldingen.js`, `hs-tegoed.js`, `hs-personeel.js` (register, logins, logboek), `hs-planning.js` (Planning en bijsturing; verkeersleiding alleen bijsturen), `hs-storingzien.js` (storingen bekijken, alleen lezen), `hs-mijnplanning.js` (Mijn planning: eigen diensten, 7 dagen), `hs-vandaag.js` (Vandaag en Wie is waar, stand uit HS In dienst).
 - `hs_in_dienst.html` = **HS In dienst** (gedeelde opslag `hs-dienst.js`, dienstkaart `hs-kaart.js`, jouw dienst uit de planning `hs-rooster.js`). Wear OS-versie in `wearos/` (Kotlin, los, alleen op het horloge).
 - `hs_qr_ticketing_styled.html` = **HS Ticketing**: UIC 918.9-kaartjes maken, scannen (camera of afbeelding), buitenlandse kaartjes via `uic-lezer.js`. `hs_aztec.html` stuurt door.
 - `hs_net.html` = **HS Net**-editor (alleen eigenaar slaat op). `hs_omloop_generator_v5.html`, `hs_treinstats.html` (treinposities-CSV → deelplaatje), `hs_social.html` en `hs_insta.html` (beelden voor sociale media).
@@ -37,7 +37,7 @@ Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedee
 **Worker** (`worker/ns-worker.js`, routes als `?naam=`)
 - NS-proxy: vertrek, ritten, materieel, reisplanner, storingen, voertuigen; OV via OVapi/Transitous.
 - HS: `hsnet` (net, KV `hsnet-v1`), `hsstatus`, `hstk`/`tkrev` (kaartjes), `hsab*` (abonnementen), `hsuvb*`, `hsmld*`, `rk` (tegoed), `hspers`, `hsauth`, `hssess`, `unlock`/`check`/`pk` (inloggen), `dkshare`/`dk` (dienstkaart-link), `hsrooster` (planning en bijsturing), `uickey` (UIC-sleutelregister), `push`.
-- Opslag: KV `HS_KV`; Durable Objects `HsKern` (tellers, lijsten, sessies, `hspers`, `hsauth`, `audit`, `hsrooster`) en `HsTegoed` (saldo per rekening).
+- Opslag: KV `HS_KV`; Durable Objects `HsKern` (tellers, lijsten, sessies, `hspers`, `hsauth`, `audit`, `hsrooster`, `rsstand`) en `HsTegoed` (saldo per rekening).
 - Discord-bot "HS Systeem" (`/discord`), Web Push. Eén cron elke minuut (`* * * * *`, het gratis plan heeft 5 triggers per account): `rsTick` (herinnering bijsturing, terugval-melding) en om 22:01/23:01 UTC de dienstregelingswissel (`hsNxWissel`).
 - Dienstmeldingen: abonnementen per personeelsnummer in HsKern `rspush`, `rsPush()` bij plannen/aanpassen/bijsturen/verwijderen/antwoord; test `tests/rspush.mjs`.
 - Robuustheid: alle externe verzoeken via `xf()` (timeout 6 s, grensstations 4 s). Fout bij een bron = `502 {ok:false, error:"bron", src, why: traag|net|status|json, st}`; onverwachte fout = vangnet `500 {ok:false, error:"intern"}`, altijd mét CORS. Test: `tests/bron.mjs`.

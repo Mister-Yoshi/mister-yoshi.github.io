@@ -2814,6 +2814,14 @@ async function rooster(env, ctx, me, b) {
     if (r[0].ok && dm) await rsDM(env, ctx, dm[0], r[0].dienst, [dm[1]], 0xffb020);
     return r;
   }
+  if (op === "stand") { // HS In dienst geeft door waar je bent (aangemeld, in de trein, pauze): voor "Wie is waar" in HS-Diensten. Geen locatie, alleen wat je zelf invult.
+    const pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: false, error: "pid" }, 400];
+    const k = ["in", "rit", "pz"].includes(b.k) ? b.k : "", key = today + "|" + pid; if (!k) return [{ ok: false, error: "k" }, 400];
+    if (!(await all())[key]) return [{ ok: false, error: "geen" }, 404];
+    // apart van de dienst (HsKern "rsstand"), zodat de rev van de dienst niet verandert terwijl de beheerder bijstuurt
+    await kern(env, { op: "mset", k: "rsstand", key, pk: today, val: { t: now, k, st: rsTxt(b.st, 60), tr: rsTxt(b.tr, 20), off: rsTxt(b.off, 60) } }); // pk: oude dagen weg
+    return [{ ok: true }];
+  }
   if (op === "bev") { // planning accepteren (Mijn planning): eigen dienst van vandaag tot 6 dagen vooruit
     const d = RS_DAY.test(b.d || "") ? b.d : today, pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: false, error: "pid" }, 400];
     if (d < today || d > rsDay(6)) return [{ ok: false, error: "dag" }, 400];
@@ -2850,7 +2858,8 @@ async function rooster(env, ctx, me, b) {
   if (!adm && !(op === "list" && can(pm, "plview")) && !((op === "save" || op === "keep") && can(pm, "plbij"))) return [{ ok: false, error: "rol" }, 403];
   if (op === "list") {
     const d = RS_DAY.test(b.d || "") ? b.d : today, A = await all(), list = [], inbox = [];
-    for (const k of Object.keys(A)) { const v = A[k]; if (v.d === d) list.push(v); if (v.d === today && ((v.pend && v.pend.st !== "ok") || (v.req && v.req.st === "open"))) inbox.push(v); }
+    const SD = d === today ? (await kern(env, { op: "get", k: "rsstand" })).v || {} : {};
+    for (const k of Object.keys(A)) { const v = A[k]; if (v.d === d) list.push(SD[k] ? Object.assign({}, v, { stand: SD[k] }) : v); if (v.d === today && ((v.pend && v.pend.st !== "ok") || (v.req && v.req.st === "open"))) inbox.push(v); }
     return [{ ok: true, d, today, now, list, inbox }];
   }
   const d = b.d, pid = okPid(b.pid);
@@ -2900,7 +2909,7 @@ async function rooster(env, ctx, me, b) {
    Daarom gaan deze sleutels via één Durable Object (binding KERN, één exemplaar "kern"). Bij het eerste gebruik van een sleutel
    neemt HsKern de waarde uit KV over; na elke wijziging schrijft hij een kopie terug naar KV (reservekopie en voor de back-up).
    Zonder binding (lokaal testen, of als Cloudflare de koppeling mist) draait dezelfde logica direct op KV. */
-const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", audit: "a", hsrooster: "o", rspush: "o" };
+const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);
@@ -2913,6 +2922,7 @@ async function kernRun(get, put, b, X) {
     case "mset": if (ty !== "o") break;
       if (b.val == null) delete v[b.key]; else v[b.key] = b.val;
       if (b.prune) for (const x of Object.keys(v)) if (typeof v[x] === "number" && v[x] < b.prune) delete v[x];
+      if (b.pk) for (const x of Object.keys(v)) if (x < b.pk) delete v[x]; // sleutels alfabetisch vóór pk weg (oude dagen)
       await put(k, v); return { ok: true };
     /* compare-and-set op één onderdeel van een object (planning): alleen als rev nog klopt; prune = sleutels die alfabetisch vóór deze waarde liggen weg */
     case "mcas": { if (ty !== "o") break; const c = v[b.key], cr = c ? +c.rev || 0 : 0;
