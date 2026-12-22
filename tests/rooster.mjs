@@ -1,0 +1,123 @@
+// Worker-test: planning en bijsturing (?hsrooster). Plannen, bijsturen met akkoord / niet akkoord, aanvragen met terugval,
+// alleen je eigen dienst zien, alleen de beheerder plant, wat gereden is blijft staan, en geen verloren wijzigingen bij botsingen.
+// Draaien: cat worker/hs-shim.js hs-net.js hs-abo.js worker/ns-worker.js > /tmp/worker.mjs && node tests/rooster.mjs
+const mod = await import(process.env.WORKER || "/tmp/worker.mjs"), W = mod.default;
+const M = new Map();
+const KV = { get: async (k) => (M.has(k) ? M.get(k) : null), put: async (k, v) => { M.set(k, v); }, delete: async (k) => { M.delete(k); },
+  list: async ({ prefix }) => ({ keys: [...M.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) };
+const store = () => { const D = new Map(); return { get: async (k) => (D.has(k) ? structuredClone(D.get(k)) : undefined), put: async (k, v) => { D.set(k, structuredClone(v)); }, delete: async (k) => D.delete(k),
+  list: async ({ prefix }) => new Map([...D].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k, structuredClone(v)])) }; };
+const ns = (Cls, e) => { const O = {}; return { idFromName: (n) => n, get: (id) => { if (!O[id]) { const o = new Cls({ storage: store() }, e); let q = Promise.resolve(); O[id] = { fetch: (u, x) => (q = q.then(() => o.fetch(new Request(u, x)))) }; } return O[id]; } }; };
+const DM = [];
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (u, o) => { u = String(u); if (u.startsWith("https://discord.com/")) { const bd = o && o.body ? JSON.parse(o.body) : null; if (bd && bd.embeds) DM.push(bd); return new Response(JSON.stringify({ id: "x" }), { status: 200 }); } return realFetch(u, o); };
+const env = { HS_KV: KV, DIENSTEN_CODE: "482915", KERN: ns(mod.HsKern, { HS_KV: KV }), DISCORD_BOT_TOKEN: "x", DISCORD_OWNER_ID: "1" }, ctx = { waitUntil() {} };
+const kern = async (b) => (await env.KERN.get(env.KERN.idFromName("kern")).fetch("https://kern/", { method: "POST", body: JSON.stringify(b) })).json();
+const call = async (tok, body) => { const r = await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify(Object.assign({ token: tok }, body)) }), env, ctx); return Object.assign(await r.json(), { _s: r.status }); };
+let fails = 0, n = 0;
+const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
+
+// register en logins
+await kern({ op: "mset", k: "hspers", key: "HS-102", val: { nm: "Jules Martin", fn: "mc", tr: 1 } });
+await kern({ op: "mset", k: "hspers", key: "HS-103", val: { nm: "Sara Vos", fn: "co", tr: 1 } });
+const ADM = (await (await W.fetch(new Request("https://x/?unlock=1", { method: "POST", body: "482915" }), env, ctx)).json()).token;
+const P102 = (await kern({ op: "sesNew", via: "pin", pid: "HS-102", role: "pers" })).token;
+const P103 = (await kern({ op: "sesNew", via: "pin", pid: "HS-103", role: "pers" })).token;
+
+const today = new Date(Date.now() + 36e5).toISOString().slice(0, 10), tomorrow = new Date(Date.parse(today + "T12:00:00Z") + 864e5).toISOString().slice(0, 10);
+const now = Date.now(), min = 6e4;
+const rit = (nr, a, b, t0, t1, sp) => ({ k: "rit", nr, a: a.toLowerCase(), an: a, anf: a, b: b.toLowerCase(), bn: b, bnf: b, t0, t1, sp: sp || "1" });
+// vandaag: 3006 is al gereden, dan pauze, dan 3008 en 3018
+const D0 = [rit("3006", "Diest", "Turnhout", now - 90 * min, now - 30 * min, "4"), { k: "pz", a: "turnhout", an: "Turnhout", anf: "Turnhout", t0: now - 30 * min, t1: now + 20 * min }, rit("3008", "Turnhout", "Diest", now + 20 * min, now + 80 * min, "2"), rit("3018", "Diest", "Herentals", now + 95 * min, now + 150 * min)];
+
+// 1. rechten
+let r = await call(P102, { op: "save", d: today, pid: "HS-102", rev: 0, items: D0 });
+ok(r._s === 403 && r.error === "rol", "personeel kan niet plannen");
+r = await call(ADM, { op: "save", d: today, pid: "HS-999", rev: 0, items: D0 });
+ok(r.error === "pers", "alleen collega's uit het register");
+r = await call(ADM, { op: "save", d: today, pid: "HS-102", rev: 0, items: [D0[0], Object.assign({}, D0[2], { t0: now - 40 * min })] });
+ok(r.error === "overlap", "ritten die over elkaar heen vallen worden geweigerd");
+
+// 2. plannen (vandaag nog niets → direct de dienst, geen akkoord nodig)
+r = await call(ADM, { op: "save", d: today, pid: "HS-102", rev: 0, items: D0 });
+ok(r.ok && !r.bij && r.dienst.rev === 1 && r.dienst.items.length === 4 && !r.dienst.pend, "dienst gepland: geldt meteen, versie 1");
+ok(r.dienst.nm === "Jules Martin" && r.dienst.fn === "mc", "naam en functie komen uit het register");
+r = await call(ADM, { op: "save", d: tomorrow, pid: "HS-103", rev: 0, items: [rit("5004", "Adlersbrunn", "Gendtricht", now + 864e5, now + 864e5 + 60 * min)] });
+ok(r.ok, "dienst voor morgen gepland");
+
+// 3. alleen je eigen dienst
+r = await call(P102, { op: "mine" });
+ok(r.ok && r.pid === "HS-102" && r.list.length === 1 && r.list[0].d === today, "HS-102 ziet alleen zijn eigen dienst");
+r = await call(P103, { op: "mine", pid: "HS-102" });
+ok(r.pid === "HS-103" && r.list.length === 1 && r.list[0].d === tomorrow, "HS-103 kan niet bij de dienst van HS-102 (ziet alleen zijn eigen dienst van morgen)");
+r = await call(P103, { op: "list", d: today });
+ok(r._s === 403, "personeel kan de planning niet inzien");
+r = await call(ADM, { op: "mine", pid: "HS-102" });
+ok(r.list.length === 1, "beheerder kan HS In dienst gebruiken als een collega (met personeelsnummer)");
+
+// 4. bijsturen: wat gereden is blijft staan, nieuw deel wacht op akkoord
+const D1 = [rit("9999", "X", "Y", now - 90 * min, now - 30 * min), D0[1], rit("3011", "Turnhout", "Herentals", now + 20 * min, now + 78 * min, "2"), rit("3018", "Herentals", "Diest", now + 95 * min, now + 150 * min)];
+r = await call(ADM, { op: "save", d: today, pid: "HS-102", rev: 0, items: D1 });
+ok(r._s === 409 && r.error === "rev" && r.cur && r.cur.rev === 1, "verouderde versie: botsing gemeld, niets overschreven");
+r = await call(ADM, { op: "save", d: today, pid: "HS-102", rev: 1, items: D1, x: "3008 rijdt niet" });
+ok(r.ok && r.bij && r.dienst.pend && r.dienst.pend.st === "open", "bijsturen vandaag: wijziging wacht op akkoord");
+ok(r.dienst.items[2].nr === "3008", "tot het akkoord geldt de oude dienst");
+ok(r.dienst.pend.items[0].nr === "3006" && r.dienst.pend.items[2].nr === "3011", "al gereden rit 3006 blijft staan (de 9999 van de editor telt niet)");
+r = await call(P102, { op: "mine" });
+ok(r.list[0].pend && r.list[0].pend.st === "open", "HS-102 ziet de wijziging");
+
+// 5. niet akkoord
+DM.length = 0;
+r = await call(P102, { op: "ack", ok: false, why: "rit", x: "te krap" });
+ok(r.ok && r.dienst.pend.st === "nok" && r.dienst.items[2].nr === "3008", "niet akkoord: oude dienst blijft gelden");
+ok(DM.length === 1 && /Niet akkoord/.test(DM[0].embeds[0].title), "beheerder krijgt een Discord-bericht");
+r = await call(P102, { op: "ack", ok: true });
+ok(r._s === 409 && r.error === "al", "na niet akkoord kan je niet alsnog akkoord geven op dezelfde wijziging");
+r = await call(ADM, { op: "list", d: today });
+ok(r.inbox.length === 1 && r.inbox[0].pid === "HS-102", "niet akkoord staat in de postbak van de planning");
+
+// 6. opnieuw bijsturen → akkoord
+const rv = r.list.find((x) => x.pid === "HS-102").rev;
+r = await call(ADM, { op: "save", d: today, pid: "HS-102", rev: rv, items: D1.slice(0, 2).concat([rit("3013", "Turnhout", "Herentals", now + 35 * min, now + 90 * min, "3")]) });
+ok(r.ok && r.dienst.pend.st === "open", "opnieuw bijgestuurd");
+r = await call(P103, { op: "ack", ok: true });
+ok(!r.ok, "een andere collega kan niet akkoord geven voor HS-102");
+r = await call(P102, { op: "ack", ok: true });
+ok(r.ok && r.dienst.pend.st === "ok" && r.dienst.items.map((i) => i.nr || i.k).join() === "3006,pz,3013", "akkoord: de nieuwe dienst geldt");
+r = await call(ADM, { op: "list", d: today });
+ok(r.inbox.length === 0, "postbak weer leeg");
+
+// 7. bijsturing vragen + terugval
+DM.length = 0;
+r = await call(P102, { op: "req", why: "rit", x: "vertraging +12", wh: { st: "Turnhout", tr: "3006", nx: "3013 om 08:39" } });
+const fb = r.dienst && r.dienst.req.fb, nx = now + 35 * min;
+ok(r.ok && r.dienst.req.st === "open", "aanvraag staat open");
+ok(Math.abs(fb - Math.min(Date.now() + 15 * min, nx - 5 * min)) < 5000, "terugval: 15 min, of 5 min voor de volgende rit als dat eerder is");
+ok(DM.length === 1 && /Bijsturing gevraagd/.test(DM[0].embeds[0].title) && /Turnhout/.test(DM[0].embeds[0].description), "beheerder krijgt de aanvraag met plaats en trein in Discord");
+r = await call(ADM, { op: "list", d: today });
+const v7 = r.inbox.find((x) => x.pid === "HS-102");
+ok(v7 && v7.req.st === "open", "aanvraag staat in de postbak");
+r = await call(ADM, { op: "keep", d: today, pid: "HS-102", rev: v7.rev });
+ok(r.ok && r.dienst.req.st === "done" && r.dienst.req.keep === 1, "beheerder: geen wijziging, oorspronkelijke dienst");
+r = await call(P102, { op: "req", why: "mat" });
+r = await call(ADM, { op: "save", d: today, pid: "HS-102", rev: r.dienst.rev, items: D1 });
+ok(r.ok && r.dienst.req.st === "done", "bijsturen beantwoordt de open aanvraag");
+
+// 8. gelijktijdig: akkoord en een nieuwe aanvraag tegelijk → geen verloren wijzigingen
+const R8 = await Promise.all([call(P102, { op: "ack", ok: true }), call(P102, { op: "req", why: "stop" })]);
+r = await call(P102, { op: "mine" });
+ok(R8.every((x) => x.ok) && r.list[0].pend.st === "ok" && r.list[0].req.st === "open", "akkoord en aanvraag tegelijk: allebei bewaard");
+ok(r.list[0].log.length >= 8 && r.list[0].log.some((l) => l.a === "nok") && r.list[0].log.some((l) => l.a === "keep"), "alles staat in het logboek van de dienst");
+
+// 9. verwijderen
+r = await call(ADM, { op: "del", d: today, pid: "HS-102", rev: r.list[0].rev });
+ok(r.error === "loopt", "een lopende dienst kan niet weg");
+r = await call(ADM, { op: "list", d: tomorrow });
+r = await call(ADM, { op: "del", d: tomorrow, pid: "HS-103", rev: r.list[0].rev });
+ok(r.ok, "dienst van morgen verwijderd");
+r = await call(ADM, { op: "save", d: "2020-01-01", pid: "HS-102", rev: 0, items: D0 });
+ok(r.error === "voorbij", "geen diensten in het verleden plannen");
+
+globalThis.fetch = realFetch;
+console.log("\n" + (n - fails) + " van " + n + " tests geslaagd");
+if (fails) process.exit(1);

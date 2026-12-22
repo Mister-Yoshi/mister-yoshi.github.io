@@ -215,6 +215,14 @@ async function handle(req, env, ctx) {
 
     // HS-personeel: eigen register (?hspers=1, POST {token, op: list | save | del | import}). Los van abonnementen.
     //   kern hspers = { <pid>: { nm, fn, tr, t } }   fn = mc | co | st | vl | kt | ov   tr = rijdt op de trein
+    // Planning en bijsturing (?hsrooster=1, POST {token, op}): diensten per datum per collega, zie rooster() verderop.
+    if (q.has("hsrooster")) {
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
+      const [o, st] = await rooster(env, ctx, me, b);
+      return out(o, st || 200);
+    }
     if (q.has("hspers")) {
       if (req.method !== "POST") return out({ ok: false }, 405);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
@@ -2638,12 +2646,120 @@ async function rkApi(env, b, req) {
 
 /* Durable Object: saldo en afschrift van één rekening. Eén verzoek tegelijk (input gates), dus een saldo kan nooit twee keer gebruikt worden.
    Verzoek: {op: get|add|buy, amt (centen), k (soort), x (tekst), id (uniek: tweede keer = zelfde antwoord), max} */
+/* ---------- Planning en bijsturing (HS-Diensten → Planning, HS In dienst → Jouw dienst) ----------
+   HsKern "hsrooster" = { "YYYY-MM-DD|PID": dienst }. dienst = { d, pid, nm, fn, items, pend, req, log, t, rev }.
+   items: [{ k: rit|pz|res, t0, t1, a, an, anf, (rit:) nr, b, bn, bnf, sp, c }], gesorteerd, zonder overlap.
+   - Plannen (een andere dag, of vandaag als er nog niets stond): items worden meteen de dienst.
+   - Bijsturen (vandaag, er stond al een dienst): wat al gereden is blijft staan; de nieuwe dienst komt in pend en geldt pas na Akkoord.
+     Niet akkoord: de oude dienst blijft gelden tot de beheerder opnieuw bijstuurt.
+   - Aanvraag (collega): req { why, x, wh, st: open|done, fb } met fb = terugval (15 min, of 5 min voor de volgende rit als dat eerder is).
+   Collega's zien alleen hun eigen dienst (vandaag en morgen); plannen en bijsturen alleen de beheerder. Alles komt in log. */
+const RS_DAY = /^\d{4}-\d{2}-\d{2}$/, RS_WHY = ["rit", "uitval", "mat", "stop", "tijd", "bevoegd", "anders"];
+function rsTxt(x, m) { return String(x == null ? "" : x).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, m); }
+function rsDay(off) { return new Date(Date.parse(hsToday() + "T12:00:00Z") + (off || 0) * 864e5).toISOString().slice(0, 10); }
+function rsItems(a) {
+  if (!Array.isArray(a) || a.length > 40) return "items";
+  const o = [];
+  for (const x of a) {
+    if (!x || typeof x !== "object") return "items";
+    const k = x.k === "pz" ? "pz" : x.k === "res" ? "res" : "rit", t0 = Math.round(+x.t0), t1 = Math.round(+x.t1);
+    if (!(t0 > 0 && t1 >= t0 && t1 - t0 <= 16 * 36e5)) return "items";
+    const it = { k, t0, t1, a: rsTxt(x.a, 40), an: rsTxt(x.an, 60), anf: rsTxt(x.anf, 60) };
+    if (k === "rit") { Object.assign(it, { nr: rsTxt(x.nr, 12), b: rsTxt(x.b, 40), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf, 60), sp: rsTxt(x.sp, 8), c: rsTxt(x.c, 10) }); if (!it.nr || !it.an || !it.bn) return "items"; }
+    else if (!it.an) return "items";
+    o.push(it);
+  }
+  o.sort((p, q) => p.t0 - q.t0);
+  for (let i = 1; i < o.length; i++) if (o[i].t0 < o[i - 1].t1) return "overlap";
+  return o;
+}
+function rsLog(v, a, x) { v.log = [{ t: Date.now(), a, x: rsTxt(x, 140) }].concat(v.log || []).slice(0, 60); }
+function rsFb(v, now) { const nx = (v.items || []).find((i) => i.k === "rit" && i.t0 > now); return Math.min(now + 15 * 6e4, nx ? nx.t0 - 5 * 6e4 : Infinity); }
+const RS_WTX = { rit: "haalt de volgende rit niet", uitval: "trein valt uit of rijdt niet verder", mat: "probleem met het materieel", stop: "moet eerder stoppen", tijd: "al over de diensttijd", bevoegd: "niet bevoegd voor dit materieel of deze lijn", anders: "anders" };
+async function rsDM(env, ctx, title, v, lines, color) {
+  const job = dcDM(env, { embeds: [{ author: { name: "HS Systeem · Planning" }, title, color: color || 0xffc917, description: lines.filter(Boolean).join("\n"),
+    url: "https://mister-yoshi.github.io/hs_diensten.html#planning", footer: { text: "HS-Diensten → Planning" }, timestamp: new Date().toISOString() }] }).catch(() => false);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+}
+async function rooster(env, ctx, me, b) {
+  const adm = me.role !== "pers", now = Date.now(), today = rsDay(0), op = String(b.op || "");
+  const okPid = (x) => { x = String(x || "").trim().toUpperCase(); return /^[A-Z0-9-]{1,12}$/.test(x) ? x : ""; };
+  const all = async () => (await kern(env, { op: "get", k: "hsrooster" })).v || {};
+  const cas = (key, rev, val) => kern(env, { op: "mcas", k: "hsrooster", key, rev, val, prune: rsDay(-14) });
+  // één dienst aanpassen met een paar nieuwe pogingen als iemand er net tussen kwam (alleen voor acties die op de laatste stand mogen werken)
+  const upd = async (key, fn) => { for (let i = 0; i < 4; i++) { const c = (await all())[key]; if (!c) return [{ ok: false, error: "geen" }, 404]; const v = structuredClone(c), e = fn(v); if (e) return e;
+    const r = await kern(env, { op: "mcas", k: "hsrooster", key, rev: c.rev || 0, val: v }); if (r.ok) return [{ ok: true, dienst: r.val }]; } return [{ ok: false, error: "druk" }, 409]; };
+  if (op === "mine") {
+    const pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: true, pid: "", list: [] }];
+    const A = await all(); return [{ ok: true, pid, now, list: [today, rsDay(1)].map((d) => A[d + "|" + pid]).filter(Boolean) }];
+  }
+  if (op === "ack" || op === "req") {
+    const d = RS_DAY.test(b.d || "") ? b.d : today, pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: false, error: "pid" }, 400];
+    if (d !== today) return [{ ok: false, error: "dag" }, 400];
+    const key = d + "|" + pid; let dm = null;
+    const r = await upd(key, (v) => {
+      if (op === "ack") {
+        if (!v.pend || v.pend.st !== "open") return [{ ok: false, error: "al", dienst: v }, 409];
+        if (b.ok) { v.items = v.pend.items; v.pend = Object.assign({}, v.pend, { st: "ok", at: now, items: undefined, old: undefined }); rsLog(v, "ok", "akkoord"); }
+        else { const w = RS_WHY.includes(b.why) ? b.why : "anders"; v.pend.st = "nok"; v.pend.at = now; v.pend.why = w; v.pend.x = rsTxt(b.x, 140); rsLog(v, "nok", RS_WTX[w] + (v.pend.x ? ": " + v.pend.x : "")); dm = ["Niet akkoord: " + (v.nm || pid), RS_WTX[w] + (v.pend.x ? " · " + v.pend.x : ""), 0xff4136]; }
+      } else {
+        const w = RS_WHY.includes(b.why) ? b.why : "anders", wh = b.wh && typeof b.wh === "object" ? b.wh : {};
+        v.req = { t: now, why: w, x: rsTxt(b.x, 140), wh: { st: rsTxt(wh.st, 60), tr: rsTxt(wh.tr, 20), nx: rsTxt(wh.nx, 60) }, st: "open", fb: rsFb(v, now) };
+        rsLog(v, "req", RS_WTX[w] + (v.req.x ? ": " + v.req.x : ""));
+        dm = ["Bijsturing gevraagd: " + (v.nm || pid), [RS_WTX[w] + (v.req.x ? " · " + v.req.x : ""), v.req.wh.st ? "Nu: " + v.req.wh.st + (v.req.wh.tr ? " · trein " + v.req.wh.tr : "") : "", v.req.wh.nx ? "Volgende rit: " + v.req.wh.nx : "", "Terugval om " + dcHM(v.req.fb) + " als er geen reactie is."].filter(Boolean).join("\n"), 0xff4136];
+      }
+      return null;
+    });
+    if (r[0].ok && dm) await rsDM(env, ctx, dm[0], r[0].dienst, [dm[1]], dm[2]);
+    return r;
+  }
+  if (!adm) return [{ ok: false, error: "rol" }, 403];
+  if (op === "list") {
+    const d = RS_DAY.test(b.d || "") ? b.d : today, A = await all(), list = [], inbox = [];
+    for (const k of Object.keys(A)) { const v = A[k]; if (v.d === d) list.push(v); if (v.d === today && ((v.pend && v.pend.st !== "ok") || (v.req && v.req.st === "open"))) inbox.push(v); }
+    return [{ ok: true, d, today, now, list, inbox }];
+  }
+  const d = b.d, pid = okPid(b.pid);
+  if (!RS_DAY.test(d || "") || !pid) return [{ ok: false, error: "pid" }, 400];
+  if (d < today) return [{ ok: false, error: "voorbij" }, 400];
+  const key = d + "|" + pid, A = await all(), cur = A[key] || null;
+  if ((cur ? cur.rev || 0 : 0) !== (+b.rev || 0)) return [{ ok: false, error: "rev", cur }, 409];
+  if (op === "del") {
+    if (cur && d === today && cur.items.some((i) => i.t0 <= now)) return [{ ok: false, error: "loopt" }, 400];
+    const r = await cas(key, b.rev, null); return r.ok ? [{ ok: true }] : [{ ok: false, error: "rev", cur: r.cur }, 409];
+  }
+  if (op === "keep") { // antwoord op een aanvraag zonder iets te veranderen
+    if (!cur || !cur.req || cur.req.st !== "open") return [{ ok: false, error: "al" }, 409];
+    const v = structuredClone(cur); v.req.st = "done"; v.req.rsp = now; v.req.keep = 1; rsLog(v, "keep", "geen wijziging, oorspronkelijke dienst");
+    const r = await cas(key, b.rev, v); return r.ok ? [{ ok: true, dienst: r.val }] : [{ ok: false, error: "rev", cur: r.cur }, 409];
+  }
+  if (op !== "save") return [{ ok: false, error: "op" }, 400];
+  let items = rsItems(b.items); if (typeof items === "string") return [{ ok: false, error: items }, 400];
+  if (!items.length) return [{ ok: false, error: "items" }, 400];
+  if (!items.every((i) => i.t0 >= Date.parse(d + "T00:00:00Z") - 36e5 * 3 && i.t0 < Date.parse(d + "T00:00:00Z") + 30 * 36e5)) return [{ ok: false, error: "dag" }, 400];
+  const P = (await kern(env, { op: "get", k: "hspers" })).v || {}, pp = P[pid]; if (!pp) return [{ ok: false, error: "pers" }, 400];
+  const v = cur ? structuredClone(cur) : { d, pid, log: [] };
+  v.nm = pp.nm; v.fn = pp.fn || ""; v.t = now; v.by = me.pid || "beheer";
+  const bij = !!(cur && cur.items && cur.items.length && d === today);
+  if (bij) {
+    // wat al gereden is (of loopt) blijft zoals het was; alleen het stuk vanaf nu verandert
+    const keep = cur.items.filter((i) => i.t0 <= now), rest = items.filter((i) => i.t0 > now);
+    const m = rsItems(keep.concat(rest)); if (typeof m === "string") return [{ ok: false, error: m }, 400];
+    if (JSON.stringify(m) === JSON.stringify(cur.items)) return [{ ok: false, error: "zelfde" }, 400];
+    v.pend = { t: now, st: "open", items: m, old: cur.items, x: rsTxt(b.x, 140) };
+    if (v.req && v.req.st === "open") { v.req.st = "done"; v.req.rsp = now; }
+    rsLog(v, "bij", b.x || "dienst bijgestuurd");
+  } else { v.items = items; v.pend = null; rsLog(v, cur ? "wijz" : "plan", cur ? "dienst aangepast" : "dienst gepland"); }
+  const r = await cas(key, b.rev, v);
+  return r.ok ? [{ ok: true, dienst: r.val, bij }] : [{ ok: false, error: "rev", cur: r.cur }, 409];
+}
+
 /* ---------- HsKern: tellers en gedeelde lijsten, één verzoek tegelijk ----------
    KV is niet atomair: lezen, aanpassen en terugschrijven door twee verzoeken tegelijk gaf dubbele nummers of verloren wijzigingen.
    Daarom gaan deze sleutels via één Durable Object (binding KERN, één exemplaar "kern"). Bij het eerste gebruik van een sleutel
    neemt HsKern de waarde uit KV over; na elke wijziging schrijft hij een kopie terug naar KV (reservekopie en voor de back-up).
    Zonder binding (lokaal testen, of als Cloudflare de koppeling mist) draait dezelfde logica direct op KV. */
-const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", audit: "a" };
+const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", audit: "a", hsrooster: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);
@@ -2657,6 +2773,12 @@ async function kernRun(get, put, b, X) {
       if (b.val == null) delete v[b.key]; else v[b.key] = b.val;
       if (b.prune) for (const x of Object.keys(v)) if (typeof v[x] === "number" && v[x] < b.prune) delete v[x];
       await put(k, v); return { ok: true };
+    /* compare-and-set op één onderdeel van een object (planning): alleen als rev nog klopt; prune = sleutels die alfabetisch vóór deze waarde liggen weg */
+    case "mcas": { if (ty !== "o") break; const c = v[b.key], cr = c ? +c.rev || 0 : 0;
+      if (cr !== (+b.rev || 0)) return { ok: false, error: "rev", cur: c || null };
+      if (b.val == null) delete v[b.key]; else v[b.key] = Object.assign({}, b.val, { rev: cr + 1 });
+      if (b.prune) for (const x of Object.keys(v)) if (x < b.prune) delete v[x];
+      await put(k, v); return { ok: true, val: v[b.key] || null }; }
     case "push": { if (ty !== "a") break; const it = b.item || {};
       if (b.once && v.some((x) => x[b.once] === it[b.once])) return { ok: false, error: "al" };
       if (b.uniq) v = v.filter((x) => x[b.uniq] !== it[b.uniq]);

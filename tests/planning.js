@@ -1,0 +1,146 @@
+// Rooktest Planning en bijsturing, van begin tot eind in de browser met de echte Worker-code (in het geheugen, niets gaat naar buiten):
+// beheerder plant in HS-Diensten een dienst uit HS-net-ritten → collega ziet hem in HS In dienst → beheerder stuurt bij →
+// collega geeft akkoord → collega vraagt bijsturing → beheerder ziet de aanvraag en antwoordt "Geen wijziging".
+// Lokaal: npm i playwright && npx playwright install chromium && node tests/planning.js
+const http = require("http");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const ROOT = path.join(__dirname, "..");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const srv = http.createServer((q, r) => {
+  const p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html");
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r);
+});
+let n = 0, fails = 0;
+const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
+
+(async () => {
+  // de echte Worker, met KV en HsKern in het geheugen
+  const bundle = path.join(os.tmpdir(), "hs-worker-planning.mjs");
+  fs.writeFileSync(bundle, ["worker/hs-shim.js", "hs-net.js", "hs-abo.js", "worker/ns-worker.js"].map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n"));
+  const mod = await import("file://" + bundle), W = mod.default;
+  const M = new Map(), KV = { get: async (k) => (M.has(k) ? M.get(k) : null), put: async (k, v) => { M.set(k, v); }, delete: async (k) => { M.delete(k); }, list: async ({ prefix }) => ({ keys: [...M.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) };
+  const store = () => { const D = new Map(); return { get: async (k) => (D.has(k) ? structuredClone(D.get(k)) : undefined), put: async (k, v) => { D.set(k, structuredClone(v)); }, delete: async (k) => D.delete(k), list: async ({ prefix }) => new Map([...D].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k, structuredClone(v)])) }; };
+  const ns = (Cls, e) => { const O = {}; return { idFromName: (x) => x, get: (id) => { if (!O[id]) { const o = new Cls({ storage: store() }, e); let q = Promise.resolve(); O[id] = { fetch: (u, x) => (q = q.then(() => o.fetch(new Request(u, x)))) }; } return O[id]; } }; };
+  const env = { HS_KV: KV, DIENSTEN_CODE: "482915", KERN: ns(mod.HsKern, { HS_KV: KV }), TEGOED: ns(mod.HsTegoed, {}) }, wctx = { waitUntil() {} };
+  const realFetch = globalThis.fetch; globalThis.fetch = async (u, o) => { throw new TypeError("geen internet in de test: " + String(u).slice(0, 60)); };
+  const net = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8")); M.set("hsnet-v1", JSON.stringify(net.net || net));
+  const kern = async (b) => (await env.KERN.get("kern").fetch("https://kern/", { method: "POST", body: JSON.stringify(b) })).json();
+  await kern({ op: "mset", k: "hspers", key: "HS-102", val: { nm: "Jules Martin", fn: "mc", tr: 1 } });
+  const ADM = (await (await W.fetch(new Request("https://x/?unlock=1", { method: "POST", body: "482915" }), env, wctx)).json()).token;
+  const P102 = (await kern({ op: "sesNew", via: "pin", pid: "HS-102", role: "pers" })).token;
+
+  await new Promise((res) => srv.listen(0, res));
+  const base = "http://127.0.0.1:" + srv.address().port + "/";
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const route = async (r) => {
+    const u = r.request().url();
+    if (!/workers\.dev/.test(u)) return r.fulfill({ status: 200, contentType: "text/plain", body: "" });
+    const q = r.request(), res = await W.fetch(new Request("https://x/" + u.slice(u.indexOf("?")), { method: q.method(), body: q.method() === "POST" ? q.postData() : undefined }), env, wctx);
+    return r.fulfill({ status: res.status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: await res.text() });
+  };
+  const errs = [], shot = async (pg, f) => { if (process.env.SHOTS) await pg.screenshot({ path: path.join(process.env.SHOTS, f) }); };
+
+  // ---------- 1. beheerder plant (HS-Diensten, computer) ----------
+  const cA = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  await cA.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); } catch (e) {} }, ADM);
+  await cA.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
+  const A = await cA.newPage(); A.on("pageerror", (e) => errs.push("diensten: " + e.message));
+  await A.goto(base + "hs_diensten.html"); await A.waitForTimeout(1500);
+  ok(await A.locator('.t2[data-act="pl"], .tl[data-act="pl"], [data-act="pl"]').count() > 0, "HS-Diensten heeft een tegel Planning");
+  await A.evaluate(() => HSPlanning.open()); await A.waitForSelector("#pld[open]");
+  await A.click('#pld [data-new]'); await A.waitForSelector('#pld [data-pid="HS-102"]');
+  await A.click('#pld [data-pid="HS-102"]');
+  await A.waitForSelector("#plst", { timeout: 8000 });
+  const first = (net.net || net).st[0];
+  await A.fill("#plst", first.n); await A.dispatchEvent("#plst", "change");
+  await A.waitForSelector("#pld [data-dep]", { timeout: 8000 });
+  ok(await A.locator("#pld [data-dep]").count() > 0, "vertrekken uit het HS-net om een rit te kiezen (" + first.n + ")");
+  await A.click('#pld [data-dep="0"]'); await A.waitForSelector("#pld [data-off]");
+  await A.click('#pld [data-off="0"]');
+  ok(await A.locator("#pld ol.pli li").count() === 1, "rit staat in de dienst");
+  await A.click('#pld [data-k="pz"]'); await A.click("#pld [data-addx]");
+  ok(await A.locator("#pld ol.pli li").count() === 2, "pauze erachter, op het eindstation van de rit");
+  await A.click("#pld [data-save]"); await A.waitForSelector("#pld .pc", { timeout: 8000 });
+  ok(/Jules Martin/.test(await A.locator("#pld .pc").first().innerText()), "kaart van de collega in het overzicht (variant B)");
+
+  // ---------- 2. collega ziet zijn dienst (HS In dienst, telefoon) ----------
+  const cB = await browser.newContext({ viewport: { width: 400, height: 860 }, isMobile: true, hasTouch: true });
+  await cB.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); localStorage.setItem("hsdienst", JSON.stringify({ S: { on: true, t: Date.now() - 36e5, nr: "HS-102", nm: "Jules Martin", fn: 0, s0: "Diest", log: [] }, lang: "nl", rev: 1 })); } catch (e) {} }, P102);
+  await cB.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
+  const B = await cB.newPage(); B.on("pageerror", (e) => errs.push("in dienst: " + e.message));
+  B.on("console", (m) => { if (process.env.DBG) console.log("B:", m.text()); });
+  await B.goto(base + "hs_in_dienst.html");
+  if (process.env.DBG) { await B.waitForTimeout(2500); console.log(await B.evaluate(() => JSON.stringify({ r: !!window.HSRooster, rs: document.getElementById("rs") && document.getElementById("rs").className, rsn: !!document.getElementById("rsn"), err: window.__e }))); console.log(errs); }
+  await B.waitForSelector("#rs:not(.hid)", { timeout: 8000 });
+  ok(/Jouw dienst/.test(await B.locator("#rs").innerText()), "HS In dienst: Jouw dienst staat er");
+  ok(await B.locator("#rs .rsl li").count() >= 3, "rit, pauze en einde dienst als spoor");
+
+  // ---------- 3. beheerder stuurt bij ----------
+  await A.click('#pld [data-ed="HS-102"]'); await A.waitForSelector("#pld [data-save]");
+  ok(/Bijsturen en versturen/.test(await A.locator("#pld [data-save]").innerText()), "vandaag aanpassen = bijsturen (met akkoord)");
+  await A.click('#pld [data-k="pz"]'); await A.fill("#pldur", "20"); await A.click("#pld [data-addx]");
+  ok(await A.locator("#pld ol.pli li:not(.plw)").count() === 3, "extra pauze toegevoegd bij het bijsturen");
+  await A.fill("#plx", "extra reserve"); await A.click("#pld [data-save]"); await A.waitForSelector("#pld .pc.y", { timeout: 8000 });
+  ok(/wacht op akkoord|Nog niet gezien/.test(await A.locator("#pld .pc").first().innerText()), "kaart toont: wacht op akkoord"); await shot(A, "a-overzicht.png");
+
+  // ---------- 4. collega: gewijzigd → akkoord ----------
+  await B.evaluate(() => HSRooster.load()); await B.waitForSelector("#rsn .ntc.y", { timeout: 8000 });
+  const nt = await B.locator("#rsn").innerText();
+  await shot(B, "b-gewijzigd.png");
+  ok(/Je dienst is gewijzigd/.test(nt) && /extra reserve/.test(nt), "HS In dienst: gele melding met toelichting");
+  await B.click('#rsn [data-rk="ok"]'); await B.waitForSelector("#rsn .ntc.g", { timeout: 8000 });
+  ok(/Akkoord gegeven/.test(await B.locator("#rsn").innerText()), "akkoord gegeven");
+
+  // ---------- 5. collega vraagt bijsturing ----------
+  await B.click('#rs [data-rk="ask"]'); await B.waitForSelector("#rsh.open [data-rw]");
+  await shot(B, "b-vragen.png");
+  ok(/Gaat automatisch mee/.test(await B.locator("#rsh").innerText()), "blad: reden kiezen, plaats en volgende rit gaan mee");
+  await B.click('#rsh [data-rw="rit"]'); await B.waitForSelector("#rsh .rsr", { timeout: 8000 });
+  ok(/tot de terugval om/.test(await B.locator("#rsh").innerText()), "aanvraag verstuurd met aftellen tot de terugval");
+  await B.click("#rsh [data-rx]");
+  ok(/Aanvraag open/.test(await B.locator("#rsn").innerText()), "melding: aanvraag open");
+
+  // ---------- 6. beheerder ziet de aanvraag en antwoordt ----------
+  await A.evaluate(() => HSPlanning.load()); await A.waitForSelector("#pld .plq", { timeout: 8000 });
+  await shot(A, "a-postbak.png");
+  ok(/Vraagt bijsturing/.test(await A.locator("#pld .plin").innerText()), "postbak: aanvraag van de collega");
+  await A.click("#pld .plq [data-keep]"); await A.waitForFunction(() => !document.querySelector("#pld .plq.r"), null, { timeout: 8000 });
+  ok(true, "beantwoord met Geen wijziging");
+  await B.evaluate(() => HSRooster.load()); await B.waitForSelector("#rsn .ntc.g", { timeout: 8000 });
+  ok(/Geen wijziging/.test(await B.locator("#rsn").innerText()), "collega ziet: geen wijziging, oorspronkelijke dienst");
+
+  // ---------- talen: FR "tu", DE via hs-de.js ----------
+  await B.click("#bf"); await B.waitForTimeout(1200); await B.waitForSelector("#rs:not(.hid)", { timeout: 8000 });
+  ok(/Ton service/.test(await B.locator("#rs").innerText()) && /Demander une régulation/.test(await B.locator("#rs").innerText()), "Frans: Ton service, Demander une régulation");
+  await B.click("#bd"); await B.waitForTimeout(1500); await B.waitForSelector("#rs:not(.hid)", { timeout: 8000 });
+  const de = await B.locator("#rs").innerText();
+  if (process.env.DBG) console.log(JSON.stringify(de.slice(0, 300)));
+  ok(/Dein Dienst/.test(de) && /Disposition anfragen/.test(de), "Duits: Dein Dienst, Disposition anfragen");
+  await B.click("#bn"); await B.waitForTimeout(1200);
+
+  // ---------- 7. personeel ziet geen planning ----------
+  const cC = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  await cC.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "pers"); } catch (e) {} }, P102);
+  await cC.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
+  const C = await cC.newPage(); await C.goto(base + "hs_diensten.html"); await C.waitForTimeout(1500);
+  ok(await C.evaluate(() => [...document.querySelectorAll('[data-act="pl"]')].every((e) => !e.offsetParent)), "personeel ziet de tegel Planning niet");
+
+  // ---------- Duits in het planningsvenster ----------
+  const cD = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  await cD.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); localStorage.setItem("hsstart4", JSON.stringify({ nl: true, fr: false, de: true })); } catch (e) {} }, ADM);
+  await cD.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
+  const D = await cD.newPage(); D.on("pageerror", (e) => errs.push("diensten DE: " + e.message));
+  await D.goto(base + "hs_diensten.html"); await D.waitForTimeout(1500); await D.evaluate(() => HSPlanning.open()); await D.waitForSelector("#pld .pc", { timeout: 8000 });
+  const dt = await D.locator("#pld").innerText();
+  ok(/Planung/.test(dt) && /Dienst planen/.test(dt) && /Heute/.test(dt) && /Disponieren/.test(dt) && !/Bijsturen|Vandaag/.test(dt), "Duits in het planningsvenster (Planung, Heute, Disponieren)");
+
+  ok(!errs.length, "geen fouten op de pagina's" + (errs.length ? ": " + errs.join(" | ") : ""));
+  await browser.close(); srv.close(); globalThis.fetch = realFetch;
+  console.log("\n" + (n - fails) + " van " + n + " controles geslaagd");
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

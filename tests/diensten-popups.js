@@ -36,7 +36,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await new Promise((res) => srv.listen(0, res));
   const base = "http://127.0.0.1:" + srv.address().port + "/";
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  const IDS = { ab: "HSAbo", md: "HSMeld", uv: "HSUvb", sb: "HSStoring", rkd: "HSTegoed", psd: "HSPersoneel" };
+  const IDS = { ab: "HSAbo", md: "HSMeld", uv: "HSUvb", sb: "HSStoring", rkd: "HSTegoed", psd: "HSPersoneel", pld: "HSPlanning" };
   for (const vp of [{ n: "computer", width: 1400, height: 900 }, { n: "telefoon", width: 400, height: 850, mob: true }]) {
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: !!vp.mob, isMobile: !!vp.mob });
     await ctx.addInitScript(() => { try { sessionStorage.setItem("hs_tok", "test-token"); } catch (e) {} });

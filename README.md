@@ -272,6 +272,17 @@ Reizigers melden op **`hs_melden.html`** (tegel *Melden* op de startpagina, en i
 
 Elke nieuwe melding en elke reactie van een melder gaat naar het Discord-systeemkanaal én als **privébericht** van de bot naar de eigenaar (`DISCORD_OWNER_ID`; 🚨 bij agressie). Personeel handelt af in **HS Diensten → Meldingen**: oppakken (met Personeel ID uit HS In dienst), berichten aan de melder, opgelost, heropenen. Reageert de melder op een opgeloste melding, dan gaat hij weer open. Opslag: Worker-KV `hsmld:<nr>`; tests in `tests/mld.mjs`.
 
+## Planning en bijsturing (HS-Diensten → Planning, HS In dienst → Jouw dienst)
+
+De beheerder plant in **HS-Diensten → Planning** per dag een dienst voor een collega uit het register: echte ritten uit het HS-net (station en tijd kiezen, dan de rit en waar je uitstapt), plus pauzes en reserve. Per collega een kaart met zijn dienst; waarschuwingen als iets niet aansluit of een overstap krap is.
+
+- **Plannen** (een andere dag, of vandaag als er nog niets stond) geldt meteen.
+- **Bijsturen** (vandaag, er stond al een dienst): wat al gereden is blijft staan. De collega ziet in **HS In dienst** een gele melding met oud → nieuw en tikt *Akkoord* of *Niet akkoord* (met reden). Tot het akkoord geldt de oude dienst; bij niet akkoord blijft hij gelden tot er opnieuw wordt bijgestuurd.
+- **Bijsturing vragen**: de collega kiest een reden; waar hij is en zijn volgende rit gaan mee. De aanvraag komt in de postbak van Planning, in *Wacht op jou* en als privébericht van HS Systeem in Discord. Geen reactie vóór de **terugval** (15 minuten, of 5 minuten voor de volgende rit als dat eerder is): de collega volgt zijn oorspronkelijke dienst. De beheerder kan ook antwoorden met *Geen wijziging*.
+- Collega's zien alleen hun eigen dienst (vandaag en morgen). Alles gaat via de bijsturing; niets onderling. Elke stap staat in het logboek van de dienst.
+
+Opslag: Worker `?hsrooster` in HsKern (`hsrooster`, per dag en collega, met versienummer zodat akkoord en bijsturen elkaar niet overschrijven; ouder dan 14 dagen wordt opgeruimd). Tests: `tests/rooster.mjs` (Worker) en `tests/planning.js` (van begin tot eind in de browser).
+
 ## UvB (Uitstel van Betaling)
 
 Personeel schrijft een UvB in **HS Diensten → UvB’s**, of vanuit **Scan** met de knop *UvB schrijven* bij een afgekeurd kaartje of abonnement (reden, abonnement en rit zijn dan al ingevuld). De reiziger is alleen een naam met de eerste letter van de achternaam, of zijn HS-abonnement; geen adres of geboortedatum. Personeel ID, trein en instapstation komen uit HS In dienst.

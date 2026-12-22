@@ -29,21 +29,21 @@ Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedee
 - `hs_obis.html` (OBIS + RIS, HS-ritten en NS live), `hs_obis_bus.html` (vervangbus), `HS_DMI.html` (HCTS/HTC-cabinescherm, ritten uit HS Net; groot door ingebedde geluiden).
 
 **Personeel**
-- `hs_diensten.html` = **HS-Diensten**: inloggen (pincode/passkey/hoofdcode), tegels, vensters via `hs-popup.js`: `hs-storing.js` (storingsbeheer), `hs-abonnementen.js`, `hs-uvb.js`, `hs-meldingen.js`, `hs-tegoed.js`, `hs-personeel.js` (register, logins, logboek).
-- `hs_in_dienst.html` = **HS In dienst** (gedeelde opslag `hs-dienst.js`, dienstkaart `hs-kaart.js`). Wear OS-versie in `wearos/` (Kotlin, los, alleen op het horloge).
+- `hs_diensten.html` = **HS-Diensten**: inloggen (pincode/passkey/hoofdcode), tegels, vensters via `hs-popup.js`: `hs-storing.js` (storingsbeheer), `hs-abonnementen.js`, `hs-uvb.js`, `hs-meldingen.js`, `hs-tegoed.js`, `hs-personeel.js` (register, logins, logboek), `hs-planning.js` (Planning en bijsturing, alleen beheerder).
+- `hs_in_dienst.html` = **HS In dienst** (gedeelde opslag `hs-dienst.js`, dienstkaart `hs-kaart.js`, jouw dienst uit de planning `hs-rooster.js`). Wear OS-versie in `wearos/` (Kotlin, los, alleen op het horloge).
 - `hs_qr_ticketing_styled.html` = **HS Ticketing**: UIC 918.9-kaartjes maken, scannen (camera of afbeelding), buitenlandse kaartjes via `uic-lezer.js`. `hs_aztec.html` stuurt door.
 - `hs_net.html` = **HS Net**-editor (alleen eigenaar slaat op). `hs_omloop_generator_v5.html`, `hs_treinstats.html` (treinposities-CSV → deelplaatje), `hs_social.html` en `hs_insta.html` (beelden voor sociale media).
 
 **Worker** (`worker/ns-worker.js`, routes als `?naam=`)
 - NS-proxy: vertrek, ritten, materieel, reisplanner, storingen, voertuigen; OV via OVapi/Transitous.
-- HS: `hsnet` (net, KV `hsnet-v1`), `hsstatus`, `hstk`/`tkrev` (kaartjes), `hsab*` (abonnementen), `hsuvb*`, `hsmld*`, `rk` (tegoed), `hspers`, `hsauth`, `hssess`, `unlock`/`check`/`pk` (inloggen), `dkshare`/`dk` (dienstkaart-link), `uickey` (UIC-sleutelregister), `push`.
-- Opslag: KV `HS_KV`; Durable Objects `HsKern` (tellers, lijsten, sessies, `hspers`, `hsauth`, `audit`) en `HsTegoed` (saldo per rekening).
+- HS: `hsnet` (net, KV `hsnet-v1`), `hsstatus`, `hstk`/`tkrev` (kaartjes), `hsab*` (abonnementen), `hsuvb*`, `hsmld*`, `rk` (tegoed), `hspers`, `hsauth`, `hssess`, `unlock`/`check`/`pk` (inloggen), `dkshare`/`dk` (dienstkaart-link), `hsrooster` (planning en bijsturing), `uickey` (UIC-sleutelregister), `push`.
+- Opslag: KV `HS_KV`; Durable Objects `HsKern` (tellers, lijsten, sessies, `hspers`, `hsauth`, `audit`, `hsrooster`) en `HsTegoed` (saldo per rekening).
 - Discord-bot "HS Systeem" (`/discord`), Web Push, nachtelijke cron: dienstregelingswissel (`hsNxWissel`).
 - Robuustheid: alle externe verzoeken via `xf()` (timeout 6 s, grensstations 4 s). Fout bij een bron = `502 {ok:false, error:"bron", src, why: traag|net|status|json, st}`; onverwachte fout = vangnet `500 {ok:false, error:"intern"}`, altijd mét CORS. Test: `tests/bron.mjs`.
 - Rate limits (foute hoofdcode per adres, pincode per account, dienstkaart-links, meldingen, tegoedrekeningen) via HsKern `rlTake` (tellen en controleren in één stap, adressen gehasht), niet via KV. Test: `tests/rl.mjs`.
 - Geheimen (alleen in Cloudflare): `NS_KEY`, `DIENSTEN_CODE`, Discord-sleutels, VAPID.
 
-**Workflows** (`.github/workflows`): `worker.yml` (deploy), `tests.yml` (rekenmotor + Worker-tests), `start.yml` (rooktest, popups, dienst-sync), `wissel-proef.yml`, `hs-backup.yml` (nachtelijke back-up HS Net), `ov-btm.yml` (OV-haltes, `scripts/ov_btm.py`), `wearos.yml` (horloge-app bouwen).
+**Workflows** (`.github/workflows`): `worker.yml` (deploy), `tests.yml` (rekenmotor + Worker-tests), `start.yml` (rooktest, popups, dienst-sync, planning), `wissel-proef.yml`, `hs-backup.yml` (nachtelijke back-up HS Net), `ov-btm.yml` (OV-haltes, `scripts/ov_btm.py`), `wearos.yml` (horloge-app bouwen).
 
 **Overig**: `data/hsr-geo.json` (gewesten uit Azgaar, `data/azgaar-extract.py`), `scripts/og.mjs` (linkvoorbeelden), `images/og/`, `achtergronden/`.
 

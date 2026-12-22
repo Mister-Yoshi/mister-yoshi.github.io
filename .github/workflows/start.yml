@@ -2,7 +2,8 @@ name: Rooktest startpagina
 
 # Opent index.html bij elke push in een echte browser (Chromium) met nepdata en controleert
 # Start, alle tabbladen, Vertrek (trein + bus via OVapi), Busrit, Instellingen, taalwissel en mobiel.
-# Daarna HS-Diensten: elk venster openen en sluiten (✕, Esc, Terug) zonder leeg scherm (tests/diensten-popups.js).
+# Daarna HS-Diensten: elk venster openen en sluiten (✕, Esc, Terug) zonder leeg scherm (tests/diensten-popups.js),
+# en Planning en bijsturing van begin tot eind: plannen, bijsturen, akkoord, bijsturing vragen (tests/planning.js).
 # Rood kruisje = er is iets stuk. Klik op de run voor de lijst met ✓ en ✗.
 
 on:
@@ -27,6 +28,10 @@ on:
       - "hs-storing.js"
       - "hs-tegoed.js"
       - "hs-personeel.js"
+      - "hs-planning.js"
+      - "hs-rooster.js"
+      - "worker/**"
+      - "tests/planning.js"
       - "hs-kaart.js"
       - "hs_dienstkaart.html"
       - "hs-de.js"
@@ -56,3 +61,5 @@ jobs:
         run: node tests/diensten-popups.js
       - name: Dienst gedeeld tussen app en HS In dienst
         run: node tests/dienst-sync.js
+      - name: Planning en bijsturing (HS-Diensten en HS In dienst, met de echte Worker-code)
+        run: node tests/planning.js
