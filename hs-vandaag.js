@@ -19,13 +19,13 @@
       v.end ? (v.uit.elders ? TX("gepland: ", "prévu : ") + TX(v.end.an, v.end.anf || v.end.an) : TX("zoals gepland", "comme prévu")) : ""];
     if (s && now - s.t < 18 * 36e5) {
       var nxt = nx ? TX("daarna ", "ensuite ") + trTx(nx) + TX(" om ", " à ") + hm(nx.t0) : "";
-      if (s.k === "rit") { var it = I.find(function (i) { return (i.k === "rit" || i.k === "ps") && i.nr && i.nr === s.tr; });
+      if (s.k === "rit") { var it = I.find(function (i) { return (i.k === "rit" || i.k === "ps" || i.k === "ns") && i.nr && i.nr === s.tr; });
         return ["in", "rit", TX("in de trein", "dans le train"), it ? trTx(it) + " " + nmS(it) + " → " + nmS(it, true) : (s.tr || "?") + (s.st ? TX(" · ingestapt in ", " · monté à ") + s.st : ""),
           (it ? TX("aankomst ", "arrivée ") + hm(it.t1) : "") + TX(" · stand van ", " · mis à jour ") + hm(s.t)]; }
       if (s.k === "pz") return ["in", "pz", TX("pauze", "pause"), s.st || TX("Pauze", "Pause"), (nxt || "") + TX(" · stand van ", " · mis à jour ") + hm(s.t)];
       return ["in", "st2", TX("aangemeld", "en service"), s.st || TX("Aangemeld", "En service"), (nxt || "") + TX(" · stand van ", " · mis à jour ") + hm(s.t)];
     }
-    var bn = v.beg ? TX(v.beg.an, v.beg.anf || v.beg.an) : I[0] ? nmS(I[0]) : "", first = I.find(function (i) { return i.k === "rit" || i.k === "ps"; });
+    var bn = v.beg ? TX(v.beg.an, v.beg.anf || v.beg.an) : I[0] ? nmS(I[0]) : "", first = I.find(function (i) { return i.k === "rit" || i.k === "ps" || i.k === "ns"; });
     var pl = TX("Aanmelden ", "Prise de service ") + (bn ? bn + " " : "") + hm(B) + (first ? " · " + trTx(first) + TX(" om ", " à ") + hm(first.t0) : "");
     if (now < B) return ["nog", "nog", TX("straks", "plus tard"), TX("Nog niet begonnen", "Pas encore commencé"), pl];
     if (now >= E) return ["klaar", "pz", TX("geen live data", "pas de données"), TX("Geen live data", "Pas de données en direct"), TX("Gepland tot ", "Prévu jusqu’à ") + hm(E)];

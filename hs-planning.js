@@ -49,7 +49,8 @@
   function tnr(e) { return String(e.nr || (e.line && e.line.nr) || "").slice(0, 12); } // geen treinnummer in HS-net: dan het lijnnummer
   function stName(id, f) { var s = HS.net.st(id); return s ? (f ? s.nf || s.n : s.n) : id; }
   function stFind(q) { q = String(q || "").trim().toLowerCase(); if (!q) return null; var S = (HS.net.get() || {}).st || []; return S.filter(function (s) { return (s.n || "").toLowerCase() === q || (s.nf || "").toLowerCase() === q; })[0] || null; }
-  function isRit(i) { return i.k === "rit" || i.k === "ps"; } // ps = passagieren: meerijden als reiziger
+  function isRit(i) { return i.k === "rit" || i.k === "ps" || i.k === "ns"; } // ps = passagieren: meerijden als reiziger; ns = echte trein (treinposities), apart van HS
+  function opTag(i) { var o = String(i.op || "").trim(); return /^NS\b/.test(o) ? "NS" : o.split(/\s+/)[0] || W("echte trein", "train réel"); } // korte vervoerder: NS, DB, Arriva …
   function endSt(i) { return isRit(i) ? { id: i.b, n: i.bn, nf: i.bnf } : { id: i.a, n: i.an, nf: i.anf }; }
   function bName(x) { return x ? (F() ? x.anf || x.an : x.an) : ""; }
   function sameSt(a, b) { return !!a && !!b && (a.id && b.id ? a.id === b.id : String(a.n || "").toLowerCase() === String(b.n || "").toLowerCase()); }
@@ -71,7 +72,7 @@
       "#pld .pc h5{margin:0;font-size:16px;font-weight:800}#pld .pc h5 small{font:600 12.5px 'IBM Plex Mono',ui-monospace,monospace;color:var(--dm);margin-left:6px}#pld .pc .ps{font-size:12.5px;color:var(--dm)}" +
       "#pld .pst{font-size:13px;border-radius:10px;padding:7px 10px}#pld .pst.y{background:rgba(255,201,23,.12);color:#ffd84d}#pld .pst.r{background:rgba(255,65,54,.14);color:#ff8a80}#pld .pst.g{background:rgba(31,211,138,.12);color:#5fe5ad}#pld .pst.b{background:rgba(77,124,255,.12);color:#a9bfff}" +
       "#pld ol.pli{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}#pld ol.pli li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.035)}" +
-      "#pld ol.pli li.be{background:rgba(31,211,138,.08);box-shadow:inset 3px 0 #1fd38a;font-weight:600}#pld ol.pli li.ps{background:rgba(155,107,255,.1);box-shadow:inset 3px 0 #9b6bff}#pld .pltg{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:rgba(155,107,255,.22);color:#cdb6ff}" +
+      "#pld ol.pli li.be{background:rgba(31,211,138,.08);box-shadow:inset 3px 0 #1fd38a;font-weight:600}#pld ol.pli li.ps{background:rgba(155,107,255,.1);box-shadow:inset 3px 0 #9b6bff}#pld ol.pli li.nsr{background:rgba(255,201,23,.08);box-shadow:inset 3px 0 #ffc917}#pld .plns{display:inline-block;margin-left:6px;background:#ffc917;color:#1a1400;font:800 11px Outfit,sans-serif;border-radius:6px;padding:1px 6px;vertical-align:1px}#pld .pltg{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:rgba(155,107,255,.22);color:#cdb6ff}" +
       "#pld .plend{display:grid;grid-template-columns:auto minmax(0,1fr) 120px auto;gap:10px;align-items:end}#pld .plend .ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#16305f}#pld .plend input{width:100%;max-width:none}#pld .plend .std{font-size:12px;color:#5fe5ad;font-weight:700;padding-bottom:10px;white-space:nowrap}" +
       "#pld .plchk{border-radius:12px;padding:10px 12px;font-size:14px;background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.45)}#pld .plchk.ok{background:rgba(31,211,138,.1);border-color:rgba(31,211,138,.45)}#pld .plchk.bad{background:rgba(255,65,54,.1);border-color:rgba(255,65,54,.5)}#pld .plchk b{display:block}#pld .plchk .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#pld .plchk .sug{border-color:rgba(155,107,255,.6);background:rgba(155,107,255,.14);font-weight:700}" +
       "#pld .pltab button[data-k=ps][aria-pressed=true]{background:rgba(155,107,255,.3);border-color:#9b6bff}" +
@@ -142,8 +143,8 @@
     var now = Date.now(), o = JSON.stringify, oth = (other || []).map(o);
     var be = function (x, nl, fr) { return x ? '<li class="be' + (x.t < now && DAY === today() ? " dn" : "") + '"><span class="tm">' + hm(x.t) + '</span><span>' + esc(W(nl, fr)) + ' · ' + esc(bName(x)) + '</span><span></span></li>' : ""; };
     return '<ol class="pli">' + be(beg, "Aanmelden", "Prise de service") + items.map(function (i, k) {
-      var cls = (i.t1 < now && DAY === today() ? "dn " : "") + (other && oth.indexOf(o(i)) < 0 ? "nw " : "") + (i.k === "pz" ? "pz" : i.k === "res" ? "rs" : i.k === "ps" ? "ps" : "");
-      var tx = isRit(i) ? '<b>' + esc((i.c ? i.c + " " : "") + i.nr) + '</b>' + (i.k === "ps" ? '<span class="pltg">' + esc(W("meerijden", "voyage")) + '</span>' : '') + ' ' + esc(iName(i)) + ' → ' + esc(iName(i, true)) + (i.sp ? ' · ' + W("spoor ", "voie ") + esc(i.sp) : '')
+      var cls = (i.t1 < now && DAY === today() ? "dn " : "") + (other && oth.indexOf(o(i)) < 0 ? "nw " : "") + (i.k === "pz" ? "pz" : i.k === "res" ? "rs" : i.k === "ps" ? "ps" : i.k === "ns" ? "nsr" : "");
+      var tx = isRit(i) ? '<b>' + esc((i.c ? i.c + " " : "") + i.nr) + '</b>' + (i.k === "ps" ? '<span class="pltg">' + esc(W("meerijden", "voyage")) + '</span>' : '') + (i.k === "ns" ? '<span class="plns" title="' + esc(i.op || "") + '">' + esc(opTag(i)) + '</span>' : '') + ' ' + esc(iName(i)) + ' → ' + esc(iName(i, true)) + (i.sp ? ' · ' + W("spoor ", "voie ") + esc(i.sp) : '') + (i.k === "ns" && i.mat ? ' · ' + esc(i.mat) : '')
         : i.k === "pz" ? W("Pauze", "Pause") + ' · ' + esc(iName(i)) + ' · ' + Math.round((i.t1 - i.t0) / 6e4) + ' min'
         : W("Reserve", "Réserve") + ' · ' + esc(iName(i)) + ' · ' + W("tot ", "jusqu’à ") + hm(i.t1);
       var del = lock === "ed" ? (ED && ED.bij && i.t0 <= now ? '<span aria-label="vast">🔒</span>' : '<button type="button" class="x" data-del="' + k + '" aria-label="' + esc(W("Weghalen", "Retirer")) + '">✕</button>') : '';
@@ -246,7 +247,7 @@
     if (c.t0 < p.t1) return '<li class="plw bad">⚠ ' + esc(W("Valt over het vorige onderdeel heen.", "Chevauche l’élément précédent.")) + '</li>';
     if (pe && c.a && pe !== c.a) return '<li class="plw">⚠ ' + esc(W("Sluit niet aan: ", "Ne se suit pas : ") + iName(p, true) + " ≠ " + iName(c)) + '</li>';
     if (isRit(p) && isRit(c) && gap < 3) return '<li class="plw">⚠ ' + esc(W("Krappe overstap: ", "Correspondance courte : ") + gap + " min") + '</li>';
-    if (gap > 60 && isRit(c) && isRit(p)) return '<li class="plw">ℹ ' + esc(W(gap + " min zonder pauze of reserve.", gap + " min sans pause ni réserve.")) + '</li>';
+    if (gap > 60 && isRit(c) && isRit(p)) return '<li class="plw">ℹ ' + esc(W(gap + " min zonder pauze of reserve.", gap + " min sans pause ni réserve.")) + (ED && items === ED.items ? ' <button type="button" class="sug" data-gap="' + k + '" data-gk="pz">' + esc(W("Pauze", "Pause")) + '</button> <button type="button" class="sug" data-gap="' + k + '" data-gk="res">' + esc(W("Reserve", "Réserve")) + '</button>' : '') + '</li>';
     return "";
   }
   function editor() {
@@ -266,9 +267,13 @@
       (ED.items.length ? endRow("b", ED.beg) + rows(ED.items, v && ED.bij ? v.items : null, "ed", ED.beg, ED.end) + checks() + endRow("e", ED.end) : '<p class="abnote">' + esc(W("Nog leeg. Voeg hieronder ritten, pauzes of reserve toe. Aanmelden en uit dienst komen dan vanzelf op de standplaats.", "Encore vide. Ajoute ci-dessous des trains, des pauses ou de la réserve. La prise et la fin de service se mettent sur la résidence.")) + '</p>') + '</section>';
     // toevoegen
     var net0 = window.HS && HS.net && HS.net.get(), S = net0 ? (net0.st || []) : [];
-    h += '<section class="plsec"><h4>' + esc(W("Toevoegen", "Ajouter")) + '</h4><div class="pltab" role="group">' + [["rit", W("Rit", "Train")], ["ps", W("Passagieren", "Voyager")], ["pz", W("Pauze", "Pause")], ["res", W("Reserve", "Réserve")]].map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (ADD.k === x[0]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div>' +
+    h += '<section class="plsec"><h4>' + esc(W("Toevoegen", "Ajouter")) + '</h4><div class="pltab" role="group">' + [["rit", W("Rit", "Train")], ["ps", W("Passagieren", "Voyager")], ["pz", W("Pauze", "Pause")], ["res", W("Reserve", "Réserve")]].concat(ADM() ? [["tp", W("Reisdag inlezen", "Importer une journée")]] : []).map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (ADD.k === x[0]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div>' +
       (ADD.k === "ps" ? '<p class="abmsg">' + esc(W("Meerijden als reiziger om op je plek te komen. Telt niet als dienstrit.", "Voyager comme passager pour rejoindre ton poste. Ne compte pas comme train de service.")) + '</p>' : '') + (ED.items.length ? '' : '<datalist id="plstl">' + S.map(function (s) { return '<option value="' + esc(F() ? s.nf || s.n : s.n) + '">'; }).join("") + '</datalist>');
-    if (!net0) h += '<p class="abnote">' + T("HS-net laden…", "Chargement du réseau…") + '</p>';
+    if (ADD.k === "tp") {
+      h += '<p class="abmsg">' + esc(W("Plak een deellink van treinposities.nl (“ritten van” een dag). De echte treinen van die dag worden de dienst, met aanmelden bij de eerste en uit dienst bij de laatste trein. Ze staan apart van HS-ritten (geel, met de vervoerder).", "Colle un lien de partage de treinposities.nl (« ritten van » d’une journée). Les vrais trains de ce jour deviennent le service, avec la prise de service au premier et la fin au dernier train. Ils restent séparés des trains CFH (jaune, avec l’exploitant).")) + '</p>' +
+        '<div class="plrow"><label class="abf" style="flex:1 1 320px"><span>' + esc(W("Deellink", "Lien de partage")) + '</span><input id="pltp" type="url" autocomplete="off" spellcheck="false" placeholder="https://treinposities.nl/rittenvan/…/2026-12-20/?sharecode=…" value="' + esc(ADD.tp || "") + '"></label><button type="button" class="abnew" data-tp="1"' + (ADD.tpBusy ? " disabled" : "") + '>' + esc(ADD.tpBusy ? W("Inlezen…", "Import…") : W("Dienst maken", "Créer le service")) + '</button></div>' +
+        '<p class="abnote" style="margin:0">' + esc(W("De deelcode gaat alleen naar treinposities.nl om de pagina op te halen en wordt niet bewaard.", "Le code de partage sert uniquement à lire la page sur treinposities.nl et n’est pas conservé.")) + '</p>';
+    } else if (!net0) h += '<p class="abnote">' + T("HS-net laden…", "Chargement du réseau…") + '</p>';
     else if (ADD.k === "rit" || ADD.k === "ps") {
       h += '<div class="plrow"><label class="abf"><span>' + esc(W("Vanaf station", "Depuis la gare")) + '</span><input id="plst" list="plstl" autocomplete="off" value="' + esc(ADD.st) + '"></label><label class="abf" style="flex:0 1 130px"><span>' + esc(W("Vanaf", "À partir de")) + '</span><input id="pltm" type="time" value="' + esc(ADD.tm) + '"></label></div>';
       if (ADD.pick) {
@@ -286,6 +291,24 @@
     if (ED.bij) h += '<label class="abf"><span>' + esc(W("Toelichting voor de collega (optioneel)", "Explication pour le collègue (facultatif)")) + '</span><input id="plx" maxlength="140" value="' + esc(ED.x) + '" placeholder="' + esc(W("bijv. 3008 rijdt niet door de storing", "p. ex. le 3008 est supprimé à cause de la perturbation")) + '"></label>';
     h += msgH() + '<div class="abacts"><div class="abside">' + (ED.had && DAY > today() && ADM() ? '<button type="button" class="psb del" data-rm="1">' + esc(W("Dienst verwijderen", "Supprimer le service")) + '</button>' : '') + '</div><button type="button" data-back="1">' + esc(W("Annuleren", "Annuler")) + '</button><button type="button" class="abme" data-save="1"' + (!ED.pid || !ED.items.length ? ' disabled' : '') + '>' + esc(ED.bij ? W("Bijsturen en versturen", "Réguler et envoyer") : W("Opslaan", "Enregistrer")) + '</button></div>';
     return h;
+  }
+  /* reisdag van treinposities.nl: echte treinen (k "ns") als dienst, aanmelden 15 min voor de eerste, uit dienst 10 min na de laatste */
+  function tpLoad() {
+    var u = ($("pltp") && $("pltp").value || "").trim(); ADD.tp = u; if (!u) { MSG = W("Plak eerst een deellink van treinposities.nl.", "Colle d’abord un lien de treinposities.nl."); BAD = true; draw(); return; }
+    ADD.tpBusy = true; MSG = ""; draw();
+    fetch(TRAIN_API + "?tpritten=1", { method: "POST", body: JSON.stringify({ url: u }), cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      ADD.tpBusy = false;
+      if (!j || !j.ok) { MSG = j && j.error === "link" ? W("Dit is geen deellink van ‘ritten van’ op treinposities.nl.", "Ce n’est pas un lien « ritten van » de treinposities.nl.") : j && j.error === "veel" ? W("Te vaak geprobeerd. Wacht even.", "Trop d’essais. Patiente un peu.") : W("Treinposities.nl gaf geen antwoord. Probeer het later opnieuw.", "treinposities.nl ne répond pas. Réessaie plus tard."); BAD = true; draw(); return; }
+      if (!j.list.length) { MSG = W("Op die dag staan geen ritten.", "Aucun trajet ce jour-là."); BAD = true; draw(); return; }
+      if (j.d !== DAY) { if (ED.had) { MSG = W("Deze reisdag is van " + dayTx(j.d) + ". Open de planning van die dag.", "Cette journée date du " + dayTx(j.d) + ". Ouvre la planification de ce jour."); BAD = true; draw(); return; } DAY = j.d; ED.bij = false; }
+      var at = function (hmS) { return new Date(j.d + "T" + hmS + ":00").getTime(); }, prev = 0;
+      var add = j.list.map(function (x) { var t0 = at(x.t0), t1 = at(x.t1); if (t0 < prev) { t0 += 864e5; t1 += 864e5; } if (t1 < t0) t1 += 864e5; prev = t0;
+        return { k: "ns", nr: x.nr, c: x.c, op: x.op, an: x.an, anf: x.an, bn: x.bn, bnf: x.bn, t0: t0, t1: t1, sp: x.sp, sp2: x.sp2, mat: x.mat }; });
+      ED.items = ED.items.filter(function (i) { return i.k !== "ns"; }).concat(add); ED.items.sort(function (p, q) { return p.t0 - q.t0; });
+      var f = add[0], l = add[add.length - 1]; ED.bAuto = ED.eAuto = false;
+      ED.beg = { a: "", an: f.an, anf: f.an, t: Math.min(f.t0 - 15 * 6e4, ED.items[0].t0) }; ED.end = { a: "", an: l.bn, anf: l.bn, t: Math.max(l.t1 + 10 * 6e4, last().t1) };
+      ADD.k = "rit"; ADD.tp = ""; MSG = W(add.length + " echte treinen ingelezen van " + dayTx(j.d) + ". Kijk de gaten na en sla op.", add.length + " vrais trains importés du " + dayTx(j.d) + ". Vérifie les trous puis enregistre."); BAD = false; draw();
+    }).catch(function () { ADD.tpBusy = false; MSG = W("Geen verbinding met de Worker.", "Pas de connexion au Worker."); BAD = true; draw(); });
   }
   function addRit(e, k) {
     var tr = e.trip, nx = tr.stops.slice(e.j + 1).filter(function (x) { return !x.ps; }), x = nx[k]; if (!x) return;
@@ -319,6 +342,9 @@
     if (ds.back) { VIEW = "ov"; ED = null; MSG = ""; draw(); load(); return; }
     if (!ED) return;
     if (ds.pid) { ED.pid = ds.pid; ED.nm = ((PERS || []).filter(function (p) { return p.pid === ds.pid; })[0] || {}).nm || ds.pid; ED.sp = spOf(ds.pid); ED.bAuto = ED.eAuto = true; ends(); draw(); return; }
+    if (ds.gap) { var gi = +ds.gap, gp = ED.items[gi - 1], gc = ED.items[gi]; if (!gp || !gc) return; var ge = endSt(gp);
+      ED.items.push({ k: ds.gk === "res" ? "res" : "pz", a: ge.id || "", an: ge.n, anf: ge.nf || ge.n, t0: gp.t1, t1: gc.t0 }); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); MSG = ""; draw(); return; }
+    if (ds.tp) { tpLoad(); return; }
     if (ds.del) { ED.items.splice(+ds.del, 1); ends(); addDefaults(); draw(); return; }
     if (ds.sug) { var it = SUG[ds.sug]; if (!it) return; ED.items.push(it); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); if (ds.sug === "e" && ED.end && ED.end.t < it.t1 + 5 * 6e4) ED.end.t = it.t1 + 10 * 6e4; ends(); draw(); return; }
     if (ds.fixb) { var f0 = ED.items[0]; ED.beg = { a: f0.a, an: f0.an, anf: f0.anf, t: ED.beg ? Math.min(ED.beg.t, f0.t0) : f0.t0 - 15 * 6e4 }; ED.bAuto = false; draw(); return; }

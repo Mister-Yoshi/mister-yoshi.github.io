@@ -80,6 +80,7 @@
       ".rsl li.ch{border-color:rgba(255,201,23,.55)}.rsl li.ch::before{border-color:#ffc917;border-radius:3px;transform:rotate(45deg)}.rsl li.old{opacity:.45}.rsl li.old b{text-decoration:line-through}" +
       ".rsl li b{display:block;padding-right:52px}.rsl li small{color:var(--dm)}.rsl li .tm{position:absolute;top:10px;right:12px;font:600 13px var(--mono);color:#cfd9ef}.rsl .nk{display:inline-block;margin-left:6px;background:#ffc917;color:#0b1630;font:800 11px Outfit,sans-serif;border-radius:6px;padding:1px 6px;vertical-align:1px}" +
       ".rsl li.be{border-color:rgba(62,224,161,.45)}.rsl li.be::before{border-color:#3ee0a1;background:#3ee0a1}.rsl li.ps{border-color:rgba(155,107,255,.5);background:linear-gradient(160deg,rgba(155,107,255,.14),var(--card) 70%)}.rsl li.ps::before{border-color:#9b6bff}" +
+      ".rsl li.nsr{border-color:rgba(255,201,23,.5);background:linear-gradient(160deg,rgba(255,201,23,.1),var(--card) 70%)}.rsl li.nsr::before{border-color:#ffc917}.rsl .pt.nst{background:#ffc917;color:#1a1400}" +
       ".rsl .pt{display:inline-block;margin-left:6px;background:rgba(155,107,255,.25);color:#d9c9ff;font:800 11px Outfit,sans-serif;border-radius:6px;padding:1px 6px;vertical-align:1px}" +
       ".rsacc{margin-top:4px;background:#e8213f;border-color:#e8213f;color:#fff}.rsacd{margin:4px 0 0;padding:10px 14px;border-radius:14px;background:rgba(62,224,161,.12);border:1px solid rgba(62,224,161,.4);color:#7ff0bf;font-weight:700}" +
       ".board.rsb{grid-template-columns:auto minmax(0,1fr) auto}.board.rsb small{grid-column:1/-1;font:600 11px Outfit,sans-serif;color:#8fa6d6;margin-bottom:-4px}" +
@@ -96,15 +97,16 @@
     n.addEventListener("click", noteClick); s.addEventListener("click", noteClick);
   }
   function hasPend(v) { return v && v.pend && v.pend.st === "open" && v.pend.items; }
-  const isRit = (i) => i.k === "rit" || i.k === "ps"; // ps = passagieren (meerijden)
+  const isRit = (i) => i.k === "rit" || i.k === "ps" || i.k === "ns"; // ps = passagieren (meerijden); ns = echte trein (treinposities)
+  const opTag = (i) => { const o = String(i.op || "").trim(); return /^NS\b/.test(o) ? "NS" : o.split(/\s+/)[0] || "NS"; };
   function begOf(v) { return hasPend(v) && "beg" in v.pend ? v.pend.beg : v.beg; }
   function endOf(v) { return hasPend(v) && "end" in v.pend ? v.pend.end : v.end; }
   const bn = (x) => (x ? (lang === "fr" ? x.anf || x.an : x.an) : "");
   function nextRit(items) { const now = Date.now(); return (items || []).find((i) => isRit(i) && i.t0 > now - 6e4) || null; }
   function li(i, cls, tag) {
-    const x = t(), sub = isRit(i) ? esc(nm(i) + " → " + nm(i, true)) + (i.sp ? " · <span>" + esc(x.sp + " " + i.sp) + "</span>" : "") + (i.k === "ps" ? " · <span>" + esc(x.meers) + "</span>" : "") : i.k === "pz" ? esc(nm(i) + " · " + Math.round((i.t1 - i.t0) / 6e4) + " min") : esc(nm(i)) + " · <span>" + esc(x.tot + " " + hm(i.t1)) + "</span>";
+    const x = t(), sub = isRit(i) ? esc(nm(i) + " → " + nm(i, true)) + (i.sp ? " · <span>" + esc(x.sp + " " + i.sp) + "</span>" : "") + (i.k === "ps" ? " · <span>" + esc(x.meers) + "</span>" : "") + (i.k === "ns" && i.mat ? " · " + esc(i.mat) : "") : i.k === "pz" ? esc(nm(i) + " · " + Math.round((i.t1 - i.t0) / 6e4) + " min") : esc(nm(i)) + " · <span>" + esc(x.tot + " " + hm(i.t1)) + "</span>";
     const ti = isRit(i) ? (i.c && i.c !== "HST" ? i.c + " " : i.c === "HST" ? (lang === "fr" ? "TGV " : "HST ") : "") + i.nr : i.k === "pz" ? x.pz : x.res;
-    return "<li class='" + cls + (i.k === "ps" ? " ps" : "") + "'><b>" + esc(ti) + (i.k === "ps" ? "<span class='pt'>" + esc(x.meer) + "</span>" : "") + (tag ? "<span class='nk'>" + esc(tag) + "</span>" : "") + "</b><small>" + sub + "</small><span class='tm'>" + hm(i.t0) + "</span></li>";
+    return "<li class='" + cls + (i.k === "ps" ? " ps" : i.k === "ns" ? " nsr" : "") + "'><b>" + esc(ti) + (i.k === "ps" ? "<span class='pt'>" + esc(x.meer) + "</span>" : "") + (i.k === "ns" ? "<span class='pt nst' title='" + esc(i.op || "") + "'>" + esc(opTag(i)) + "</span>" : "") + (tag ? "<span class='nk'>" + esc(tag) + "</span>" : "") + "</b><small>" + sub + "</small><span class='tm'>" + hm(i.t0) + "</span></li>";
   }
   function list(v) {
     const now = Date.now(), J = JSON.stringify, chg = hasPend(v), cur = v.items, nw = chg ? v.pend.items : cur, oldS = cur.map(J), nwS = nw.map(J), nx = nextRit(cur);
