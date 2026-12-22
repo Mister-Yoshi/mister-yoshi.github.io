@@ -140,6 +140,11 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   if (process.env.SHOTS) { await p.click('#vdg [data-vf=""]'); await p.locator("#vdg").screenshot({ path: path.join(process.env.SHOTS, "vandaag.png") }); }
   p = await page("vl", "hs_diensten.html"); await p.waitForSelector("#vdg:not([hidden]) .wr", { timeout: 8000 }); ok(true, "verkeersleiding ziet Vandaag en Wie is waar");
   p = await page("co", "hs_diensten.html"); await p.waitForTimeout(1500); ok(await p.locator("#vdg").isHidden(), "conducteur ziet Vandaag en Wie is waar niet");
+  await p.waitForFunction(() => /In dienst · stand van/.test(document.getElementById("vd").innerText), null, { timeout: 6000 }).catch(() => {});
+  ok(/In dienst · stand van/.test(await p.locator("#vd").innerText()) && /laatst bij Rutledge Centraal/.test(await p.locator("#vd").innerText()), "overzicht: in dienst volgens de Worker (HS In dienst op een ander toestel)");
+  await p.evaluate((t) => localStorage.setItem("hsdienst", JSON.stringify({ S: { on: true, t, nr: "HS-201", nm: "x", fn: 0, s0: "Diest", log: [] }, lang: "nl", last: null, rev: 1 })), NW - 20 * 6e4);
+  await p.reload(); await p.waitForTimeout(1500);
+  ok(/In dienst sinds/.test(await p.locator("#vd").innerText()) && /ingestapt in Diest/.test(await p.locator("#vd").innerText()), "overzicht: in dienst volgens HS In dienst op dit toestel (S.on)");
   ok((await rsCall(TOK.co, { op: "list", d: dT })).error === "rol", "Worker: conducteur kan de lijst niet opvragen");
 
   ok(!errs.length, "geen fouten op de pagina's" + (errs.length ? ": " + errs.slice(0, 3).join(" | ") : ""));
