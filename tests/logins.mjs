@@ -78,11 +78,13 @@ ok((await call2("hsnet=1", { token: r.token, net: { st: [], sp: [], ln: [] } }))
   ok(!r2.ok && r2.error === "self" && !r3.ok && r3.error === "self", "eigen login of beheerrechten niet zelf uitzetten"); }
 // logboek
 const tp2 = (await call2("unlock=1", { pid: "HS-102", pin: "112233" })).token;
-await call2("hsab=1", { token: tp2, op: "save", naam: "Logtest", prod: ["vrij"], van: "2026-12-01", tot: "2027-12-01" });
+r = await call2("hsab=1", { token: tp2, op: "save", naam: "Logtest", prod: ["vrij"], van: "2026-12-01", tot: "2027-12-01" });
+ok(r._s === 403 && r.error === "rol", "conducteur mag geen abonnement uitgeven");
+await call2("hsuvb=1", { token: tp2, op: "save", naam: "Logtest", red: "geen", rp: 500, van: "Diest", naar: "Turnhout" }); // UvB schrijven mag een conducteur wel
 await flush();
 r = await call2("hsauth=1", { token: ta, op: "log" });
 ok(r.ok && r.list.some((e) => e.pid === "HS-102" && e.a === "auth.login") && r.names["HS-102"] === "Testpersoon", "logboek: wie logde in");
-ok(r.list.some((e) => e.pid === "HS-102" && /^hsab\./.test(e.a)), "logboek: wie iets wijzigde (abonnement)");
+ok(r.list.some((e) => e.pid === "HS-102" && /^hsuvb\./.test(e.a)), "logboek: wie iets wijzigde (UvB geschreven)");
 ok(!r.list.some((e) => /\.list$/.test(e.a)), "lezen komt niet in het logboek");
 ok((await call2("hsauth=1", { token: tp2, op: "log" }))._s === 403, "logboek alleen voor de beheerder");
 // verwijderen uit register: login weg

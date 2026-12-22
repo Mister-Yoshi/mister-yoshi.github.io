@@ -34,7 +34,7 @@
   }
   function open(nr) { if (!unl) return; if (typeof nr === "string" && /^HS-MLD-\d{4,6}$/.test(nr)) WANT = nr; shell(); var d = $("md"); relang(); if (!d.open) d.showModal(); $("mdls").innerHTML = '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>'; load(); }
   function load() {
-    return api({ op: "list" }).then(function (j) {
+    return api(window.mldHint ? mldHint({ op: "list" }) : { op: "list" }).then(function (j) {
       if (!j.ok) { $("mdls").innerHTML = '<p class="abnote bad">' + esc(errTx(j)) + '</p>'; return; }
       LIST = j.list || []; if (WANT) { CUR = LIST.filter(function (x) { return x.nr === WANT; })[0] || null; if (CUR && CUR.st === "opgelost") FLT = "all"; WANT = ""; } else if (CUR) CUR = LIST.filter(function (x) { return x.nr === CUR.nr; })[0] || null; list(); edit();
     }).catch(function () { $("mdls").innerHTML = '<p class="abnote bad">' + T("Geen verbinding met de Worker.", "Pas de connexion au Worker.") + '</p>'; });

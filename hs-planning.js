@@ -9,6 +9,7 @@
   var FN = { mc: ["Machinist", "Conducteur de train"], co: ["Conducteur", "Chef de train"], st: ["Stationsmedewerker", "Employé de gare"], vl: ["Verkeersleiding", "Régulation"], kt: ["Kantoor", "Bureau"], ov: ["Overig", "Autre"] };
   var WHY = { rit: ["haalt de volgende rit niet", "ne peut pas assurer le prochain train"], uitval: ["trein valt uit of rijdt niet verder", "train supprimé ou limité"], mat: ["probleem met het materieel", "problème de matériel"], stop: ["moet eerder stoppen", "doit arrêter plus tôt"], tijd: ["al over de diensttijd", "dépasse déjà son temps de service"], bevoegd: ["niet bevoegd voor dit materieel of deze lijn", "pas habilité pour ce matériel ou cette ligne"], anders: ["anders", "autre"] };
   function F() { return !!(L.fr && !L.nl); }
+  function ADM() { return !window.PERM || PERM.adm; } // verkeersleiding: bekijken en bijsturen, niet plannen of verwijderen
   function W(nl, fr) { return F() ? fr : (window.HS && HS.isDE && HS.isDE() ? HS.de(nl) : nl); }
   function fnTx(k) { var f = FN[k] || FN.ov; return W(f[0], f[1]); }
   function whyTx(k) { var w = WHY[k] || WHY.anders; return W(w[0], w[1]); }
@@ -141,7 +142,7 @@
     var s = state(v), p = v.pend, q = v.req, show = p && p.st === "open" && p.items ? p.items : v.items;
     var h = '<div class="pc ' + (s ? s[0] : "") + '"><h5>' + esc(v.nm) + '<small>' + esc(v.pid) + '</small></h5><div class="ps">' + esc(fnTx(v.fn)) + ' · ' + hm(v.items[0].t0) + '–' + hm(v.items[v.items.length - 1].t1) + '</div>' +
       (s ? '<div class="pst ' + s[0] + '">' + esc(s[1]) + '</div>' : '') + rows(show, p && p.st === "open" ? v.items : null) +
-      '<div class="pa"><button type="button" data-ed="' + esc(v.pid) + '">' + esc(DAY === today() ? W("Bijsturen", "Réguler") : W("Bewerken", "Modifier")) + '</button>' +
+      '<div class="pa">' + (ADM() || DAY === today() ? '<button type="button" data-ed="' + esc(v.pid) + '">' + esc(DAY === today() ? W("Bijsturen", "Réguler") : W("Bewerken", "Modifier")) + '</button>' : '') +
       (q && q.st === "open" ? '<button type="button" data-keep="' + esc(v.pid) + '">' + esc(W("Geen wijziging", "Pas de changement")) + '</button>' : '') +
       '<button type="button" data-log="' + esc(v.pid) + '" aria-expanded="' + !!OPENLOG[v.pid] + '">' + esc(W("Logboek", "Journal")) + '</button></div>';
     if (OPENLOG[v.pid]) h += '<div class="plg">' + (v.log || []).slice(0, 12).map(function (l) { return '<div><span>' + hm(l.t) + '</span>' + esc(logTx(l)) + '</div>'; }).join("") + '</div>';
@@ -151,14 +152,14 @@
   function overview() {
     var t = today(), h = '<div class="pldb"><button type="button" data-day="-1" aria-label="' + esc(W("Vorige dag", "Jour précédent")) + '">‹</button><h3>' + esc(dayTx(DAY)) + '</h3>' +
       (DAY !== t ? '<button type="button" data-day="0">' + esc(W("Vandaag", "Aujourd’hui")) + '</button>' : '') + '<button type="button" data-day="1" aria-label="' + esc(W("Volgende dag", "Jour suivant")) + '">›</button>' +
-      (DAY >= t ? '<button type="button" class="abnew" data-new="1">+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</button>' : '') + '</div>' + msgH();
+      (DAY >= t && ADM() ? '<button type="button" class="abnew" data-new="1">+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</button>' : '') + '</div>' + msgH();
     var IN = INBOX.map(function (v) { var s = state(v); if (!s || s[0] === "g") return ""; var q = v.req && v.req.st === "open";
       return '<div class="plq ' + (s[0] === "y" ? "y" : "r") + '"><span class="ic"><span>' + (q ? "!" : s[0] === "y" ? "?" : "×") + '</span></span><span><b>' + esc(v.nm) + ' · ' + esc(v.pid) + '</b><small>' + esc(s[1]) + (q && v.req.wh && v.req.wh.st ? ' · ' + esc(W("nu: ", "maintenant : ") + v.req.wh.st + (v.req.wh.tr ? " · " + v.req.wh.tr : "")) : '') + '</small></span>' +
         '<span class="qa"><button type="button" class="' + (q ? "abnew" : "") + '" data-ed="' + esc(v.pid) + '" data-d="' + esc(v.d) + '">' + esc(W("Bijsturen", "Réguler")) + '</button>' + (q ? '<button type="button" data-keep="' + esc(v.pid) + '" data-d="' + esc(v.d) + '">' + esc(W("Geen wijziging", "Pas de changement")) + '</button>' : '') + '</span></div>'; }).join("");
     if (IN) h += '<section class="plin" aria-label="' + esc(W("Postbak", "À traiter")) + '"><h4>' + esc(W("Wacht op jou (vandaag)", "En attente (aujourd’hui)")) + '</h4>' + IN + '</section>';
     if (LIST === null) return h + '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>';
     var L = LIST.slice().sort(function (a, b) { return (a.items[0] || {}).t0 - (b.items[0] || {}).t0; });
-    h += '<div class="plc">' + L.map(card).join("") + (DAY >= t ? '<button type="button" class="pce" data-new="1"><span><b>+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</b>' + esc(L.length ? W("voor een andere collega", "pour un autre collègue") : W("Nog niemand ingepland op deze dag.", "Personne n’est encore planifié ce jour-là.")) + '</span></button>' : '') + '</div>';
+    h += '<div class="plc">' + L.map(card).join("") + (DAY >= t && ADM() ? '<button type="button" class="pce" data-new="1"><span><b>+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</b>' + esc(L.length ? W("voor een andere collega", "pour un autre collègue") : W("Nog niemand ingepland op deze dag.", "Personne n’est encore planifié ce jour-là.")) + '</span></button>' : '') + '</div>';
     if (!L.length && DAY < t) h += '<p class="abnote">' + esc(W("Geen diensten op deze dag.", "Aucun service ce jour-là.")) + '</p>';
     return h;
   }
@@ -221,7 +222,7 @@
     }
     h += '</section>';
     if (ED.bij) h += '<label class="abf"><span>' + esc(W("Toelichting voor de collega (optioneel)", "Explication pour le collègue (facultatif)")) + '</span><input id="plx" maxlength="140" value="' + esc(ED.x) + '" placeholder="' + esc(W("bijv. 3008 rijdt niet door de storing", "p. ex. le 3008 est supprimé à cause de la perturbation")) + '"></label>';
-    h += msgH() + '<div class="abacts"><div class="abside">' + (ED.had && DAY > today() ? '<button type="button" class="psb del" data-rm="1">' + esc(W("Dienst verwijderen", "Supprimer le service")) + '</button>' : '') + '</div><button type="button" data-back="1">' + esc(W("Annuleren", "Annuler")) + '</button><button type="button" class="abme" data-save="1"' + (!ED.pid || !ED.items.length ? ' disabled' : '') + '>' + esc(ED.bij ? W("Bijsturen en versturen", "Réguler et envoyer") : W("Opslaan", "Enregistrer")) + '</button></div>';
+    h += msgH() + '<div class="abacts"><div class="abside">' + (ED.had && DAY > today() && ADM() ? '<button type="button" class="psb del" data-rm="1">' + esc(W("Dienst verwijderen", "Supprimer le service")) + '</button>' : '') + '</div><button type="button" data-back="1">' + esc(W("Annuleren", "Annuler")) + '</button><button type="button" class="abme" data-save="1"' + (!ED.pid || !ED.items.length ? ' disabled' : '') + '>' + esc(ED.bij ? W("Bijsturen en versturen", "Réguler et envoyer") : W("Opslaan", "Enregistrer")) + '</button></div>';
     return h;
   }
   function addRit(e, k) {
@@ -246,7 +247,7 @@
   function click(e) {
     var b = e.target.closest("button"); if (!b) return; var ds = b.dataset;
     if (ds.day) { DAY = ds.day === "0" ? today() : addDay(DAY, +ds.day); LIST = null; MSG = ""; draw(); load(); return; }
-    if (ds.new) { edit("", DAY >= today() ? DAY : today()); return; }
+    if (ds.new) { if (ADM()) edit("", DAY >= today() ? DAY : today()); return; }
     if (ds.ed) { edit(ds.ed, ds.d); return; }
     if (ds.log) { OPENLOG[ds.log] = !OPENLOG[ds.log]; draw(); return; }
     if (ds.keep) { var v = (LIST || []).concat(INBOX).filter(function (x) { return x.pid === ds.keep && x.d === (ds.d || DAY); })[0]; if (!v) return; b.disabled = true;

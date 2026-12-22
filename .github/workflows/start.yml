@@ -29,6 +29,9 @@ on:
       - "hs-tegoed.js"
       - "hs-personeel.js"
       - "hs-planning.js"
+      - "hs-storingzien.js"
+      - "hs_qr_ticketing_styled.html"
+      - "tests/rechten.js"
       - "hs-rooster.js"
       - "worker/**"
       - "tests/planning.js"
@@ -63,3 +66,5 @@ jobs:
         run: node tests/dienst-sync.js
       - name: Planning en bijsturing (HS-Diensten en HS In dienst, met de echte Worker-code)
         run: node tests/planning.js
+      - name: Rechten per functie (HS-Diensten en Ticketing, met de echte Worker-code)
+        run: node tests/rechten.js

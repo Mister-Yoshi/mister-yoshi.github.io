@@ -29,7 +29,7 @@ Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedee
 - `hs_obis.html` (OBIS + RIS, HS-ritten en NS live), `hs_obis_bus.html` (vervangbus), `HS_DMI.html` (HCTS/HTC-cabinescherm, ritten uit HS Net; groot door ingebedde geluiden).
 
 **Personeel**
-- `hs_diensten.html` = **HS-Diensten**: inloggen (pincode/passkey/hoofdcode), tegels, vensters via `hs-popup.js`: `hs-storing.js` (storingsbeheer), `hs-abonnementen.js`, `hs-uvb.js`, `hs-meldingen.js`, `hs-tegoed.js`, `hs-personeel.js` (register, logins, logboek), `hs-planning.js` (Planning en bijsturing, alleen beheerder).
+- `hs_diensten.html` = **HS-Diensten**: inloggen (pincode/passkey/hoofdcode), tegels, vensters via `hs-popup.js`: `hs-storing.js` (storingsbeheer), `hs-abonnementen.js`, `hs-uvb.js`, `hs-meldingen.js`, `hs-tegoed.js`, `hs-personeel.js` (register, logins, logboek), `hs-planning.js` (Planning en bijsturing; verkeersleiding alleen bijsturen), `hs-storingzien.js` (storingen bekijken, alleen lezen).
 - `hs_in_dienst.html` = **HS In dienst** (gedeelde opslag `hs-dienst.js`, dienstkaart `hs-kaart.js`, jouw dienst uit de planning `hs-rooster.js`). Wear OS-versie in `wearos/` (Kotlin, los, alleen op het horloge).
 - `hs_qr_ticketing_styled.html` = **HS Ticketing**: UIC 918.9-kaartjes maken, scannen (camera of afbeelding), buitenlandse kaartjes via `uic-lezer.js`. `hs_aztec.html` stuurt door.
 - `hs_net.html` = **HS Net**-editor (alleen eigenaar slaat op). `hs_omloop_generator_v5.html`, `hs_treinstats.html` (treinposities-CSV → deelplaatje), `hs_social.html` en `hs_insta.html` (beelden voor sociale media).
@@ -83,6 +83,7 @@ Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedee
 
 ## Logins
 - Personeel logt in met personeelsnummer + pincode (6 cijfers) of passkey. De hoofdcode (`DIENSTEN_CODE`) is alleen voor de beheerder.
+- **Rechten per functie** (functie uit het register): beheerder alles; conducteur = dienst, kaartjes controleren, UvB schrijven (eigen), meldingen in zijn trein, storingen bekijken; machinist = dienst, DMI, storingen bekijken; stationsmedewerker = dienst, borden, kaartjes controleren, meldingen op zijn station, storingen bekijken; verkeersleiding = dienst, storingen zetten, planning bekijken en bijsturen (niet plannen), lijnkaart live; kantoor/overig = niets. Alles wat niet mag: niet tonen (HS-Diensten `DV()`/`permDom()`) én weigeren in de Worker (`perms()`/`can()`, 403 "rol"). Tests: `tests/rechten.mjs`, `tests/rechten.js`.
 - Rollen: beheerder en personeel. **HS-net aanpassen kan alleen de eigenaar** (hoofdcode of passkey zonder personeelsnummer).
 
 ## Testen

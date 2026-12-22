@@ -285,6 +285,20 @@ De beheerder plant in **HS-Diensten → Planning** per dag een dienst voor een c
 
 Opslag: Worker `?hsrooster` in HsKern (`hsrooster`, per dag en collega, met versienummer zodat akkoord en bijsturen elkaar niet overschrijven; ouder dan 14 dagen wordt opgeruimd). Tests: `tests/rooster.mjs` (Worker) en `tests/planning.js` (van begin tot eind in de browser).
 
+## Rechten per functie (HS-Diensten)
+
+Iedereen ziet in HS-Diensten alleen wat hij voor zijn werk nodig heeft. De functie komt uit **HS-personeel**; een account met beheerrechten (of de hoofdcode) ziet alles.
+
+| Functie | Ziet en mag |
+|---|---|
+| Conducteur | HS In dienst, kaartjes controleren, UvB schrijven (en zijn eigen UvB's), meldingen in zijn eigen trein, storingen bekijken |
+| Machinist | HS In dienst, HS DMI, storingen bekijken |
+| Stationsmedewerker | HS In dienst, reisinformatieborden, kaartjes controleren, meldingen op zijn station, storingen bekijken |
+| Verkeersleiding | HS In dienst, storingen zetten, planning bekijken en bijsturen (niet plannen of verwijderen), lijnkaart live |
+| Kantoor / overig | alleen zijn account en HS Bijstand |
+
+"Eigen trein" en "eigen station" komen uit zijn dienst van vandaag in de planning, plus zijn huidige trein uit HS In dienst. Wat niet mag, staat niet op het scherm én de Worker weigert het (403). Storingen bekijken opent een alleen-lezen venster. De reizigerspagina's (lijnkaart, spoorboekje, vertrekstaat) blijven gewoon openbaar op de site.
+
 ## UvB (Uitstel van Betaling)
 
 Personeel schrijft een UvB in **HS Diensten → UvB’s**, of vanuit **Scan** met de knop *UvB schrijven* bij een afgekeurd kaartje of abonnement (reden, abonnement en rit zijn dan al ingevuld). De reiziger is alleen een naam met de eerste letter van de achternaam, of zijn HS-abonnement; geen adres of geboortedatum. Personeel ID, trein en instapstation komen uit HS In dienst.

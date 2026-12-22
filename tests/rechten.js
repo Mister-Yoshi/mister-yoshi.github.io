@@ -1,0 +1,104 @@
+// Rooktest rechten per functie in de browser, met de echte Worker-code (in het geheugen, niets gaat naar buiten).
+// Per functie inloggen in HS-Diensten en controleren welke tegels, menu-items en knoppen er zijn; de ticketingpagina
+// laat personeel alleen controleren; taalwissel laat beheertegels niet terugkomen.
+// Lokaal: npm i playwright && npx playwright install chromium && node tests/rechten.js
+const http = require("http"), fs = require("fs"), os = require("os"), path = require("path");
+const { chromium } = require("playwright");
+const ROOT = path.join(__dirname, "..");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const srv = http.createServer((q, r) => {
+  const p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html");
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r);
+});
+let n = 0, fails = 0;
+const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
+
+(async () => {
+  const bundle = path.join(os.tmpdir(), "hs-worker-rechten.mjs");
+  fs.writeFileSync(bundle, ["worker/hs-shim.js", "hs-net.js", "hs-abo.js", "worker/ns-worker.js"].map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n"));
+  const mod = await import("file://" + bundle), W = mod.default;
+  const M = new Map(), KV = { get: async (k) => (M.has(k) ? M.get(k) : null), put: async (k, v) => { M.set(k, v); }, delete: async (k) => { M.delete(k); }, list: async ({ prefix }) => ({ keys: [...M.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) };
+  const store = () => { const D = new Map(); return { get: async (k) => (D.has(k) ? structuredClone(D.get(k)) : undefined), put: async (k, v) => { D.set(k, structuredClone(v)); }, delete: async (k) => D.delete(k), list: async ({ prefix }) => new Map([...D].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k, structuredClone(v)])) }; };
+  const ns = (Cls, e) => { const O = {}; return { idFromName: (x) => x, get: (id) => { if (!O[id]) { const o = new Cls({ storage: store() }, e); let q = Promise.resolve(); O[id] = { fetch: (u, x) => (q = q.then(() => o.fetch(new Request(u, x)))) }; } return O[id]; } }; };
+  const env = { HS_KV: KV, DIENSTEN_CODE: "482915", KERN: ns(mod.HsKern, { HS_KV: KV }), TEGOED: ns(mod.HsTegoed, {}) }, wctx = { waitUntil() {} };
+  const realFetch = globalThis.fetch; globalThis.fetch = async (u) => { throw new TypeError("geen internet in de test"); };
+  globalThis.caches = globalThis.caches || { default: { match: async () => undefined, put: async () => {} } };
+  const net = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8")); M.set("hsnet-v1", JSON.stringify(net.net || net));
+  const kern = async (b) => (await env.KERN.get("kern").fetch("https://kern/", { method: "POST", body: JSON.stringify(b) })).json();
+  const FN = { co: "HS-201", mc: "HS-202", st: "HS-203", vl: "HS-204", kt: "HS-205" };
+  for (const f in FN) await kern({ op: "mset", k: "hspers", key: FN[f], val: { nm: "HS-Personeel " + f, fn: f, tr: 1 } });
+  const TOK = { adm: (await (await W.fetch(new Request("https://x/?unlock=1", { method: "POST", body: "482915" }), env, wctx)).json()).token };
+  for (const f in FN) TOK[f] = (await kern({ op: "sesNew", via: "pin", pid: FN[f], role: "pers" })).token;
+
+  await new Promise((res) => srv.listen(0, res));
+  const base = "http://127.0.0.1:" + srv.address().port + "/";
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const route = async (r) => {
+    const u = r.request().url();
+    if (!/workers\.dev/.test(u)) return r.fulfill({ status: 200, contentType: "text/plain", body: "" });
+    const q = r.request(), res = await W.fetch(new Request("https://x/" + u.slice(u.indexOf("?")), { method: q.method(), body: q.method() === "POST" ? q.postData() : undefined }), env, wctx);
+    return r.fulfill({ status: res.status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: await res.text() });
+  };
+  const errs = [];
+  const page = async (f, url, vp) => {
+    const c = await browser.newContext({ viewport: vp || { width: 1300, height: 900 } });
+    await c.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); } catch (e) {} }, TOK[f]);
+    await c.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
+    const p = await c.newPage(); p.on("pageerror", (e) => errs.push(f + ": " + e.message));
+    await p.goto(base + url); await p.waitForTimeout(1800); return p;
+  };
+  const seen = (p) => p.evaluate(() => {
+    const vis = (e) => !!(e.offsetParent || e.getClientRects().length);
+    const t = (sel) => [...document.querySelectorAll(sel)].filter(vis).map((e) => e.innerText.replace(/\s+/g, " ").trim());
+    return { tiles: t("#g-diensten .tl b, #g-diensten .t2 b"), nav: t("#sdn .nv span"), chips: t("#chips .chip"), acts: [...document.querySelectorAll("#dash [data-act]")].filter(vis).map((e) => e.dataset.act), body: document.body.className, empty: t("#g-diensten .pcm").join(" ") };
+  });
+  const has = (L, re) => L.some((x) => re.test(x));
+
+  // beheerder: alles
+  let p = await page("adm", "hs_diensten.html"), s = await seen(p);
+  ok(has(s.tiles, /HS Abonnementen/) && has(s.tiles, /HS-personeel/) && has(s.tiles, /^Planning/) && has(s.tiles, /HS Storingen/) && !has(s.tiles, /^Storingen$/), "beheerder: alle tegels, en HS Storingen (niet de alleen-bekijken-variant)");
+  ok(has(s.chips, /Kaartje maken/) && has(s.chips, /Social-plaatje/), "beheerder: alle snelknoppen");
+
+  // conducteur
+  p = await page("co", "hs_diensten.html"); s = await seen(p); if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "conducteur.png") });
+  ok(s.body.includes("pers"), "conducteur: pagina staat in personeelsstand");
+  ok(has(s.tiles, /Kaartje scannen/) && has(s.tiles, /UvB schrijven/) && has(s.tiles, /Meldingen in mijn trein/) && has(s.tiles, /^Storingen/) && has(s.tiles, /HS In dienst/), "conducteur: kaartje scannen, UvB schrijven, meldingen in mijn trein, storingen, HS In dienst (" + s.tiles.join(", ") + ")");
+  ok(!has(s.tiles, /Abonnementen|Tegoed|HS-personeel|Planning|HS Net|Social|Insta|Treinstat|OBIS|DMI|Reisinformatie|Lijnkaart|Spoorboekje|Vertrekstaat|Gemini|GitHub|HS Storingen/), "conducteur: geen beheertegels");
+  ok(!has(s.chips, /Kaartje maken|Storing melden|Social/) && has(s.chips, /Kaartje scannen/) && has(s.chips, /UvB schrijven/), "conducteur: snelknoppen Kaartje scannen en UvB schrijven (" + s.chips.join(", ") + ")");
+  ok(!s.acts.some((a) => ["ab", "ps", "rk", "sb", "pl", "uv"].includes(a)), "conducteur: geen knop naar abonnementen, personeel, tegoed, storingsbeheer, planning of UvB-beoordeling (" + [...new Set(s.acts)].join(",") + ")");
+  ok(has(s.nav, /Mijn dienst/) && has(s.nav, /Kaartje scannen/) && !has(s.nav, /Abonnementen|HS-personeel|Communicatie|Net en dienstregeling/), "conducteur: menu met Mijn dienst en Kaartje scannen, zonder beheer");
+  await p.click('[data-act="sz"] >> nth=0'); await p.waitForSelector("#szd[open]");
+  ok(/Alleen bekijken/.test(await p.locator("#szd").innerText()), "conducteur: storingen openen alleen-lezen");
+  await p.keyboard.press("Escape");
+  await p.evaluate(() => tog("fr")); await p.waitForTimeout(500); s = await seen(p);
+  ok(s.body.includes("pers") && !has(s.tiles, /Abonnements|Personnel CFH|Planification/), "taalwissel: beheertegels komen niet terug (personeelsstand blijft)");
+  await p.evaluate(() => tog("nl")); await p.waitForTimeout(300);
+  const q = await p.evaluate(() => { const i = document.getElementById("q"); i.value = "abon"; i.dispatchEvent(new Event("input")); return document.getElementById("qr").innerText; });
+  ok(!/Abonnementen/.test(q), "conducteur: zoeken vindt geen beheertools");
+
+  // ticketing: conducteur alleen controleren, machinist niets
+  p = await page("co", "hs_qr_ticketing_styled.html"); await p.waitForTimeout(800);
+  ok(await p.evaluate(() => document.getElementById("tb-make").hidden && !document.getElementById("p-scan").hidden), "ticketing: conducteur ziet alleen Controleren");
+  p = await page("mc", "hs_qr_ticketing_styled.html"); await p.waitForTimeout(800);
+  ok(/hoort niet bij jouw functie/.test(await p.evaluate(() => (document.getElementById("tnoperm") || {}).textContent || "")), "ticketing: machinist krijgt 'hoort niet bij jouw functie'");
+  p = await page("adm", "hs_qr_ticketing_styled.html"); await p.waitForTimeout(800);
+  ok(await p.evaluate(() => !document.getElementById("tb-make").hidden), "ticketing: beheerder kan kaartjes maken");
+
+  // machinist, stationsmedewerker, verkeersleiding, kantoor
+  p = await page("mc", "hs_diensten.html"); s = await seen(p);
+  ok(has(s.tiles, /HS DMI/) && has(s.tiles, /HS In dienst/) && has(s.tiles, /^Storingen/) && s.tiles.filter((x) => !/HS Bijstand/.test(x)).length === 3, "machinist: DMI, HS In dienst en storingen (" + s.tiles.join(", ") + ")");
+  p = await page("st", "hs_diensten.html"); s = await seen(p);
+  ok(has(s.tiles, /HS Reisinformatie/) && has(s.tiles, /Kaartje scannen/) && has(s.tiles, /Meldingen op mijn station/) && !has(s.tiles, /UvB|DMI/), "stationsmedewerker: borden, kaartje scannen, meldingen op mijn station (" + s.tiles.join(", ") + ")");
+  p = await page("vl", "hs_diensten.html"); s = await seen(p);
+  ok(has(s.tiles, /HS Storingen/) && has(s.tiles, /^Planning/) && has(s.tiles, /Lijnkaart live/) && !has(s.tiles, /^Storingen$|Abonnementen|UvB/), "verkeersleiding: storingen zetten, planning en lijnkaart live (" + s.tiles.join(", ") + ")");
+  await p.evaluate(() => HSPlanning.open()); await p.waitForSelector("#pld[open]"); await p.waitForTimeout(600);
+  ok(await p.locator("#pld [data-new]").count() === 0, "verkeersleiding: in de planning geen knop Dienst plannen");
+  p = await page("kt", "hs_diensten.html"); s = await seen(p);
+  ok(/geen tools/.test(s.empty) && !s.tiles.filter((x) => !/HS Bijstand/.test(x)).length, "kantoor: lege staat 'geen tools'");
+
+  ok(!errs.length, "geen fouten op de pagina's" + (errs.length ? ": " + errs.slice(0, 3).join(" | ") : ""));
+  await browser.close(); srv.close(); globalThis.fetch = realFetch;
+  console.log("\n" + (n - fails) + " van " + n + " controles geslaagd");
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -1976,11 +1976,17 @@ if(location.hash==="#controle")tab("scan");
 
 /* ---------- Toegang: de hele pagina zit achter het Diensten-slot (code of passkey) ---------- */
 var TOK="";try{TOK=sessionStorage.getItem("hs_tok")||""}catch(e){}
-function lockUI(on){$("chk").hidden=true;$("lk").hidden=on;$("in").hidden=!on;if(on){loadStations();setTimeout(abHolders,0)}else camStop()}
+/* rechten (van ?check): kaartjes maken alleen de beheerder; personeel met "scan" controleert alleen; anderen hebben hier niets nodig */
+var TPERM=(function(){try{var p=JSON.parse(sessionStorage.getItem("hs_perm")||"null");if(p&&Array.isArray(p.can))return p}catch(e){}return null})();
+function tAdm(){return!TPERM||TPERM.adm}
+function permUI(){var adm=tAdm(),sc=adm||TPERM.can.indexOf("scan")>=0;$("tb-make").hidden=!adm;if(!adm)tab("scan");
+ var w=$("tnoperm");if(!sc){if(!w){w=document.createElement("p");w.id="tnoperm";w.className="lke";w.style.cssText="padding:24px;text-align:center";w.textContent=T("Kaartjes controleren hoort niet bij jouw functie.","Le contrôle des billets ne fait pas partie de ta fonction.");$("in").before(w)}$("in").hidden=true}else if(w)w.remove()}
+function lockUI(on){$("chk").hidden=true;$("lk").hidden=on;$("in").hidden=!on;if(on){permUI();loadStations();if(tAdm())setTimeout(abHolders,0)}else camStop()}
 function relock(){TOK="";try{sessionStorage.removeItem("hs_tok")}catch(e){}lockUI(false)}
-function unlockWith(t){TOK=t;try{sessionStorage.setItem("hs_tok",TOK)}catch(e){}$("lkc").value="";$("lke").textContent="";lockUI(true)}
+function unlockWith(t){TOK=t;try{sessionStorage.setItem("hs_tok",TOK)}catch(e){}$("lkc").value="";$("lke").textContent="";permGet().catch(function(){}).then(function(){lockUI(true)})}
 $("lk").hidden=true;
-if(TOK)fetch(API+"?check=1",{method:"POST",body:JSON.stringify({token:TOK}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){j.ok?lockUI(true):relock()})
+function permGet(){return fetch(API+"?check=1",{method:"POST",body:JSON.stringify({token:TOK}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j.ok&&j.perm){TPERM=j.perm;try{sessionStorage.setItem("hs_perm",JSON.stringify(j.perm))}catch(e){}}return j})}
+if(TOK)permGet().then(function(j){j.ok?lockUI(true):relock()})
  .catch(function(){lockUI(true)}); /* geen verbinding: toegang van deze sessie blijft geldig, controleren werkt offline */
 else lockUI(false);
 try{$("lkn").value=localStorage.getItem("hs_dz_pid")||""}catch(e){}

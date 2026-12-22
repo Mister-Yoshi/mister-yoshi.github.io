@@ -87,7 +87,7 @@ async function handle(req, env, ctx) {
       if (!code) return out({ ok: false, error: "nocode" }, 500);
       if (q.has("check")) {
         let t = q.get("check") || ""; if (req.method === "POST") { try { t = (JSON.parse(await req.text()) || {}).token || ""; } catch (e) { t = ""; } }
-        const r = await staffSes(env, t); return out(r ? { ok: true, exp: r.exp, dur: r.dur, id: r.id, role: r.role, pid: r.pid, nm: await persNm(env, r.pid) } : { ok: false });
+        const r = await staffSes(env, t); return out(r ? { ok: true, perm: await perms(env, r), exp: r.exp, dur: r.dur, id: r.id, role: r.role, pid: r.pid, nm: await persNm(env, r.pid) } : { ok: false });
       }
       if (req.method !== "POST") return out({ ok: false }, 405);
       // slot voor iedereen: te veel foute codes in korte tijd (ook vanaf verschillende adressen); passkeys werken dan nog wel
@@ -304,7 +304,7 @@ async function handle(req, env, ctx) {
         : { title: "❌ Vernieuwen mislukt", color: 0xf23f43, description: "De oude haltegegevens blijven gebruikt. Bekijk de run voor de foutmelding." };
       emb.footer = { text: how + " · " + Math.floor(dur / 60) + " min " + (dur % 60) + " s · OVapi GTFS" };
       if (res === "same" && run.event === "schedule") return out({ ok: true, quiet: 1 }); // 's nachts geen melding als er niets veranderd is
-      const ok = await dcPost(env, { embeds: [emb], components: [{ type: 1, components: [{ type: 2, style: 5, label: "Bekijk run", url: run.html_url }] }] });
+      const ok = await dcPost(env, { embeds: [emb], components: [{ type: 1, components: [{ type: 2, style: 5, label: "Bekijk run", url: run.html_url }] }] }).catch(() => false);
       return out({ ok });
     }
 
@@ -336,7 +336,7 @@ async function handle(req, env, ctx) {
       const code = env.DIENSTEN_CODE;
       if (!code) return out({ ok: false, error: "nocode" }, 500);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-      if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
+      { const _m = await staffSes(env, b.token); if (!_m) return out({ ok: false, error: "token" }, 401); if (!can(await perms(env, _m), "*")) return out({ ok: false, error: "rol" }, 403); }
       if (!env.GH_TOKEN) return out({ ok: false, error: "notoken", ...(await info()) }, 500);
       if (!kv) return out({ ok: false, error: "nokv" }, 500);
       const now = Date.now();
@@ -373,7 +373,7 @@ async function handle(req, env, ctx) {
       const idRe = /^[A-Za-z0-9-]{4,40}$/;
       if (req.method === "POST") {
         let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-        if (!env.DIENSTEN_CODE || !(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
+        if (!env.DIENSTEN_CODE) return out({ ok: false, error: "token" }, 401); { const _m = await staffSes(env, b.token); if (!_m) return out({ ok: false, error: "token" }, 401); if (!can(await perms(env, _m), "*")) return out({ ok: false, error: "rol" }, 403); } // intrekken: alleen de beheerder
         const id = String(b.id || ""); if (!idRe.test(id)) return out({ ok: false, error: "id" }, 400);
         // via HsKern: twee intrekkingen tegelijk kunnen elkaar niet meer wegschrijven; oude (> 400 dagen) worden opgeruimd
         const v = b.on === false ? null : Date.now();
@@ -409,7 +409,7 @@ async function handle(req, env, ctx) {
       if (req.method !== "POST") return out({ ok: false }, 405);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
       if (q.has("tkl")) {
-        if (!env.DIENSTEN_CODE || !(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
+        if (!env.DIENSTEN_CODE) return out({ ok: false, error: "token" }, 401); { const _m = await staffSes(env, b.token); if (!_m) return out({ ok: false, error: "token" }, 401); if (!can(await perms(env, _m), "*")) return out({ ok: false, error: "rol" }, 403); } // kaartjes maken: alleen de beheerder
         const o = await tkObj(b.o); if (!o) return out({ ok: false, error: "tk" }, 400);
         const c = abRand(18); await KV.put("tkc:" + c, JSON.stringify({ o: b.o, made: Date.now() }), { expirationTtl: 60 * 86400 });
         return out({ ok: true, c });
@@ -434,7 +434,7 @@ async function handle(req, env, ctx) {
       const code = env.DIENSTEN_CODE;
       if (!code) return out({ ok: false, error: "nocode" }, 500);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-      if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
+      { const _m = await staffSes(env, b.token); if (!_m) return out({ ok: false, error: "token" }, 401); if (!can(await perms(env, _m), "*")) return out({ ok: false, error: "rol" }, 403); } // ondertekenen = kaartjes maken: alleen de beheerder
       // QR-kaartjes zijn vervallen: alleen nog Aztec (UIC 918.9 / 918.3)
       if (b.p) return out({ ok: false, error: "qr" }, 410);
       const p = String(b.p || "");
@@ -561,7 +561,7 @@ async function handle(req, env, ctx) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
       if (req.method === "POST") {
         let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-        if (!env.DIENSTEN_CODE || !(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
+        if (!env.DIENSTEN_CODE) return out({ ok: false, error: "token" }, 401); { const _m = await staffSes(env, b.token); if (!_m) return out({ ok: false, error: "token" }, 401); if (!can(await perms(env, _m), "*")) return out({ ok: false, error: "rol" }, 403); } // Discord-taal: alleen de beheerder
         if (!["nl", "fr", "de"].includes(b.lang)) return out({ ok: false, error: "lang" }, 400);
         await env.HS_KV.put("dc:lang", b.lang); return out({ ok: true, lang: b.lang });
       }
@@ -574,7 +574,7 @@ async function handle(req, env, ctx) {
         const code = env.DIENSTEN_CODE;
         if (!code) return out({ ok: false, error: "nocode" }, 500);
         let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-        if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
+        { const _m = await staffSes(env, b.token); if (!_m) return out({ ok: false, error: "token" }, 401); if (!can(await perms(env, _m), "stset")) return out({ ok: false, error: "rol" }, 403); } // storingen zetten: beheerder en verkeersleiding
         if (!TYPES.includes(b.type)) return out({ ok: false, error: "type" }, 400);
         const clean = (v) => String(v || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 600); // was 160: lange (gegenereerde) storingsteksten werden midden in een woord afgekapt
         const st = { type: b.type, nl: clean(b.nl), fr: clean(b.fr), t: Date.now() };
@@ -654,7 +654,7 @@ async function handle(req, env, ctx) {
       const code = env.DIENSTEN_CODE;
       if (!code) return out({ ok: false, error: "nocode" }, 500);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-      if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
+      { const _m = await staffSes(env, b.token); if (!_m) return out({ ok: false, error: "token" }, 401); if (!can(await perms(env, _m), "*")) return out({ ok: false, error: "rol" }, 403); } // UIC-kaartjes maken: alleen de beheerder
       const t = b.t || {}, txt = (v, n) => typeof v === "string" && v.trim().length > 0 && v.length <= n;
       if (!txt(t.n, 40) || !txt(t.f, 40) || !txt(t.t, 40) || !/^\d{4}-\d{2}-\d{2}$/.test(t.d || "") || (t.tr && !txt(t.tr, 20)) || ![1, 2].includes(t.c))
         return out({ ok: false, error: "payload" }, 400);
@@ -685,7 +685,7 @@ async function handle(req, env, ctx) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
       if (req.method !== "POST") return out({ ok: false }, 405);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-      return out(await rkApi(env, b, req));
+      const rr = await rkApi(env, b, req); return out(rr, rr && rr.error === "rol" ? 403 : rr && rr.error === "token" ? 401 : 200);
     }
 
     // Kaartjes van andere vervoerders: publieke sleutel uit het UIC-sleutelregister (?uickey=RICS:sleutel)
@@ -1056,6 +1056,25 @@ function sesUA(req) { const u = req.headers.get("User-Agent") || "";
   const br = /Edg\//.test(u) ? "Edge" : /OPR\//.test(u) ? "Opera" : /Firefox\//.test(u) ? "Firefox" : /SamsungBrowser/.test(u) ? "Samsung Internet" : /Chrome\//.test(u) ? "Chrome" : /Safari\//.test(u) ? "Safari" : "Browser";
   const os = /Android/.test(u) ? "Android" : /iPhone|iPad/.test(u) ? "iOS" : /Windows/.test(u) ? "Windows" : /Mac OS X/.test(u) ? "macOS" : /CrOS/.test(u) ? "ChromeOS" : /Linux/.test(u) ? "Linux" : "";
   return br + (os ? " op " + os : ""); }
+/* ---------- Rechten per functie ----------
+   Beheerder (hoofdcode, of een account met beheerrechten): alles. Personeel: alleen wat zijn functie uit het register nodig heeft.
+   dienst = HS In dienst en jouw dienst · scan = kaartjes controleren · uvbw = UvB schrijven (en eigen UvB's zien) · mld = meldingen in je eigen trein/station
+   stview = storingen bekijken · stset = storingen zetten · plview/plbij = planning bekijken/bijsturen · dmi · borden · lijn = lijnkaart live */
+const FN_CAN = { mc: ["dienst", "dmi", "stview"], co: ["dienst", "scan", "uvbw", "mld", "stview"], st: ["dienst", "scan", "borden", "mld", "stview"], vl: ["dienst", "stview", "stset", "plview", "plbij", "lijn"], kt: [], ov: [] };
+async function perms(env, me) {
+  if (!me) return null;
+  if (me.role !== "pers") return { adm: true, fn: "adm", can: ["*"], pid: me.pid || "" };
+  const p = ((await kern(env, { op: "get", k: "hspers" })).v || {})[me.pid] || {}, fn = FN_CAN[p.fn] ? p.fn : "ov";
+  return { adm: false, fn, can: FN_CAN[fn].slice(), pid: me.pid || "" };
+}
+const can = (pm, k) => !!pm && (pm.adm || pm.can.includes(k));
+/* meldingen die personeel mag zien: in de treinen van zijn dienst van vandaag (of zijn huidige trein), of op de stations van zijn dienst */
+async function mldScope(env, pm, b) {
+  const R = (await kern(env, { op: "get", k: "hsrooster" })).v || {}, v = R[rsDay(0) + "|" + pm.pid], low = (x) => String(x || "").trim().toLowerCase();
+  const tr = new Set((Array.isArray(b.tr) ? b.tr : []).slice(0, 3).map((x) => String(x).replace(/\D/g, "")).filter(Boolean)), st = new Set((Array.isArray(b.st) ? b.st : []).slice(0, 3).map(low).filter(Boolean));
+  for (const i of (v && v.items) || []) { if (i.k === "rit" && i.nr) tr.add(String(i.nr).replace(/\D/g, "")); [i.an, i.anf, i.bn, i.bnf].forEach((x) => x && st.add(low(x))); }
+  return (m) => { const w = (m && m.waar) || {}; return pm.fn === "co" ? w.t === "tr" && tr.has(String(w.tr || "").replace(/\D/g, "")) : pm.fn === "st" ? st.has(low(w.st)) : false; };
+}
 async function staffSes(env, token) { if (!token || typeof token !== "string" || token.length < 20 || token.length > 100) return null; const r = await kern(env, { op: "sesChk", token }); return r && r.ok ? r.s : null; }
 /* eigen logins: pincode als PBKDF2-hash (100.000 rondes, eigen zout per persoon) */
 async function pinHash(pin, salt) { const k = await crypto.subtle.importKey("raw", new TextEncoder().encode("hs-pin:" + pin), "PBKDF2", false, ["deriveBits"]);
@@ -2278,7 +2297,7 @@ async function hsAbo(req, env, q, out) {
   // beheer: alleen met HS-Diensten-toegang
   const code = env.DIENSTEN_CODE;
   if (!code) return out({ ok: false, error: "nocode" }, 500);
-  if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
+  { const _m = await staffSes(env, b.token); if (!_m) return out({ ok: false, error: "token" }, 401); if (!can(await perms(env, _m), "*")) return out({ ok: false, error: "rol" }, 403); } // abonnementen: alleen de beheerder
   const list = async () => { const r = await KV.list({ prefix: "hsab:" }), A = []; for (const k of r.keys) { const a = JSON.parse((await KV.get(k.name)) || "null"); if (a) A.push(abPub(a)); } return A.sort((x, y) => x.nr.localeCompare(y.nr)); };
   const link = async (a) => { if (a.kc) await KV.delete("hsabk:" + a.kc); a.kc = abRand(18); delete a.sec; delete a.push; await KV.put("hsabk:" + a.kc, a.nr, { expirationTtl: 7 * 86400 }); return a.kc; };
   const ymd = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "");
@@ -2336,7 +2355,7 @@ async function hsUvb(req, env, q, out) {
   const get = async (nr) => (/^HS-UVB-\d{4,6}$/.test(nr || "") ? JSON.parse((await KV.get("hsuvb:" + nr)) || "null") : null);
   const put = (u) => KV.put("hsuvb:" + u.nr, JSON.stringify(u));
   const all = async () => { const r = await KV.list({ prefix: "hsuvb:" }), A = []; for (const k of r.keys) { const u = JSON.parse((await KV.get(k.name)) || "null"); if (u) A.push(u); } return A; };
-  const dc = (txt) => { try { return dcPost(env, { content: txt }); } catch (e) { return null; } };
+  const dc = (txt) => Promise.resolve().then(() => dcPost(env, { content: txt })).catch(() => null); // Discord onbereikbaar mag een UvB nooit tegenhouden
   // reiziger: code inwisselen voor een sleutel op dit toestel (werkt één keer)
   if (q.has("hsuvbk")) {
     const code = String(b.k || "");
@@ -2372,10 +2391,12 @@ async function hsUvb(req, env, q, out) {
   // personeel (HS-Diensten-toegang)
   const code = env.DIENSTEN_CODE;
   if (!code) return out({ ok: false, error: "nocode" }, 500);
-  if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
+  const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401); const pm = await perms(env, me);
+  // conducteur: alleen UvB schrijven en zijn eigen UvB's zien; beoordelen, berichten en verwijderen alleen de beheerder
+  if (!pm.adm && !(can(pm, "uvbw") && ["list", "herh", "save", "link"].includes(b.op))) return out({ ok: false, error: "rol" }, 403);
   const staff = (u) => Object.assign(uvbPub(u), { by: u.by || {}, gekoppeld: !!u.sec, k: u.kc || "" });
   const link = async (u) => { if (u.kc) await KV.delete("hsuvbk:" + u.kc); u.kc = abRand(18); await KV.put("hsuvbk:" + u.kc, u.nr, { expirationTtl: 30 * 86400 }); return u.kc; };
-  if (b.op === "list") { const A = (await all()).map(staff).sort((x, y) => y.t - x.t); return out({ ok: true, list: A }); }
+  if (b.op === "list") { const A = (await all()).filter((u) => pm.adm || (u.by && u.by.pid && u.by.pid === pm.pid)).map(staff).sort((x, y) => y.t - x.t); return out({ ok: true, list: A }); }
   if (b.op === "herh") { // vooraf: wordt het 50 of 70 euro?
     const ab = /^HS-AB-\d{4,6}$/.test(b.ab || "") ? b.ab : "", nm = uvbTxt(b.naam, 40).toLowerCase(), now = Date.now();
     const h = (await all()).some((u) => u.st !== "kwijt" && now - u.t < 365 * 864e5 && (ab ? u.ab === ab : !u.ab && u.naam.toLowerCase() === nm));
@@ -2390,7 +2411,7 @@ async function hsUvb(req, env, q, out) {
     const rp = Math.round(+b.rp); if (!(rp >= 0 && rp <= 100000)) return out({ ok: false, error: "rp" }, 400);
     const rit = { van: uvbTxt(b.van, 60), naar: uvbTxt(b.naar, 60), tr: uvbTxt(b.tr, 20), kl: b.kl === 1 ? 1 : 2 };
     if (!rit.van || !rit.naar) return out({ ok: false, error: "rit" }, 400);
-    const by = { pid: uvbTxt(b.pid, 12).toUpperCase(), nm: uvbTxt(b.pnm, 40) };
+    const by = { pid: pm.adm ? uvbTxt(b.pid, 12).toUpperCase() : pm.pid, nm: uvbTxt(b.pnm, 40) }; // personeel schrijft altijd onder zijn eigen nummer
     if (!by.pid) return out({ ok: false, error: "pid" }, 400);
     const now = Date.now(), nm = naam.toLowerCase();
     const herh = (await all()).some((u) => u.st !== "kwijt" && now - u.t < 365 * 864e5 && (ab ? u.ab === ab : !u.ab && u.naam.toLowerCase() === nm));
@@ -2403,6 +2424,7 @@ async function hsUvb(req, env, q, out) {
   }
   const u = await get(b.nr);
   if (!u) return out({ ok: false, error: "weg" }, 404);
+  if (!pm.adm && !(u.by && u.by.pid === pm.pid)) return out({ ok: false, error: "rol" }, 403);
   if (b.op === "st") { const st = ["open", "betaald", "kwijt"].includes(b.st) ? b.st : ""; if (!st) return out({ ok: false, error: "st" }, 400);
     const x = uvbTxt(b.x, 500), was = u.st; u.st = st; u.msg = (u.msg || []).concat([{ t: Date.now(), w: "p", a: st, x, pid: uvbTxt(b.pid, 12) }]).slice(-30); await put(u);
     if (was !== st || x) { const S = { open: ["open", "ouvert", "offen"], betaald: ["betaald", "payé", "bezahlt"], kwijt: ["kwijtgescholden", "annulé", "erlassen"] }[st];
@@ -2490,10 +2512,14 @@ async function hsMld(req, env, q, out) {
   // personeel
   const code = env.DIENSTEN_CODE;
   if (!code) return out({ ok: false, error: "nocode" }, 500);
-  if (!(await staffSes(env, b.token))) return out({ ok: false, error: "token" }, 401);
-  if (b.op === "list") { const r = await KV.list({ prefix: "hsmld:" }), A = []; for (const k of r.keys) { const m = JSON.parse((await KV.get(k.name)) || "null"); if (m) A.push(mldPub(m)); } A.sort((a, c) => c.t - a.t); return out({ ok: true, list: A }); }
+  const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401); const pm = await perms(env, me);
+  // personeel: alleen meldingen in zijn eigen trein of op zijn station; verwijderen alleen de beheerder
+  if (!pm.adm && (!can(pm, "mld") || b.op === "del")) return out({ ok: false, error: "rol" }, 403);
+  const inScope = pm.adm ? () => true : await mldScope(env, pm, b);
+  if (b.op === "list") { const r = await KV.list({ prefix: "hsmld:" }), A = []; for (const k of r.keys) { const m = JSON.parse((await KV.get(k.name)) || "null"); if (m && inScope(m)) A.push(mldPub(m)); } A.sort((a, c) => c.t - a.t); return out({ ok: true, list: A }); }
   const m = await get(b.nr); if (!m) return out({ ok: false, error: "weg" }, 404);
-  const pid = txt(b.pid, 12).toUpperCase();
+  if (!inScope(m)) return out({ ok: false, error: "rol" }, 403);
+  const pid = pm.adm ? txt(b.pid, 12).toUpperCase() : pm.pid;
   const mldPush = async (m, wat, x) => {
     const T = { pak: ["Je melding is opgepakt", "Votre signalement est pris en charge", "Ihre Meldung wird bearbeitet"], opgepakt: ["Je melding is opgepakt", "Votre signalement est pris en charge", "Ihre Meldung wird bearbeitet"],
       opgelost: ["Je melding is afgehandeld", "Votre signalement est traité", "Ihre Meldung ist erledigt"], open: ["Je melding staat weer open", "Votre signalement est rouvert", "Ihre Meldung ist wieder offen"],
@@ -2545,7 +2571,7 @@ async function rkApi(env, b, req) {
   const KV = env.HS_KV, now = Date.now(), cl = (v, n) => String(v == null ? "" : v).replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, n);
   const staff = b.token !== undefined;
   if (staff) {
-    if (!env.DIENSTEN_CODE || !(await staffSes(env, b.token))) return { ok: false, error: "token" };
+    if (!env.DIENSTEN_CODE) return { ok: false, error: "token" }; { const _m = await staffSes(env, b.token); if (!_m) return { ok: false, error: "token" }; if (!can(await perms(env, _m), "*")) return { ok: false, error: "rol" }; } // tegoed beheren: alleen de beheerder
     const L = (await kern(env, { op: "get", k: "rkcomp" })).v || [];
     if (b.op === "find") {
       let q = cl(b.nr || b.q, 40), nr = q.toUpperCase();
@@ -2790,7 +2816,8 @@ async function rooster(env, ctx, me, b) {
     if (r[0].ok && dm) await rsDM(env, ctx, dm[0], r[0].dienst, [dm[1]], dm[2]);
     return r;
   }
-  if (!adm) return [{ ok: false, error: "rol" }, 403];
+  const pm = adm ? null : await perms(env, me);
+  if (!adm && !(op === "list" && can(pm, "plview")) && !((op === "save" || op === "keep") && can(pm, "plbij"))) return [{ ok: false, error: "rol" }, 403];
   if (op === "list") {
     const d = RS_DAY.test(b.d || "") ? b.d : today, A = await all(), list = [], inbox = [];
     for (const k of Object.keys(A)) { const v = A[k]; if (v.d === d) list.push(v); if (v.d === today && ((v.pend && v.pend.st !== "ok") || (v.req && v.req.st === "open"))) inbox.push(v); }
@@ -2801,6 +2828,7 @@ async function rooster(env, ctx, me, b) {
   if (d < today) return [{ ok: false, error: "voorbij" }, 400];
   const key = d + "|" + pid, A = await all(), cur = A[key] || null;
   if ((cur ? cur.rev || 0 : 0) !== (+b.rev || 0)) return [{ ok: false, error: "rev", cur }, 409];
+  if (!adm && op === "save" && !(cur && cur.items && cur.items.length && d === today)) return [{ ok: false, error: "rol" }, 403]; // verkeersleiding: alleen bijsturen, niet plannen
   if (op === "del") {
     if (cur && d === today && cur.items.some((i) => i.t0 <= now)) return [{ ok: false, error: "loopt" }, 400];
     const r = await cas(key, b.rev, null); if (r.ok && cur) rsPush(env, ctx, "del", cur);
