@@ -147,6 +147,15 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(/In dienst sinds/.test(await p.locator("#vd").innerText()) && /ingestapt in Diest/.test(await p.locator("#vd").innerText()), "overzicht: in dienst volgens HS In dienst op dit toestel (S.on)");
   ok((await rsCall(TOK.co, { op: "list", d: dT })).error === "rol", "Worker: conducteur kan de lijst niet opvragen");
 
+  // eigen dienst accepteren in Planning: meteen zichtbaar (register laadt later dan de lijst), ook als beheerder met eigen personeelsnummer
+  p = await page("adm", "hs_diensten.html"); await p.waitForTimeout(800); await p.evaluate(() => HSPlanning.open());
+  ok(await p.waitForSelector('#pld [data-bev="HS-202"]', { timeout: 6000 }).then(() => true, () => false), "hoofdcode + Dit ben ik: knop Voor mezelf accepteren meteen bij openen (vandaag)");
+  TOK.admpid = (await kern({ op: "sesNew", via: "pin", pid: "HS-201", role: "adm" })).token;
+  p = await page("admpid", "hs_diensten.html"); await p.waitForTimeout(800); await p.evaluate(() => HSPlanning.open());
+  ok(await p.waitForSelector('#pld [data-bev="HS-201"]', { timeout: 6000 }).then(() => true, () => false) && await p.locator('#pld [data-bev="HS-202"]').count() === 0, "beheerder ingelogd met eigen nummer (HS-201): knop bij zijn eigen kaart, niet bij die van HS-202");
+  await p.click('#pld [data-bev="HS-201"]'); await p.waitForTimeout(1000);
+  ok(/Je eigen dienst is geaccepteerd/.test(await p.locator("#pld").innerText()), "beheerder met eigen nummer: eigen dienst geaccepteerd");
+
   ok(!errs.length, "geen fouten op de pagina's" + (errs.length ? ": " + errs.slice(0, 3).join(" | ") : ""));
   await browser.close(); srv.close(); globalThis.fetch = realFetch;
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd");

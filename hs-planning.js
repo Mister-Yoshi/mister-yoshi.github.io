@@ -121,7 +121,7 @@
   function pers() {
     if (PERS) return;
     fetch(TRAIN_API + "?hspers=1", { method: "POST", body: JSON.stringify({ op: "list", token: TOK }) }).then(function (r) { return r.json(); })
-      .then(function (j) { PERS = (j && j.list) || []; if (VIEW === "ed") draw(); }).catch(function () { PERS = []; });
+      .then(function (j) { PERS = (j && j.list) || []; draw(); }).catch(function () { PERS = []; });
   }
   function msgH() { return MSG ? '<p class="abmsg' + (BAD ? " bad" : "") + '" role="status">' + esc(MSG) + '</p>' : ''; }
   function draw() { var E = $("plm"); if (!E) return; E.innerHTML = VIEW === "ed" && ED ? editor() : VIEW === "vr" ? vrForm() : overview(); }
@@ -201,6 +201,7 @@
     if (LIST === null) return h + '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>';
     var L = LIST.slice().sort(function (a, b) { return (a.vrij ? 1 : 0) - (b.vrij ? 1 : 0) || ((a.items[0] || {}).t0 || 0) - ((b.items[0] || {}).t0 || 0); });
     h += '<div class="plc">' + L.map(card).join("") + (DAY >= t && ADM() ? '<button type="button" class="pce" data-new="1"><span><b>+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</b>' + esc(L.length ? W("voor een andere collega", "pour un autre collègue") : W("Nog niemand ingepland op deze dag.", "Personne n’est encore planifié ce jour-là.")) + '</span></button>' : '') + '</div>';
+    if (L.length && noMe()) h += '<p class="abnote">' + esc(W("Staat je eigen dienst ertussen? Zet ‘Dit ben ik’ bij je nummer in HS-personeel, dan kun je hem hier accepteren.", "Ton propre service est dans la liste ? Coche « C’est moi » pour ton matricule dans le personnel pour pouvoir l’accepter ici.")) + '</p>';
     if (!L.length && DAY < t) h += '<p class="abnote">' + esc(W("Geen diensten op deze dag.", "Aucun service ce jour-là.")) + '</p>';
     return h;
   }
@@ -218,7 +219,10 @@
     VIEW = "ed"; MSG = ""; BAD = false; draw(); net().then(function () { if (VIEW === "ed") { if (ED.beg && !ED.beg.a) { var b = stObj(ED.beg.an); if (b) ED.beg = Object.assign(b, { t: ED.beg.t }); } if (ED.end && !ED.end.a) { var e = stObj(ED.end.an); if (e) ED.end = Object.assign(e, { t: ED.end.t }); } addDefaults(); draw(); } }).catch(function () { MSG = W("HS-net kon niet laden.", "Le réseau CFH n’a pas pu être chargé."); BAD = true; draw(); });
   }
   function last() { return ED.items[ED.items.length - 1] || null; }
-  function isMe(pid) { return !(window.PERM && PERM.pid) && ((PERS || []).filter(function (p) { return p.pid === pid; })[0] || {}).ik; } // hoofdcode + "Dit ben ik" in HS-personeel
+  function isMe(pid) { // je eigen kaart: ingelogd met je personeelsnummer, of met de hoofdcode en "Dit ben ik" in HS-personeel
+    if (window.PERM && PERM.pid) return PERM.pid === pid;
+    return !!((PERS || []).filter(function (p) { return p.pid === pid; })[0] || {}).ik; }
+  function noMe() { return ADM() && !(window.PERM && PERM.pid) && PERS && !PERS.some(function (p) { return p.ik; }); } // hoofdcode, maar nog geen "Dit ben ik"
   function spOf(pid) { return ((PERS || []).filter(function (p) { return p.pid === pid; })[0] || {}).sp || ""; }
   function stObj(name) { var s = window.HS && HS.net && HS.net.get() ? stFind(name) : null; return s ? { a: s.id, an: s.n, anf: s.nf || s.n } : name ? { a: "", an: name, anf: name } : null; }
   /* begin en eind automatisch: standplaats (of het eerste/laatste station), 15 min voor de eerste en 10 min na de laatste rit; met de hand aangepast = blijft staan */
