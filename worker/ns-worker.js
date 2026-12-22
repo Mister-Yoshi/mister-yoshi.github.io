@@ -88,29 +88,27 @@ async function handle(req, env, ctx) {
       const LK = await kern(env, { op: "lkGet" });
       if (LK.until > Date.now()) return out({ ok: false, error: "slot", wait: Math.ceil((LK.until - Date.now()) / 1000) }, 429);
       // te veel foute pogingen vanaf hetzelfde adres: even wachten (5 fout = 1 min, daarna telkens langer, max. 15 min)
-      const ip = req.headers.get("CF-Connecting-IP") || "?", fk = "lkfail:" + ip, KV = env.HS_KV;
-      const f = KV ? JSON.parse((await KV.get(fk)) || "null") || { n: 0, t: 0 } : { n: 0, t: 0 };
-      const MAXN = 5, waitMs = (n) => Math.min(15, 2 ** Math.max(0, n - MAXN)) * 6e4;
-      if (f.n >= MAXN && Date.now() < f.t + waitMs(f.n)) return out({ ok: false, error: "wait", wait: Math.ceil((f.t + waitMs(f.n) - Date.now()) / 1000) }, 429);
+      const ip = req.headers.get("CF-Connecting-IP") || "?";
       const raw = (await req.text()).trim(); let given = raw, dur = "d";
       let J = null; try { const j = JSON.parse(raw); if (j && typeof j === "object") { J = j; given = String(j.code || ""); dur = j.dur === "m" ? "m" : "d"; } } catch (e) { /* alleen de code */ }
       // eigen login: personeelsnummer + pincode (6 cijfers); slot per account (5 fout → 15 minuten)
       if (J && J.pid) return pinLogin(env, req, J, dur, out);
+      // de poging telt al vóór de controle (HsKern, één stap): twintig pogingen tegelijk zijn twintig pogingen
+      const fk = "lkfail:" + (await rlIp(req)), f = await rlTake(env, fk, { max: 5, ttl: 36e5, w: 6e4, wx: 15 * 6e4 });
+      if (!f.go) return out({ ok: false, error: "wait", wait: Math.ceil(f.wait / 1000) }, 429);
       if (given.length === String(code).length && await sesEq(given, String(code))) {
-        if (KV && f.n) await KV.delete(fk);
+        await kern(env, { op: "rlDel", k: fk });
         const s = await kern(env, { op: "sesNew", via: "code", dur, ua: sesUA(req), role: "adm" });
         return out({ ok: true, token: s.token, exp: s.exp, dur, id: s.id, role: "adm", pid: "" });
       }
       await new Promise((r) => setTimeout(r, 1200)); // remt het raden van codes af
-      f.n++; f.t = Date.now();
-      if (KV) await KV.put(fk, JSON.stringify(f), { expirationTtl: 3600 });
       const g = await kern(env, { op: "lkFail", ip: await sesHash(ip) });
       if (g.alert) { try { await dcPost(env, { embeds: [{ color: 0xff4136, title: "⚠️ Veel foute inlogpogingen bij HS-Diensten",
         description: "Inloggen met de dienstcode staat 15 minuten op slot. Passkeys werken nog.\nWas jij dit niet? Zet in HS-Diensten → Instellingen alle sessies stop en kies een nieuwe dienstcode in Cloudflare.",
         fields: [{ name: "Foute codes", value: g.n + " in 10 minuten", inline: true }, { name: "Vanaf", value: g.ips + " verschillende adressen", inline: true }, { name: "Slot tot", value: dcHM(g.until), inline: true }],
         footer: { text: "Adressen worden niet bewaard of getoond." } }] }); } catch (e) { /* Discord niet bereikbaar */ } }
       if (g.until > Date.now()) return out({ ok: false, error: "slot", wait: Math.ceil((g.until - Date.now()) / 1000) }, 429);
-      return out({ ok: false, left: Math.max(0, MAXN - f.n) }, 401);
+      return out({ ok: false, left: Math.max(0, 5 - f.n) }, 401);
     }
 
     // Diensten: ingelogde apparaten bekijken en stopzetten (?hssess=1, POST {token, op: list | del | all})
@@ -148,8 +146,6 @@ async function handle(req, env, ctx) {
         if (v && (await sesEq(String(b.del || ""), v.del))) await KV.delete("dk:" + b.code);
         return out({ ok: true });
       }
-      const ip = req.headers.get("CF-Connecting-IP") || "?", rk = "dkrl:" + ip + ":" + Math.floor(Date.now() / 36e5), n = +((await KV.get(rk)) || 0);
-      if (n >= 12) return out({ ok: false, error: "veel" }, 429);
       const c0 = b.card || {}, str = (x, m) => String(x == null ? "" : x).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, m), num = (x) => (Number.isFinite(+x) ? Math.round(+x) : 0);
       const t = num(c0.t), end = num(c0.end), now = Date.now();
       if (!t || !end || end < t || end > now + 6e4 || end - t > 36 * 36e5 || now - end > 7 * 864e5) return out({ ok: false, error: "dienst" }, 400);
@@ -157,9 +153,10 @@ async function handle(req, env, ctx) {
       const card = { nm: str(c0.nm, 40), nr: str(c0.nr, 12).toUpperCase(), fn: Math.max(0, Math.min(3, num(c0.fn))), s0: str(c0.s0, 60), tr: str(c0.tr, 60), troff: str(c0.troff, 60), t, end, pt: Math.max(0, num(c0.pt)), log };
       if (!card.nm) return out({ ok: false, error: "naam" }, 400);
       const pp = card.nr.replace(/[^A-Z0-9-]/g, "") || "HS", d = new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" });
+      const rl = await rlTake(env, "dkrl:" + (await rlIp(req)) + ":" + Math.floor(now / 36e5), { max: 12, ttl: 36e5 });
+      if (!rl.go) return out({ ok: false, error: "veel" }, 429);
       const code = rnd(32), del = rnd(24), exp = now + 864e5;
       await KV.put("dk:" + code, JSON.stringify({ p: pp, d, card, exp, del }), { expirationTtl: 86400 });
-      await KV.put(rk, String(n + 1), { expirationTtl: 3700 });
       return out({ ok: true, code, del, p: pp, d, exp });
     }
 
@@ -1056,21 +1053,20 @@ async function persNames(env) { const P = (await kern(env, { op: "get", k: "hspe
 async function persNm(env, pid) { return pid ? (await persNames(env))[pid] || "" : ""; }
 async function audit(env, e) { try { await kern(env, { op: "push", k: "audit", max: 400, item: Object.assign({ t: Date.now() }, e) }); } catch (x) { /* logboek is bijzaak */ } }
 async function pinLogin(env, req, J, dur, out) {
-  const KV = env.HS_KV, pid = String(J.pid || "").trim().toUpperCase(), pin = String(J.pin || "");
+  const pid = String(J.pid || "").trim().toUpperCase(), pin = String(J.pin || "");
   if (!/^[A-Z0-9-]{1,12}$/.test(pid)) return out({ ok: false, error: "pid" }, 400);
-  const fk = "pinfail:" + pid, f = KV ? JSON.parse((await KV.get(fk)) || "null") || { n: 0, t: 0 } : { n: 0, t: 0 };
-  if (f.n >= 5 && Date.now() < f.t + 15 * 6e4) return out({ ok: false, error: "wait", wait: Math.ceil((f.t + 15 * 6e4 - Date.now()) / 1000) }, 429);
+  // 5 pogingen per 15 minuten per account, geteld vóór de controle (HsKern, één stap)
+  const fk = "pinfail:" + pid, f = await rlTake(env, fk, { max: 5, ttl: 15 * 6e4, w: 15 * 6e4 });
+  if (!f.go) return out({ ok: false, error: "wait", wait: Math.ceil(f.wait / 1000) }, 429);
   const A = (await kern(env, { op: "get", k: "hsauth" })).v || {}, r = A[pid], P = (await kern(env, { op: "get", k: "hspers" })).v || {};
   if (r && !r.off && P[pid] && (await pinOk(pin, r))) {
-    if (KV && f.n) await KV.delete(fk);
+    await kern(env, { op: "rlDel", k: fk });
     const role = r.adm ? "adm" : "pers", s = await kern(env, { op: "sesNew", via: "pin", dur, ua: sesUA(req), pid, role });
     await kern(env, { op: "mset", k: "hsauth", key: pid, val: Object.assign({}, r, { last: Date.now() }) });
     await audit(env, { pid, a: "auth.login", via: "pin" });
     return out({ ok: true, token: s.token, exp: s.exp, id: s.id, dur, role, pid, nm: P[pid].nm });
   }
   await new Promise((x) => setTimeout(x, 1000));
-  f.n = (Date.now() - f.t > 15 * 6e4 ? 0 : f.n) + 1; f.t = Date.now();
-  if (KV) await KV.put(fk, JSON.stringify(f), { expirationTtl: 3600 });
   if (f.n >= 5) return out({ ok: false, error: "wait", wait: 900 }, 429);
   return out({ ok: false, left: 5 - f.n }, 401);
 }
@@ -2455,14 +2451,13 @@ async function hsMld(req, env, q, out) {
   };
   // reiziger: nieuwe melding (max. 5 per uur per adres)
   if (q.has("hsmldn")) {
-    const ip = req.headers.get("CF-Connecting-IP") || "?", rk = "mldip:" + ip, n0 = +(await KV.get(rk)) || 0;
-    if (n0 >= 5) return out({ ok: false, error: "veel" }, 429);
     const cat = MLDCAT[b.cat] ? b.cat : "", x = txt(b.x, 1000), w = b.waar || {};
     if (!cat) return out({ ok: false, error: "cat" }, 400);
     if (x.length < 5) return out({ ok: false, error: "x" }, 400);
     const waar = w.t === "tr" ? { t: "tr", tr: txt(w.tr, 20), wg: txt(w.wg, 8), st: txt(w.st, 60) } : { t: "st", st: txt(w.st, 60) };
     if (waar.t === "tr" ? !waar.tr : !waar.st) return out({ ok: false, error: "waar" }, 400);
-    await KV.put(rk, String(n0 + 1), { expirationTtl: 3600 });
+    const rl = await rlTake(env, "mldip:" + (await rlIp(req)), { max: 5, ttl: 36e5 });
+    if (!rl.go) return out({ ok: false, error: "veel" }, 429);
     const n = (await kern(env, { op: "seq", k: "hsmld-seq" })).v;
     const m = { nr: "HS-MLD-" + String(n).padStart(4, "0"), t: Date.now(), cat, waar, x, st: "open", sec: abRand(24), msg: [] };
     await put(m); await notify(m, "Nieuwe melding: " + MLDCAT[cat], x, false);
@@ -2581,8 +2576,8 @@ async function rkApi(env, b, req) {
   }
   if (b.op === "price") { const net = JSON.parse((await KV.get("hsnet-v1")) || "null"), p = rkPrice(net, b.f, b.t, b.c === 1 ? 1 : 2); return p ? { ok: true, amt: p.amt, km: p.km } : { ok: false, error: "route" }; }
   if (b.op === "new") {
-    const ip = (req.headers.get("cf-connecting-ip") || "x") + ":" + new Date().toISOString().slice(0, 10), n = +((await KV.get("rkip:" + ip)) || 0);
-    if (n >= 5) return { ok: false, error: "veel" }; await KV.put("rkip:" + ip, String(n + 1), { expirationTtl: 86400 * 2 });
+    const rl = await rlTake(env, "rkip:" + (await rlIp(req)) + ":" + new Date().toISOString().slice(0, 10), { max: 5, ttl: 864e5 });
+    if (!rl.go) return { ok: false, error: "veel" };
     const seq = (await kern(env, { op: "seq", k: "rk-seq" })).v;
     const nr = "HS-RK-" + String(seq).padStart(4, "0"), sec = abRand(16), nm = cl(b.nm, 30);
     await rkSetName(env, nr, { sec, t: now }, nm);
@@ -2651,7 +2646,7 @@ async function rkApi(env, b, req) {
 const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", audit: "a" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
-  if (/^(ses|lk)/.test(b.op || "")) return sesRun(X, b);
+  if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);
   const k = b.k, ty = KERN_KEYS[k]; if (!ty) return { ok: false, error: "k" };
   let v = await get(k);
   if (ty === "n") v = +v || 0; else if (ty === "o") v = v && typeof v === "object" && !Array.isArray(v) ? v : {}; else v = Array.isArray(v) ? v : [];
@@ -2697,6 +2692,20 @@ async function sesRun(X, b) {
   if (b.op === "sesDelPid") { let n = 0; for (const [k, v] of await X.list("ses:")) if (v.pid && v.pid === b.pid) { await X.del(k); n++; } return { ok: true, n }; }
   if (b.op === "sesDel") { for (const [k, v] of await X.list("ses:")) if (v.id === b.id) await X.del(k); return { ok: true }; }
   if (b.op === "sesAll") { const A = await X.list("ses:"); for (const [k] of A) await X.del(k); return { ok: true, n: A.length }; }
+  /* rate limits (rlTake/rlDel): "mag het nog? zo ja, tel er één bij" in één stap, zodat gelijktijdige pogingen niet langs de teller glippen.
+     b = { k, max, ttl, w, wx }: na ttl ms zonder poging begint de teller opnieuw; bij n >= max wacht je w ms na de laatste poging,
+     met wx (max. wachttijd) verdubbelt w bij elke extra poging boven max. Antwoord: { ok, go, n, wait (ms) }. */
+  if (b.op === "rlTake" || b.op === "rlDel") {
+    const k = "rl:" + String(b.k || "").slice(0, 120);
+    if (b.op === "rlDel") { await X.del(k); return { ok: true }; }
+    const max = Math.max(1, +b.max || 5), ttl = Math.max(6e4, +b.ttl || 36e5), w = Math.max(0, +b.w || ttl);
+    let v = await X.get(k); if (!v || !(now - v.t < ttl)) v = { n: 0, t: 0 };
+    const wt = b.wx ? Math.min(+b.wx, w * 2 ** Math.max(0, v.n - max)) : w;
+    if (v.n >= max && now < v.t + wt) return { ok: true, go: false, n: v.n, wait: v.t + wt - now };
+    v.n += 1; v.t = now; await X.put(k, v, ttl);
+    if (Math.random() < 0.02) { for (const [x, y] of await X.list("rl:")) if (!(y && now - y.t < 6 * 36e5 && now - y.t < (y.ttl || 2 * 864e5))) await X.del(x); } // verlopen tellers opruimen
+    return { ok: true, go: true, n: v.n, wait: 0 };
+  }
   /* slot voor iedereen: 25 foute codes binnen 10 minuten → 15 minuten op slot; één waarschuwing per slot */
   const L = (await X.get("lk")) || { f: [], until: 0 };
   if (b.op === "lkGet") return { ok: true, until: L.until || 0 };
@@ -2708,6 +2717,9 @@ async function sesRun(X, b) {
   }
   return { ok: false, error: "op" };
 }
+/* één poging tellen via HsKern (zie rlTake); de sleutel krijgt een gehasht adres in plaats van het IP zelf */
+async function rlTake(env, k, o) { return kern(env, Object.assign({ op: "rlTake", k }, o)); }
+async function rlIp(req) { return (await sesHash(req.headers.get("CF-Connecting-IP") || "?")).slice(0, 16); }
 async function kern(env, b) {
   if (env.KERN) {
     const r = await env.KERN.get(env.KERN.idFromName("kern")).fetch("https://kern/", { method: "POST", body: JSON.stringify(b) });

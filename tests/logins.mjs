@@ -10,6 +10,8 @@ const ns = (Cls, e) => { const O = {}; return { idFromName: (n) => n, get: (id) 
 const env = { HS_KV: KV, DIENSTEN_CODE: "482915", KERN: ns(mod.HsKern, { HS_KV: KV }), DISCORD_BOT_TOKEN: "x", DISCORD_CHANNEL_ID: "1" }, ctx = { waitUntil() {} };
 const call = async (qs, body) => { const r = await W.fetch(new Request("https://x/?" + qs, { method: "POST", body: JSON.stringify(body), headers: { "cf-connecting-ip": "1.1.1.1" } }), env, ctx); return Object.assign(await r.json(), { _s: r.status }); };
 let fails = 0, n = 0;
+// "15 minuten later": de teller van foute pincodes staat in HsKern, daar wissen
+const unlockPin = (pid) => env.KERN.get(env.KERN.idFromName("kern")).fetch("https://kern/", { method: "POST", body: JSON.stringify({ op: "rlDel", k: "pinfail:" + pid }) });
 const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
 const call2 = async (qs, body) => { const r = await W.fetch(new Request("https://x/?" + qs, { method: "POST", body: JSON.stringify(body), headers: { "cf-connecting-ip": "1.1.1.1" } }), env, { waitUntil(p) { WU.push(p); } }); return Object.assign(await r.json(), { _s: r.status }); };
 const WU = []; const flush = async () => { await Promise.all(WU.splice(0)); };
@@ -40,7 +42,7 @@ r = await call2("unlock=1", { pid: "HS-102", pin: "000000" });
 ok(r.error === "wait" && r._s === 429, "5 fout: account wacht 15 minuten");
 r = await call2("unlock=1", { pid: "HS-102", pin: "246813" });
 ok(r.error === "wait", "ook met de goede pincode, zolang het slot loopt");
-M.delete("pinfail:HS-102");
+await unlockPin("HS-102");
 // rollen
 ok((await call2("hspers=1", { token: tp, op: "list" })).ok, "personeel mag de lijst lezen (HS In dienst)");
 r = await call2("hspers=1", { token: tp, op: "list" }); ok(!("auth" in r.list[0]), "maar ziet geen loginstatus");
@@ -59,11 +61,11 @@ ok((await call2("unlock=1", { pid: "HS-102", pin: "135790" })).ok, "nieuwe pinco
 // beheerder zet een pincode, zet uit en aan
 ok((await call2("hsauth=1", { token: ta, op: "setpin", pid: "HS-102", pin: "112233" })).auth.st === "actief", "beheerder zet een pincode");
 ok((await call2("unlock=1", { pid: "HS-102", pin: "112233" })).ok && !(await call2("unlock=1", { pid: "HS-102", pin: "135790" })).ok, "alleen de nieuwe pincode werkt");
-M.delete("pinfail:HS-102");
+await unlockPin("HS-102");
 r = await call2("hsauth=1", { token: ta, op: "off", pid: "HS-102" });
 ok(r.auth.st === "uit" && !(await call2("check=1", { token: tp })).ok, "uitzetten: sessies weg");
 ok(!(await call2("unlock=1", { pid: "HS-102", pin: "112233" })).ok, "en inloggen lukt niet meer");
-M.delete("pinfail:HS-102");
+await unlockPin("HS-102");
 await call2("hsauth=1", { token: ta, op: "on", pid: "HS-102" });
 ok((await call2("unlock=1", { pid: "HS-102", pin: "112233" })).ok, "weer aangezet: inloggen lukt");
 // tweede beheerder via eigen account
