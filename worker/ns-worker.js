@@ -25,7 +25,13 @@ export default {
     }
   },
   // elke nacht net na middernacht: gaat vandaag een nieuwe HS-dienstregeling in, dan een sein in Discord
-  async scheduled(ev, env, ctx) { ctx.waitUntil(hsNxWissel(env).catch(() => {})); },
+  // elke minuut: herinneringen en terugvallen van de planning; elke nacht net na middernacht: dienstregelingswissel
+  // Eén klok (elke minuut) zodat het gratis plan genoeg heeft aan één cron-trigger; 22:01 en 23:01 UTC = net na middernacht in winter- en zomertijd.
+  async scheduled(ev, env, ctx) {
+    const d = new Date((ev && ev.scheduledTime) || Date.now());
+    if (!ev || ev.cron !== "* * * * *" || ((d.getUTCHours() === 22 || d.getUTCHours() === 23) && d.getUTCMinutes() === 1)) ctx.waitUntil(hsNxWissel(env).catch(() => {}));
+    if (ev && ev.cron === "* * * * *") ctx.waitUntil(rsTick(env).catch(() => {}));
+  },
 };
 
 // Alle routes (aangeroepen vanuit het vangnet hierboven)
@@ -2681,6 +2687,64 @@ async function rsDM(env, ctx, title, v, lines, color) {
     url: "https://mister-yoshi.github.io/hs_diensten.html#planning", footer: { text: "HS-Diensten → Planning" }, timestamp: new Date().toISOString() }] }).catch(() => false);
   if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
 }
+/* pushmeldingen over je dienst: één melding per dienst (tag), de nieuwste vervangt de vorige; tik opent HS In dienst bij #dienst */
+const RS_PT = {
+  plan: [["Nieuwe dienst", "{dag}: {van}–{tot}, begint in {st}"], ["Nouveau service", "{dag} : {van}–{tot}, début à {st}"], ["Neuer Dienst", "{dag}: {van}–{tot}, Beginn in {st}"]],
+  wijz: [["Dienst gewijzigd", "{dag}: nu {van}–{tot}, begint in {st}"], ["Service modifié", "{dag} : désormais {van}–{tot}, début à {st}"], ["Dienst geändert", "{dag}: jetzt {van}–{tot}, Beginn in {st}"]],
+  bij: [["Je dienst is gewijzigd", "{wat} Tik om akkoord te geven."], ["Ton service a été modifié", "{wat} Touche pour donner ton accord."], ["Dein Dienst wurde geändert", "{wat} Tippe, um zuzustimmen."]],
+  rem: [["Bijsturing nog niet bevestigd", "{wat} Tik om akkoord te geven."], ["Régulation pas encore confirmée", "{wat} Touche pour donner ton accord."], ["Disposition noch nicht bestätigt", "{wat} Tippe, um zuzustimmen."]],
+  del: [["Dienst vervallen", "Je dienst van {dag2} is vervallen."], ["Service annulé", "Ton service de {dag2} est annulé."], ["Dienst entfällt", "Dein Dienst am {dag2} entfällt."]],
+  keep: [["Antwoord van de bijsturing", "Geen wijziging: volg je oorspronkelijke dienst."], ["Réponse de la régulation", "Pas de changement : suis ton service d’origine."], ["Antwort der Disposition", "Keine Änderung: Folge deinem ursprünglichen Dienst."]],
+  fb: [["Geen reactie van de bijsturing", "Volg je oorspronkelijke dienst{nx}."], ["Pas de réponse de la régulation", "Suis ton service d’origine{nx}."], ["Keine Antwort der Disposition", "Folge deinem ursprünglichen Dienst{nx}."]],
+  test: [["Meldingen over je dienst staan aan", "Je krijgt hier een seintje als je dienst verandert."], ["Notifications de service activées", "Tu recevras un signal ici si ton service change."], ["Dienst-Benachrichtigungen sind an", "Du bekommst hier ein Signal, wenn sich dein Dienst ändert."]],
+};
+function rsPtx(kind, v, lang) {
+  const L = lang === "fr" ? 1 : lang === "de" ? 2 : 0, loc = ["nl-NL", "fr-BE", "de-DE"][L], tz = { timeZone: "Europe/Amsterdam" };
+  const hm = (t) => new Date(t).toLocaleTimeString("nl-NL", { ...tz, hour: "2-digit", minute: "2-digit" });
+  const nm = (i, end) => (end ? (L === 1 ? i.bnf || i.bn : i.bn) || (L === 1 ? i.anf : i.an) : L === 1 ? i.anf || i.an : i.an) || "";
+  const dd = new Date(v.d + "T12:00:00Z"), td = rsDay(0), tm = rsDay(1);
+  const wd = dd.toLocaleDateString(loc, { ...tz, weekday: "long", day: "numeric", month: "long" });
+  const dag = v.d === td ? ["Vandaag", "Aujourd’hui", "Heute"][L] : v.d === tm ? ["Morgen", "Demain", "Morgen"][L] : wd.charAt(0).toUpperCase() + wd.slice(1);
+  const I = (kind === "bij" || kind === "rem") && v.pend && v.pend.items ? v.pend.items : v.items || [], i0 = I[0], iN = I[I.length - 1];
+  let wat = "";
+  if (v.pend && v.pend.items) { const J = JSON.stringify, os = (v.items || []).map(J), n1 = v.pend.items.find((i) => os.indexOf(J(i)) < 0);
+    if (n1) wat = n1.k === "rit" ? ["Om {t} rij je {nr} naar {b}.", "À {t}, tu fais le {nr} vers {b}.", "Um {t} fährst du {nr} nach {b}."][L].replace("{t}", hm(n1.t0)).replace("{nr}", n1.nr).replace("{b}", nm(n1, true))
+      : n1.k === "pz" ? ["Vanaf {t}: pauze in {a}.", "À partir de {t} : pause à {a}.", "Ab {t}: Pause in {a}."][L].replace("{t}", hm(n1.t0)).replace("{a}", nm(n1))
+      : ["Vanaf {t}: reserve in {a}.", "À partir de {t} : réserve à {a}.", "Ab {t}: Reserve in {a}."][L].replace("{t}", hm(n1.t0)).replace("{a}", nm(n1)); }
+  const nx = (v.items || []).find((i) => i.k === "rit" && i.t0 > Date.now());
+  const P = RS_PT[kind][L], o = { dag, dag2: L === 0 ? (v.d === td ? "vandaag" : v.d === tm ? "morgen" : wd) : L === 1 ? (v.d === td ? "aujourd’hui" : v.d === tm ? "demain" : wd) : (v.d === td ? "heute" : v.d === tm ? "morgen" : wd),
+    van: i0 ? hm(i0.t0) : "", tot: iN ? hm(iN.t1) : "", st: i0 ? nm(i0) : "", wat, nx: nx ? [": {nr} om {t}", " : le {nr} à {t}", ": {nr} um {t}"][L].replace("{nr}", nx.nr).replace("{t}", hm(nx.t0)) : "" };
+  const f = (x) => x.replace(/\{(\w+)\}/g, (m, k) => o[k] || "").replace(/\s+/g, " ").trim();
+  return { title: ["HS · ", "CFH · ", "HE · "][L] + P[0], body: f(P[1]) };
+}
+async function rsPush(env, ctx, kind, v) {
+  const job = (async () => {
+    if (!env.HS_KV || !v || !v.pid) return 0;
+    const L = ((await kern(env, { op: "get", k: "rspush" })).v || {})[v.pid] || []; if (!L.length) return 0;
+    const key = await vapidKeys(env.HS_KV), gone = []; let sent = 0;
+    await Promise.all(L.map(async (s) => { try { const r = await pushOne(key, s, JSON.stringify({ ...rsPtx(kind, v, s.lang), tag: "hs-dienst-" + v.d, url: "hs_in_dienst.html#dienst" }));
+      if (r === 404 || r === 410) gone.push(s.endpoint); else if (r >= 200 && r < 300) sent++; } catch (e) { /* volgende */ } }));
+    if (gone.length) { const P = (await kern(env, { op: "get", k: "rspush" })).v || {}, R = (P[v.pid] || []).filter((x) => !gone.includes(x.endpoint)); await kern(env, { op: "mset", k: "rspush", key: v.pid, val: R.length ? R : null }); }
+    return sent;
+  })().catch(() => 0);
+  if (ctx && ctx.waitUntil) { ctx.waitUntil(job); return 0; } return job;
+}
+/* minuutklok: bijsturing na 10 min (of 5 min voor de eerste gewijzigde rit) nog niet bevestigd → herinnering; terugval van een aanvraag verlopen → melding.
+   Elke melding maar één keer: het merkje staat in KV (verandert de dienst zelf niet, zodat een open editor niet botst). */
+async function rsTick(env) {
+  if (!env.HS_KV) return 0;
+  const A = (await kern(env, { op: "get", k: "hsrooster" })).v || {}, now = Date.now(), td = rsDay(0); let n = 0;
+  for (const k of Object.keys(A)) {
+    const v = A[k]; if (!v || v.d !== td) continue;
+    const p = v.pend, q = v.req;
+    if (p && p.st === "open" && p.items) {
+      const J = JSON.stringify, os = (v.items || []).map(J), c1 = (p.items.find((i) => os.indexOf(J(i)) < 0) || {}).t0 || Infinity;
+      if (now - p.t >= 10 * 6e4 || c1 - now <= 5 * 6e4) { const mk = "rsm:rem:" + k + ":" + p.t; if (!(await env.HS_KV.get(mk))) { await env.HS_KV.put(mk, "1", { expirationTtl: 2 * 86400 }); await rsPush(env, null, "rem", v); n++; } }
+    }
+    if (q && q.st === "open" && now >= q.fb) { const mk = "rsm:fb:" + k + ":" + q.t; if (!(await env.HS_KV.get(mk))) { await env.HS_KV.put(mk, "1", { expirationTtl: 2 * 86400 }); await rsPush(env, null, "fb", v); n++; } }
+  }
+  return n;
+}
 async function rooster(env, ctx, me, b) {
   const adm = me.role !== "pers", now = Date.now(), today = rsDay(0), op = String(b.op || "");
   const okPid = (x) => { x = String(x || "").trim().toUpperCase(); return /^[A-Z0-9-]{1,12}$/.test(x) ? x : ""; };
@@ -2693,6 +2757,19 @@ async function rooster(env, ctx, me, b) {
     const pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: true, pid: "", list: [] }];
     const A = await all(); return [{ ok: true, pid, now, list: [today, rsDay(1)].map((d) => A[d + "|" + pid]).filter(Boolean) }];
   }
+  if (op === "psub") { // meldingen over je dienst aan of uit (b.sub = PushSubscription, b.uit = uitzetten)
+    const pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: false, error: "pid" }, 400];
+    const sub = b.sub || {}, ep = String(sub.endpoint || b.endpoint || ""); if (!pushHostOk(ep)) return [{ ok: false, error: "endpoint" }, 400];
+    const P = (await kern(env, { op: "get", k: "rspush" })).v || {}; let L = (P[pid] || []).filter((x) => x.endpoint !== ep);
+    if (!b.uit) {
+      const k = sub.keys || {}; if (!k.p256dh || !k.auth || ub64u(k.p256dh).length !== 65 || ub64u(k.auth).length !== 16) return [{ ok: false, error: "keys" }, 400];
+      L = [{ endpoint: ep, p256dh: k.p256dh, auth: k.auth, lang: ["nl", "fr", "de"].includes(b.lang) ? b.lang : "nl", t: now }].concat(L).slice(0, 5);
+    }
+    await kern(env, { op: "mset", k: "rspush", key: pid, val: L.length ? L : null });
+    if (!b.uit && b.test) await rsPush(env, null, "test", { pid, d: today, items: [] });
+    return [{ ok: true, on: !b.uit, n: L.length }];
+  }
+  if (op === "pstat") { const pid = me.pid || (adm ? okPid(b.pid) : ""), ep = String(b.endpoint || ""); const L = ((await kern(env, { op: "get", k: "rspush" })).v || {})[pid] || []; return [{ ok: true, on: !!L.find((x) => x.endpoint === ep) }]; }
   if (op === "ack" || op === "req") {
     const d = RS_DAY.test(b.d || "") ? b.d : today, pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: false, error: "pid" }, 400];
     if (d !== today) return [{ ok: false, error: "dag" }, 400];
@@ -2726,12 +2803,14 @@ async function rooster(env, ctx, me, b) {
   if ((cur ? cur.rev || 0 : 0) !== (+b.rev || 0)) return [{ ok: false, error: "rev", cur }, 409];
   if (op === "del") {
     if (cur && d === today && cur.items.some((i) => i.t0 <= now)) return [{ ok: false, error: "loopt" }, 400];
-    const r = await cas(key, b.rev, null); return r.ok ? [{ ok: true }] : [{ ok: false, error: "rev", cur: r.cur }, 409];
+    const r = await cas(key, b.rev, null); if (r.ok && cur) rsPush(env, ctx, "del", cur);
+    return r.ok ? [{ ok: true }] : [{ ok: false, error: "rev", cur: r.cur }, 409];
   }
   if (op === "keep") { // antwoord op een aanvraag zonder iets te veranderen
     if (!cur || !cur.req || cur.req.st !== "open") return [{ ok: false, error: "al" }, 409];
     const v = structuredClone(cur); v.req.st = "done"; v.req.rsp = now; v.req.keep = 1; rsLog(v, "keep", "geen wijziging, oorspronkelijke dienst");
-    const r = await cas(key, b.rev, v); return r.ok ? [{ ok: true, dienst: r.val }] : [{ ok: false, error: "rev", cur: r.cur }, 409];
+    const r = await cas(key, b.rev, v); if (r.ok) rsPush(env, ctx, "keep", r.val);
+    return r.ok ? [{ ok: true, dienst: r.val }] : [{ ok: false, error: "rev", cur: r.cur }, 409];
   }
   if (op !== "save") return [{ ok: false, error: "op" }, 400];
   let items = rsItems(b.items); if (typeof items === "string") return [{ ok: false, error: items }, 400];
@@ -2751,6 +2830,7 @@ async function rooster(env, ctx, me, b) {
     rsLog(v, "bij", b.x || "dienst bijgestuurd");
   } else { v.items = items; v.pend = null; rsLog(v, cur ? "wijz" : "plan", cur ? "dienst aangepast" : "dienst gepland"); }
   const r = await cas(key, b.rev, v);
+  if (r.ok) rsPush(env, ctx, bij ? "bij" : cur ? "wijz" : "plan", r.val);
   return r.ok ? [{ ok: true, dienst: r.val, bij }] : [{ ok: false, error: "rev", cur: r.cur }, 409];
 }
 
@@ -2759,7 +2839,7 @@ async function rooster(env, ctx, me, b) {
    Daarom gaan deze sleutels via één Durable Object (binding KERN, één exemplaar "kern"). Bij het eerste gebruik van een sleutel
    neemt HsKern de waarde uit KV over; na elke wijziging schrijft hij een kopie terug naar KV (reservekopie en voor de back-up).
    Zonder binding (lokaal testen, of als Cloudflare de koppeling mist) draait dezelfde logica direct op KV. */
-const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", audit: "a", hsrooster: "o" };
+const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);

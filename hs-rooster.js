@@ -13,6 +13,8 @@
       ask: "Bijsturing vragen", asks: "Wat is er aan de hand?", auto: "Gaat automatisch mee", sent: "Aanvraag verstuurd", open: "Aanvraag open", wait: "wacht op de bijsturing", fbk: "Geen reactie: volg je oorspronkelijke dienst",
       fbt: "tot de terugval om {t}", fbx: "Komt er geen reactie, dan volg je je oorspronkelijke dienst.", keep: "Geen wijziging", keeps: "De bijsturing laat je dienst zoals hij is.", send: "Versturen", close: "Sluiten", why: "Waarom niet akkoord?",
       anders: "Wat is er? (kort)", err: "Niet gelukt. Probeer het opnieuw.", nokw: "Je oude dienst blijft gelden tot de bijsturing opnieuw stuurt.", begin: "begint om {t} in {s}", note: "Toelichting",
+      pu: "Meldingen over je dienst", puon: "aan", puoff: "uit", puy: "Meldingen staan aan", pun: "Meldingen staan uit", publ: "Meldingen zijn geblokkeerd. Sta ze toe in de instellingen van je browser.",
+      puno: "Deze browser kan geen meldingen ontvangen.", puios: "Op iPhone: zet HS In dienst eerst op je beginscherm en open het vanaf daar.", puerr: "Aanzetten lukte niet. Probeer het straks opnieuw.", none: "Nog geen dienst ingepland.",
       R: { rit: ["Ik haal mijn volgende rit niet", "vertraging of te krappe overstap"], uitval: ["Mijn trein valt uit", "of rijdt niet verder"], mat: ["Probleem met het materieel", "defect, schade, niet rijklaar"], stop: ["Ik moet eerder stoppen", "onwel of iets thuis"], anders: ["Anders", "kort typen wat er is"] },
       N: { rit: ["Haal ik niet", "te weinig overstaptijd"], bevoegd: ["Niet bevoegd", "voor dit materieel of deze lijn"], tijd: ["Over mijn diensttijd", "de wijziging duurt te lang"], anders: ["Anders", "kort typen wat er is"] } },
     fr: { jd: "Ton service", jdm: "Ton service demain", by: "par la régulation", nx: "Prochain train selon ton service", sp: "voie", pz: "Pause", res: "Réserve", tot: "jusqu’à", end: "Fin de service",
@@ -20,6 +22,8 @@
       ask: "Demander une régulation", asks: "Que se passe-t-il ?", auto: "Envoyé automatiquement", sent: "Demande envoyée", open: "Demande ouverte", wait: "en attente de la régulation", fbk: "Pas de réponse : suis ton service d’origine",
       fbt: "avant le repli à {t}", fbx: "Sans réponse, tu suis ton service d’origine.", keep: "Pas de changement", keeps: "La régulation garde ton service tel quel.", send: "Envoyer", close: "Fermer", why: "Pourquoi pas d’accord ?",
       anders: "Que se passe-t-il ? (bref)", err: "Échec. Réessaie.", nokw: "Ton ancien service reste valable jusqu’à une nouvelle régulation.", begin: "commence à {t} à {s}", note: "Explication",
+      pu: "Notifications de service", puon: "activées", puoff: "désactivées", puy: "Notifications activées", pun: "Notifications désactivées", publ: "Les notifications sont bloquées. Autorise-les dans les réglages du navigateur.",
+      puno: "Ce navigateur ne peut pas recevoir de notifications.", puios: "Sur iPhone : ajoute d’abord CFH En service à l’écran d’accueil et ouvre-le depuis là.", puerr: "Échec de l’activation. Réessaie plus tard.", none: "Aucun service planifié pour l’instant.",
       R: { rit: ["Je ne peux pas assurer mon prochain train", "retard ou correspondance trop courte"], uitval: ["Mon train est supprimé", "ou ne va pas plus loin"], mat: ["Problème de matériel", "panne, dégât, pas prêt"], stop: ["Je dois arrêter plus tôt", "malaise ou souci à la maison"], anders: ["Autre", "écris brièvement ce qui se passe"] },
       N: { rit: ["Impossible", "correspondance trop courte"], bevoegd: ["Pas habilité", "pour ce matériel ou cette ligne"], tijd: ["Temps de service dépassé", "la modification est trop longue"], anders: ["Autre", "écris brièvement ce qui se passe"] } } };
   const IC = { rit: "⏱️", uitval: "⛔", mat: "🔧", stop: "🏠", anders: "✏️", bevoegd: "🪪", tijd: "🕐" };
@@ -33,10 +37,14 @@
     "Toelichting": "Erläuterung", "Ik haal mijn volgende rit niet": "Ich schaffe meine nächste Fahrt nicht", "vertraging of te krappe overstap": "Verspätung oder zu knapper Umstieg", "Mijn trein valt uit": "Mein Zug fällt aus",
     "of rijdt niet verder": "oder fährt nicht weiter", "Probleem met het materieel": "Problem mit dem Fahrzeug", "defect, schade, niet rijklaar": "defekt, Schaden, nicht fahrbereit", "Ik moet eerder stoppen": "Ich muss früher aufhören",
     "onwel of iets thuis": "unwohl oder etwas zu Hause", "Anders": "Anderes", "kort typen wat er is": "kurz schreiben, was los ist", "Haal ik niet": "Schaffe ich nicht", "te weinig overstaptijd": "zu wenig Umstiegszeit",
-    "Niet bevoegd": "Nicht berechtigt", "voor dit materieel of deze lijn": "für dieses Fahrzeug oder diese Linie", "Over mijn diensttijd": "Über meiner Dienstzeit", "de wijziging duurt te lang": "die Änderung dauert zu lange" });
+    "Niet bevoegd": "Nicht berechtigt", "voor dit materieel of deze lijn": "für dieses Fahrzeug oder diese Linie", "Over mijn diensttijd": "Über meiner Dienstzeit", "de wijziging duurt te lang": "die Änderung dauert zu lange",
+    "Meldingen over je dienst": "Benachrichtigungen zu deinem Dienst", "aan": "an", "uit": "aus", "Meldingen staan aan": "Benachrichtigungen sind an", "Meldingen staan uit": "Benachrichtigungen sind aus",
+    "Meldingen zijn geblokkeerd. Sta ze toe in de instellingen van je browser.": "Benachrichtigungen sind blockiert. Erlaube sie in den Einstellungen deines Browsers.", "Deze browser kan geen meldingen ontvangen.": "Dieser Browser kann keine Benachrichtigungen empfangen.",
+    "Op iPhone: zet HS In dienst eerst op je beginscherm en open het vanaf daar.": "Auf dem iPhone: Leg HE Im Dienst zuerst auf deinen Home-Bildschirm und öffne es von dort.", "Aanzetten lukte niet. Probeer het straks opnieuw.": "Einschalten hat nicht geklappt. Versuch es gleich nochmal.",
+    "Nog geen dienst ingepland.": "Noch kein Dienst eingeplant." });
   if (window.HSDE && HSDE.p) HSDE.p.unshift([/^tot de terugval om (\d\d:\d\d)$/, "bis zum Rückfall um $1"], [/^begint om (\d\d:\d\d) in (.+)$/, "beginnt um $1 in $2"], [/^spoor (.+)$/, "Gleis $1"], [/^tot (\d\d:\d\d)$/, "bis $1"]);
 
-  let RS = null, BUSY = false, SHM = "", WHYK = "";
+  let RS = null, BUSY = false, SHM = "", WHYK = "", PU = null, PUSUB = null, PUMSG = "";
   const t = () => X[lang === "fr" ? "fr" : "nl"];
   const f = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k]);
   const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -115,18 +123,25 @@
     if (p && p.st === "ok" && now - p.at < 10 * 6e4) return "<div class='ntc g'><div class='hd'><span class='ic'>✓</span><div><b>" + esc(x.okd) + "</b><small>" + hm(p.at) + " · <span>" + esc(x.okds) + "</span></small></div></div></div>";
     return "";
   }
+  function bell() {
+    const x = t(); if (!RS) return "";
+    return "<button type='button' class='pbtn w' data-rk='push' aria-pressed='" + !!PU + "'><span aria-hidden='true'>" + (PU ? "🔔" : "🔕") + "</span> <span>" + esc(x.pu) + "</span>: <span>" + esc(PU ? x.puon : x.puoff) + "</span></button>" +
+      (PUMSG ? "<div class='gi' role='status'>" + esc(PUMSG) + "</div>" : "");
+  }
   function draw() {
     nodes(); const x = t(), v = cur(), m = later(), N = $("rsn"), R = $("rs"), B = $("rsb");
     if (!v) {
       N.classList.add("hid"); B.classList.add("hid");
-      if (m && !S.on) { const i0 = m.items[0]; R.innerHTML = "<div class='lh'><h2>" + esc(x.jdm) + "</h2><small>" + hm(i0.t0) + " – " + hm(m.items[m.items.length - 1].t1) + "</small></div>" + list(m); R.classList.remove("hid"); }
+      const main = document.querySelector("main");
+      if (m && !S.on) { const i0 = m.items[0]; R.innerHTML = "<div class='lh'><h2>" + esc(x.jdm) + "</h2><small>" + hm(i0.t0) + " – " + hm(m.items[m.items.length - 1].t1) + "</small></div>" + list(m) + bell(); R.classList.remove("hid"); main.insertBefore(R, $("fm")); }
+      else if (RS) { R.innerHTML = "<div class='lh'><h2>" + esc(x.jd) + "</h2><small>" + esc(x.none) + "</small></div>" + bell(); R.classList.remove("hid"); main.insertBefore(R, S.on ? $("ov") : $("fm")); }
       else { R.innerHTML = ""; R.classList.add("hid"); }
       return;
     }
     const nh = note(v); N.innerHTML = nh; N.classList.toggle("hid", !nh);
     const I = v.items, nx = nextRit(I), qo = v.req && v.req.st === "open";
     R.innerHTML = "<div class='lh'><h2>" + esc(x.jd) + "</h2><small>" + hm(I[0].t0) + " – " + hm(I[I.length - 1].t1) + " · <span>" + esc(x.by) + "</span></small></div>" + list(v) +
-      (qo && Date.now() <= v.req.fb ? "" : "<button type='button' class='pbtn w' data-rk='ask'><span aria-hidden='true'>🔁</span> <span>" + esc(x.ask) + "</span></button>");
+      (qo && Date.now() <= v.req.fb ? "" : "<button type='button' class='pbtn w' data-rk='ask'><span aria-hidden='true'>🔁</span> <span>" + esc(x.ask) + "</span></button>") + bell();
     R.classList.remove("hid");
     // dienst nog niet begonnen: hij staat dan bovenaan, anders onder de dienstkaart
     const main = document.querySelector("main"); if (S.on) main.insertBefore(R, $("ov")); else main.insertBefore(R, $("fm"));
@@ -138,7 +153,9 @@
 
   /* ---------- acties ---------- */
   function noteClick(e) {
-    const b = e.target.closest("[data-rk]"); if (!b || BUSY) return; const k = b.dataset.rk, v = cur(); if (!v) return;
+    const b = e.target.closest("[data-rk]"); if (!b || BUSY) return; const k = b.dataset.rk, v = cur();
+    if (k === "push") { pushToggle(b); return; }
+    if (!v) return;
     if (k === "ok") { BUSY = true; b.disabled = true; api({ op: "ack", ok: true }).then((j) => { BUSY = false; if (j.ok) { RS.list = RS.list.map((d) => (d.d === j.dienst.d ? j.dienst : d)); if (typeof buzz === "function") buzz(30); draw(); } else { toast(t().err); load(); } }).catch(() => { BUSY = false; toast(t().err); draw(); }); }
     else if (k === "nok") { SHM = "nok"; WHYK = ""; sheetDraw(); shOpen("rsh"); }
     else if (k === "ask") { SHM = "ask"; WHYK = ""; sheetDraw(); shOpen("rsh"); }
@@ -175,9 +192,37 @@
     WHYK = b.dataset.rw; if (WHYK === "anders") { sheetDraw(); return; } send();
   }
 
+  /* ---------- meldingen over je dienst (Web Push via sw.js; hetzelfde abonnement als Mijn HS, de Worker koppelt het aan je personeelsnummer) ---------- */
+  const PUOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext;
+  const ulang = () => (window.HS && HS.langCode ? HS.langCode() : lang);
+  function pushInit() {
+    if (!PUOK() || !psTok()) return;
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.ready.then((g) => g.pushManager.getSubscription()).then((s) => { PUSUB = s; if (!s) { PU = false; draw(); return; }
+      return api({ op: "pstat", endpoint: s.endpoint }).then((j) => { PU = !!(j && j.on); draw();
+        let L = ""; try { L = localStorage.getItem("hs_rs_pl") || ""; } catch (e) {} if (PU && L !== ulang()) api({ op: "psub", sub: s.toJSON(), lang: ulang() }).then(() => { try { localStorage.setItem("hs_rs_pl", ulang()); } catch (e) {} }); }); }).catch(() => {});
+  }
+  function pushToggle(b) {
+    const x = t(), ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (!PUOK()) { PUMSG = ios ? x.puios : x.puno; draw(); return; }
+    b.disabled = true; BUSY = true;
+    const done = (on, msg) => { BUSY = false; PU = on; PUMSG = msg || ""; draw(); if (!msg) toast(on ? x.puy : x.pun); };
+    if (PU) { api({ op: "psub", endpoint: PUSUB && PUSUB.endpoint, sub: PUSUB && PUSUB.toJSON(), uit: true }).then(() => done(false), () => done(true, x.puerr)); return; }
+    Notification.requestPermission().then((p) => { if (p !== "granted") throw "denied";
+      return navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then((g) => g.pushManager.getSubscription().then((s) => s || fetch(API + "?push=key").then((r) => r.json()).then((j) => {
+        if (!j.ok) throw 0; let k = j.k.replace(/-/g, "+").replace(/_/g, "/"); k += "===".slice((k.length + 3) % 4); const raw = atob(k), u = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i);
+        return g.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u }); }))); })
+      .then((s) => { PUSUB = s; return api({ op: "psub", sub: s.toJSON(), lang: ulang(), test: true }); })
+      .then((j) => { if (!j || !j.ok) throw 0; try { localStorage.setItem("hs_rs_pl", ulang()); } catch (e) {} done(true); })
+      .catch((e) => done(false, e === "denied" ? x.publ : x.puerr));
+  }
+  /* tik op een melding: HS In dienst opent op #dienst → naar de melding of je dienst scrollen */
+  function toHash() { if (location.hash !== "#dienst") return; load(); setTimeout(() => { const n = $("rsn"), r = $("rs"), el = n && !n.classList.contains("hid") ? n : r && !r.classList.contains("hid") ? r : null; if (el) el.scrollIntoView({ block: "start", behavior: RM() ? "auto" : "smooth" }); }, 700); }
+  addEventListener("hashchange", toHash);
+
   /* ---------- aansluiten op de pagina ---------- */
   const r0 = render; render = function () { r0.apply(this, arguments); try { draw(); } catch (e) {} }; // eslint-disable-line no-global-assign
-  load();
+  load(); pushInit(); toHash();
   setInterval(() => { if (!document.hidden) load(); }, 60000);
   setInterval(() => { const v = cur(); if (v && (v.req || SHM === "sent")) { if (SHM === "sent") sheetDraw(); draw(); } }, 1000 * 15);
   addEventListener("focus", load); document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });

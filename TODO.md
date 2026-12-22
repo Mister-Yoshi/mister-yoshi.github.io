@@ -9,7 +9,7 @@ Haal een punt weg als het af is. Zet nieuwe losse eindjes en ideeën erbij.
 - **OBIS-storing** komt nog uit een vinkje met tekstvak; nagaan of een live HS-rit de storing uit het net overneemt.
 
 ## Ideeën
-- **Planning, vervolg**: vaste dienstbladen en een weekpatroon ("elke maandag dienst 101"); een dienst voorstellen uit de omloop van een stel; een pushmelding naar de collega bij een wijziging (nu ziet hij hem als HS In dienst open is, elke minuut ververst); storingen koppelen ("3 collega's rijden een getroffen rit"); de Wear OS-app laten meelezen.
+- **Planning, vervolg**: vaste dienstbladen en een weekpatroon ("elke maandag dienst 101"); een dienst voorstellen uit de omloop van een stel; storingen koppelen ("3 collega's rijden een getroffen rit"); de Wear OS-app laten meelezen.
 - **Wear OS-app** laten inloggen met personeelsnummer en pincode.
 - **Seinhuis- of verkeersleidingscherm** voor één knooppunt (bijv. Adlersbrunn Centraal): sporen, wissels, binnenkomende treinen volgens de dienstregeling.
 - **Kerstdienstregeling**: kerstnachttreinen, verlichte treinen op de borden, feestelijke omroep in NL, FR en DE.

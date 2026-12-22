@@ -281,6 +281,8 @@ De beheerder plant in **HS-Diensten → Planning** per dag een dienst voor een c
 - **Bijsturing vragen**: de collega kiest een reden; waar hij is en zijn volgende rit gaan mee. De aanvraag komt in de postbak van Planning, in *Wacht op jou* en als privébericht van HS Systeem in Discord. Geen reactie vóór de **terugval** (15 minuten, of 5 minuten voor de volgende rit als dat eerder is): de collega volgt zijn oorspronkelijke dienst. De beheerder kan ook antwoorden met *Geen wijziging*.
 - Collega's zien alleen hun eigen dienst (vandaag en morgen). Alles gaat via de bijsturing; niets onderling. Elke stap staat in het logboek van de dienst.
 
+- **Meldingen over je dienst**: in HS In dienst één knop (🔔). Daarna krijgt de collega een pushmelding bij alles wat zijn dienst verandert: nieuw gepland, aangepast, bijgestuurd (met *tik om akkoord te geven*), verwijderd en het antwoord op een aanvraag. Een minuutklok in de Worker stuurt een herinnering als een bijsturing na 10 minuten (of 5 minuten voor de rit) niet bevestigd is, en een melding als de terugval verloopt. Elke melding komt één keer en vervangt de vorige over dezelfde dienst; tikken opent HS In dienst bij je dienst. Op Android komt hij ook op een gekoppeld horloge. In NL, FR of DE, per toestel.
+
 Opslag: Worker `?hsrooster` in HsKern (`hsrooster`, per dag en collega, met versienummer zodat akkoord en bijsturen elkaar niet overschrijven; ouder dan 14 dagen wordt opgeruimd). Tests: `tests/rooster.mjs` (Worker) en `tests/planning.js` (van begin tot eind in de browser).
 
 ## UvB (Uitstel van Betaling)

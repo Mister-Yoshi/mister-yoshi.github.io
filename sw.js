@@ -1,7 +1,7 @@
 // HS Startpagina – service worker
 // Pagina's: eerst netwerk, bij geen verbinding de laatst bewaarde versie.
 // Live data (Worker, NS, kaarttegels, weer) wordt nooit bewaard: alleen eigen bestanden.
-const CACHE = 'hs-v129';
+const CACHE = 'hs-v130';
 const SHELL = ['./', 'index.html', 'hs_diensten.html', 'start/start.css', 'start/1-kern.js', 'start/2-status-zoeken.js', 'start/3-reisplanner.js', 'start/4-storingen.js', 'start/5-bus.js', 'start/6-vertrek.js', 'start/7-instellingen-weer.js', 'start/8-ovapi-busrit.js', 'start/9-start.js', 'images/hs-logo.png', 'hs.css', 'hs.js', 'hs-de.js', 'hs-net.js', 'hs-materieel.js', 'hs_materieel.html', 'images/nimbus-tgv.jpg', 'manifest.json', 'images/icon-192.png', 'images/icon-512.png', 'images/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -45,7 +45,7 @@ self.addEventListener('fetch', e => {
   }));
 });
 
-// Pushmeldingen bij HS-storingen (verstuurd door de Worker)
+// Pushmeldingen van de Worker: HS-storingen, Mijn HS en je dienst (planning, tag per dienst, tik opent hs_in_dienst.html#dienst)
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }

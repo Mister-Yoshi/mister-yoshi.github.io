@@ -38,7 +38,8 @@ Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedee
 - NS-proxy: vertrek, ritten, materieel, reisplanner, storingen, voertuigen; OV via OVapi/Transitous.
 - HS: `hsnet` (net, KV `hsnet-v1`), `hsstatus`, `hstk`/`tkrev` (kaartjes), `hsab*` (abonnementen), `hsuvb*`, `hsmld*`, `rk` (tegoed), `hspers`, `hsauth`, `hssess`, `unlock`/`check`/`pk` (inloggen), `dkshare`/`dk` (dienstkaart-link), `hsrooster` (planning en bijsturing), `uickey` (UIC-sleutelregister), `push`.
 - Opslag: KV `HS_KV`; Durable Objects `HsKern` (tellers, lijsten, sessies, `hspers`, `hsauth`, `audit`, `hsrooster`) en `HsTegoed` (saldo per rekening).
-- Discord-bot "HS Systeem" (`/discord`), Web Push, nachtelijke cron: dienstregelingswissel (`hsNxWissel`).
+- Discord-bot "HS Systeem" (`/discord`), Web Push. Eén cron elke minuut (`* * * * *`, het gratis plan heeft 5 triggers per account): `rsTick` (herinnering bijsturing, terugval-melding) en om 22:01/23:01 UTC de dienstregelingswissel (`hsNxWissel`).
+- Dienstmeldingen: abonnementen per personeelsnummer in HsKern `rspush`, `rsPush()` bij plannen/aanpassen/bijsturen/verwijderen/antwoord; test `tests/rspush.mjs`.
 - Robuustheid: alle externe verzoeken via `xf()` (timeout 6 s, grensstations 4 s). Fout bij een bron = `502 {ok:false, error:"bron", src, why: traag|net|status|json, st}`; onverwachte fout = vangnet `500 {ok:false, error:"intern"}`, altijd mét CORS. Test: `tests/bron.mjs`.
 - Rate limits (foute hoofdcode per adres, pincode per account, dienstkaart-links, meldingen, tegoedrekeningen) via HsKern `rlTake` (tellen en controleren in één stap, adressen gehasht), niet via KV. Test: `tests/rl.mjs`.
 - Geheimen (alleen in Cloudflare): `NS_KEY`, `DIENSTEN_CODE`, Discord-sleutels, VAPID.

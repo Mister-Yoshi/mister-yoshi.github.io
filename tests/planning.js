@@ -78,6 +78,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   if (process.env.DBG) { await B.waitForTimeout(2500); console.log(await B.evaluate(() => JSON.stringify({ r: !!window.HSRooster, rs: document.getElementById("rs") && document.getElementById("rs").className, rsn: !!document.getElementById("rsn"), err: window.__e }))); console.log(errs); }
   await B.waitForSelector("#rs:not(.hid)", { timeout: 8000 });
   ok(/Jouw dienst/.test(await B.locator("#rs").innerText()), "HS In dienst: Jouw dienst staat er");
+  ok(/Meldingen over je dienst/.test(await B.locator('#rs [data-rk="push"]').innerText()), "knop: Meldingen over je dienst");
   ok(await B.locator("#rs .rsl li").count() >= 3, "rit, pauze en einde dienst als spoor");
 
   // ---------- 3. beheerder stuurt bij ----------
