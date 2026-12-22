@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261217j"></script><script src="hs-abo.js?v=20261214b"></script>
 
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest-controle.json">
 <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -224,6 +224,7 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
     <div class="lkr"><input id="lkn" class="lkn" maxlength="12" autocapitalize="characters" spellcheck="false" aria-label="Personeelsnummer" placeholder="Personeelsnummer"><input id="lkc" type="password" inputmode="numeric" aria-label="Pincode" placeholder="Pincode"><button class="go il"><span class="nl">Ontgrendel</span><span class="fr">Déverrouiller</span></button></div>
     <div class="lkr" id="lkpw" hidden><button type="button" class="ghost il pkb" id="lkp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18.5c1-1.8 1.5-3.9 1.5-6.5a3 3 0 016 0c0 1.2-.1 2.4-.4 3.5M12 12c0 3.4-.8 6.2-2.4 8.4M17.6 17.8c.3-1.8.4-3.8.4-5.8a6 6 0 00-10.4-4.1M4.6 15.5c.3-1.1.4-2.3.4-3.5 0-1.1.2-2.1.6-3"/></svg><span><span class="nl">Passkey gebruiken</span><span class="fr">Utiliser une clé d’accès</span></span></button></div>
     <p class="msg" id="lke" role="alert"></p>
+    <button type="button" class="ghost il" id="lkinst" hidden><span class="nl">📲 Installeren als app (HS Controle)</span><span class="fr">📲 Installer comme appli (Contrôle CFH)</span></button>
     
    </form>
   <div id="in" hidden>
@@ -1985,6 +1986,15 @@ function lockUI(on){$("chk").hidden=true;$("lk").hidden=on;$("in").hidden=!on;if
 function relock(){TOK="";try{sessionStorage.removeItem("hs_tok")}catch(e){}lockUI(false)}
 function unlockWith(t){TOK=t;try{sessionStorage.setItem("hs_tok",TOK)}catch(e){}$("lkc").value="";$("lke").textContent="";permGet().catch(function(){}).then(function(){lockUI(true)})}
 $("lk").hidden=true;
+/* app (HS Controle): na 5 minuten in de achtergrond opnieuw inloggen (passkey of pincode); camera uit zodra je weggaat */
+var HID=0,APP=matchMedia("(display-mode: standalone)").matches||/[?&]app=1/.test(location.search);
+document.addEventListener("visibilitychange",function(){if(document.hidden){HID=Date.now();if(typeof stream!=="undefined"&&stream)camStop()}
+ else{if(HID&&TOK&&Date.now()-HID>5*6e4){relock();$("lke").textContent=T("Je was even weg: log opnieuw in.","Tu étais absent un moment : reconnecte-toi.")}HID=0}});
+/* in de app: passkey bovenaan, die is het snelst (vinger of schermslot) */
+if(APP){var pw=$("lkpw");if(pw&&pw.parentNode)pw.parentNode.insertBefore(pw,pw.parentNode.querySelector(".lkr"))}
+/* in de browser: knop om HS Controle te installeren (Chrome op Android maakt er een echte app van) */
+var INST=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();INST=e;$("lkinst").hidden=false});
+$("lkinst").onclick=function(){if(!INST)return;INST.prompt();INST.userChoice.then(function(){INST=null;$("lkinst").hidden=true})};
 function permGet(){return fetch(API+"?check=1",{method:"POST",body:JSON.stringify({token:TOK}),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j.ok&&j.perm){TPERM=j.perm;try{sessionStorage.setItem("hs_perm",JSON.stringify(j.perm))}catch(e){}}return j})}
 if(TOK)permGet().then(function(j){j.ok?lockUI(true):relock()})
  .catch(function(){lockUI(true)}); /* geen verbinding: toegang van deze sessie blijft geldig, controleren werkt offline */

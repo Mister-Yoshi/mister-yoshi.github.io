@@ -1,0 +1,20 @@
+{
+  "id": "hs-controle",
+  "name": "HS Controle",
+  "name_localized": { "nl": "HS Controle", "fr": "Contrôle CFH", "de": "HE Kontrolle" },
+  "short_name": "HS Controle",
+  "short_name_localized": { "nl": "HS Controle", "fr": "Contrôle CFH", "de": "HE Kontrolle" },
+  "description": "Kaartjes controleren voor HS-personeel (alleen na inloggen)",
+  "lang": "nl",
+  "start_url": "hs_qr_ticketing_styled.html?app=1#controle",
+  "scope": "hs_qr_ticketing_styled.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060b18",
+  "theme_color": "#060b18",
+  "icons": [
+    { "src": "images/controle-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "images/controle-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "images/controle-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

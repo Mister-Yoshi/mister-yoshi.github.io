@@ -99,6 +99,13 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   // ticketing: conducteur alleen controleren, machinist niets
   p = await page("co", "hs_qr_ticketing_styled.html"); await p.waitForTimeout(800);
   ok(await p.evaluate(() => document.getElementById("tb-make").hidden && !document.getElementById("p-scan").hidden), "ticketing: conducteur ziet alleen Controleren");
+  // HS Controle als app: eigen manifest, en na 5 minuten weg opnieuw inloggen
+  const mf = await p.evaluate(async () => { const l = document.querySelector('link[rel="manifest"]'); const j = await (await fetch(l.href)).json(); const ic = await Promise.all(j.icons.map((i) => fetch(i.src).then((r) => r.ok))); return { href: l.getAttribute("href"), j, ic }; });
+  ok(mf.href === "manifest-controle.json" && mf.j.name === "HS Controle" && mf.j.id === "hs-controle" && /hs_qr_ticketing_styled\.html\?app=1#controle/.test(mf.j.start_url) && mf.ic.every(Boolean) && mf.j.icons.some((i) => i.purpose === "maskable"), "HS Controle: eigen manifest, start bij controleren, iconen bestaan");
+  await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); window.HID = Date.now() - 2 * 6e4; Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); document.dispatchEvent(new Event("visibilitychange")); });
+  ok(await p.evaluate(() => document.getElementById("lk").hidden && !!sessionStorage.getItem("hs_tok")), "2 minuten weg: blijft ingelogd");
+  await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); window.HID = Date.now() - 6 * 6e4; Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); document.dispatchEvent(new Event("visibilitychange")); });
+  ok(await p.evaluate(() => !document.getElementById("lk").hidden && !sessionStorage.getItem("hs_tok") && /opnieuw in/.test(document.getElementById("lke").textContent)), "6 minuten weg: opnieuw inloggen");
   p = await page("mc", "hs_qr_ticketing_styled.html"); await p.waitForTimeout(800);
   ok(/hoort niet bij jouw functie/.test(await p.evaluate(() => (document.getElementById("tnoperm") || {}).textContent || "")), "ticketing: machinist krijgt 'hoort niet bij jouw functie'");
   p = await page("adm", "hs_qr_ticketing_styled.html"); await p.waitForTimeout(800);
