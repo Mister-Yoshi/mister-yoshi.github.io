@@ -713,9 +713,10 @@ document.addEventListener("click",function(e){var a=e.target.closest&&e.target.c
 /* meldingen voor personeel: de Worker kijkt naar je dienst van vandaag; je huidige trein en station uit HS In dienst gaan mee */
 function mldHint(o){try{var d=JSON.parse(localStorage.getItem("hsdienst")||"null"),S=d&&d.S;if(S&&S.on){o.tr=[S.tr].concat((S.log||[]).slice(-1).map(function(e){return e.s})).filter(Boolean);o.st=[S.troff,S.s0].filter(Boolean)}}catch(e){}return o}
 function api(w,o){o.token=TOK;return fetch(TRAIN_API+"?"+w+"=1",{method:"POST",body:JSON.stringify(o),cache:"no-store"}).then(function(r){return r.json()})}
-var DZT=0;function dzLoad(){if(!unl)return;
- if(can("mld"))api("hsmld",mldHint({op:"list"})).then(function(j){if(j.ok){ML=j.list||[];dzNav();dzWait();dzToday()}}).catch(function(){});else ML=[];
- if(PERM.adm)api("hsuvb",{op:"list"}).then(function(j){if(j.ok){UL=j.list||[];dzNav();dzWait();dzToday()}}).catch(function(){});else UL=[];
+/* meldingen en UvB's: elke 5 minuten (en meteen bij openen of terugkomen na 5 minuten), de rest elke minuut */
+var DZT=0,DZL=0;function dzLoad(){if(!unl)return;var lst=ML===null||Date.now()-DZL>=5*6e4;if(lst)DZL=Date.now();
+ if(!lst){}else if(can("mld"))api("hsmld",mldHint({op:"list"})).then(function(j){if(j.ok){ML=j.list||[];dzNav();dzWait();dzToday()}}).catch(function(){});else ML=[];
+ if(!lst){}else if(PERM.adm)api("hsuvb",{op:"list"}).then(function(j){if(j.ok){UL=j.list||[];dzNav();dzWait();dzToday()}}).catch(function(){});else UL=[];
  if(plAdm()&&window.HSVandaag)HSVandaag.load();mineLoad();
  fetch(TRAIN_API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){HST=j&&j.status?j.status:j;dzStatic()}).catch(function(){});
  clearTimeout(DZT);DZT=setTimeout(function(){if(!document.hidden)dzLoad();else DZT=setTimeout(dzLoad,6e4)},6e4)}

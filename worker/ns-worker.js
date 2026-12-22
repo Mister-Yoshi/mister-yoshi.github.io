@@ -12,6 +12,7 @@
 export default {
   // Snelle routes uit de Cloudflare-cache: storingen (60 s) en stationslijst (1 dag)
   async fetch(req, env, ctx) {
+    env = kvWrap(env);
     try { return await route(req, env, ctx); }
     catch (e) {
       // Vangnet: elke onverwachte fout wordt een net JSON-antwoord mét CORS, zodat de pagina "Geen live data" kan tonen
@@ -28,11 +29,42 @@ export default {
   // elke minuut: herinneringen en terugvallen van de planning; elke nacht net na middernacht: dienstregelingswissel
   // Eén klok (elke minuut) zodat het gratis plan genoeg heeft aan één cron-trigger; 22:01 en 23:01 UTC = net na middernacht in winter- en zomertijd.
   async scheduled(ev, env, ctx) {
+    env = kvWrap(env);
     const d = new Date((ev && ev.scheduledTime) || Date.now());
     if (!ev || ev.cron !== "* * * * *" || ((d.getUTCHours() === 22 || d.getUTCHours() === 23) && d.getUTCMinutes() === 1)) ctx.waitUntil(hsNxWissel(env).catch(() => {}));
     if (ev && ev.cron === "* * * * *") ctx.waitUntil(rsTick(env).catch(() => {}));
   },
 };
+
+/* KV-lijsten zonder KV.list: het gratis plan staat maar 1.000 lijst-opvragingen per dag toe, en HS-Diensten vroeg elke minuut
+   de meldingen en UvB's op. Voor deze voorvoegsels houdt de Worker zelf een register bij in HsKern ("kvidx": sleutel → metadata),
+   bijgewerkt bij elke put/delete. list() leest dat register; alleen de eerste keer per voorvoegsel wordt het één keer opgebouwd
+   met een echte KV.list (met cursor). Mislukt dat (limiet op), dan gewoon de echte list en de volgende keer opnieuw proberen. */
+const KV_IDX = ["hsmld:", "hsuvb:", "hsab:", "pk:"];
+function kvWrap(env) {
+  const K = env && env.HS_KV; if (!K || K.__w || !env.KERN) return env;
+  const pre = (k) => KV_IDX.find((p) => String(k || "").startsWith(p)), e2 = Object.assign({}, env);
+  const W = {
+    __w: true,
+    get: (...a) => K.get(...a),
+    getWithMetadata: (...a) => K.getWithMetadata(...a),
+    put: async (k, v, o) => { const r = await K.put(k, v, o); if (pre(k)) await kern(e2, { op: "mset", k: "kvidx", key: k, val: (o && o.metadata) || 1 }); return r; },
+    delete: async (k) => { const r = await K.delete(k); if (pre(k)) await kern(e2, { op: "mset", k: "kvidx", key: k, val: null }); return r; },
+    list: async (o) => {
+      const p = o && o.prefix; if (!p || !KV_IDX.includes(p) || o.cursor) return K.list(o);
+      const ix = (await kern(e2, { op: "get", k: "kvidx" })).v || {}, mk = (n) => ({ name: n, ...(ix[n] && ix[n] !== 1 ? { metadata: ix[n] } : {}) });
+      if (!ix["~ok:" + p]) { // eenmalig opbouwen
+        const keys = []; let cur = null;
+        do { const r = await K.list({ prefix: p, ...(cur ? { cursor: cur } : {}) }); keys.push(...r.keys); cur = r.list_complete === false && r.cursor ? r.cursor : null; } while (cur);
+        const add = { ["~ok:" + p]: 1 }; for (const k of keys) add[k.name] = k.metadata || 1;
+        await kern(e2, { op: "mmerge", k: "kvidx", val: add });
+        return { keys: keys.map((k) => ({ name: k.name, ...(k.metadata ? { metadata: k.metadata } : {}) })), list_complete: true };
+      }
+      return { keys: Object.keys(ix).filter((n) => n.startsWith(p)).sort().map(mk), list_complete: true };
+    },
+  };
+  e2.HS_KV = W; return e2;
+}
 
 // Alle routes (aangeroepen vanuit het vangnet hierboven)
 async function route(req, env, ctx) {
@@ -2952,7 +2984,7 @@ async function rooster(env, ctx, me, b) {
    Daarom gaan deze sleutels via één Durable Object (binding KERN, één exemplaar "kern"). Bij het eerste gebruik van een sleutel
    neemt HsKern de waarde uit KV over; na elke wijziging schrijft hij een kopie terug naar KV (reservekopie en voor de back-up).
    Zonder binding (lokaal testen, of als Cloudflare de koppeling mist) draait dezelfde logica direct op KV. */
-const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", audit: "a", hsrooster: "o", rspush: "o" };
+const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);
@@ -2962,6 +2994,8 @@ async function kernRun(get, put, b, X) {
   switch (b.op) {
     case "get": return { ok: true, v };
     case "seq": if (ty !== "n") break; v += 1; await put(k, v); return { ok: true, v };
+    case "mmerge": if (ty !== "o" || !b.val || typeof b.val !== "object") break; // meerdere sleutels tegelijk (null = weg)
+      for (const x of Object.keys(b.val)) { if (b.val[x] == null) delete v[x]; else v[x] = b.val[x]; } await put(k, v); return { ok: true };
     case "mset": if (ty !== "o") break;
       if (b.val == null) delete v[b.key]; else v[b.key] = b.val;
       if (b.prune) for (const x of Object.keys(v)) if (typeof v[x] === "number" && v[x] < b.prune) delete v[x];
@@ -3046,6 +3080,8 @@ async function kern(env, b) {
     list: async (p) => { const r = await KV.list({ prefix: "kern:" + p }), o = []; for (const x of r.keys) { const v = kernParse(await KV.get(x.name)); if (v) o.push([x.name.slice(5), v]); } return o; } };
   return kernRun(async (k) => kernParse(await KV.get(k)), (k, v) => KV.put(k, JSON.stringify(v)), b, X);
 }
+/* geen reservekopie naar KV voor sleutels die vaak veranderen en af te leiden zijn (KV: 1.000 schrijfacties per dag op het gratis plan) */
+const KERN_NOKV = ["rsstand", "kvidx"];
 export class HsKern {
   constructor(state, env) { this.s = state.storage; this.env = env; this.q = Promise.resolve(); }
   /* eigen wachtrij: ook het overnemen uit KV en de kopie naar KV horen bij hetzelfde verzoek */
@@ -3057,7 +3093,7 @@ export class HsKern {
   async run(b) {
     const S = this.s, KV = this.env && this.env.HS_KV;
     const get = async (k) => { let v = await S.get("k:" + k); if (v === undefined) { v = KV ? kernParse(await KV.get(k)) : null; await S.put("k:" + k, v); } return v; };
-    const put = async (k, v) => { await S.put("k:" + k, v); if (KV) { try { await KV.put(k, JSON.stringify(v)); } catch (e) { /* kopie mislukt: HsKern blijft leidend */ } } };
+    const put = async (k, v) => { await S.put("k:" + k, v); if (KV && !KERN_NOKV.includes(k)) { try { await KV.put(k, JSON.stringify(v)); } catch (e) { /* kopie mislukt: HsKern blijft leidend */ } } };
     const X = { get: async (k) => (await S.get("x:" + k)) ?? null, put: (k, v) => S.put("x:" + k, v), del: (k) => S.delete("x:" + k),
       list: async (p) => [...(await S.list({ prefix: "x:" + p })).entries()].map(([k, v]) => [k.slice(2), v]) };
     return kernRun(get, put, b, X);

@@ -41,6 +41,7 @@ Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedee
 - Discord-bot "HS Systeem" (`/discord`), Web Push. Eén cron elke minuut (`* * * * *`, het gratis plan heeft 5 triggers per account): `rsTick` (herinnering bijsturing, terugval-melding) en om 22:01/23:01 UTC de dienstregelingswissel (`hsNxWissel`).
 - Dienstmeldingen: abonnementen per personeelsnummer in HsKern `rspush`, `rsPush()` bij plannen/aanpassen/bijsturen/verwijderen/antwoord; test `tests/rspush.mjs`.
 - Robuustheid: alle externe verzoeken via `xf()` (timeout 6 s, grensstations 4 s). Fout bij een bron = `502 {ok:false, error:"bron", src, why: traag|net|status|json, st}`; onverwachte fout = vangnet `500 {ok:false, error:"intern"}`, altijd mét CORS. Test: `tests/bron.mjs`.
+- **KV-limieten (gratis plan)**: 1.000 lijst-, schrijf- en verwijderacties per dag. Gebruik nooit `KV.list` in iets dat vaak draait: de Worker houdt voor `hsmld:`, `hsuvb:`, `hsab:` en `pk:` een register bij in HsKern (`kvidx`, via `kvWrap()`), dat bij elke put/delete wordt bijgewerkt. Sleutels die vaak veranderen (`rsstand`, `kvidx`) gaan niet als reservekopie naar KV (`KERN_NOKV`). Test: `tests/kvidx.mjs`. Het overzicht van HS-Diensten ververst meldingen/UvB's elke 5 minuten.
 - Rate limits (foute hoofdcode per adres, pincode per account, dienstkaart-links, meldingen, tegoedrekeningen) via HsKern `rlTake` (tellen en controleren in één stap, adressen gehasht), niet via KV. Test: `tests/rl.mjs`.
 - Geheimen (alleen in Cloudflare): `NS_KEY`, `DIENSTEN_CODE`, Discord-sleutels, VAPID.
 
