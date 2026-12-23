@@ -1,0 +1,14 @@
+const http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright");
+const ROOT = path.join(__dirname, ".."); const NETJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8")), NET = NETJ.net || NETJ;
+const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html");
+  if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": p.endsWith(".html") ? "text/html" : p.endsWith(".js")?"text/javascript":"" }); fs.createReadStream(p).pipe(r); });
+(async () => { await new Promise((res) => srv.listen(0, res)); const base = "http://127.0.0.1:" + srv.address().port + "/";
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1400, height: 1000 } });
+  await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url(); if (/workers\.dev/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/hsnet/.test(u) ? { ok: true, net: NET } : { ok: true }) }); return r.fulfill({ status: 200, body: "" }); });
+  const p = await ctx.newPage(); const e=[]; p.on("pageerror", x => e.push(x.message)); await p.goto(base + "hs_net.html"); await p.waitForTimeout(2500);
+  await p.click('[data-t="ln"]'); await p.waitForTimeout(300); await p.click('#lser'); await p.waitForTimeout(300);
+  await p.screenshot({ path: "/home/claude/out8/dlg.png" });
+  const rows=()=>p.$$eval('#serd tr td:nth-child(4)', a=>a.map(x=>x.innerText).join(","));
+  console.log("vol:",await rows()); await p.click('[data-sm="rnd"]'); console.log("rnd:",await rows()); await p.click('[data-sm="rnd"]'); console.log("rnd2:",await rows());
+  await p.click('#sergo'); await p.waitForTimeout(400); console.log(await p.evaluate(()=>[...document.querySelectorAll('#s-ln li[data-id]')].slice(0,6).map(x=>x.innerText.split("\n")[0]).join(" | ")), await p.evaluate(()=>document.querySelector('#s-ln .note')&&document.querySelector('#s-ln .note').innerText));
+  console.log(e); await b.close(); srv.close(); })();

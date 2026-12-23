@@ -11,7 +11,7 @@
   function W(nl, fr) { return F() ? fr : (window.HS && HS.isDE && HS.isDE() ? HS.de(nl) : nl); }
   function de() { return window.HS && HS.isDE && HS.isDE(); }
   function when(t) { var d = new Date(t), loc = F() ? "fr-BE" : de() ? "de-DE" : "nl-NL", td = d.toDateString() === new Date().toDateString(); return (td ? "" : d.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" }) + " ") + d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }); }
-  function net() { if (NETP) return NETP; NETP = new Promise(function (ok, bad) { if (window.HS && HS.net) return ok(); var s = document.createElement("script"); s.src = "hs-net.js?v=20261223a"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }).then(function () { return HS.net.load(); }); NETP.catch(function () { NETP = null; }); return NETP; }
+  function net() { if (NETP) return NETP; NETP = new Promise(function (ok, bad) { if (window.HS && HS.net) return ok(); var s = document.createElement("script"); s.src = "hs-net.js?v=20261223b"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }).then(function () { return HS.net.load(); }); NETP.catch(function () { NETP = null; }); return NETP; }
   function nm(id) { var s = window.HS && HS.net && HS.net.get() && HS.net.st(id); return s ? (F() ? s.nf || s.n : s.n) : id; }
   function shell() {
     if ($("szd")) return;

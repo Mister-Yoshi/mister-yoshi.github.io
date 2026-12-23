@@ -21,7 +21,7 @@
   function row(y, d, big) {
     var T = TX[M.lang] || TX.nl, red = !!d.x, via = B.ph % 2 && d.via, col = red ? RD : WH, cc = red ? RD : BL;
     G.strokeStyle = cc; G.lineWidth = 1; var shn = B.ph % 2 && d.nr; /* kadertje: soort, en tijdens de tussenstops het treinnummer (wit); zonder nummer alleen de soort */
-    G.strokeRect(1.5, y + 1.5, 46, 16); txt(shn ? String(d.nr) : (d.k || ""), 24.5, y + 15, 13, shn && !red ? WH : cc, "center", 800);
+    G.strokeRect(1.5, y + 1.5, 46, 16); var ct = shn ? String(d.nr) : (d.k || ""); txt(ct, 24.5, y + 15, ct.length > 4 ? 11 : 13, shn && !red ? WH : cc, "center", 800);
     var dw = big ? 140 : 134; /* ruimte tot de vertrektijd / het spoor */ G.save(); G.beginPath(); G.rect(54, y - 1, dw + 2, 23); G.clip(); /* ruimte voor staartjes (g, j, p) */
     if (via) { /* via: alle tussenstops; past het niet, dan schuift de tekst rustig naar links en blijft aan het eind staan */
       var vt = T.via + " " + d.via; G.font = "600 15px " + F; var tw = G.measureText(vt).width, over = Math.max(0, tw - dw);

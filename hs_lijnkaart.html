@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261223a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261223b"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -164,7 +164,7 @@ function pad(n){return String(n).padStart(2,"0")}
 function hm(t){var d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())}
 function nm(s){return H.name(typeof s==="string"?H.st(s):s,fr())}
 function sh(l){return l.bus?"Bus":H.catTx(l.cat,fr())+(l.nr||"")}
-function lab(l){if(l.cat==="S"&&!l.bus)return '<span class="lb slg" style="background:'+esc(l.col||"#00a3a6")+'"><i>S</i>'+esc(l.nr||"")+'</span>';return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+(l.bus?';color:#141a2b':'')+'">'+esc(sh(l))+'</span>'}
+function lab(l,n){if(l.cat==="S"&&!l.bus)return '<span class="lb slg" style="background:'+esc(l.col||"#00a3a6")+'"><i>S</i>'+esc(l.nr||"")+'</span>';return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+(l.bus?';color:#141a2b':'')+'">'+esc(l.cat==="HS"&&n&&!l.bus?H.catTx(l.cat,fr())+" "+n:sh(l))+'</span>'} /* HST met treinnummer */
 function freq(p){if(!p)return"";var f=+p.f||60;return(f>=60?w("hourly"):w("every",{n:f}))+(p.a&&p.z?" · "+p.a+"–"+p.z:"")}
 function applyLang(){document.body.classList.toggle("only-nl",L.nl&&!L.fr);document.body.classList.toggle("only-fr",L.fr&&!L.nl);$("bnl").classList.toggle("on",!fr());$("bfr").classList.toggle("on",fr());document.documentElement.lang=fr()?"fr":"nl";if(READY){draw();side()}loadStatus()}
 function setLang(nl){var c=HS.ls("hsstart4")||{};L={nl:nl,fr:!nl};c.nl=L.nl;c.fr=L.fr;HS.ls("hsstart4",c);applyLang()}
@@ -401,7 +401,7 @@ function trBox(o){if(o.stand){var l0=o.tr.line,A=o.stand,rs=fr()?(l0.sx.nprf||l0
 function trList(){var L2=TRN.slice().sort(function(a,b){return(a.tr.line.cat+a.tr.line.nr).localeCompare(b.tr.line.cat+b.tr.line.nr,undefined,{numeric:true})||String(a.tr.nr).localeCompare(String(b.tr.nr),undefined,{numeric:true})});
  var h='<h2>'+esc(TT("Nu onderweg","En circulation"))+' <small style="color:var(--dim);font-weight:500">('+L2.length+')</small></h2>';
  if(!L2.length)return h+'<p class="lvn">'+esc(TT("Er rijden nu geen HS-treinen.","Aucun train CFH ne circule actuellement."))+'</p>';
- return h+L2.map(function(o){var tr=o.tr,dl=lateOf(o),np=isNP(tr);return '<button type="button" class="tri" data-gt="'+esc(trKey(tr))+'">'+lab(tr.line)+'<span><b>'+esc((tr.nr||"")+" → "+nm(tr.stops[tr.stops.length-1].s))+'</b><small>'+(np?"⛔ "+esc(TT("Testrit","Marche d’essai"))+" · ":"")+esc(trStatus(o))+'</small></span>'+(dl>=1?'<span class="dl">+'+dl+'</span>':'<span class="ok">✓</span>')+'</button>'}).join("")}
+ return h+L2.map(function(o){var tr=o.tr,dl=lateOf(o),np=isNP(tr);return '<button type="button" class="tri" data-gt="'+esc(trKey(tr))+'">'+lab(tr.line,tr.nr)+'<span><b>'+esc((tr.nr||"")+" → "+nm(tr.stops[tr.stops.length-1].s))+'</b><small>'+(np?"⛔ "+esc(TT("Testrit","Marche d’essai"))+" · ":"")+esc(trStatus(o))+'</small></span>'+(dl>=1?'<span class="dl">+'+dl+'</span>':'<span class="ok">✓</span>')+'</button>'}).join("")}
 
 /* ---------- zijpaneel ---------- */
 function select(s){SEL=s;draw();side();try{if(!s||s.t!=="t")history.replaceState(null,"",s?"#"+s.t+"="+encodeURIComponent(s.id):location.pathname+location.search)}catch(e){}}
@@ -415,7 +415,7 @@ function side(keep){var E=$("side"),h="",st0=E.scrollTop;if(!N.ln.length&&!(LIVE
    effectBox(l)+'<p style="color:var(--ink);font-weight:600;margin:12px 0 0">'+esc(TT("Rijdt over","Circule sur"))+'</p>'+routeBox(lineIds(l),null)+'<ul class="stl" style="--c:'+esc(l.col||"#4d7cff")+'">'+l.stops.map(function(x){return '<li><button type="button" data-go="'+esc(x.s)+'">'+esc(nm(x.s))+'</button></li>'}).join("")+'</ul></div>'}}
  if(SEL&&SEL.t==="s"){var s=H.st(SEL.id);if(s){var D=H.departures(s.id,new Date(Date.now()-3e4),6);
   var PQ=H.poiAt(s.id).filter(function(q){return !q.self});h+='<div class="box"><button class="x" type="button" data-x aria-label="Sluiten">×</button><h3>'+esc(nm(s))+'</h3>'+(PQ.length?'<p>'+PQ.map(function(q){return (H.POI[q.t]||"📍")+" "+esc(H.poiName(q,fr()))}).join(" · ")+'</p>':"")+'<p>'+w("served")+': '+linesAt(s.id).map(function(l){return '<button type="button" data-gl="'+esc(l.id)+'" style="all:unset;cursor:pointer">'+lab(l)+'</button>'}).join(" ")+'</p>'+
-   '<p style="color:var(--ink);font-weight:600;margin-top:12px">'+w("next")+'</p>'+(D.length?D.map(function(x){var fx=H.fxText(x,fr()),wy=fx?H.whyText(x.why,fr()):"";return '<div class="dep'+(x.x?" dx":"")+'"><span class="t">'+hm(x.t)+'</span>'+lab(x.line)+'<span>'+esc(nm(x.dest))+'</span>'+(x.tr&&!x.x?'<span class="trk">'+esc(x.tr)+'</span>':'<span></span>')+(fx?'<span class="fx">'+esc(fx)+(wy?' <small>'+esc(wy)+'</small>':'')+'</span>':'')+'</div>'}).join(""):'<p>'+w("none")+'</p>')+
+   '<p style="color:var(--ink);font-weight:600;margin-top:12px">'+w("next")+'</p>'+(D.length?D.map(function(x){var fx=H.fxText(x,fr()),wy=fx?H.whyText(x.why,fr()):"";return '<div class="dep'+(x.x?" dx":"")+'"><span class="t">'+hm(x.t)+'</span>'+lab(x.line,x.nr)+'<span>'+esc(nm(x.dest))+'</span>'+(x.tr&&!x.x?'<span class="trk">'+esc(x.tr)+'</span>':'<span></span>')+(fx?'<span class="fx">'+esc(fx)+(wy?' <small>'+esc(wy)+'</small>':'')+'</span>':'')+'</div>'}).join(""):'<p>'+w("none")+'</p>')+
    '<div class="acts"><a target="_top" href="hs_reisinformatie.html?hs='+encodeURIComponent(s.id)+'&m=ov&l=w">'+w("board")+'</a><a target="_top" href="hs_reisplanner.html?van='+encodeURIComponent(s.id)+'">'+w("planF")+'</a><a target="_top" href="hs_reisplanner.html?naar='+encodeURIComponent(s.id)+'">'+w("planT")+'</a></div></div>'}}
  if(!SEL&&!LIVE&&!USE)h+='<p style="color:var(--dim);font-size:14px;margin:2px 0 12px">'+w("tip")+'</p>';
  if(USE){var UU=usage(),mx=0;for(var k0 in UU)mx=Math.max(mx,UU[k0].max);

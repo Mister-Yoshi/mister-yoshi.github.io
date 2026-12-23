@@ -35,11 +35,21 @@ function deps(st, n, o) { return N.departures(st, new Date(NOW), n || 20, o); }
 function count(list, f) { return list.filter(f).length; }
 
 /* ---------- basis ---------- */
-test("treinnummers: automatisch zoals NS (lijn + 2 × uur, terug oneven, 2e trein in het uur +100), geen en zelf", () => {
+test("treinseries: IC 5 = 500–599, 3e trein in het uur in de serie erna, HST-label met treinnummer", () => {
+  setup({ extra: (n) => { const l = n.ln.find((x) => x.id === "SPR"); l.nr = "41"; l.tt.wk = { a: "00:00", z: "23:30", f: 15, nm: "auto" }; l.tt.we = null; } });
+  const l = N.line("SPR"), T = N.trips(l, new Date(NOW)).filter((tr) => tr.dir === 1 && Math.floor(tr.stops[0].dep / 60) === 10).sort((a, b) => a.t0 - b.t0);
+  eq(T.map((tr) => tr.nr), ["4120", "4170", "4220", "4270"], "SPR 41 om 10 uur, elk kwartier");
+  eq(N.serNeed(l), 2, "elk kwartier: 2 series nodig");
+  eq(N.labT({ cat: "HS", nr: "126" }, "12634", false), "HST 12634", "HST toont het treinnummer");
+  eq(N.labT({ cat: "HS", nr: "126" }, "12634", true), "TGV 12634", "in FR/DE TGV");
+  eq(N.labT({ cat: "IC", nr: "5" }, "520", false), "IC 5", "IC toont de serie");
+});
+
+test("treinnummers: automatisch zoals NS (lijn + 2 × uur, terug oneven, 2e trein in het uur +50), geen en zelf", () => {
   setup({ extra: (n) => { const l = n.ln.find((x) => x.id === "SPR"); l.nr = "4000"; l.tt.wk.nm = "auto"; l.tt.we.nm = "auto"; } });
   const T = N.trips(N.line("SPR"), new Date(NOW)), h = (tr) => Math.floor(tr.stops[0].dep / 60), mm = (tr) => tr.stops[0].dep % 60;
   const a10 = T.filter((tr) => tr.dir === 1 && h(tr) === 10).sort((x, y) => x.t0 - y.t0);
-  eq(a10.map((tr) => tr.nr), ["4020", "4120"], "heen om 10 uur: 4020 en 4120");
+  eq(a10.map((tr) => tr.nr), ["4020", "4070"], "heen om 10 uur: 4020 en 4070");
   ok(T.filter((tr) => tr.dir === -1).every((tr) => +tr.nr % 2 === 1), "terug altijd oneven");
   ok(new Set(T.map((tr) => tr.nr)).size === T.length, "geen dubbele nummers op een dag");
   setup({ extra: (n) => { const l = n.ln.find((x) => x.id === "SPR"); l.nr = "4000"; l.tt.wk.nm = "geen"; l.tt.we.nm = "geen"; } });
@@ -48,8 +58,9 @@ test("treinnummers: automatisch zoals NS (lijn + 2 × uur, terug oneven, 2e trei
   ok(N.trips(N.line("SPR"), new Date(NOW)).some((tr) => tr.nr === "4020"), "zonder eerste nummer: automatisch");
   setup();
   eq(N.trips(N.line("SPR"), new Date(NOW)).filter((tr) => tr.dir === 1)[0].nr, "4000", "eigen eerste nummer blijft gelden");
-  eq(N.nrRange(N.line("SPR"), { nm: "auto", f: 30, a: "06:00", z: "23:00" }), null, "lijnnummer onder 100: geen reeks");
-  eq(N.nrRange({ nr: "4000", stops: [] }, { nm: "auto", f: 30, a: "06:00", z: "23:00" }), [4000, 4147], "reeks van een lijn met 2 treinen per uur");
+  eq(N.nrRange(N.line("SPR"), { nm: "auto", f: 30, a: "06:00", z: "23:00" }), [400, 499], "lijnnummer 4 = serie 400–499");
+  eq(N.nrRange({ nr: "4000", stops: [] }, { nm: "auto", f: 30, a: "06:00", z: "23:00" }), [4000, 4099], "2 treinen per uur passen in één serie");
+  eq(N.nrRange({ nr: "5", stops: [] }, { nm: "auto", f: 15, a: "06:00", z: "23:00" }), [500, 699], "elk kwartier: twee series");
 });
 
 test("regionaal merk: alleen regionale lijnen, per gewest, naam in de taal van het gewest (nooit gemixt)", () => {

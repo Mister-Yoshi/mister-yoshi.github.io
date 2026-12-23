@@ -438,7 +438,7 @@ function drawTk0(){
 }
 
 /* ---------- reisinformatie: HS-status en vertrektijden van je stations (HS-net, los van NS) ---------- */
-function net(){if(NETP)return NETP;NETP=new Promise(function(ok,bad){var s=document.createElement("script");s.src="hs-net.js?v=20261223a";s.onload=ok;s.onerror=bad;document.head.appendChild(s)}).then(function(){return HS.net.load(true)}).then(function(){STAT=HS.net.dis&&HS.net.dis();
+function net(){if(NETP)return NETP;NETP=new Promise(function(ok,bad){var s=document.createElement("script");s.src="hs-net.js?v=20261223b";s.onload=ok;s.onerror=bad;document.head.appendChild(s)}).then(function(){return HS.net.load(true)}).then(function(){STAT=HS.net.dis&&HS.net.dis();
   var N=HS.net,fr=F();$("stl").innerHTML=N.get().st.map(function(s){return '<option value="'+esc(N.name(s,fr)+(s.c?" · "+s.c:""))+'"></option>'}).join("")});NETP.catch(function(){NETP=null});return NETP}
 function stFind(v){var N=HS.net;v=String(v||"").trim().toLowerCase();if(!v)return"";var S=N.get().st,lb=function(s){return(N.name(s,F())+(s.c?" · "+s.c:"")).toLowerCase()};
  var m=S.filter(function(s){return lb(s)===v||(s.c&&s.c.toLowerCase()===v)||[s.n,s.nf].some(function(x){return x&&x.toLowerCase()===v})});if(m.length)return m[0].id;
@@ -455,7 +455,7 @@ function riNow(){
  h+='<h2 class="sec">'+T("Mijn stations","Mes gares")+'</h2>';
  h+=FAV.map(function(id){var st=N.st(id);if(!st)return"";var D=[];try{D=N.nightTrim?N.nightTrim(N.departures(id,new Date(now-3e4),6),now-3e4,id).list:N.departures(id,new Date(now-3e4),6)}catch(e){}D=(D||[]).slice(0,5);
   return '<section class="dep"><div class="deph"><b>'+esc(N.name(st,fr))+'</b><button type="button" data-rm="'+esc(id)+'" aria-label="'+W("Station weghalen","Retirer la gare")+'">✕</button></div>'+
-   (D.length?D.map(function(x){var l=x.line,lb=l.bus?"Bus":N.catTx(l.cat,fr)+(l.nr||"");
+   (D.length?D.map(function(x){var l=x.line,lb=l.bus?"Bus":N.catTx(l.cat,fr)+(l.cat==="HS"&&x.nr?" "+x.nr:(l.nr||""));
     return '<div class="row'+(x.x?" x":"")+'"><span class="t">'+hm(x.dl?x.pt:x.t)+(x.dl?'<small>+'+x.dl+'</small>':'')+'</span><span class="lb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(lb)+'</span><span class="dd"><b>'+esc(N.name(N.st(x.dest),fr))+'</b>'+
      (x.x?'<small class="x">'+T("Rijdt niet","Supprimé")+'</small>':l.bus?'<small>'+T("Vervangende bus","Bus de remplacement")+'</small>':x.cut?'<small class="x">'+T("Rijdt niet verder dan ","Ne va pas plus loin que ")+esc(N.name(N.st(x.dest),fr))+'</small>':x.om?'<small class="x">'+T("Rijdt om","Dévié")+'</small>':'')+'</span><span class="tr">'+(x.tr?T("spoor ","voie ")+esc(x.tr):'')+'</span></div>'}).join(""):'<p class="note">'+T("Geen treinen meer vandaag.","Plus de trains aujourd’hui.")+'</p>')+'</section>'}).join("");
  h+=FAV.length<4?'<div class="add"><input id="sti" list="stl" autocomplete="off" placeholder="'+esc(W("Station toevoegen (naam of code)","Ajouter une gare (nom ou code)"))+'" aria-label="'+esc(W("Station toevoegen","Ajouter une gare"))+'"><button type="button" class="ghost" id="sta">'+T("Toevoegen","Ajouter")+'</button></div>':'';

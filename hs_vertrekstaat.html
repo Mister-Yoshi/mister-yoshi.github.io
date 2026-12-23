@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- og:end -->
 <link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
-<script src="hs-de.js?v=20261223c"></script><script src="hs-net.js?v=20261223a"></script>
+<script src="hs-de.js?v=20261223c"></script><script src="hs-net.js?v=20261223b"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style id="pgsz">@page{size:A4 portrait;margin:0}</style>
@@ -111,7 +111,7 @@ function build(){var v=$("ver").value;useVer(v);var fr=F(),sid=$("stn").value,st
  var HR={};D.forEach(function(d){var t=new Date(d.t),h=t.getHours();(HR[h<3?h+24:h]=HR[h<3?h+24:h]||[]).push(d)});
  var hrs=Object.keys(HR).map(Number).sort(function(a,b){return a-b});
  var row=function(d){var m=pad(new Date(d.t).getMinutes()),note=[];if(d.nimbus)note.push("Nimbus TGV");if(d.rv)note.push(W("reservering verplicht","réservation obligatoire"));
-  return '<div class="dp"><span class="m">'+m+'</span><span class="l" style="background:'+esc(d.l.col||"#4d7cff")+'">'+esc(H.lab(d.l,fr))+'</span><span class="d"><b>'+esc(d.dest)+'</b>'+(d.via.length?'<small>'+esc(d.via.join(", "))+'</small>':'')+(note.length?'<small class="n">'+esc(note.join(" · "))+'</small>':'')+'</span><span class="t">'+esc(d.tr||"")+'</span></div>'};
+  return '<div class="dp"><span class="m">'+m+'</span><span class="l" style="background:'+esc(d.l.col||"#4d7cff")+'">'+esc(H.labT?H.labT(d.l,d.nr,fr):H.lab(d.l,fr))+'</span><span class="d"><b>'+esc(d.dest)+'</b>'+(d.via.length?'<small>'+esc(d.via.join(", "))+'</small>':'')+(note.length?'<small class="n">'+esc(note.join(" · "))+'</small>':'')+'</span><span class="t">'+esc(d.tr||"")+'</span></div>'};
  var blocks=hrs.map(function(h){var L2=HR[h],half=Math.ceil(L2.length/2);return '<div class="hr"><b>'+(h%24)+'</b><div class="cols"><div>'+L2.slice(0,half).map(row).join("")+'</div><div>'+L2.slice(half).map(row).join("")+'</div></div></div>'});
  var AR=v.indexOf("a:")===0?ARCH[v.slice(2)]:null,title=AR?(fr?(AR.nf||AR.n):AR.n):v==="nx"&&RAW.nx?(fr?(RAW.nx.nf||RAW.nx.n):(RAW.nx.n||RAW.nx.nf)):"";
  var dayTx=we?W("Zaterdag en zondag","Samedi et dimanche"):W("Maandag t/m vrijdag","Du lundi au vendredi"),val=AR?W("geldig "+archVal(false),"valable "+archVal(true)):v==="nx"&&RAW.nx?W("geldig vanaf "+dTx(RAW.nx.d,false),"valable dès le "+dTx(RAW.nx.d,true)):RAW.nx?W("geldig tot "+dTx(addDay(RAW.nx.d,-1),false),"valable jusqu’au "+dTx(addDay(RAW.nx.d,-1),true)):"";
