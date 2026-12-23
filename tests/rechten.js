@@ -66,7 +66,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(has(s.tiles, /Kaartje scannen/) && has(s.tiles, /UvB schrijven/) && has(s.tiles, /Meldingen in mijn trein/) && has(s.tiles, /^Storingen/) && has(s.tiles, /HS In dienst/), "conducteur: kaartje scannen, UvB schrijven, meldingen in mijn trein, storingen, HS In dienst (" + s.tiles.join(", ") + ")");
   ok(!has(s.tiles, /Abonnementen|Tegoed|HS-personeel|Planning|HS Net|Social|Insta|Treinstat|OBIS|DMI|Reisinformatie|Lijnkaart|Spoorboekje|Vertrekstaat|Gemini|GitHub|HS Storingen/), "conducteur: geen beheertegels");
   ok(!has(s.chips, /Kaartje maken|Storing melden|Social/) && has(s.chips, /Kaartje scannen/) && has(s.chips, /UvB schrijven/), "conducteur: snelknoppen Kaartje scannen en UvB schrijven (" + s.chips.join(", ") + ")");
-  ok(!s.acts.some((a) => ["ab", "ps", "rk", "sb", "pl", "uv"].includes(a)), "conducteur: geen knop naar abonnementen, personeel, tegoed, storingsbeheer, planning of UvB-beoordeling (" + [...new Set(s.acts)].join(",") + ")");
+  ok(!s.acts.some((a) => ["ab", "ps", "rk", "sb", "pl", "uv", "oc"].includes(a)), "conducteur: geen knop naar abonnementen, personeel, tegoed, storingsbeheer, planning, UvB-beoordeling of Omloopcode (" + [...new Set(s.acts)].join(",") + ")");
   ok(has(s.nav, /Mijn dienst/) && has(s.nav, /Kaartje scannen/) && !has(s.nav, /Abonnementen|HS-personeel|Communicatie|Net en dienstregeling/), "conducteur: menu met Mijn dienst en Kaartje scannen, zonder beheer");
   await p.click('[data-act="sz"] >> nth=0'); await p.waitForSelector("#szd[open]");
   ok(/Alleen bekijken/.test(await p.locator("#szd").innerText()), "conducteur: storingen openen alleen-lezen");

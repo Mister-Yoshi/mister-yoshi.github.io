@@ -36,7 +36,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await new Promise((res) => srv.listen(0, res));
   const base = "http://127.0.0.1:" + srv.address().port + "/";
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  const IDS = { ab: "HSAbo", md: "HSMeld", uv: "HSUvb", sb: "HSStoring", rkd: "HSTegoed", psd: "HSPersoneel", pld: "HSPlanning" };
+  const IDS = { ab: "HSAbo", md: "HSMeld", uv: "HSUvb", sb: "HSStoring", rkd: "HSTegoed", psd: "HSPersoneel", pld: "HSPlanning", ocd: "HSOmloopCode" };
   for (const vp of [{ n: "computer", width: 1400, height: 900 }, { n: "telefoon", width: 400, height: 850, mob: true }]) {
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: !!vp.mob, isMobile: !!vp.mob });
     await ctx.addInitScript(() => { try { sessionStorage.setItem("hs_tok", "test-token"); } catch (e) {} });
@@ -87,6 +87,16 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
     s = await state(); ok(s.open.includes("rkd") && !(await p.$("#rkd .hsdlgerr")), vp.n + ": Opnieuw proberen opent het venster schoon");
     await p.keyboard.press("Escape"); await p.waitForTimeout(400);
     s = await state(); ok(s.dash && !s.open.length, vp.n + ": daarna weer netjes dicht");
+    // Omloopcode: tegel met label "Niet van HS-net", code maken, plaatje getekend, geschiedenis op dit apparaat
+    ok(await p.evaluate(() => { const t = [...document.querySelectorAll('[data-act="oc"]')].find((e) => e.offsetParent); return !!t && /Niet van HS-net/i.test(t.textContent); }), vp.n + ": tegel Omloopcode met label Niet van HS-net");
+    await p.evaluate(() => HSOmloopCode.open()); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => /Niet van HS-net/i.test(document.querySelector("#ocd .abh").textContent) && /niet uit HS-net/i.test(document.querySelector("#ocd .ocban").textContent)), vp.n + ": venster Omloopcode zegt dat het niet bij HS-net hoort");
+    await p.click('#ocd [data-m="SO"]'); await p.click('#ocd [data-n="6"]'); await p.click('#ocd [data-oc="gen"]'); await p.waitForTimeout(200);
+    const oc = await p.evaluate(() => { const c = document.getElementById("occv"), d = c.getContext("2d").getImageData(540, 300, 1, 1).data; return { code: document.querySelector("#ocd .occ b").textContent, w: c.width, h: c.height, px: d[0] + d[1] + d[2], hist: JSON.parse(localStorage.getItem("hs_ocode") || "[]").length }; });
+    ok(/^HS-SO-\d{6}$/.test(oc.code) && oc.w === 1080 && oc.px > 0 && oc.hist >= 1, vp.n + ": Omloopcode maakt " + oc.code + " met plaatje en geschiedenis");
+    await p.click('#ocd [data-p="TT"]'); await p.waitForTimeout(100);
+    ok(await p.evaluate(() => document.getElementById("occv").height === 1920), vp.n + ": TikTok-formaat 1080×1920");
+    await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     const real = errs.filter((e) => !/testfout/.test(e));
     ok(!real.length, vp.n + ": geen JavaScript-fouten" + (real.length ? " (" + real.join(" | ").slice(0, 300) + ")" : ""));
     await ctx.close();

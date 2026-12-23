@@ -83,7 +83,7 @@ Je wisselt van tabblad via de zijbalk (op de telefoon een balk onderin) of met d
 | [`uic-lezer.js`](uic-lezer.js) | Lezer voor kaartjes van andere vervoerders (UIC 918.3, 918.9 en ERA/UIC SSB zoals bij NMBS, FCB v1.3/v2/v3, DB-record 0080BL, tekstlayout RCT2), met DSA- en ECDSA-controle. Schema's automatisch omgezet uit de officiële UIC ASN.1. Wordt pas geladen als de scanner een kaartje van een andere vervoerder ziet |
 | [`kaartje.html`](kaartje.html) | Foutpagina die opent als een HS-kaartje met een gewone camera wordt gescand |
 | [`HS_MentaleBijstand.html`](HS_MentaleBijstand.html) | **HS / CFH Mentale Bijstand**: pagina over mentaal welzijn |
-| [`hs_omloop_generator_v5.html`](hs_omloop_generator_v5.html) | **HS Omloop Generator v5**: maakt materieelomlopen |
+| [`hs_omloop_generator_v5.html`](hs_omloop_generator_v5.html) | Stuurt door naar **Omloopcode** in HS-Diensten (`hs-omloopcode.js`, alleen beheerder): een **verzonnen** omloopcode (HS-RO-…/HS-SO-…) met plaatje voor Instagram, TikTok, Tumblr of Reddit. Hoort **niet** bij HS-net: de echte omlopen rekent HS Net uit (zie hieronder). Geschiedenis alleen op het apparaat (`hs_ocode`). |
 | `manifest.json`, `sw.js` | Onderdelen voor installatie als app (PWA) |
 
 ---
