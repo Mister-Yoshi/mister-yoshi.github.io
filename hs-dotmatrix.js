@@ -1,0 +1,80 @@
+/* HS Reisinformatie – dotmatrixbord voor kleinere HS-stations (m=dm).
+   Grafietkast met het HS-logo op de kast; in het scherm alleen lampjes (amber, warm wit, rood). Geen schuine vormen in het scherm.
+   Alles wordt eerst op een klein canvas getekend (1 pixel = 1 lampje) en daarna lampje voor lampje in de kleur die erop staat.
+   Twee maten: groot (4 vertrekken, aftelbalk, meldingsband) en halte (2 vertrekken, alleen minuten).
+   Gebruik: HSDot.mount(el) en daarna HSDot.set(model) zo vaak als nodig; de module tekent zelf (wisselen bestemming/via, lopende melding).
+   model = { size:"4"|"2", lang:"nl"|"fr"|"de", st, brand, clock, head, rows:[{k,dest,via,tm,tr,ch,x,min,dl}], msg:{t,red}|null, none } */
+(function (w) {
+  "use strict";
+  var F = "Outfit, system-ui, sans-serif", AM = "#ffb21a", WH = "#ffe9c2", RD = "#ff4136";
+  var PAL = [[255, 178, 26], [255, 233, 194], [255, 65, 54]];
+  var TX = { nl: { x: "vervalt", nu: "nu", via: "via" }, fr: { x: "supprimé", nu: "départ", via: "via" }, de: { x: "entfällt", nu: "jetzt", via: "über" } };
+  var EL = null, CV = null, G = null, M = null, B = { off: 0, ph: 0 }, PREV = null, C = 0, R = 0, P = 0, TICK = null, PH = null, MSGW = 0;
+  function near(r, g, b) { var bi = 0, bd = 1e9; PAL.forEach(function (p, i) { var d = (p[0] - r) * (p[0] - r) + (p[1] - g) * (p[1] - g) + (p[2] - b) * (p[2] - b); if (d < bd) { bd = d; bi = i; } }); return PAL[bi]; }
+  function txt(t, x, y, px, col, al, wt) { G.font = (wt || 600) + " " + px + "px " + F; G.fillStyle = col; G.textAlign = al || "left"; G.fillText(t, x, y); G.textAlign = "left"; return G.measureText(t).width; }
+  function fitT(t, x, y, px, col, wt, max) { var p = px; do { G.font = wt + " " + p + "px " + F; if (G.measureText(t).width <= max) break; p--; } while (p > 12); txt(t, x, y, p, col, "left", wt); }
+  function dots(y) { G.fillStyle = "rgba(255,178,26,.55)"; for (var x = 1; x < C; x += 3) G.fillRect(x, y, 1, 1); }
+  function head() {
+    var w2 = txt(M.st || "", 2, 16, 17, WH, "left", 700); if (M.head) txt(M.head, 2 + w2 + 8, 16, 13, AM, "left", 500);
+    txt(M.clock || "", C - 2, 16, 17, WH, "right", 700);
+  }
+  function row(y, d, big) {
+    var T = TX[M.lang] || TX.nl, red = !!d.x, via = B.ph % 2 && d.via, col = red ? RD : AM;
+    G.strokeStyle = col; G.lineWidth = 1; G.strokeRect(1.5, y + 1.5, 34, 16); txt(d.k || "", 18.5, y + 15, 13, col, "center", 800);
+    var dw = big ? 160 : 148; G.save(); G.beginPath(); G.rect(42, y, dw + 2, 20); G.clip(); fitT(via ? T.via + " " + d.via : d.dest, 43, y + 16, via ? 14 : 17, col, via ? 500 : 600, dw); G.restore();
+    var tx = big ? 254 : 198;
+    if (big) txt(d.tm || "", 248, y + 16, 15, red ? RD : WH, "right", 600);
+    if (d.tr) { G.strokeStyle = d.ch ? WH : AM; G.strokeRect(tx + .5, y + 1.5, 20, 17); txt(String(d.tr), tx + 10.5, y + 15, 13, d.ch ? WH : AM, "center", 700); }
+    if (red) { txt(T.x, C - 2, y + 16, big ? 15 : 13, RD, "right", 700); return; }
+    if (big) {
+      if (d.dl > 0) txt("+" + d.dl, 300, y + 16, 15, WH, "center", 700);
+      else { var n = Math.max(0, Math.min(6, Math.ceil(d.min / 2.5))); for (var i = 0; i < 6; i++) { G.fillStyle = AM; if (i < n) G.fillRect(282 + i * 7, y + 7, 5, 6); else G.fillRect(282 + i * 7 + 2, y + 9, 1, 2); } }
+    }
+    if (d.min < 1) txt(T.nu, C - 2, y + 16, 15, WH, "right", 800); else if (d.min < 100) txt(d.min + "'", C - 2, y + 16, 15, AM, "right", 700); else txt(d.tm || "", C - 2, y + 16, 15, AM, "right", 700);
+  }
+  function band(y) {
+    var m = M.msg; if (!m || !m.t) return;
+    G.save(); G.beginPath(); G.rect(0, y, C, 20); G.clip(); G.font = "600 16px " + F; MSGW = G.measureText(m.t).width;
+    if (MSGW <= C - 4) txt(m.t, 2, y + 16, 16, m.red ? RD : AM, "left", 600);
+    else { var x = C - (B.off % (MSGW + C)); txt(m.t, x, y + 16, 16, m.red ? RD : AM, "left", 600); }
+    G.restore();
+  }
+  function paint() {
+    G.clearRect(0, 0, C, R); head(); dots(22);
+    var big = M.size !== "2", n = big ? 4 : 2, rows = (M.rows || []).slice(0, n);
+    if (!rows.length) txt(M.none || "", C / 2, 48, 15, AM, "center", 600);
+    rows.forEach(function (d, i) { row(26 + i * 22, d, big); });
+    if (big) { dots(113); band(114); }
+  }
+  function render(full) {
+    if (!CV || !M) return; paint(); var d = G.getImageData(0, 0, C, R).data, X = CV.getContext("2d"), p = P, r = p * .4;
+    if (full || !PREV) { X.fillStyle = "#070908"; X.fillRect(0, 0, CV.width, CV.height); PREV = new Int32Array(C * R).fill(-1); }
+    for (var y = 0; y < R; y++) for (var x = 0; x < C; x++) {
+      var i = (y * C + x) * 4, on = d[i + 3] > 110, k = on ? (d[i] << 16 | d[i + 1] << 8 | d[i + 2]) : 0, j = y * C + x; if (PREV[j] === k) continue; PREV[j] = k;
+      var cx = x * p + p / 2, cy = y * p + p / 2; X.fillStyle = "#070908"; X.fillRect(x * p, y * p, p, p);
+      if (on) { var q = near(d[i], d[i + 1], d[i + 2]); X.fillStyle = "rgba(" + q + ",.22)"; X.beginPath(); X.arc(cx, cy, p * .5, 0, 7); X.fill(); X.fillStyle = "rgb(" + q + ")"; X.beginPath(); X.arc(cx, cy, r, 0, 7); X.fill(); }
+      else { X.fillStyle = "rgba(255,178,26,.06)"; X.beginPath(); X.arc(cx, cy, r * .8, 0, 7); X.fill(); }
+    }
+  }
+  function size() {
+    if (!CV) return; var big = M && M.size !== "2"; C = big ? 360 : 300; R = big ? 132 : 70;
+    var g = document.createElement("canvas"); g.width = C; g.height = R; G = g.getContext("2d");
+    var rc = CV.getBoundingClientRect(), dpr = Math.min(2, w.devicePixelRatio || 1), W = Math.max(300, rc.width * dpr);
+    P = Math.max(2, Math.floor(W / C)); CV.width = P * C; CV.height = P * R; /* hele pixels per lampje: geen restjes bij het opnieuw tekenen */ PREV = null; render(true);
+  }
+  function mount(el) {
+    EL = el; el.innerHTML = '<div class="dm-case"><div class="dm-scr"><canvas></canvas></div><svg class="dm-lg" viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg><span class="dm-br"></span></div>';
+    CV = el.querySelector("canvas");
+    var RM = w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    clearInterval(PH); clearInterval(TICK);
+    PH = setInterval(function () { B.ph++; render(); }, 4000);
+    if (!RM) TICK = setInterval(function () { if (M && M.size !== "2" && M.msg && MSGW > C - 4) { B.off++; render(); } }, 40);
+    w.addEventListener("resize", function () { setTimeout(size, 50); });
+  }
+  function set(m) {
+    var resize = !M || M.size !== m.size; M = m; if (EL) EL.className = "dm-wrap dm-" + (m.size === "2" ? "s" : "l");
+    var br = EL && EL.querySelector(".dm-br"); if (br) br.textContent = m.brand || "";
+    if (resize) size(); else render();
+  }
+  w.HSDot = { mount: mount, set: set, size: size, _paint: function () { return G; } };
+})(window);

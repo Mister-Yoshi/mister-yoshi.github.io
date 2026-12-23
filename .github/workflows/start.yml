@@ -18,6 +18,9 @@ on:
       - "tests/start-smoke.js"
       - "tests/diensten-popups.js"
       - "tests/social-melding.js"
+      - "tests/reisinfo-dm.js"
+      - "hs_reisinformatie.html"
+      - "hs-dotmatrix.js"
       - "hs_social.html"
       - "hs-meldkaart.js"
       - "hs-impact.js"
@@ -76,3 +79,5 @@ jobs:
         run: node tests/rechten.js
       - name: HS Social, meldingsplaatje met kaartje (kust uit de Azgaar-kaart)
         run: node tests/social-melding.js
+      - name: HS Reisinformatie, dotmatrixbord voor kleine stations
+        run: node tests/reisinfo-dm.js

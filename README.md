@@ -537,6 +537,16 @@ Maakt Instagram-plaatjes van meldingen op het HS-net. Tegel bij Diensten op de s
 - Alle teksten zijn aan te passen, in NL en FR apart.
 - Formaten: post (1080×1350) en story (1080×1920). Je kunt één plaatje downloaden of alle vier (NL/FR, post en story) in één keer.
 
+## HS Reisinformatie: dotmatrixbord (`m=dm`, `hs-dotmatrix.js`)
+
+- Voor **kleinere HS-stations**, als keuze op het startscherm (*Dotmatrixbord*); alleen bij een HS-station (bij een NS-station is de knop uit).
+- Grafietkast met het HS-logo en de naam (HS / CFH) op de kast; in het scherm alleen lampjes: amber, warm wit en rood. Geen schuine vormen in het scherm.
+- Alles punt voor punt: het bord wordt op een klein canvas getekend (1 pixel = 1 lampje, elke regel 20 lampjes hoog) en daarna lampje voor lampje in de kleur die erop staat.
+- **Perron** (standaard): kopregel met station, "Vertrek" en klok; vier vertrekken met soort in een kadertje, bestemming (om de 4 s afgewisseld met de via-stations), vertrektijd, spoor in een kadertje (wit = gewijzigd), aftelbalk van zes vakjes in het laatste kwartier (of "+5" bij vertraging) en minuten ("nu" bij vertrek); onderin een meldingsband (storing/staking rood en lopend, werkzaamheden en reisinformatie amber, anders de datum).
+- **Halte** (`dz=2`): kopregel en twee vertrekken met spoor en minuten.
+- Taal per gewest zoals de andere borden: NL/FR/DE ("vervalt / supprimé / entfällt", "via / über", "14h32" in het Frans, TGV in FR/DE).
+- Test: `tests/reisinfo-dm.js`.
+
 ## HS Reisinformatie: informatiebord (`m=in`)
 
 Een derde soort bord naast het vertrekbord en het perronbord. Kies "Informatiebord" bij Soort bord.

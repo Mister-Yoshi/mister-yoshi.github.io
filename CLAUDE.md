@@ -20,7 +20,7 @@ Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedee
 **Startpagina en app** — `index.html` + `start/` (zie `start/README.md`): `1-kern` basis en tabs, `2-status-zoeken`, `3-reisplanner` (NS), `4-storingen` (NS), `5-bus` (Transitous), `6-vertrek` (HS-sectie), `7-instellingen-weer`, `8-ovapi-busrit` (OVapi, haltes uit `data/ovbtm`), `9-start`, `10-app` (telefoon-app met Reizen/Personeel). Stijl in `start/start.css`.
 
 **Reizigerspagina's**
-- `hs_reisinformatie.html`: stationsborden (overzicht, perron, informatiebord), taal per gewest.
+- `hs_reisinformatie.html`: stationsborden (overzicht, perron, informatiebord, dotmatrixbord `m=dm` voor kleine HS-stations via `hs-dotmatrix.js`), taal per gewest.
 - `hs_reisplanner.html`, `hs_vertrekstaat.html` (affiche), `hs_spoorboekje.html`, `hs_lijnkaart.html` (ook live treinposities `?live=1`), `hs_materieel.html` (+ `hs-materieel.js`).
 - `hs_abonnement.html` = **Mijn HS**: kaartjes (wisselende code HSTK1), abonnementen (HSAB1), tegoed, UvB, meldingen, push. Gebruikt `hs-abo.js`, `hs-aztec.js`, `hs-qr.js`.
 - `hs_melden.html` (overlast/problemen), `HS_MentaleBijstand.html`, `kaartje.html` (foutpagina bij scannen met gewone camera), `hs_dienstkaart.html` (gedeelde dienstkaart).

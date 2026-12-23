@@ -1,0 +1,47 @@
+// HS Reisinformatie: dotmatrixbord (m=dm, hs-dotmatrix.js). Nep-Worker met het testnet; controleert dat het bord lampjes toont
+// (vertrekken uit HS-net), dat de halte-maat kleiner is, dat een storing in de meldingsband rood komt, en dat de keuze alleen bij HS-stations kan.
+// Lokaal: npm i playwright && npx playwright install chromium && node tests/reisinfo-dm.js   (SHOTS=map voor schermafdrukken)
+const http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright");
+const ROOT = path.join(__dirname, ".."), SHOTS = process.env.SHOTS || "";
+const NETJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8")), NET = NETJ.net || NETJ;
+const STAT = { type: "storing", at: "s25", mode: "ux", from: Date.now() - 36e5, until: 0, nl: "Storing in Turnhout.", fr: "Dérangement à Turnhout." };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html");
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r); });
+let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
+(async () => {
+  await new Promise((res) => srv.listen(0, res)); const base = "http://127.0.0.1:" + srv.address().port + "/";
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const mk = async (stat) => { const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+    await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url();
+      if (/workers\.dev/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/hsnet/.test(u) ? { ok: true, net: NET } : /hsstatus/.test(u) ? { ok: true, status: stat } : /stations/.test(u) ? { ok: true, stations: [{ n: "Assen", c: "ASN", l: "NL" }] } : { ok: true }) });
+      return r.fulfill({ status: 200, contentType: "text/plain", body: "" }); });
+    const p = await ctx.newPage(); p.errs = []; p.on("pageerror", (e) => p.errs.push(e.message)); return p; };
+  const lit = (p, y0, y1) => p.evaluate(([a, b]) => { const c = document.querySelector("#dm canvas"); if (!c) return { amber: 0, red: 0 }; const X = c.getContext("2d"), h = c.height, D = X.getImageData(0, Math.round(h * a), c.width, Math.round(h * (b - a))).data; let am = 0, rd = 0;
+    for (let i = 0; i < D.length; i += 4) { if (D[i] === 255 && D[i + 1] === 178 && D[i + 2] === 26) am++; if (D[i] === 255 && D[i + 1] === 65 && D[i + 2] === 54) rd++; } return { amber: am, red: rd, w: c.width, h }; }, [y0, y1]);
+  let p = await mk(STAT);
+  await p.goto(base + "hs_reisinformatie.html?hs=s4&n=Pullos&m=dm&l=nl"); await p.waitForTimeout(2500);
+  ok(await p.evaluate(() => !document.getElementById("dm").classList.contains("hid") && !!document.querySelector("#dm canvas")), "m=dm toont het dotmatrixbord");
+  let q = await lit(p, .2, .85); ok(q.amber > 600, "vertrekregels branden in amber (" + q.amber + " pixels)");
+  q = await lit(p, .86, 1); ok(q.red > 200, "storing staat rood in de meldingsband");
+  ok(await p.evaluate(() => document.querySelector(".dm-br").textContent === "Hoggynesische Spoorwegen"), "naam van HS op de kast");
+  ok(await p.evaluate(() => document.getElementById("hsbar") ? document.getElementById("hsbar").classList.contains("hid") || !document.body.classList.contains("sbar") : true), "geen gewone storingsbalk over het dotmatrixbord");
+  if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, "dm-groot.png") }); }
+  const big = q.h;
+  await p.goto(base + "hs_reisinformatie.html?hs=s4&n=Pullos&m=dm&dz=2&l=de"); await p.waitForTimeout(2500);
+  q = await lit(p, 0, 1); ok(q.h && q.h < big, "halte (dz=2) is kleiner dan het perronbord");
+  if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "dm-halte-de.png") });
+  ok(!p.errs.length, "geen JavaScript-fouten" + (p.errs.length ? " (" + p.errs.join(" | ").slice(0, 300) + ")" : ""));
+  // keuzescherm: alleen bij HS-station
+  p = await mk(null); await p.goto(base + "hs_reisinformatie.html?pick=1"); await p.waitForTimeout(1500);
+  await p.evaluate(() => { const b = document.querySelector('#fk [data-v="ns"]'); b && b.click(); });
+  ok(await p.evaluate(() => document.getElementById("fmdm").disabled), "NS-station: dotmatrixbord niet te kiezen");
+  await p.evaluate(() => { document.querySelector('#fk [data-v="hs"]').click(); });
+  await p.waitForTimeout(400);
+  ok(await p.evaluate(() => !document.getElementById("fmdm").disabled), "HS-station: dotmatrixbord te kiezen");
+  await p.click("#fmdm"); ok(await p.evaluate(() => !document.getElementById("fdzw").classList.contains("hid")), "maatkeuze (perron/halte) verschijnt");
+  ok(!p.errs.length, "keuzescherm zonder fouten" + (p.errs.length ? " (" + p.errs.join(" | ").slice(0, 300) + ")" : ""));
+  await browser.close(); srv.close();
+  console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
