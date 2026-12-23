@@ -21,10 +21,10 @@
   function row(y, d, big) {
     var T = TX[M.lang] || TX.nl, red = !!d.x, via = B.ph % 2 && d.via, col = red ? RD : AM;
     G.strokeStyle = col; G.lineWidth = 1; G.strokeRect(1.5, y + 1.5, 34, 16); txt(d.k || "", 18.5, y + 15, 13, col, "center", 800);
-    var dw = big ? 160 : 148; G.save(); G.beginPath(); G.rect(42, y, dw + 2, 20); G.clip();
+    var dw = big ? 152 : 146; /* ruimte tot de vertrektijd / het spoor */ G.save(); G.beginPath(); G.rect(42, y - 1, dw + 2, 23); G.clip(); /* ruimte voor staartjes (g, j, p) */
     if (via) { /* via: alle tussenstops; past het niet, dan schuift de tekst rustig naar links en blijft aan het eind staan */
       var vt = T.via + " " + d.via; G.font = "600 15px " + F; var tw = G.measureText(vt).width, over = Math.max(0, tw - dw);
-      if (over > 0) B.need = Math.max(B.need, over); txt(vt, 43 - Math.min(over, Math.max(0, B.vo - 30) * .8), y + 16, 15, col, "left", 600);
+      if (over > 0) B.need = Math.max(B.need, over); txt(vt, 43 - Math.min(over, Math.max(0, B.vo - 40) * .8), y + 16, 15, col, "left", 600);
     } else fitT(d.dest, 43, y + 16, 17, col, 700, dw);
     G.restore();
     var tx = big ? 254 : 198;
@@ -39,9 +39,9 @@
   }
   function band(y) {
     var m = M.msg; if (!m || !m.t) return;
-    G.save(); G.beginPath(); G.rect(0, y, CW, 20); G.clip(); G.font = "600 16px " + F; MSGW = G.measureText(m.t).width;
-    if (MSGW <= CW - 4) txt(m.t, 2, y + 16, 16, m.red ? RD : AM, "left", 600);
-    else { var x = CW - (B.off % (MSGW + CW)); txt(m.t, x, y + 16, 16, m.red ? RD : AM, "left", 600); }
+    G.save(); G.beginPath(); G.rect(0, y, CW, 22); G.clip(); G.font = "600 15px " + F; MSGW = G.measureText(m.t).width;
+    if (MSGW <= CW - 4) txt(m.t, 2, y + 15, 15, m.red ? RD : AM, "left", 600);
+    else { var x = CW - (B.off % (MSGW + CW)); txt(m.t, x, y + 15, 15, m.red ? RD : AM, "left", 600); }
     G.restore();
   }
   function paint() {
@@ -62,7 +62,7 @@
     }
   }
   function size() {
-    if (!CV) return; var big = M && M.size !== "2"; CW = big ? 360 : 300; RH = big ? 132 : 70;
+    if (!CV) return; var big = M && M.size !== "2"; CW = big ? 360 : 300; RH = big ? 136 : 72;
     CV.style.width = ""; var rc = CV.getBoundingClientRect(), dpr = Math.min(3, w.devicePixelRatio || 1), W = Math.max(300, rc.width * dpr), kk = CV.clientWidth ? rc.width / CV.clientWidth : 1; /* het bord staat in een geschaalde #stage */
     /* lampje van ongeveer 2,6 beeldpunten: fijn genoeg om goed te lezen; minstens 1,3 keer zoveel lampjes als het ontwerp */
     var pp = Math.max(2, Math.round(2.6 * dpr)); if (W / pp < CW * 1.3) pp = Math.max(2, Math.floor(W / (CW * 1.3)));
@@ -78,7 +78,7 @@
     TICK = setInterval(function () {
       if (!M) return; var ch = false; B.t++;
       if (B.ph % 2 === 0) { if (B.t >= 100) { B.ph++; B.t = 0; B.vo = 0; ch = true; } }
-      else { B.vo++; var end = RM ? 100 : Math.max(100, 30 + B.need / .8 + 60); if (B.t >= end) { B.ph++; B.t = 0; B.vo = 0; ch = true; } else if (!RM && B.need > 0 && B.vo > 30 && (B.vo - 30) * .8 <= B.need + 1) ch = true; }
+      else { B.vo++; var end = RM ? 100 : Math.max(100, 40 + B.need / .8 + 35); /* kort stil aan het eind, dan weer de bestemming */ if (B.t >= end) { B.ph++; B.t = 0; B.vo = 0; ch = true; } else if (!RM && B.need > 0 && B.vo > 40 && (B.vo - 40) * .8 <= B.need + 1) ch = true; }
       if (!RM && M.size !== "2" && M.msg && MSGW > CW - 4) { B.off++; ch = true; }
       if (ch) render();
     }, 40);
