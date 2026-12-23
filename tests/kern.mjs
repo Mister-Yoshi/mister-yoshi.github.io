@@ -32,7 +32,10 @@ R = await Promise.all(Array.from({ length: 20 }, (_, i) => req(env, "rk=1", { op
 const nrs = R.map((r) => r.nr);
 ok(R.every((r) => r.ok) && uniq(nrs), "met HsKern: twintig rekeningen tegelijk, twintig verschillende nummers");
 ok(nrs.slice().sort()[0] === "HS-RK-0042" && nrs.slice().sort()[19] === "HS-RK-0061", "teller gaat verder waar KV was (41 → 42 … 61)");
-ok(M.get("rk-seq") === "61", "kopie van de teller staat weer in KV (reservekopie)");
+const bk = () => env.KERN.get(env.KERN.idFromName("kern")).fetch(new Request("https://kern/", { method: "POST", body: JSON.stringify({ op: "backup", nu: true }) }));
+ok(M.get("rk-seq") !== "61", "teller gaat niet meteen als kopie naar KV (dat gebeurt 's nachts)");
+await bk();
+ok(M.get("rk-seq") === "61", "na de nachtelijke reservekopie staat de teller in KV");
 const names = (await req(env, "rk=1", { token, op: "find", nr: "reiziger" })).list || [];
 ok(Object.keys(JSON.parse(M.get("rkidx"))).length === 20 && names.length === 20, "alle twintig namen bewaard (geen verloren wijzigingen in de namenlijst)");
 
@@ -48,9 +51,9 @@ ok(!(await req(env, "tkrev=" + ids[0])).rev[ids[0]], "terugzetten werkt");
 const key = (n) => Buffer.from(new Uint8Array(n).fill(4)).toString("base64url");
 const eps = Array.from({ length: 10 }, (_, i) => "https://fcm.googleapis.com/fcm/send/test" + i);
 R = await Promise.all(eps.map((ep) => req(env, "push=sub", { sub: { endpoint: ep, keys: { p256dh: Buffer.from([4, ...new Uint8Array(64).fill(1)]).toString("base64url"), auth: key(16) } }, lang: "nl" })));
-ok(R.every((r) => r.ok) && JSON.parse(M.get("push-subs")).length === 10, "tien pushaanmeldingen tegelijk: alle tien bewaard");
+await bk(); ok(R.every((r) => r.ok) && JSON.parse(M.get("push-subs")).length === 10, "tien pushaanmeldingen tegelijk: alle tien bewaard");
 await Promise.all([req(env, "push=unsub", { endpoint: eps[0] }), req(env, "push=unsub", { endpoint: eps[1] })]);
-ok(JSON.parse(M.get("push-subs")).length === 8, "twee afmeldingen tegelijk: precies die twee weg");
+await bk(); ok(JSON.parse(M.get("push-subs")).length === 8, "twee afmeldingen tegelijk: precies die twee weg");
 
 // 5. compensatie: tien aanvragen tegelijk, en toekennen en afwijzen tegelijk
 const mac = async (sec, msg) => { const k = await crypto.subtle.importKey("raw", Buffer.from(sec, "base64url"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return Buffer.from(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg))).slice(0, 12)).toString("base64url"); };

@@ -33,7 +33,7 @@ export default {
     env = kvWrap(env);
     const d = new Date((ev && ev.scheduledTime) || Date.now());
     if (!ev || ev.cron !== "* * * * *" || ((d.getUTCHours() === 22 || d.getUTCHours() === 23) && d.getUTCMinutes() === 1)) ctx.waitUntil(hsNxWissel(env).catch(() => {}));
-    if (ev && ev.cron === "* * * * *") ctx.waitUntil(rsTick(env).catch(() => {}).then(() => gzFlush(env, "tick")));
+    if (ev && ev.cron === "* * * * *") ctx.waitUntil(rsTick(env).catch(() => {}).then(() => gzFlush(env, "tick")).then(() => kernBackup(env)).catch(() => {}));
   },
 };
 
@@ -108,6 +108,18 @@ const GZ_LIM = { r: 100000, w: 1000, l: 1000, d: 1000 }, GZ_TX = { r: "Lezen", w
 const GZ = { r: 0, w: 0, l: 0, d: 0, err: [], src: {}, last: Date.now() };
 function gzSrc(src, ok, ms, why) { if (src && src !== "?") GZ.src[src] = { t: Date.now(), ok: !!ok, ms: Math.round(ms || 0), why: why || "" }; }
 function gzErr(op, key, e, q) { GZ.err.push({ t: Date.now(), op, k: String(key || "").split(":")[0].slice(0, 20), m: String((e && e.message) || e).slice(0, 120), q: String(q || "").slice(0, 40) }); if (GZ.err.length > 20) GZ.err.shift(); }
+/* volgend nummer uit de teller, maar nooit een nummer dat al in KV staat (als de teller ooit uit een oudere reservekopie terugkomt) */
+async function vrijNr(env, seqK, pre) {
+  for (let i = 0; i < 25; i++) { const n = (await kern(env, { op: "seq", k: seqK })).v; if (!env.HS_KV || !(await env.HS_KV.get(pre + String(n).padStart(4, "0")))) return n; }
+  return (await kern(env, { op: "seq", k: seqK })).v;
+}
+/* reservekopie van HsKern: elke nacht vanaf 03:00 Amsterdam, één keer per dag */
+async function kernBackup(env, nu) {
+  if (!env || !env.KERN) return null;
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  if (!nu && +p.hour < 3) return null;
+  return kern(env, { op: "backup", dag: p.year + "-" + p.month + "-" + p.day, nu: !!nu });
+}
 function gzDay(t) { return new Date(t || Date.now()).toISOString().slice(0, 10); } // Cloudflare telt per UTC-dag
 async function gzFlush(env, force) {
   if (!env || !env.KERN) return;
@@ -291,7 +303,7 @@ async function handle(req, env, ctx) {
       const g = (await kern(env, { op: "get", k: "gz" })).v || {}, d = gzDay(), now = Date.now(), use = Object.assign({ r: 0, w: 0, l: 0, d: 0 }, ((g.days || {})[d]) || {});
       let net = null; if (b.full) { try { const n = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null"); net = n ? { st: (n.st || []).length, ln: (n.ln || []).length, rev: n.rev || "", t: n.t || 0, nx: n.nx ? n.nx.d || "" : "" } : { leeg: 1 }; } catch (e) { net = { fout: 1 }; } }
       return out({ ok: true, now, ver: String(env.HS_VERSIE || "").slice(0, 7), day: d, reset: Date.parse(d + "T00:00:00Z") + 864e5, use: { r: use.r, w: use.w, l: use.l, d: use.d }, lim: GZ_LIM,
-        tick: g.tick || 0, src: g.src || {}, err: (g.err || []).filter((e) => now - e.t < 864e5).slice(-30).reverse(), kern: true, net });
+        tick: g.tick || 0, bk: g.bk || null, src: g.src || {}, err: (g.err || []).filter((e) => now - e.t < 864e5).slice(-30).reverse(), kern: true, net });
     }
     if (q.has("hsrooster")) {
       if (req.method !== "POST") return out({ ok: false }, 405);
@@ -2385,7 +2397,7 @@ async function hsAbo(req, env, q, out) {
     if (!van || !tot || tot < van) return out({ ok: false, error: "periode" }, 400);
     let a = b.nr ? await get(b.nr) : null, kc = "";
     if (b.nr && !a) return out({ ok: false, error: "weg" }, 404);
-    if (!a) { const n = (await kern(env, { op: "seq", k: "hsab-seq" })).v; a = { nr: "HS-AB-" + String(n).padStart(4, "0"), t: Date.now() }; }
+    if (!a) { const n = await vrijNr(env, "hsab-seq", "hsab:HS-AB-"); a = { nr: "HS-AB-" + String(n).padStart(4, "0"), t: Date.now() }; }
     const pid = String(b.pid || "").trim().toUpperCase();
     if (pid && !/^[A-Z0-9-]{1,12}$/.test(pid)) return out({ ok: false, error: "pid" }, 400);
     if (pid && prod.includes("pers")) { const r = await KV.list({ prefix: "hsab:" }); for (const k of r.keys) { const o = JSON.parse((await KV.get(k.name)) || "null"); if (o && o.pid === pid && o.nr !== a.nr) return out({ ok: false, error: "piddub" }, 409); } }
@@ -2489,7 +2501,7 @@ async function hsUvb(req, env, q, out) {
     if (!by.pid) return out({ ok: false, error: "pid" }, 400);
     const now = Date.now(), nm = naam.toLowerCase();
     const herh = (await all()).some((u) => u.st !== "kwijt" && now - u.t < 365 * 864e5 && (ab ? u.ab === ab : !u.ab && u.naam.toLowerCase() === nm));
-    const n = (await kern(env, { op: "seq", k: "hsuvb-seq" })).v;
+    const n = await vrijNr(env, "hsuvb-seq", "hsuvb:HS-UVB-");
     const tot = new Date(Date.parse(hsToday() + "T12:00:00Z") + 14 * 864e5).toISOString().slice(0, 10);
     const u = { nr: "HS-UVB-" + String(n).padStart(4, "0"), t: now, by, naam, ...(ab ? { ab } : {}), rit, red, ...(rx ? { rx } : {}), rp, ts: herh ? 7000 : 5000, herh, tot, st: "open", msg: [] };
     const k = await link(u); await put(u);
@@ -2568,7 +2580,7 @@ async function hsMld(req, env, q, out) {
     if (waar.t === "tr" ? !waar.tr : !waar.st) return out({ ok: false, error: "waar" }, 400);
     const rl = await rlTake(env, "mldip:" + (await rlIp(req)), { max: 5, ttl: 36e5 });
     if (!rl.go) return out({ ok: false, error: "veel" }, 429);
-    const n = (await kern(env, { op: "seq", k: "hsmld-seq" })).v;
+    const n = await vrijNr(env, "hsmld-seq", "hsmld:HS-MLD-");
     const m = { nr: "HS-MLD-" + String(n).padStart(4, "0"), t: Date.now(), cat, waar, x, st: "open", sec: abRand(24), msg: [] };
     await put(m); await notify(m, "Nieuwe melding: " + MLDCAT[cat], x, false);
     return out({ ok: true, sec: m.sec, mld: mldPub(m) });
@@ -3121,6 +3133,8 @@ async function kern(env, b) {
 }
 /* geen reservekopie naar KV voor sleutels die vaak veranderen en af te leiden zijn (KV: 1.000 schrijfacties per dag op het gratis plan) */
 const KERN_NOKV = ["rsstand", "kvidx", "gz"];
+/* meteen naar KV (zelden veranderd, lastig opnieuw te maken); al het andere gaat 's nachts om 03:00 (Amsterdam) in de reservekopie */
+const KERN_NU = ["hspers", "hsauth"];
 export class HsKern {
   constructor(state, env) { this.s = state.storage; this.env = env; this.q = Promise.resolve(); }
   /* eigen wachtrij: ook het overnemen uit KV en de kopie naar KV horen bij hetzelfde verzoek */
@@ -3132,11 +3146,24 @@ export class HsKern {
   async run(b) {
     const S = this.s, KV = this.env && this.env.HS_KV;
     const get = async (k) => { let v = await S.get("k:" + k); if (v === undefined) { v = KV ? kernParse(await KV.get(k)) : null; await S.put("k:" + k, v); } return v; };
-    const put = async (k, v) => { await S.put("k:" + k, v); if (KV && !KERN_NOKV.includes(k)) { this.mw = (this.mw || 0) + 1; try { await KV.put(k, JSON.stringify(v)); } catch (e) { /* kopie mislukt: HsKern blijft leidend */ } } };
+    // reservekopie naar KV: register en logins meteen (zeldzaam en lastig te herstellen), de rest 's nachts in één keer (op "backup")
+    const put = async (k, v) => { await S.put("k:" + k, v); if (!KV || KERN_NOKV.includes(k)) return;
+      if (KERN_NU.includes(k)) { this.mw = (this.mw || 0) + 1; try { await KV.put(k, JSON.stringify(v)); } catch (e) { /* kopie mislukt: HsKern blijft leidend */ } }
+      else await S.put("d:" + k, 1); };
     const X = { get: async (k) => (await S.get("x:" + k)) ?? null, put: (k, v) => S.put("x:" + k, v), del: (k) => S.delete("x:" + k),
       list: async (p) => [...(await S.list({ prefix: "x:" + p })).entries()].map(([k, v]) => [k.slice(2), v]) };
     if (b.op === "gz") return this.gz(b, get, put);
+    if (b.op === "backup") return this.backup(b, get, put, KV);
     return kernRun(get, put, b, X);
+  }
+  /* nachtelijke reservekopie: alleen de onderdelen die sinds de vorige keer veranderd zijn, één KV-schrijfactie per onderdeel */
+  async backup(b, get, put, KV) {
+    const S = this.s, dag = String(b.dag || ""), g = (await get("gz")) || {};
+    if (!b.nu && dag && g.bk && g.bk.dag === dag) return { ok: true, al: true, bk: g.bk };
+    const keys = [...(await S.list({ prefix: "d:" })).keys()].map((k) => k.slice(2)); let n = 0, fout = 0;
+    for (const k of keys) { const v = await S.get("k:" + k); try { if (KV) { await KV.put(k, JSON.stringify(v)); this.mw = (this.mw || 0) + 1; n++; } await S.delete("d:" + k); } catch (e) { fout++; } }
+    g.bk = { t: Date.now(), dag, n, fout, keys: keys.slice(0, 20) }; await put("gz", g);
+    return { ok: true, bk: g.bk };
   }
   /* gezondheid: tellers per UTC-dag (3 dagen), fouten (24 uur), bronnen, minuutklok; geeft nieuw gehaalde drempels terug */
   async gz(b, get, put) {
