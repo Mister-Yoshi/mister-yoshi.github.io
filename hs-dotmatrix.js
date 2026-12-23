@@ -36,7 +36,7 @@
       if (d.dl > 0) txt("+" + d.dl, 300, y + 16, 15, YL, "center", 700);
       else { var n = Math.max(0, Math.min(6, Math.ceil(d.min / 2.5))); for (var i = 0; i < 6; i++) { G.fillStyle = AM; if (i < n) G.fillRect(282 + i * 7, y + 7, 5, 6); else G.fillRect(282 + i * 7 + 2, y + 9, 1, 2); } }
     }
-    if (d.min < 1) txt(T.nu, CW - 2, y + 16, 15, WH, "right", 800); else if (d.min < 100) txt(d.min + "'", CW - 2, y + 16, 15, AM, "right", 700); else txt(d.tm || "", CW - 2, y + 16, 15, AM, "right", 700);
+    if (d.min < 1) txt(T.nu, CW - 2, y + 16, 15, WH, "right", 800); else txt(d.min + "'", CW - 2, y + 16, d.min < 100 ? 15 : 13, AM, "right", 700); /* altijd minuten (ook na een uur): de vertrektijd staat er al */
   }
   function band(y) {
     var m = M.msg; if (!m || !m.t) return;
