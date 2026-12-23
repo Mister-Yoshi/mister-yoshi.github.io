@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261217j"></script><script src="hs-impact.js?v=20261216b"></script><script src="hs-dotmatrix.js?v=20261223a"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261217j"></script><script src="hs-impact.js?v=20261223a"></script><script src="hs-dotmatrix.js?v=20261223b"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -920,8 +920,15 @@ function inMsgs(){var F=lang==="fr",now=Date.now(),out=[],I=window.HS&&HS.impact
   out.push({k:"vl",ty:"info",h:L3("Veiligheid","Sécurité"),p:L3("Blijf achter de veiligheidslijn tot de trein helemaal stilstaat.","Restez derrière la ligne de sécurité jusqu’à l’arrêt complet du train.")})}
  return out}
 /* ---------- dotmatrixbord (m=dm, alleen HS-stations): gegevens voor hs-dotmatrix.js ---------- */
-function dmMsg(){var cs=curStat(),S=cs.S,F=lang==="fr",now=Date.now();
- if(S){var t=(cs.up?"":shortTxt(S,F))||(lang==="de"&&S.de)||(F?S.fr||S.nl:S.nl||S.fr)||"";return t?{t:t,red:!cs.up&&(S.type==="storing"||S.type==="staking")}:null}
+function D3(nl,fr,de){return lang==="fr"?fr:lang==="de"?de:nl}
+function dmMsg(){var cs=curStat(),S=cs.S,F=lang==="fr",DE=lang==="de",now=Date.now();
+ if(S){var t="";if(DE){t=S.de||"";if(!t&&HS.impact){try{var A=HS.impact.analyze({k:S.plan?"plan":"stat",D:S,p:{id:S.plan},id:"dm"});t=HS.impact.para(A,"de")}catch(e){}}if(!t&&HS.deFree)try{t=HS.deFree(S.type||"storing","",true)}catch(e){}}
+  else t=(cs.up?"":shortTxt(S,F))||(F?S.fr||S.nl:S.nl||S.fr)||"";
+  if(DE&&cs.up&&t)t="Ab "+HS.impact.dayTx(+S.from,"de")+": "+t;return t?{t:t,red:!cs.up&&(S.type==="storing"||S.type==="staking")}:null}
+ if(DE){var ID=(HSSTAT&&HSSTAT.type==="informatie"&&!(HSSTAT.until&&now>HSSTAT.until)?[HSSTAT.de||HSSTAT.nl||""]:[]).concat(HSOK?HS.net.plans().filter(function(p){return p.type==="info"&&p.until>now&&p.from<=now+7*864e5}).map(function(p){return p.de||p.nl||""}):[]);
+  ((HSOK&&HS.net.get().cal)||[]).forEach(function(c){if(!c||!c.d)return;var a=new Date(c.d+"T00:00").getTime(),z=new Date((c.d2||c.d)+"T00:00").getTime()+864e5;if(z<now||a>now+7*864e5)return;
+   ID.push((c.n?c.n+" ("+HS.impact.dayTx(a,"de")+"): ":HS.impact.dayTx(a,"de")+": ")+(c.t==="x"?"Keine Züge":c.t==="we"?"Wochenendfahrplan":"Werktagsfahrplan")+(c.x2&&c.t!=="x"?", mit zusätzlichen Zügen":""))});
+  ID=ID.filter(Boolean);if(ID.length)return{t:ID.join("   •   ").replace(/\s*\n+\s*/g," "),red:false}}
  var I=(HSSTAT&&HSSTAT.type==="informatie"&&!(HSSTAT.until&&now>HSSTAT.until)?[F?(HSSTAT.fr||HSSTAT.nl||""):(HSSTAT.nl||HSSTAT.fr||"")]:[]).concat(HSOK?HS.net.plans().filter(function(p){return p.type==="info"&&p.until>now&&p.from<=now+7*864e5}).map(function(p){return F?(p.fr||p.nl||""):(p.nl||p.fr||"")}):[]).concat(hsCal(F).map(function(c){return (c.n?c.n+": ":"")+c.p})).filter(Boolean);
  if(I.length)return{t:I.join("   •   ").replace(/\s*\n+\s*/g," "),red:false};
  var d=new Date();return{t:d.toLocaleDateString(lang==="fr"?"fr-BE":lang==="de"?"de-DE":"nl-NL",{weekday:"long",day:"numeric",month:"long"}),red:false}}
@@ -932,8 +939,8 @@ function drawDm(){if(!window.HSDot)return;if(!$("dm").firstChild)HSDot.mount($("
   var v=(d.routeStations||[]).map(function(x){return x.mediumName}).slice(0,3);
   return{k:k,dest:d.direction,via:v.join(", "),tm:lang==="fr"?pad(pt.getHours())+"h"+pad(pt.getMinutes()):hm(pt),tr:d.actualTrack||d.plannedTrack||"",ch:!!d.sw,x:!!d.cancelled,min:Math.max(0,Math.floor((t-now)/6e4)),dl:delay(d)}});
  var n=new Date(),clk=lang==="fr"?pad(n.getHours())+"h"+pad(n.getMinutes()):hm(n);
- HSDot.set({size:CFG.dz,lang:lang,st:HSST&&H?H.name(HSST,F):(CFG.n||"HS"),brand:L3("Hoggynesische Spoorwegen","Chemin de Fer Hoggynesiéns"),clock:clk,head:CFG.dz==="2"?"":L3("Vertrek","Départs"),rows:rows,
-  msg:CFG.dz==="2"?null:dmMsg(),none:!HSM?"Alleen voor HS-stations":ERR?L3("Geen live data","Pas de données en direct"):HSOK?(NIGHT?L3("Geen treinen","Pas de trains"):L3("Geen vertrekken","Aucun départ")):L3("Laden…","Chargement…")})}
+ HSDot.set({size:CFG.dz,lang:lang,st:HSST&&H?H.name(HSST,F):(CFG.n||"HS"),brand:D3("Hoggynesische Spoorwegen","Chemin de Fer Hoggynesiéns","Hoggynesische Eisenbahnen"),clock:clk,head:CFG.dz==="2"?"":D3("Vertrek","Départs","Abfahrt"),rows:rows,
+  msg:CFG.dz==="2"?null:dmMsg(),none:!HSM?D3("Alleen voor HS-stations","Uniquement pour les gares CFH","Nur für HE-Bahnhöfe"):ERR?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):HSOK?(NIGHT?D3("Geen treinen","Pas de trains","Keine Züge"):D3("Geen vertrekken","Aucun départ","Keine Abfahrten")):D3("Laden…","Chargement…","Laden…")})}
 function drawIn(){var E=$("in"),F=lang==="fr",here=HSM&&HSST?HS.net.name(HSST,F):(CFG.n||CFG.s||"HS"),L=inMsgs(),now=Date.now();
  var keys=L.map(function(m){return m.k}).join(",");if(keys!==IN.key){var cur=IN.list[IN.i];IN.key=keys;IN.list=L;var j=cur&&now-IN.st>2e4?keys.split(",").indexOf(cur.k):-1;IN.i=j>=0?j:0;IN.t0=now}else IN.list=L;
  if(now-IN.t0>=12e3&&L.length>1){IN.i=(IN.i+1)%L.length;IN.t0=now}if(IN.i>=L.length)IN.i=0;

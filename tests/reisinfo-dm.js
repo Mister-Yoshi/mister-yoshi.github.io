@@ -32,6 +32,12 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   await p.goto(base + "hs_reisinformatie.html?hs=s4&n=Pullos&m=dm&dz=2&l=de"); await p.waitForTimeout(2500);
   q = await lit(p, 0, 1); ok(q.h && q.h < big, "halte (dz=2) is kleiner dan het perronbord");
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "dm-halte-de.png") });
+  await p.goto(base + "hs_reisinformatie.html?hs=s4&n=Pullos&m=dm&l=de"); await p.waitForTimeout(2500);
+  const dm = await p.evaluate(() => HSDot.model());
+  console.log("  DE-melding: " + (dm.msg && dm.msg.t));
+  ok(dm.head === "Abfahrt" && dm.brand === "Hoggynesische Eisenbahnen" && (await p.evaluate(() => document.querySelector(".dm-br").textContent)) === "Hoggynesische Eisenbahnen", "Duits: kop 'Abfahrt' en 'Hoggynesische Eisenbahnen' op de kast");
+  ok(dm.msg && dm.msg.t && !/\b(Treinen|treinen|rijden|keert|keren|Vervangende|bussen|tussen|Storing)\b/.test(dm.msg.t), "Duits: meldingsband zonder Nederlandse woorden");
+  ok(dm.rows.every((r) => !/^(HST)$/.test(r.k)), "Duits: TGV in plaats van HST");
   ok(!p.errs.length, "geen JavaScript-fouten" + (p.errs.length ? " (" + p.errs.join(" | ").slice(0, 300) + ")" : ""));
   // keuzescherm: alleen bij HS-station
   p = await mk(null); await p.goto(base + "hs_reisinformatie.html?pick=1"); await p.waitForTimeout(1500);

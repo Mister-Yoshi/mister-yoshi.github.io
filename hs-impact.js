@@ -67,7 +67,7 @@ function texts(A,l){LG=l;var f=l==="fr",D=A?A.D:{},t=TY[D.type]||TY.werkzaamhede
  o.sub=sub;
  /* treinen */
  var nm=function(id){return N.name(N.st(id),f)},G={},X=[],OM={},DS={},DL=[];
- Object.keys(A.LN).forEach(function(k){var e=A.LN[k],lb=N.lab(e.l,f);if(!e.ok){X.push(lb);return}
+ Object.keys(A.LN).forEach(function(k){var e=A.LN[k],lb=N.lab(e.l,l!=="nl"); /* HST heet TGV in FR en DE */if(!e.ok){X.push(lb);return}
   var tk=Object.keys(e.turn).sort().join("|");if(tk)(G[tk]=G[tk]||[]).push(lb);
   if(e.om)(OM[e.om]=OM[e.om]||[]).push(lb);var dk=Object.keys(e.ds).sort().join("|");if(dk)(DS[dk]=DS[dk]||[]).push(lb);if(e.dl)DL.push(lb+" +"+e.dl+" min")});
  var P=[];
@@ -87,7 +87,7 @@ function texts(A,l){LG=l;var f=l==="fr",D=A?A.D:{},t=TY[D.type]||TY.werkzaamhede
  var tip="";
  N.lines().some(function(l){if(A.LN[l.id]||l.bus)return false;var ids=(l.stops||[]).map(function(x){return x.s}),hit=ids.filter(function(s){return foc[s]});if(hit.length<2||AT(D).some(function(id){return ids.indexOf(id)>=0}))return false;
   var a=hit[0],b=hit[hit.length-1],i0=ids.indexOf(a),i1=ids.indexOf(b),via=ids.slice(i0+1,i1).filter(function(s){return!foc[s]}).slice(0,1).map(nm);
-  tip=f?"Entre "+nm(a)+" et "+nm(b)+", le "+N.lab(l,f)+" circule normalement"+(via.length?" via "+via[0]:"")+".":LG==="de"?"Zwischen "+nm(a)+" und "+nm(b)+" fährt der "+N.lab(l,f)+" normal"+(via.length?" über "+via[0]:"")+".":"Tussen "+nm(a)+" en "+nm(b)+" rijdt de "+N.lab(l,f)+" gewoon"+(via.length?" via "+via[0]:"")+".";return true});
+  tip=f?"Entre "+nm(a)+" et "+nm(b)+", le "+N.lab(l,true)+" circule normalement"+(via.length?" via "+via[0]:"")+".":LG==="de"?"Zwischen "+nm(a)+" und "+nm(b)+" fährt der "+N.lab(l,true)+" normal"+(via.length?" über "+via[0]:"")+".":"Tussen "+nm(a)+" en "+nm(b)+" rijdt de "+N.lab(l,f)+" gewoon"+(via.length?" via "+via[0]:"")+".";return true});
  o.r[2]={on:1,i:"💡",h:TX3(f,"Conseil","Tip"),t:tip||(TX3(f,"Le planificateur CFH tient déjà compte de ces changements. Vérifiez votre trajet avant de partir.","De HS-reisplanner rekent al met deze aanpassingen. Kijk je reis na voordat je vertrekt."))};
  return o}
 

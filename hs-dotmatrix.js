@@ -76,5 +76,5 @@
     var br = EL && EL.querySelector(".dm-br"); if (br) br.textContent = m.brand || "";
     if (resize) size(); else render();
   }
-  w.HSDot = { mount: mount, set: set, size: size, _paint: function () { return G; } };
+  w.HSDot = { mount: mount, set: set, size: size, model: function () { return M; }, _paint: function () { return G; } };
 })(window);
