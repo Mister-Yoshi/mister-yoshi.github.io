@@ -72,8 +72,8 @@ h3{margin:0 0 10px;font-size:12.5px;color:var(--dm);font-weight:700;letter-spaci
  </div>
 </main>
 <div class="lock" id="lock" hidden><span class="hsk" style="justify-content:center" aria-hidden="true"><i></i><i></i><i></i></span><h1>HS Social</h1><p id="lockp"></p><a class="btn" href="hs_diensten.html" id="lockb"></a></div>
-<script src="hs-de.js?v=20261223b"></script>
-<script src="hs-net.js?v=20261217j"></script>
+<script src="hs-de.js?v=20261223c"></script>
+<script src="hs-net.js?v=20261217j"></script><script src="hs-impact.js?v=20261216b"></script><script src="hs-meldkaart.js?v=20261223a"></script>
 <script>
 /* HS Social: beeldstudio voor sociale media (HS-dienst, achter de personeelslogin van HS Diensten).
    Alles wordt getekend op een <canvas> (betrouwbaar opslaan als PNG). Gegevens: HS-net (stations, lijnen, materieel, dienstregeling) en de HS-status. */
@@ -93,16 +93,16 @@ var IC={alert:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',net:'<ci
  users:'<circle cx="9" cy="8" r="3"/><path d="M3 20c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5M16 11a3 3 0 1 0 0-6M21 20c-.5-2.2-1.8-3.6-3.6-4.2"/>',spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'};
 function ic(n,s){s=s||20;return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n]+'</svg>'}
 /* ---------- onderwerpen ---------- */
-var CATS=[["st","alert","Storing en werkzaamheden","Perturbations et travaux","Uit de HS-status","Depuis le statut CFH"],["nw","net","Nieuw op het net","Nouveau sur le réseau","Spoor, stations, infra","Voies, gares, infra"],
+var CATS=[["st","alert","Storingen en reisinformatie","Perturbations et infos","Met kaartje, ook wat eraan komt","Avec carte, aussi ce qui arrive"],["nw","net","Nieuw op het net","Nouveau sur le réseau","Spoor, stations, infra","Voies, gares, infra"],
  ["stn","pin","Station in beeld","Gare à la une","Lijnen en vertrekken","Lignes et départs"],["lin","map","Lijn op de kaart","Ligne sur la carte","Route, rijtijd, materieel","Parcours, durée, matériel"],
  ["mat","train","Materieel","Matériel roulant","Treinen en push-pull","Trains et réversibles"],["dr","clock","Dienstregelingswissel","Changement d’horaire","Dit verandert er","Ce qui change"],
  ["cij","chart","HS in cijfers","La CFH en chiffres","Uit HS-net berekend","Calculé depuis le réseau"],["rz","card","Reizigers","Voyageurs","Mijn HS, tarief, melden","Mon CFH, tarif, signaler"],
  ["pers","users","Personeel","Personnel","Vacatures en functies","Offres d’emploi"],["gr","spark","Groet en wist-je-dat","Vœux et le saviez-vous","Feestdagen, weetjes","Fêtes, anecdotes"]];
-var FMT={sq:[1080,1080,"Post 1:1"],st:[1080,1920,"Story 9:16"],wd:[1600,900,"Breed 16:9","Large 16:9"]};
+var FMT={sq:[1080,1080,"Post 1:1"],pt:[1080,1350,"Post 4:5"],st:[1080,1920,"Story 9:16"],wd:[1600,900,"Breed 16:9","Large 16:9"]};
 var S=HS.ls("hs_social1")||{};S.c=S.c||"stn";try{var QC=new URLSearchParams(location.search).get("c");if(QC&&/^[a-z]{1,5}$/.test(QC)){S.c=QC;history.replaceState(null,"","hs_social.html")}}catch(e){}S.f=S.f||"sq";S.tl=S.tl||(HS.isDE&&HS.isDE()?"de":"nl");S.o=S.o||{};
 function save(){HS.ls("hs_social1",S)}
 /* Duits op het plaatje: eigen velden (ti → tid enz.); niets ingevuld = de standaardtekst, nooit de Nederlandse tekst */
-var DEK={tx:1,fn:1,kk:1,sub:1,ti:1};
+var DEK={tx:1,fn:1,kk:1,sub:1,ti:1,r0:1,r1:1,r2:1};
 function O(k,d){var o=S.o[S.c]=S.o[S.c]||{};if(S.tl==="de"&&DEK[k])return o[k+"d"]?o[k+"d"]:d;return o[k]!=null?o[k]:d}
 function setO(k,v){var o=S.o[S.c]=S.o[S.c]||{};o[k]=v;save()}
 /* taal op het plaatje: nl, fr of beide (NL groot, FR eronder) */
@@ -156,13 +156,31 @@ function base(sub,opt){opt=opt||{};if(!opt.noNet)bgFill();
 var TPL={};
 /* 1. storing en werkzaamheden (uit de HS-status) */
 var STT={operationeel:["HS rijdt normaal","La CFH circule normalement","#3fd99a","Goed nieuws","Bonne nouvelle"],storing:["Storing","Perturbation","#ff5a4e","Storing","Perturbation"],werkzaamheden:["Werkzaamheden","Travaux","#ffc917","Werkzaamheden","Travaux"],staking:["Staking","Grève","#ff5a4e","Staking","Grève"],nacht:["Nachtonderbreking","Interruption de nuit","#6f97ff","Let op","Attention"],informatie:["Informatie","Information","#6f97ff","Informatie","Information"]};
-TPL.st={opts:function(){var s=HST||{},t=s.type||"operationeel";return sel("type",TX("Soort","Type"),Object.keys(STT).map(function(k){return[k,TX(STT[k][0],STT[k][1])]}),O("type",t))+inp("ti",TX("Titel (NL)","Titre (NL)"),O("ti",""),TX(STT[O("type",t)][0],""),"nl")+inp("tif",TX("Titel (FR)","Titre (FR)"),O("tif",""),STT[O("type",t)][1],"fr")+
+TPL.st0={opts:function(){var s=HST||{},t=s.type||"operationeel";return sel("type",TX("Soort","Type"),Object.keys(STT).map(function(k){return[k,TX(STT[k][0],STT[k][1])]}),O("type",t))+inp("ti",TX("Titel (NL)","Titre (NL)"),O("ti",""),TX(STT[O("type",t)][0],""),"nl")+inp("tif",TX("Titel (FR)","Titre (FR)"),O("tif",""),STT[O("type",t)][1],"fr")+
   area("tx",TX("Tekst (NL)","Texte (NL)"),O("tx",""),(S.tl==="de"&&HS.deFree?(s.de||HS.deFree(s.type||"informatie","",true)):s.nl)||TX("Bijvoorbeeld: tussen A en B rijden geen treinen.",""),"nl")+area("txf",TX("Tekst (FR)","Texte (FR)"),O("txf",""),s.fr||"","fr")+'<small class="h">'+esc(TX("Leeg = de tekst uit de HS-status.","Vide = le texte du statut CFH."))+'</small>'},
  cap:function(){var t=O("type",(HST||{}).type||"operationeel");return P((O("ti","")||STT[t][0])+": "+(O("tx","")||(S.tl==="de"&&HS.deFree?HS.deFree((HST&&HST.type)||"informatie","",true,HST&&HST.de):"")||(HST&&HST.nl)||""),(O("tif","")||STT[t][1])+" : "+(O("txf","")||(HST&&HST.fr)||""))+" #HS #Hoggynesië"},
  draw:function(){var t=O("type",(HST||{}).type||"operationeel"),c=STT[t],ti=P(O("ti","")||c[0],O("tif","")||c[1]),tx=P(O("tx","")||(S.tl==="de"&&HS.deFree?HS.deFree((HST&&HST.type)||"informatie","",true,HST&&HST.de):"")||(HST&&HST.nl)||"",O("txf","")||(HST&&HST.fr)||""),tx2=P2(O("tx","")||(S.tl==="de"&&HS.deFree?HS.deFree((HST&&HST.type)||"informatie","",true,HST&&HST.de):"")||(HST&&HST.nl)||"",O("txf","")||(HST&&HST.fr)||"");
   var lim=base(P("Kijk voor je reis altijd in Mijn HS","Consultez toujours Mon CFH avant de voyager"));kicker(P(c[3],c[4]),70*K,110*K,c[2]);var y=150*K+90*K;y+=title(ti,70*K,y,W-420*K,110,3);
   /* groot statusbord */
   textCard(tx,tx2,y+40*K,lim,c[2])}};
+/* 1b. storingen en reisinformatie met kaartje (hs-meldkaart.js, ontwerp B); "Eigen bericht" = het oude tekstplaatje */
+var MK={L:[],t:0};function mkList(){if(!window.HSMeldkaart)return[];if(Date.now()-MK.t>6e4){try{MK.L=HSMeldkaart.list(HST,Date.now())}catch(e){console.error(e);MK.L=[]}MK.t=Date.now()}return MK.L}
+function mkL(){return S.tl==="both"?"nl":S.tl}
+function mkItem(){var L=mkList(),m=O("m","");if(m==="own")return null;return L.filter(function(x){return x.id===m})[0]||L[0]||null}
+function mkModel(){var it=mkItem();if(!it)return null;var M=HSMeldkaart.model(it,mkL()),fr=S.tl==="fr";
+ var ov=function(k,d){var v=fr?O(k+"f",""):O(k,"");return v?v:d};M.title=ov("ti",M.title);M.sub=ov("sub",M.sub);
+ M.rows=M.rows.map(function(r,i){return{on:r.on,i:r.i,h:r.h,t:ov("r"+i,r.t)}});return M}
+TPL.st={opts:function(){var L=mkList(),m=O("m",L[0]?L[0].id:"own");if(m!=="own"&&!L.some(function(x){return x.id===m}))m=L[0]?L[0].id:"own";
+  if(O("mlast","")!==m){["ti","tif","tid","sub","subf","subd","r0","r0f","r0d","r1","r1f","r1d","r2","r2f","r2d"].forEach(function(k){var o=S.o[S.c];if(o)delete o[k]});setO("mlast",m)}
+  var A=L.map(function(x){return[x.id,HSMeldkaart.label(x,TX("nl","fr"))]});A.push(["own",TX("Eigen bericht (alleen tekst)","Message libre (texte seul)")]);
+  var h=sel("m",TX("Melding","Avis"),A,m)+(L.length?"":'<small class="h">'+esc(TX("Er is nu geen storing, werkzaamheid of reisinformatie op het HS-net.","Aucune perturbation, travaux ni info voyageurs sur le réseau CFH."))+'</small>');
+  if(m==="own")return h+TPL.st0.opts();
+  var M=HSMeldkaart.model(mkItem(),S.tl==="fr"?"fr":"nl"),Mf=S.tl==="both"?HSMeldkaart.model(mkItem(),"fr"):M;
+  h+=inp("ti",TX("Titel (NL)","Titre (NL)"),O("ti",""),M.title,"nl")+inp("tif",TX("Titel (FR)","Titre (FR)"),O("tif",""),Mf.title,"fr")+inp("sub",TX("Ondertitel (NL)","Sous-titre (NL)"),O("sub",""),M.sub,"nl")+inp("subf",TX("Ondertitel (FR)","Sous-titre (FR)"),O("subf",""),Mf.sub,"fr");
+  M.rows.forEach(function(r,i){h+=area("r"+i,r.i+" "+r.h+" (NL)",O("r"+i,""),r.t,"nl")+area("r"+i+"f",r.i+" "+(Mf.rows[i]||r).h+" (FR)",O("r"+i+"f",""),(Mf.rows[i]||r).t,"fr")});
+  return h+'<small class="h">'+esc(TX("Leeg = de tekst uit HS-net. Het kaartje komt uit HS-net, met de kust en de grenzen.","Vide = le texte du réseau CFH. La carte vient du réseau CFH, avec la côte et les frontières."))+'</small>'},
+ cap:function(){var M=mkModel();if(!M)return TPL.st0.cap();var t=[M.title+(M.sub?": "+M.sub:"")].concat(M.rows.filter(function(r){return r.i!=="🧭"}).map(function(r){return r.t})).join(" ");return t+(S.tl==="fr"?" #CFH #Hoggynésie":" #HS #Hoggynesië")},
+ draw:function(){var M=mkModel();if(!M){TPL.st0.draw();return}HSMeldkaart.draw(X,W,H,M)}};
 function textCard(tx,tx2,by,lim,col){var tall=H>W*1.4,px=tall?44:W>H*1.4?34:38,lh=px*1.3*K;font("600",px);var maxL=Math.max(1,Math.floor((lim-by-(tx2?200:110)*K)/lh)),a=wrap(tx,W-220*K,maxL);font("500",28);var b=tx2?wrap(tx2,W-220*K,3):[];
  var h=Math.min(lim-by,80*K+a.length*lh+(b.length?30*K+b.length*38*K:0)+30*K);if(h<120*K)return;card(70*K,by,W-140*K,h);X.fillStyle=col;para(70*K,by,140*K,12*K,6*K);X.fill();
  font("600",px);X.fillStyle="#eef3fc";a.forEach(function(s,i){X.fillText(s,110*K,by+80*K+i*lh)});font("500",28);X.fillStyle="#9fb0d6";b.forEach(function(s,i){X.fillText(s,110*K,by+80*K+a.length*lh+30*K+i*38*K)})}
@@ -335,7 +353,7 @@ $("cpy").onclick=function(){var t=$("cap").value;(navigator.clipboard?navigator.
 /* ---------- start ---------- */
 applyLang();
 if(!TOK){$("lock").hidden=false}
-else{$("app").hidden=false;var ld=[HS.net.load().then(function(){NET=HS.net.get()}),fetch(API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){HST=j&&j.status?j.status:j}).catch(function(){}),
+else{$("app").hidden=false;var ld=[HS.net.load().then(function(){NET=HS.net.get()}),window.HSMeldkaart?HSMeldkaart.load():0,fetch(API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){HST=j&&j.status?j.status:j}).catch(function(){}),
   document.fonts&&document.fonts.load?Promise.all([document.fonts.load("800 40px Outfit"),document.fonts.load("600 20px Outfit"),document.fonts.load("700 20px 'IBM Plex Mono'")]).catch(function(){}):0,new Promise(function(r){if(LOGO.complete)r();else{LOGO.onload=LOGO.onerror=r}})];
  Promise.all(ld).then(function(){if(!NET||!NET.st||!NET.st.length)throw 0;READY=true;if(!TPL[S.c])S.c="stn";drawCats();drawOpts();draw()}).catch(function(){$("opts").innerHTML='<p class="msg" style="color:#ff8a80">'+esc(TX("HS-net kon niet worden geladen. Probeer het later opnieuw.","Impossible de charger le réseau CFH. Réessayez plus tard."))+'</p>'})}
 </script>

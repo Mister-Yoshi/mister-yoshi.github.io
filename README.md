@@ -508,7 +508,16 @@ In HS-net → Instellingen → Regionale dochter kies je per gewest de taal op d
 
 Beeldstudio voor sociale media, als HS-dienst (tegel en snelknop in HS Diensten; alleen open na de personeelslogin). Kies links een onderwerp, in het midden het formaat (Post 1:1, Story 9:16, Breed 16:9) en rechts de gegevens, de taal op het plaatje (NL, FR of NL + FR) en het bijschrift. *Download PNG* slaat het plaatje op.
 
-Onderwerpen: Storing en werkzaamheden (uit de HS-status), Nieuw op het net, Station in beeld (lijnen, eerste en laatste trein), Lijn op de kaart (route, rijtijd, frequentie, materieel), Materieel (ook push-pull loc + rijtuigen), Dienstregelingswissel (verschil met de concept-dienstregeling), HS in cijfers, Reizigers (Mijn HS, maximumtarief, melden, abonnement), Personeel (vacature HS of HSInfra) en Groet / wist-je-dat. Alle cijfers komen uit HS-net; ingevulde teksten blijven op het apparaat.
+Onderwerpen: Storingen en reisinformatie (zie hieronder), Nieuw op het net, Station in beeld (lijnen, eerste en laatste trein), Lijn op de kaart (route, rijtijd, frequentie, materieel), Materieel (ook push-pull loc + rijtuigen), Dienstregelingswissel (verschil met de concept-dienstregeling), HS in cijfers, Reizigers (Mijn HS, maximumtarief, melden, abonnement), Personeel (vacature HS of HSInfra) en Groet / wist-je-dat. Alle cijfers komen uit HS-net; ingevulde teksten blijven op het apparaat.
+
+### Storingen en reisinformatie (`hs-meldkaart.js`, ontwerp B)
+
+- Kies een **melding**: de actuele storing uit de HS-status, geplande werkzaamheden en stakingen uit HS Net, en **aankomende reisinformatie** (berichten van de soort Informatie en bijzondere dagen, tot vier weken vooruit). *Eigen bericht (alleen tekst)* geeft het oude tekstplaatje.
+- Opbouw: label in de kleur van de soort (storing rood, werkzaamheden geel, staking paars, reisinformatie blauw), plaats of titel groot, ondertitel; daaronder het tijdblok (van → tot, "tot nader bericht", of hele dagen zonder 00:00) en de regels (treinen, bussen, tip) uit `hs-impact.js`. Voet met het HS-beeldmerk (drie blokken), de reisplanner en #HS.
+- **Kaartje** als achtergrond van de kop, helemaal uit HS-net: stations en sporen op hun echte plek, blauw waar treinen rijden, rood gestreept dicht spoor, gele bussen langs het spoor, rood station waar geen treinen komen of stoppen. Met de **kust (met gloed), de landsgrens en de gewesten** uit `data/hsr-geo.json`, zodat geen trein door het water lijkt te rijden. Het zoomt zelf in op de melding en zet die onder de kop; namen botsen niet met elkaar, de kop of de legenda. Bij reisinformatie worden de lijnen van een bijzondere dag uitgelicht, anders zie je het hele net.
+- Titel, ondertitel en elke regel zijn te overschrijven (NL, FR en DE apart); leeg = de tekst uit HS-net. Bij een andere melding worden je eigen teksten gewist.
+- Formaten: Post 1:1, **Post 4:5** (1080×1350), Story 9:16 en Breed 16:9 (kaart rechts, tekst links).
+- Test: `tests/social-melding.js` (elke melding in elk formaat, alle stations op het land, eigen teksten, FR en DE).
 
 ## HS Insta-generator (`hs_insta.html`)
 

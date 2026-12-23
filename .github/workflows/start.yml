@@ -17,6 +17,12 @@ on:
       - "hs.css"
       - "tests/start-smoke.js"
       - "tests/diensten-popups.js"
+      - "tests/social-melding.js"
+      - "hs_social.html"
+      - "hs-meldkaart.js"
+      - "hs-impact.js"
+      - "data/hsr-geo.json"
+      - "hs-omloopcode.js"
       - "tests/dienst-sync.js"
       - "hs-dienst.js"
       - "hs_in_dienst.html"
@@ -68,3 +74,5 @@ jobs:
         run: node tests/planning.js
       - name: Rechten per functie (HS-Diensten en Ticketing, met de echte Worker-code)
         run: node tests/rechten.js
+      - name: HS Social, meldingsplaatje met kaartje (kust uit de Azgaar-kaart)
+        run: node tests/social-melding.js
