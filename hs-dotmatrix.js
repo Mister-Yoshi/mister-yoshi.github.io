@@ -13,7 +13,7 @@
   function near(r, g, b) { var bi = 0, bd = 1e9; PAL.forEach(function (p, i) { var d = (p[0] - r) * (p[0] - r) + (p[1] - g) * (p[1] - g) + (p[2] - b) * (p[2] - b); if (d < bd) { bd = d; bi = i; } }); return PAL[bi]; }
   function txt(t, x, y, px, col, al, wt) { G.font = (wt || 600) + " " + px + "px " + F; G.fillStyle = col; G.textAlign = al || "left"; G.fillText(t, x, y); G.textAlign = "left"; return G.measureText(t).width; }
   function fitT(t, x, y, px, col, wt, max) { var p = px; do { G.font = wt + " " + p + "px " + F; if (G.measureText(t).width <= max) break; p--; } while (p > 12); txt(t, x, y, p, col, "left", wt); }
-  function dots(y) { G.fillStyle = "rgba(255,178,26,.55)"; for (var x = 1; x < CW; x += 3) G.fillRect(x, y, 1, 1); }
+  function dots(y) { /* stippellijn per lampje (niet geschaald), anders vallen er stippen weg */ G.save(); G.setTransform(1, 0, 0, 1, 0, 0); G.fillStyle = AM; var yy = Math.round(y * S); for (var x = 1; x < C; x += 3) G.fillRect(x, yy, 1, 1); G.restore(); }
   function head() {
     var w2 = txt(M.st || "", 2, 16, 17, WH, "left", 700); if (M.head) txt(M.head, 2 + w2 + 8, 16, 13, AM, "left", 500);
     txt(M.clock || "", CW - 2, 16, 17, WH, "right", 700);
@@ -63,12 +63,12 @@
   }
   function size() {
     if (!CV) return; var big = M && M.size !== "2"; CW = big ? 360 : 300; RH = big ? 132 : 70;
-    CV.style.width = ""; var rc = CV.getBoundingClientRect(), dpr = Math.min(3, w.devicePixelRatio || 1), W = Math.max(300, rc.width * dpr);
+    CV.style.width = ""; var rc = CV.getBoundingClientRect(), dpr = Math.min(3, w.devicePixelRatio || 1), W = Math.max(300, rc.width * dpr), kk = CV.clientWidth ? rc.width / CV.clientWidth : 1; /* het bord staat in een geschaalde #stage */
     /* lampje van ongeveer 2,6 beeldpunten: fijn genoeg om goed te lezen; minstens 1,3 keer zoveel lampjes als het ontwerp */
     var pp = Math.max(2, Math.round(2.6 * dpr)); if (W / pp < CW * 1.3) pp = Math.max(2, Math.floor(W / (CW * 1.3)));
     C = Math.floor(W / pp); S = C / CW; R = Math.round(RH * S);
     var g = document.createElement("canvas"); g.width = C; g.height = R; G = g.getContext("2d", { willReadFrequently: true });
-    P = pp; CV.width = P * C; CV.height = P * R; CV.style.width = (P * C / dpr) + "px"; /* hele pixels per lampje: geen restjes bij het opnieuw tekenen */ PREV = null; render(true);
+    P = pp; CV.width = P * C; CV.height = P * R; CV.style.width = (P * C / dpr / (kk || 1)) + "px"; /* hele pixels per lampje: geen restjes bij het opnieuw tekenen */ PREV = null; render(true);
   }
   function mount(el) {
     EL = el; el.innerHTML = '<div class="dm-case"><div class="dm-scr"><canvas></canvas></div><svg class="dm-lg" viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg><span class="dm-br"></span></div>';
