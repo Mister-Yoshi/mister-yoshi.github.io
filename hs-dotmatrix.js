@@ -3,7 +3,7 @@
    Alles wordt eerst op een klein canvas getekend (1 pixel = 1 lampje) en daarna lampje voor lampje in de kleur die erop staat.
    Twee maten: groot (4 vertrekken, aftelbalk, meldingsband) en halte (2 vertrekken, alleen minuten).
    Gebruik: HSDot.mount(el) en daarna HSDot.set(model) zo vaak als nodig; de module tekent zelf (wisselen bestemming/via, lopende melding).
-   model = { size:"4"|"2", lang:"nl"|"fr"|"de", st, brand, clock, head, rows:[{k,dest,via,tm,tr,ch,x,min,dl}], msg:{t,red}|null, none } */
+   model = { size:"4"|"2", lang:"nl"|"fr"|"de", st, brand, clock, head, rows:[{k,nr,dest,via,tm,tr,ch,x,min,dl}] (nr: treinnummer, wisselt in het kadertje met de soort), msg:{t,red}|null, none } */
 (function (w) {
   "use strict";
   var F = "Outfit, system-ui, sans-serif", AM = "#ffbd1f", WH = "#f4f7ff", RD = "#ff4a3d", YL = "#ffe14d", BL = "#5b8cff", BH = "#8fb0ff"; /* kleuren B: bestemming wit, tijden amber, vertraging geel, soort HS-blauw, vervallen rood */
@@ -20,12 +20,13 @@
   }
   function row(y, d, big) {
     var T = TX[M.lang] || TX.nl, red = !!d.x, via = B.ph % 2 && d.via, col = red ? RD : WH, cc = red ? RD : BL;
-    G.strokeStyle = cc; G.lineWidth = 1; G.strokeRect(1.5, y + 1.5, 34, 16); txt(d.k || "", 18.5, y + 15, 13, cc, "center", 800);
-    var dw = big ? 152 : 146; /* ruimte tot de vertrektijd / het spoor */ G.save(); G.beginPath(); G.rect(42, y - 1, dw + 2, 23); G.clip(); /* ruimte voor staartjes (g, j, p) */
+    G.strokeStyle = cc; G.lineWidth = 1; var shn = B.ph % 2 && d.nr; /* kadertje: soort, en tijdens de tussenstops het treinnummer (wit); zonder nummer alleen de soort */
+    G.strokeRect(1.5, y + 1.5, 46, 16); txt(shn ? String(d.nr) : (d.k || ""), 24.5, y + 15, 13, shn && !red ? WH : cc, "center", 800);
+    var dw = big ? 140 : 134; /* ruimte tot de vertrektijd / het spoor */ G.save(); G.beginPath(); G.rect(54, y - 1, dw + 2, 23); G.clip(); /* ruimte voor staartjes (g, j, p) */
     if (via) { /* via: alle tussenstops; past het niet, dan schuift de tekst rustig naar links en blijft aan het eind staan */
       var vt = T.via + " " + d.via; G.font = "600 15px " + F; var tw = G.measureText(vt).width, over = Math.max(0, tw - dw);
-      if (over > 0) B.need = Math.max(B.need, over); txt(vt, 43 - Math.min(over, Math.max(0, B.vo - 40) * .8), y + 16, 15, col, "left", 600);
-    } else fitT(d.dest, 43, y + 16, 17, col, 700, dw);
+      if (over > 0) B.need = Math.max(B.need, over); txt(vt, 55 - Math.min(over, Math.max(0, B.vo - 40) * .8), y + 16, 15, col, "left", 600);
+    } else fitT(d.dest, 55, y + 16, 17, col, 700, dw);
     G.restore();
     var tx = big ? 254 : 198;
     if (big) txt(d.tm || "", 248, y + 16, 15, red ? RD : AM, "right", 600);

@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261217j"></script><script src="hs-impact.js?v=20261223a"></script><script src="hs-dotmatrix.js?v=20261223g"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261223a"></script><script src="hs-impact.js?v=20261223a"></script><script src="hs-dotmatrix.js?v=20261223h"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -938,7 +938,7 @@ function drawDm(){if(!window.HSDot)return;if(!$("dm").firstChild)HSDot.mount($("
  L=L.filter(function(d){return !d.pass&&!d.np&&new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4});
  var rows=L.map(function(d){var l=d.hsl,lab=l&&H?H.lab(l,lang!=="nl"):(d.product&&d.product.categoryCode)||"",k=String(lab).split(" ")[0],t=new Date(d.actualDateTime||d.plannedDateTime).getTime(),pt=new Date(d.plannedDateTime);
   var v=(d.rest||[]).filter(function(x){return !x.ps&&!x.cx}).map(function(x){return x.n});if(v.length)v=v.slice(0,-1);if(!v.length)v=(d.routeStations||[]).map(function(x){return x.mediumName}); /* alle tussenstops */
-  return{k:k,dest:d.direction,via:v.join(", "),tm:lang==="fr"?pad(pt.getHours())+"h"+pad(pt.getMinutes()):hm(pt),tr:d.actualTrack||d.plannedTrack||"",ch:!!d.sw,x:!!d.cancelled,min:Math.max(0,Math.floor((t-now)/6e4)),dl:delay(d)}});
+  return{k:k,nr:(d.product&&d.product.number)||"",dest:d.direction,via:v.join(", "),tm:lang==="fr"?pad(pt.getHours())+"h"+pad(pt.getMinutes()):hm(pt),tr:d.actualTrack||d.plannedTrack||"",ch:!!d.sw,x:!!d.cancelled,min:Math.max(0,Math.floor((t-now)/6e4)),dl:delay(d)}});
  var n=new Date(),clk=lang==="fr"?pad(n.getHours())+"h"+pad(n.getMinutes()):hm(n);
  HSDot.set({size:CFG.dz,lang:lang,st:HSST&&H?H.name(HSST,F):(CFG.n||"HS"),brand:D3("Hoggynesische Spoorwegen","Chemin de Fer Hoggynesiéns","Hoggynesische Eisenbahnen"),clock:clk,head:CFG.dz==="2"?"":D3("Vertrek","Départs","Abfahrt"),rows:rows,
   msg:CFG.dz==="2"?null:dmMsg(),none:!HSM?D3("Alleen voor HS-stations","Uniquement pour les gares CFH","Nur für HE-Bahnhöfe"):ERR?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):HSOK?(NIGHT?D3("Geen treinen","Pas de trains","Keine Züge"):D3("Geen vertrekken","Aucun départ","Keine Abfahrten")):D3("Laden…","Chargement…","Laden…")})}

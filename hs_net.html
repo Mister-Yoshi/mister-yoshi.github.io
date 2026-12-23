@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261217j"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261223a"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c;--sea:#081226}
 *{box-sizing:border-box}
@@ -760,8 +760,15 @@ function nrSuggest(cat,self){var mx=0;NET.ln.forEach(function(o){if(o!==self&&o.
 function newLine(){var l={id:"l"+Date.now().toString(36),cat:"IC",nr:nrSuggest("IC",null),col:COLS[NET.ln.length%COLS.length],n:"",mat:"",stops:[],tt:{wk:{f:30,a:ftDef().wk.a,z:ftDef().wk.z,nr:"",both:true},we:null}};NET.ln.push(l);SEL.ln=l.id;mark();renderLn();setMode("ln")}
 function ttForm(p,key,l){return '<div class="g3"><div><label>'+T("Elke","Toutes les")+'</label><select data-k="'+key+'.f">'+[10,15,20,30,60,120].map(function(v){return '<option value="'+v+'"'+(+p.f===v?" selected":"")+'>'+(v<60?v+" min":v===60?(L.fr&&!L.nl?"1 h":"1 uur"):(L.fr&&!L.nl?"2 h":"2 uur"))+'</option>'}).join("")+'</select></div>'+
  '<div><label>'+T("Eerste","Premier")+'</label><input type="time" data-k="'+key+'.a" value="'+esc(p.a||"")+'"></div><div><label>'+T("Laatste","Dernier")+'</label><input type="time" data-k="'+key+'.z" value="'+esc(p.z||"")+'"></div></div>'+
- '<div class="g2"><div><label>'+T("Eerste treinnummer","Premier numéro de train")+'</label><input type="number" min="1" data-k="'+key+'.nr" value="'+esc(p.nr||"")+'" placeholder="1200"></div>'+
- '<label class="chk" style="margin-top:30px"><input type="checkbox" data-k="'+key+'.both"'+(p.both!==false?" checked":"")+'> '+T("Beide richtingen","Deux sens")+'</label></div>'+avForm(p,key,l)}
+ '<div class="g2"><div><label>'+T("Treinnummers","Numéros de train")+'</label><select data-k="'+key+'.nm">'+[["auto",T("Automatisch (NS)","Automatique (NS)")],["zelf",T("Zelf","Manuel")],["geen",T("Geen","Aucun")]].map(function(o){return '<option value="'+o[0]+'"'+(HS.net.nrMode(p)===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select>'+
+ (HS.net.nrMode(p)==="zelf"?'<input type="number" min="1" data-k="'+key+'.nr" value="'+esc(p.nr||"")+'" placeholder="1200" style="margin-top:6px" aria-label="'+T("Eerste treinnummer","Premier numéro de train")+'">':'')+'</div>'+
+ '<label class="chk" style="margin-top:30px"><input type="checkbox" data-k="'+key+'.both"'+(p.both!==false?" checked":"")+'> '+T("Beide richtingen","Deux sens")+'</label></div>'+nrInfo(p,l)+avForm(p,key,l)}
+/* treinnummers: voorbeeld van de eerste nummers en waarschuwing als een andere lijn dezelfde nummers kan krijgen */
+function nrInfo(p,l){if(!l||l.bus)return "";var m=HS.net.nrMode(p);if(m==="geen")return "";var base=parseInt(l.nr,10),SL=HS.net.ttSlots?HS.net.ttSlots(p):null;
+ if(m==="auto"&&(isNaN(base)||base<100))return '<p class="note">⚠ '+T("Automatische nummers hebben een lijnnummer van minstens 100 nodig (bijv. 4000). Deze lijn krijgt nu geen nummers.","La numérotation automatique demande un numéro de ligne d’au moins 100 (p. ex. 4000). Cette ligne n’aura pas de numéros.")+'</p>';
+ var ex="";if(SL&&SL.t.length){var C={},o=[];SL.t.slice(0,4).forEach(function(t){var h=Math.floor(t/60)%24,i=C[h]||0;C[h]=i+1;o.push(m==="auto"?HS.net.autoNrFor(base,1,t,i):(parseInt(p.nr,10)+2*o.length))});o=o.filter(function(x){return !isNaN(x)});if(o.length)ex=T("Heen","Aller")+': '+esc(o.join(" · "))+' … · '+T("terug","retour")+': '+esc(o.map(function(x){return x+1}).join(" · "))+' …'}
+ var me=HS.net.nrRange(l,p),hit=[];if(me)NET.ln.forEach(function(o){if(o===l||!o.tt)return;["wk","we"].forEach(function(k){var q=o.tt[k];if(!q)return;var r=HS.net.nrRange(o,q);if(r&&r[0]<=me[1]&&me[0]<=r[1]&&hit.indexOf(o)<0)hit.push(o)})});
+ return (ex?'<p class="note" style="font-family:\'IBM Plex Mono\',monospace">'+ex+'</p>':'')+(hit.length?'<p class="note" style="color:#ffc917">⚠ '+T("Kan dezelfde nummers krijgen als","Peut avoir les mêmes numéros que")+' '+hit.map(function(o){return esc(HS.net.lab(o,L.fr&&!L.nl))}).join(", ")+'. '+T("Kies zelf een eerste nummer of een ander lijnnummer.","Choisis un premier numéro ou un autre numéro de ligne.")+'</p>':'')}
 /* avond en einde dienst (optioneel): avonddienst met eigen interval en een eigen laatste trein per richting; leeg = zoals altijd */
 function avForm(p,key,l){var F=L.fr&&!L.nl,n=l&&l.stops?l.stops.length:0,end=n?nm(stById(l.stops[n-1].s)):"",beg=n?nm(stById(l.stops[0].s)):"",on=!!(p.at||p.af||p.zh||p.zt),both=p.both!==false;
  var SL=HS.net.ttSlots?HS.net.ttSlots(p):null,bar="";
@@ -874,7 +881,7 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="
  E.querySelectorAll("input.rt").forEach(function(inp){inp.onchange=function(){var v=this.value.trim();l.stops[+this.dataset.i].rt=v===""?null:Math.max(1,Math.round(+v));mark();preview(l)}});
  E.querySelectorAll("[data-up]").forEach(function(b){b.onclick=function(){var i=+b.dataset.up;if(i<1)return;var t=l.stops[i];l.stops[i]=l.stops[i-1];l.stops[i-1]=t;autoTracks(l);mark();renderLn();draw()}});
  E.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){l.stops.splice(+b.dataset.rm,1);autoTracks(l);mark();renderLn();draw()}});
- E.querySelectorAll("[data-k]").forEach(function(inp){inp.onchange=function(){var p=this.dataset.k.split("."),o=l.tt[p[0]];if(!o)return;o[p[1]]=this.type==="checkbox"?this.checked:this.value;if(o[p[1]]==="")delete o[p[1]];mark();var inp2=this,re=function(){preview(l);if(/^(f|a|z|at|af|zh|zt|ra|both)$/.test(p[1])){var sy=window.scrollY;renderLn();window.scrollTo(0,sy)}};
+ E.querySelectorAll("[data-k]").forEach(function(inp){inp.onchange=function(){var p=this.dataset.k.split("."),o=l.tt[p[0]];if(!o)return;o[p[1]]=this.type==="checkbox"?this.checked:this.value;if(o[p[1]]==="")delete o[p[1]];mark();var inp2=this,re=function(){preview(l);if(/^(f|a|z|at|af|zh|zt|ra|both|nm|nr)$/.test(p[1])){var sy=window.scrollY;renderLn();window.scrollTo(0,sy)}};
   /* tijdveld: pas opnieuw opbouwen als je klaar bent met typen (anders valt het eerste cijfer weg) */
   re()}});
  $("lwe").onchange=function(){l.tt.we=this.checked?JSON.parse(JSON.stringify(l.tt.wk)):null;if(l.tt.we){l.tt.we.f=60;if(l.cat!=="NT"){l.tt.we.a=ftDef().we.a;l.tt.we.z=ftDef().we.z}}mark();renderLn()};
