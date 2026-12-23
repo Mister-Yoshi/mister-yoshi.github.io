@@ -655,6 +655,15 @@ function selWp(id){SEL.wp=id;SEL.sp=null;if(SEL.st){SEL.st=null;renderSt()}if(SE
 function selSp(id){SEL.sp=id;SEL.wp=null;if(SEL.st){SEL.st=null;renderSt()}if(SEL.poi){SEL.poi=null;renderPoi()}tab("sp");renderSp();draw();var li=$("s-sp").querySelector('li[data-id="'+id+'"]');if(li)li.scrollIntoView({block:"nearest"})}
 document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;if(SEL.sp){SEL.sp=null;renderSp()}if(SEL.st){SEL.st=null;renderSt()}if(SEL.poi){SEL.poi=null;renderPoi()}draw()});
 var delArm=null;
+/* knop "Treinnummers automatisch": alle treinlijnen (lijnnummer vanaf 100) krijgen NS-nummering, werkdagen en weekend */
+var NRMSG=null;
+function nrAutoAll(){var n=0,skip=[],R=[];NET.ln.forEach(function(l){if(l.bus||!l.tt)return;var b=parseInt(l.nr,10);if(isNaN(b)||b<100){skip.push(l);return}var did=0;["wk","we"].forEach(function(k){var q=l.tt[k];if(!q)return;if(q.nm!=="auto"){q.nm="auto";did=1}var r=HS.net.nrRange(l,q);if(r)R.push({l:l,r:r})});if(did)n++});
+ var ov=[];R.forEach(function(a,i){R.forEach(function(b,j){if(j<=i||a.l===b.l)return;if(a.r[0]<=b.r[1]&&b.r[0]<=a.r[1]){var k=[a.l.id,b.l.id].sort().join("|");if(ov.indexOf(k)<0)ov.push(k)}})});
+ var nm=function(id){return esc(HS.net.lab(lnById(id),L.fr&&!L.nl))};
+ NRMSG={w:!!(ov.length||skip.length),h:'✓ '+(n?n+' '+T(n===1?"lijn kreeg":"lijnen kregen",n===1?"ligne a reçu":"lignes ont reçu")+' '+T("automatische treinnummers.","des numéros automatiques."):T("Alle lijnen hadden al automatische treinnummers.","Toutes les lignes avaient déjà des numéros automatiques."))+
+  (skip.length?' '+T("Overgeslagen (lijnnummer onder 100):","Ignorées (numéro de ligne sous 100) :")+' '+skip.map(function(l){return esc(HS.net.lab(l,L.fr&&!L.nl))}).join(", ")+'.':'')+
+  (ov.length?' ⚠ '+T("Dezelfde nummers mogelijk bij:","Mêmes numéros possibles :")+' '+ov.map(function(k){var q=k.split("|");return nm(q[0])+' – '+nm(q[1])}).join("; ")+'.':'')};
+ if(n)mark();renderLn()}
 function arm(btn,key,fn){if(delArm===key){delArm=null;fn();return}delArm=key;btn.classList.add("sure");btn.innerHTML=T("Tik nogmaals","Touchez encore");setTimeout(function(){if(delArm===key){delArm=null;renderAll()}},4000)}
 
 /* ---------- overzicht van een geselecteerd station (rechterpaneel) ---------- */
@@ -813,7 +822,7 @@ function vlBind(l){var E=$("s-ln");if(!E)return;var re=function(){mark();renderL
  E.querySelectorAll("[data-vk-add]").forEach(function(b){b.onclick=function(){var w=vlGet(l,+b.dataset.vkAdd),used=function(id){return l.stops.some(function(x){return x.s===id})||[l.vl].concat(l.vlx||[]).some(function(v){return v&&v.stops.some(function(x){return x.s===id})})};
   var last=w.stops.length?w.stops[w.stops.length-1].s:w.at,nb=NET.sp.filter(function(g){return g.a===last||g.b===last}).map(function(g){return g.a===last?g.b:g.a}).filter(function(id){return stById(id)&&!stById(id).wp&&!used(id)})[0];
   var any=NET.st.filter(function(x){return !used(x.id)})[0];w.stops.push({s:nb||(any&&any.id)||last,tr:"",tb:""});re()}})}
-function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn pri" type="button" id="lnew">＋ '+T("Nieuwe lijn","Nouvelle ligne")+'</button><button class="btn" type="button" id="lbk" title="JSON">💾 '+T("Back-up","Sauvegarde")+'</button></div>';
+function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn pri" type="button" id="lnew">＋ '+T("Nieuwe lijn","Nouvelle ligne")+'</button><button class="btn" type="button" id="lbk" title="JSON">💾 '+T("Back-up","Sauvegarde")+'</button>'+(NET.ln.length?'<button class="btn" type="button" id="lauto" title="'+TX("Alle lijnen krijgen treinnummers zoals de NS","Toutes les lignes reçoivent des numéros comme la NS")+'">🔢 '+T("Treinnummers automatisch","Numéros automatiques")+'</button>':'')+'</div>'+(NRMSG?'<p class="note" style="margin:6px 0 0'+(NRMSG.w?';color:#ffc917':'')+'">'+NRMSG.h+'</p>':'');NRMSG=null;
  if(l){h+='<div class="form"><h3>'+lab(l)+' '+esc(l.n||"")+'</h3>'+
   '<div class="g3"><div><label for="lc">'+T("Soort","Type")+'</label><select id="lc">'+CATS.map(function(c){return '<option value="'+c+'"'+(l.cat===c?" selected":"")+'>'+esc(catOpt(c))+'</option>'}).join("")+'</select></div>'+
   '<div><label for="lnr">'+T("Lijnnummer","Numéro de ligne")+'</label><input id="lnr" value="'+esc(l.nr)+'" maxlength="5" placeholder="12"><div id="lnh" style="font-size:12px;margin-top:3px"></div></div><div><label for="lcol">'+T("Kleur","Couleur")+'</label><input id="lcol" type="color" value="'+esc(l.col||"#4d7cff")+'"></div></div>'+
@@ -852,7 +861,7 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="
   var hd=!!HID[x.id];return '<li data-id="'+x.id+'" class="'+(x.id===SEL.ln?"sel":"")+(hd?" lhid":"")+'">'+lab(x)+'<div class="g"><b>'+(a&&b?esc(nm(a))+' – '+esc(nm(b)):T("nog geen haltes","pas encore d’arrêts"))+'</b><small>'+x.stops.length+' '+(L.fr&&!L.nl?"arrêts":"haltes")+(f?" · "+(f<60?(60/f)+"× "+(L.fr&&!L.nl?"par heure":"per uur"):f===60?(L.fr&&!L.nl?"1× par heure":"1× per uur"):(L.fr&&!L.nl?"toutes les 2 h":"elke 2 uur")):"")+(hd?" · "+(L.fr&&!L.nl?"masquée":"verborgen"):"")+'</small></div><button type="button" class="eye" data-eye="'+x.id+'" aria-pressed="'+(!hd)+'" title="'+(hd?(L.fr&&!L.nl?"Afficher sur la carte":"Tonen op de kaart"):(L.fr&&!L.nl?"Masquer sur la carte":"Verbergen op de kaart"))+'">'+(hd?EYE0:EYE1)+'</button></li>'}).join("")+'</ul>'
   :(l?"":'<p class="empty">'+T("Nog geen lijnen. Maak eerst stations, leg spoor, en maak dan een lijn.","Pas encore de lignes. Créez des gares, posez la voie, puis créez une ligne.")+'</p>');
  if(!l&&NET.ln.length)h+=flHtml();
- h+=snetHtml();E.innerHTML=h;snetBind(E);flBind(E);$("lnew").onclick=newLine;$("lbk").onclick=function(){tab("set");var f=$("bkdl");if(f)f.scrollIntoView({block:"center"})};
+ h+=snetHtml();E.innerHTML=h;snetBind(E);flBind(E);$("lnew").onclick=newLine;if($("lauto"))$("lauto").onclick=function(){arm(this,"lauto",nrAutoAll)};$("lbk").onclick=function(){tab("set");var f=$("bkdl");if(f)f.scrollIntoView({block:"center"})};
  E.querySelectorAll("li[data-id]").forEach(function(li){li.onclick=function(){SEL.ln=SEL.ln===li.dataset.id?null:li.dataset.id;renderLn();draw()}});
  E.querySelectorAll("[data-eye]").forEach(function(b){b.onclick=function(ev){ev.stopPropagation();var id=b.dataset.eye;if(HID[id])delete HID[id];else HID[id]=1;hidSave();renderLn();draw()}});
  if($("lvall"))$("lvall").onclick=function(){HID={};hidSave();renderLn();draw()};
