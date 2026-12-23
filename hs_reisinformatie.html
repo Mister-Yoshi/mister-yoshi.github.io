@@ -204,6 +204,56 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 .sbox .erow .rep input{width:auto;flex:1 1 0}.sbox .erow .rep .ee{flex:0 0 64px}.sbox .erow .rep .eu{flex:1 1 140px}
 .erow .del{grid-column:span 2;justify-self:end;align-self:center}
 
+
+/* ---------- startscherm (ontwerp A): stappen links, bord en voorbeeld rechts ---------- */
+#setup{padding:0}
+.sbox{width:min(1440px,100%);background:none;border:0;border-radius:0;padding:24px 40px 40px}
+.sbox .sh{display:flex;align-items:center;gap:16px;margin:0}
+.sbox .sh svg{width:56px;height:35px;flex:0 0 56px}
+.sbox .sh h1{font-size:28px;font-weight:900;letter-spacing:-.02em}.sbox .sh h1 small{font-size:14px;opacity:.7;margin-top:2px}
+.ulang{margin-left:auto;display:flex;background:rgba(255,255,255,.05);border:1px solid rgba(160,182,235,.18);border-radius:999px;padding:3px}
+.ulang button{font:inherit;font-size:13px;font-weight:700;color:#93a3c2;background:none;border:0;border-radius:999px;padding:6px 13px;cursor:pointer}.ulang button[aria-pressed="true"]{background:#eef3fc;color:#0a1430}
+.sbox .back{margin:0 0 0 10px;font-weight:600;color:#93a3c2;text-decoration:none}
+.stri{display:flex;height:4px;width:110px;margin:14px 0 22px}.stri i{flex:1}.stri i:nth-child(1){background:#ff4136}.stri i:nth-child(2){background:#4d7cff}.stri i:nth-child(3){background:#a5a8ab}
+.sgrid{display:grid;grid-template-columns:minmax(320px,440px) minmax(0,1fr);gap:26px;align-items:start}
+.spanel{background:rgba(12,22,48,.85);border:1px solid rgba(160,182,235,.15);border-radius:22px;padding:20px}
+.step{display:flex;align-items:center;gap:10px;margin:0 0 12px}.step b{width:26px;height:26px;border-radius:8px;background:#4d7cff;display:grid;place-items:center;font-size:14px;flex:none}.step span{font-weight:800;font-size:17px}
+.sbox .tabs{display:flex;gap:4px;background:#071022;border-radius:14px;padding:4px;margin-bottom:12px}.sbox .tabs button{flex:1;border:0;padding:9px 6px;border-radius:11px;color:#93a3c2;display:flex;flex-direction:column;align-items:center;gap:1px}
+.sbox .tabs button small{font-size:11.5px}.sbox .tabs button[aria-pressed="true"]{background:#111f42;color:#eef3fc;box-shadow:inset 0 0 0 1px rgba(77,124,255,.6)}
+.srch{display:flex;align-items:center;gap:10px;background:#071022;border:1px solid rgba(160,182,235,.18);border-radius:14px;padding:0 14px}.srch span{color:#93a3c2}.sbox .srch input{border:0;background:none;padding:12px 0;outline:none}
+.srch:focus-within{outline:3px solid var(--yel);outline-offset:2px}
+.vh{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none}
+.hsl{margin-top:8px;display:grid;gap:3px;max-height:330px;overflow:auto;padding-right:2px}
+.hsl button{font:inherit;display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:12px;border:0;background:none;color:#eef3fc;font-weight:600;font-size:15px;cursor:pointer}
+.hsl button:hover{background:rgba(255,255,255,.04)}.hsl button[aria-selected="true"]{background:rgba(77,124,255,.16);box-shadow:inset 0 0 0 1px rgba(77,124,255,.6)}
+.hsl .ch{display:flex;gap:4px;flex-wrap:wrap}.hsl .ch i{font:700 10.5px "IBM Plex Mono",ui-monospace,monospace;font-style:normal;padding:2px 6px;border-radius:5px;background:#1d2c52;color:#cbd6f0}
+.hsl small{margin-left:auto;color:#93a3c2;font-weight:500;font-size:12px;white-space:nowrap}.hsl .nx{color:#ffd95a}
+.sep{height:1px;background:rgba(160,182,235,.15);margin:18px 0}
+.sbox #fl{grid-template-columns:repeat(4,1fr)}.sbox #fl button{padding:9px 4px}
+.sbox .seg button[aria-pressed="true"]{background:rgba(77,124,255,.16);color:#eef3fc;border-color:#4d7cff}
+.sright{display:flex;flex-direction:column;gap:16px;min-width:0}
+.sbox .cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sbox .cards button{background:rgba(12,22,48,.85);border:1px solid rgba(160,182,235,.15);border-radius:18px;padding:11px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.sbox .cards button>span{margin-top:8px;font-size:15px;font-weight:700}.sbox .cards button small{font-size:12.5px;color:#93a3c2;opacity:1}
+.sbox .cards button[aria-pressed="true"]{border-color:#4d7cff;box-shadow:0 0 0 2px rgba(77,124,255,.35);background:rgba(17,31,66,.95)}
+.sbox .cards button:disabled{opacity:.4;cursor:not-allowed}
+.th{display:block;height:86px;border-radius:10px;background:#0a1330;position:relative;overflow:hidden}.th s{display:block;text-decoration:none}
+.mini-ov{display:grid!important;align-content:start;gap:5px;padding:10px}.mini-ov s{height:8px;border-radius:3px;background:#1d2c52}.mini-ov s:first-child{background:#ffc917;width:40%}
+.mini-pq{padding:10px}.mini-pq .a{height:30px;border-radius:5px;background:#16275a;margin-right:34px}.mini-pq .c{position:absolute;right:10px;top:10px;width:26px;height:30px;border-radius:5px;background:#ffc917}.mini-pq .b{height:8px;width:60%;border-radius:3px;background:#1d2c52;margin-top:6px}.mini-pq .b.x{width:40%}
+.mini-in{padding:10px}.mini-in s{height:7px;border-radius:3px;background:#1d2c52;margin-top:6px}.mini-in .h{height:11px;width:50%;background:#ff4136;margin:0}.mini-in .x{width:80%}.mini-in .y{width:60%}
+.mini-dm{background:#070908 radial-gradient(circle,rgba(255,178,26,.12) .9px,transparent 1.2px) 0 0/4px 4px;padding:12px 10px;display:grid!important;align-content:start;gap:6px}.mini-dm s{height:8px;border-radius:2px;background:repeating-linear-gradient(90deg,#ffb21a 0 3px,transparent 3px 4px)}.mini-dm s:first-child{width:55%;background:repeating-linear-gradient(90deg,#ffe9c2 0 3px,transparent 3px 4px)}.mini-dm s:nth-child(3){width:70%}
+.opts:empty{display:none}.opts>div{margin:0}.sbox .chips{display:flex;gap:8px;flex-wrap:wrap}.sbox .chips button{border-radius:999px;padding:8px 16px}
+.sbox label.chk{display:flex;gap:10px;align-items:center;margin-top:0}.sbox label.chk input{width:20px;height:20px}
+.pv{border-radius:20px;background:#05080f;border:1px solid rgba(160,182,235,.15);overflow:hidden}
+.pvh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(160,182,235,.15)}.pvh b{font-size:14px}.pvh small{color:#93a3c2;font-size:13px}.pvl{margin-left:auto;font-size:12px;color:#1fd38a;font-weight:700}.pvl:before{content:"● "}
+.pvb{position:relative;aspect-ratio:16/9;background:#05080f}.pvb iframe{position:absolute;left:0;top:0;width:1600px;height:900px;border:0;transform-origin:0 0;pointer-events:none}
+.pve{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:#93a3c2;font-size:15px;text-align:center;padding:20px}
+.gob{display:flex;gap:12px;flex-wrap:wrap}.sbox .go{margin:0;flex:1 1 260px;background:#ff4136;color:#fff;border-radius:14px;min-height:54px}
+.gob .sec{font:inherit;font-weight:700;font-size:15px;padding:0 20px;min-height:54px;border-radius:14px;border:1px solid rgba(160,182,235,.2);background:rgba(255,255,255,.06);color:#eef3fc;cursor:pointer}
+.gob .sec:focus-visible,.ulang button:focus-visible,.hsl button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media(max-width:980px){.sgrid{grid-template-columns:1fr}.sbox{padding:18px 16px 32px}.sbox .cards{grid-template-columns:repeat(2,minmax(0,1fr))}.sbox .sh .back{display:none}}
+@media(max-width:520px){.sbox .sh h1{font-size:22px}.sbox .sh h1 small{display:none}}
+.pvmode #tools{display:none!important}
 #tools{position:fixed;bottom:12px;right:12px;display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .2s}
 #tools.on{opacity:1;pointer-events:auto}
 #tools button{font:600 14px var(--font);padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(5,20,64,.88);color:#fff;cursor:pointer}
@@ -376,72 +426,86 @@ body.sbar #pr .pr-foot{bottom:110px}body.sbar #pr .pr-info{bottom:242px}
 
 <div id="setup" class="hid">
   <form class="sbox" id="sf" autocomplete="off">
-    <header>
+    <header class="sh">
       <svg id="slogo" viewBox="0 0 72 45" aria-hidden="true"></svg>
-      <h1>HS Reisinformatie<small>Stationsborden · Information voyageurs CFH</small></h1>
+      <h1><span data-t="title">HS Reisinformatie</span><small data-t="sub">Kies een station en een bord</small></h1>
+      <div class="ulang" id="ul" role="group" aria-label="Taal"><button type="button" data-u="nl">NL</button><button type="button" data-u="fr">FR</button><button type="button" data-u="de">DE</button></div>
+      <a class="back" href="index.html#diensten" data-t="back">‹ HS Diensten</a>
     </header>
-
-    <span class="lbl">Station · Gare</span>
-    <div class="seg" id="fk">
-      <button type="button" data-v="ns" aria-pressed="true">NS-station<br><small>live · en direct</small></button>
-      <button type="button" data-v="hs" aria-pressed="false">HS-station<br><small>HS Net · dienstregeling</small></button>
-      <button type="button" data-v="own" aria-pressed="false" id="fkown" class="hid">Eigen (oud)<br><small>alleen dit apparaat</small></button>
-    </div>
-    <div id="hsw" class="hid"><select id="fh" aria-label="HS-station" style="margin-top:10px"></select><p class="note" id="fhn"></p></div>
-    <div id="nsw"><input id="fs" list="fsl" placeholder="Bijv. Assen · p. ex. Assen" aria-label="NS-station" style="margin-top:10px"><datalist id="fsl"></datalist></div>
-    <div id="oww" class="hid">
-      <select id="fo" aria-label="Eigen station" style="margin-top:10px"></select>
-      <div class="btns"><button type="button" class="sm" id="onew">＋ Nieuw station</button><button type="button" class="sm" id="oedit">✎ Bewerken</button><button type="button" class="sm" id="olink">🔗 Link voor ander scherm</button><button type="button" class="sm red" id="odel">Verwijderen</button></div>
-      <div id="ed" class="hid">
-        <h2 id="edh">Eigen station</h2>
-        <label for="en">Naam · Nom</label><input id="en" placeholder="Bijv. Rutledge Centraal">
-        <span class="lbl">Vertrekken · Départs</span>
-        <div id="erows"></div>
-        <div class="btns"><button type="button" class="sm" id="eadd">＋ Vertrek toevoegen</button></div>
-        <p class="note">Herhaal een vertrek met “elke … min” tot een eindtijd; het treinnummer gaat dan per rit 2 omhoog (3612, 3614, …). Het lijnnummer is het treinnummer zonder de laatste 2 cijfers.<br>Répétez un départ avec « toutes les … min » jusqu’à une heure de fin ; le numéro de train augmente alors de 2 par course.</p>
-        <div class="btns"><button type="button" class="sm pri" id="esave">Opslaan · Enregistrer</button><button type="button" class="sm" id="ecancel">Annuleren</button></div>
-      </div>
-    </div>
-
-    <span class="lbl">Soort bord · Type d’écran</span>
-    <div class="seg four" id="fm">
-      <button type="button" data-v="ov" aria-pressed="true">Vertrekbord<br><small>Départs</small></button>
-      <button type="button" data-v="pr" aria-pressed="false" disabled aria-disabled="true" title="Uitgeschakeld · Désactivé">Perronbord<br><small>Uitgeschakeld · Désactivé</small></button>
-      <button type="button" data-v="pq" aria-pressed="false">Perronbord groot<br><small>Grand écran de quai</small></button>
-      <button type="button" data-v="in" aria-pressed="false">Informatiebord<br><small>Écran d’information</small></button>
-      <button type="button" data-v="dm" aria-pressed="false" id="fmdm">Dotmatrixbord<br><small>Kleine stations · Petites gares</small></button>
-    </div>
-    <div id="fdzw" class="hid"><span class="lbl">Maat · Taille</span><div class="seg" id="fdz"><button type="button" data-v="4" aria-pressed="true">Perron<br><small>4 vertrekken · 4 départs</small></button><button type="button" data-v="2" aria-pressed="false">Halte<br><small>2 vertrekken · 2 départs</small></button></div><p class="note" id="fdzn">Alleen voor HS-stations. · Uniquement pour les gares CFH.</p></div>
-    <div id="fiw" class="hid">
-      <label class="chk" style="display:flex;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="fia" checked style="width:20px;height:20px"> Storingen en werkzaamheden tonen · Afficher perturbations et travaux</label>
-      <p class="note" id="fian">HS-station: storingen en werkzaamheden (nu en gepland) uit HS-net. NS-station: storingen en werkzaamheden van NS rond dit station. · Gare CFH : avis du réseau CFH. Gare NS : perturbations et travaux NS autour de cette gare.</p>
-      <label for="ftx">Eigen tekst NL (optioneel; lege regel = nieuw bericht)</label><textarea id="ftx" rows="3" placeholder="Bijv. De lift naar spoor 3 is buiten gebruik."></textarea>
-      <label for="ftxf">Texte libre FR (facultatif ; ligne vide = nouveau message)</label><textarea id="ftxf" rows="3" placeholder="P. ex. L’ascenseur vers la voie 3 est hors service."></textarea>
-    </div>
-    <div id="ftw" class="hid">
-      <div id="dvw" class="hid">
-        <span class="lbl">Schiphol Airport · dynamisch verkeersmanagement (DVM)</span>
-        <div class="seg three" id="fd">
-          <button type="button" data-v="1-2" aria-pressed="false">Perron 1/2<br><small>DVM</small></button>
-          <button type="button" data-v="5-6" aria-pressed="false">Perron 5/6<br><small>DVM</small></button>
-          <button type="button" data-v="" aria-pressed="true">Eén spoor<br><small>une voie</small></button>
+    <div class="stri" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="sgrid">
+      <div class="scol spanel">
+        <div class="step"><b>1</b><span data-t="s1">Station</span></div>
+        <div class="seg tabs" id="fk">
+          <button type="button" data-v="hs" aria-pressed="false"><span data-t="khs">HS-station</span><small data-t="khs2">HS Net · dienstregeling</small></button>
+          <button type="button" data-v="ns" aria-pressed="true"><span data-t="kns">NS-station</span><small data-t="kns2">live</small></button>
+          <button type="button" data-v="own" aria-pressed="false" id="fkown" class="hid"><span data-t="kown">Eigen (oud)</span><small data-t="kown2">alleen dit apparaat</small></button>
         </div>
-        <p class="note">Bij DVM toont het perronbord de treinen van beide sporen; het spoor verschijnt zodra het kort voor vertrek bekend is.<br>Avec le DVM, l’écran affiche les trains des deux voies ; la voie apparaît dès qu’elle est connue.</p>
+        <div id="hsw" class="hid">
+          <div class="srch"><span aria-hidden="true">⌕</span><input id="fhq" data-tp="fhq" placeholder="Zoek een HS-station" aria-label="Zoek een HS-station"></div>
+          <div class="hsl" id="fhl" role="listbox" aria-label="HS-stations"></div>
+          <select id="fh" aria-label="HS-station" class="vh" tabindex="-1"></select><p class="note" id="fhn"></p>
+        </div>
+        <div id="nsw"><div class="srch"><span aria-hidden="true">⌕</span><input id="fs" list="fsl" data-tp="fs" placeholder="Bijv. Assen" aria-label="NS-station"></div><datalist id="fsl"></datalist><p class="note" data-t="nsn">Live vertrektijden van NS, elke 30 seconden ververst.</p></div>
+        <div id="oww" class="hid">
+          <select id="fo" aria-label="Eigen station" style="margin-top:10px"></select>
+          <div class="btns"><button type="button" class="sm" id="onew">＋ Nieuw station</button><button type="button" class="sm" id="oedit">✎ Bewerken</button><button type="button" class="sm" id="olink">🔗 Link voor ander scherm</button><button type="button" class="sm red" id="odel">Verwijderen</button></div>
+          <div id="ed" class="hid">
+            <h2 id="edh">Eigen station</h2>
+            <label for="en">Naam · Nom</label><input id="en" placeholder="Bijv. Rutledge Centraal">
+            <span class="lbl">Vertrekken · Départs</span>
+            <div id="erows"></div>
+            <div class="btns"><button type="button" class="sm" id="eadd">＋ Vertrek toevoegen</button></div>
+            <p class="note">Herhaal een vertrek met “elke … min” tot een eindtijd; het treinnummer gaat dan per rit 2 omhoog (3612, 3614, …). Het lijnnummer is het treinnummer zonder de laatste 2 cijfers.</p>
+            <div class="btns"><button type="button" class="sm pri" id="esave">Opslaan · Enregistrer</button><button type="button" class="sm" id="ecancel">Annuleren</button></div>
+          </div>
+        </div>
+        <div class="sep"></div>
+        <div class="step"><b>3</b><span data-t="s3">Taal op het bord</span></div>
+        <div class="seg four" id="fl">
+          <button type="button" data-v="w" aria-pressed="true" data-t="lw">Automatisch</button>
+          <button type="button" data-v="nl" aria-pressed="false">NL</button>
+          <button type="button" data-v="fr" aria-pressed="false">FR</button>
+          <button type="button" data-v="de" aria-pressed="false">DE</button>
+        </div>
+        <p class="note" id="fln"></p>
       </div>
-      <div id="fhtw" class="hid"><span class="lbl">Spoor · Voie</span><div id="fhtk" class="tkg" role="group" aria-label="Spoor · Voie"></div><p class="note">De sporen van dit station in HS Net, met wat er nu als eerste vertrekt. · Les voies de cette gare dans HS Net, avec le prochain départ.</p></div>
-      <div id="ftone"><label for="ft">Spoor · Voie</label><input id="ft" placeholder="Bijv. 2"></div>
+      <div class="scol sright">
+        <div class="step"><b>2</b><span data-t="s2">Soort bord</span></div>
+        <div class="seg cards" id="fm">
+          <button type="button" data-v="ov" aria-pressed="true"><i class="th mini-ov"><s></s><s></s><s></s><s></s><s></s><s></s></i><span data-t="bov">Vertrekbord</span><small data-t="bov2">Alle vertrekken</small></button>
+          <button type="button" data-v="pr" aria-pressed="false" disabled aria-disabled="true" class="hid">Perronbord<br><small>Uitgeschakeld</small></button>
+          <button type="button" data-v="pq" aria-pressed="false"><i class="th mini-pq"><s class="a"></s><s class="c"></s><s class="b"></s><s class="b x"></s></i><span data-t="bpq">Perronbord</span><small data-t="bpq2">Eén spoor, groot</small></button>
+          <button type="button" data-v="in" aria-pressed="false"><i class="th mini-in"><s class="h"></s><s></s><s class="x"></s><s class="y"></s></i><span data-t="bin">Informatiebord</span><small data-t="bin2">Storingen en berichten</small></button>
+          <button type="button" data-v="dm" aria-pressed="false" id="fmdm"><i class="th mini-dm"><s></s><s></s><s></s><s></s></i><span data-t="bdm">Dotmatrixbord</span><small data-t="bdm2">Kleine stations</small></button>
+        </div>
+        <div class="opts">
+          <div id="fdzw" class="hid"><div class="seg chips" id="fdz"><button type="button" data-v="4" aria-pressed="true" data-t="dz4">Perron · 4 vertrekken</button><button type="button" data-v="2" aria-pressed="false" data-t="dz2">Halte · 2 vertrekken</button></div><p class="note" id="fdzn" data-t="dzn">Alleen voor HS-stations.</p></div>
+          <div id="fiw" class="hid">
+            <label class="chk"><input type="checkbox" id="fia" checked> <span data-t="fia">Storingen en werkzaamheden tonen</span></label>
+            <p class="note" id="fian" data-t="fian">HS-station: storingen en werkzaamheden (nu en gepland) uit HS-net. NS-station: storingen en werkzaamheden van NS rond dit station.</p>
+            <label for="ftx" data-t="ftx">Eigen tekst NL (optioneel; lege regel = nieuw bericht)</label><textarea id="ftx" rows="2" placeholder="Bijv. De lift naar spoor 3 is buiten gebruik."></textarea>
+            <label for="ftxf" data-t="ftxf">Eigen tekst FR (optioneel)</label><textarea id="ftxf" rows="2" placeholder="P. ex. L’ascenseur vers la voie 3 est hors service."></textarea>
+          </div>
+          <div id="ftw" class="hid">
+            <div id="dvw" class="hid">
+              <span class="lbl">Schiphol Airport · DVM</span>
+              <div class="seg three" id="fd">
+                <button type="button" data-v="1-2" aria-pressed="false">Perron 1/2</button>
+                <button type="button" data-v="5-6" aria-pressed="false">Perron 5/6</button>
+                <button type="button" data-v="" aria-pressed="true" data-t="dv1">Eén spoor</button>
+              </div>
+              <p class="note" data-t="dvn">Bij DVM toont het perronbord de treinen van beide sporen; het spoor verschijnt zodra het kort voor vertrek bekend is.</p>
+            </div>
+            <div id="fhtw" class="hid"><span class="lbl" data-t="trk">Spoor</span><div id="fhtk" class="tkg" role="group" aria-label="Spoor"></div></div>
+            <div id="ftone"><label for="ft" data-t="trk">Spoor</label><input id="ft" placeholder="Bijv. 2"></div>
+          </div>
+        </div>
+        <div class="pv" id="pv"><div class="pvh"><b data-t="pv">Voorbeeld</b><small id="pvs"></small><span class="pvl" data-t="pvl">zoals op het scherm</span></div><div class="pvb" id="pvb"><p class="pve" id="pve" data-t="pve">Kies een station om het bord te zien.</p></div></div>
+        <div class="err" id="fe" role="alert"></div>
+        <div class="gob"><button class="go" type="submit" data-t="go">Bord tonen</button><button type="button" class="sec" id="flink" data-t="link">🔗 Link kopiëren</button><button type="button" class="sec" id="fwin" data-t="win">↗ Nieuw venster</button></div>
+      </div>
     </div>
-    <span class="lbl">Taal · Langue</span>
-    <div class="seg four" id="fl">
-      <button type="button" data-v="w" aria-pressed="true">NL ⇄ FR</button>
-      <button type="button" data-v="nl" aria-pressed="false">NL</button>
-      <button type="button" data-v="fr" aria-pressed="false">FR</button>
-      <button type="button" data-v="de" aria-pressed="false">DE</button>
-    </div>
-    <div class="err" id="fe" role="alert"></div>
-    <button class="go" type="submit">Bord tonen · Afficher</button>
-    <p class="note">NS-stations: live vertrektijden, elke 30 seconden ververst. Eigen stations: jouw dienstregeling, zonder live vertraging. Tik op het bord voor instellingen of volledig scherm.<br>Gares NS : horaires en direct. Gares propres : votre horaire, sans retards en direct.</p>
-    <a class="back" href="index.html#diensten">‹ HS Diensten</a>
   </form>
 </div>
 
@@ -471,6 +535,7 @@ var DEX={" rijtuigen": " Wagen", " · tot nader bericht": " · bis auf Weiteres"
 function L3(nl,fr){return lang==="fr"?fr:lang==="de"?(DEX[nl]!=null?DEX[nl]:nl):nl}
 var GWL=null; /* taal die het gewest van dit station vastlegt (null = taal van het bord) */
 var P=new URLSearchParams(location.search);
+var PV=P.get("pv")==="1";if(PV)document.documentElement.classList.add("pvmode");
 var CFG={s:(P.get("s")||"").toUpperCase(),hs:P.get("hs")||"",own:P.get("own")||"",n:P.get("n")||"",m:/^(pr|pq|in|dm)$/.test(P.get("m")||"")?P.get("m"):"ov",dz:P.get("dz")==="2"?"2":"4",tx:P.get("tx")||"",txf:P.get("txf")||"",ia:P.get("ia")!=="0",t:P.get("t")||"",l:/^(nl|fr|de)$/.test(P.get("l")||"")?P.get("l"):"w"};
 /* het kleine perronbord (m=pr) is uitgeschakeld (de code blijft staan): oude links en bewaarde keuzes gaan naar Perronbord groot. Weer aanzetten: PR_UIT=false en "disabled" bij de knop weghalen */
 var PR_UIT=true;if(PR_UIT&&CFG.m==="pr")CFG.m="pq";
@@ -906,7 +971,7 @@ function startBoard(){
  document.title=(CFG.n||CFG.s)+" · HS Reisinformatie";fit();draw();load();
  setInterval(load,3e4); /* ook HS Net elke 30 s: een nieuwe testrit of wijziging staat dan snel op het bord */if(HSM){loadStatus();setInterval(function(){if(!document.hidden)loadStatus()},1e4);document.addEventListener("visibilitychange",function(){if(!document.hidden)loadStatus()})}setInterval(function(){clocks();if(new Date().getSeconds()%15===0)draw()},1e3);
  if((CFG.l==="w"&&!GWL))setInterval(function(){lang=lang==="nl"?"fr":"nl";document.documentElement.lang=lang;draw()},8e3);
- try{if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){})}catch(e){}}
+ if(!PV)try{if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){})}catch(e){}}
 
 /* ---------- Vertrekscherm op het perronbord ----------
    Van 60 s vóór tot 30 s na het vertrek van de eerste trein op dit spoor: reizigers niet meer instappen,
@@ -946,12 +1011,12 @@ document.addEventListener("keydown",function(e){if(!onBoard())return;if(e.key===
 var STN=[],EDIT=null,delArm=0;
 function seg(id,v){[].forEach.call($(id).querySelectorAll("button"),function(b){b.setAttribute("aria-pressed",String(b.dataset.v===v))})}
 function segVal(id){var b=$(id).querySelector('[aria-pressed="true"]');return b?b.dataset.v:""}
-function kind(v){seg("fk",v);var dmb=$("fmdm");if(dmb){dmb.disabled=v!=="hs";dmb.setAttribute("aria-disabled",String(v!=="hs"));dmb.title=v!=="hs"?"Alleen voor HS-stations · Uniquement pour les gares CFH":"";if(v!=="hs"&&segVal("fm")==="dm"){seg("fm","ov");$("fdzw").classList.add("hid")}}setTimeout(hsTracks,0);$("nsw").classList.toggle("hid",v!=="ns");$("hsw").classList.toggle("hid",v!=="hs");$("oww").classList.toggle("hid",v!=="own");$("fe").textContent="";if(v==="hs")hsList()}
-var HSL=false;function hsList(sel){if(HSL&&!sel)return;HSL=true;$("fh").innerHTML='<option>Laden… · Chargement…</option>';
+function kind(v){seg("fk",v);var dmb=$("fmdm");if(dmb){dmb.disabled=v!=="hs";dmb.setAttribute("aria-disabled",String(v!=="hs"));dmb.title=v!=="hs"?SL("Alleen voor HS-stations","Uniquement pour les gares CFH","Nur für HE-Bahnhöfe"):"";if(v!=="hs"&&segVal("fm")==="dm"){seg("fm","ov");$("fdzw").classList.add("hid")}}setTimeout(hsTracks,0);$("nsw").classList.toggle("hid",v!=="ns");$("hsw").classList.toggle("hid",v!=="hs");$("oww").classList.toggle("hid",v!=="own");$("fe").textContent="";if(v==="hs")hsList()}
+var HSL=false;function hsList(sel){if(HSL&&!sel)return;HSL=true;$("fh").innerHTML='<option value="">'+esc(SL("Laden…","Chargement…","Laden…"))+'</option>';$("fhl").innerHTML='<p class="note">'+esc(SL("Laden…","Chargement…","Laden…"))+'</p>';
  HS.net.load(true).then(function(n){var L=n.st.filter(function(s){return !s.ext}).sort(function(a,b){return(b.cap||0)-(a.cap||0)||a.n.localeCompare(b.n)});
   var NXN=HS.net.nxNew?HS.net.nxNew().filter(function(s){return !s.ext}):[],nd=n.nx&&n.nx.d?new Date(n.nx.d+"T12:00").toLocaleDateString("nl-NL",{day:"numeric",month:"short"}):"",ndf=n.nx&&n.nx.d?new Date(n.nx.d+"T12:00").toLocaleDateString("fr-BE",{day:"numeric",month:"short"}):"";L=L.concat(NXN);
-  $("fh").innerHTML=L.length?L.map(function(s){var q=HS.net.nxSt?HS.net.nxSt(s.id):null;return '<option value="'+esc(s.id)+'">'+esc(s.n)+(s.nf&&s.nf!==s.n?" / "+esc(s.nf):"")+(q?(q.kind==="new"?" — vanaf "+nd+" · dès le "+ndf:" — tot "+nd+" · jusqu’au "+ndf):"")+'</option>'}).join(""):'<option value="">— nog geen HS-stations · aucune gare CFH —</option>';
-  if(sel)$("fh").value=sel;hsTracks();$("fhn").innerHTML=L.length?"":'Maak eerst stations en lijnen in <a href="hs_net.html" style="color:#cfe0ff">HS Net</a>. · Créez d’abord des gares dans HS Net.'}).catch(function(){$("fh").innerHTML='<option value="">HS Net niet bereikbaar · Réseau indisponible</option>';HSL=false})}
+  $("fh").innerHTML=L.length?L.map(function(s){var q=HS.net.nxSt?HS.net.nxSt(s.id):null;return '<option value="'+esc(s.id)+'">'+esc(s.n)+(s.nf&&s.nf!==s.n?" / "+esc(s.nf):"")+(q?(q.kind==="new"?SL(" — vanaf "+nd," — dès le "+ndf," — ab "+nd):SL(" — tot "+nd," — jusqu’au "+ndf," — bis "+nd)):"")+'</option>'}).join(""):'<option value="">— nog geen HS-stations · aucune gare CFH —</option>';
+  if(sel)$("fh").value=sel;else if(L.length)$("fh").value=L[0].id;hsTracks();hsRender();flNote();pvUpd();$("fhn").innerHTML=L.length?"":esc(SL("Maak eerst stations en lijnen in","Créez d’abord des gares dans","Lege zuerst Bahnhöfe und Linien an in"))+' <a href="hs_net.html" style="color:#cfe0ff">HS Net</a>.'}).catch(function(){$("fh").innerHTML='<option value="">'+esc(SL("HS Net niet bereikbaar","Réseau CFH indisponible","HE-Netz nicht erreichbar"))+'</option>';$("fhl").innerHTML='<p class="note">'+esc(SL("HS Net niet bereikbaar","Réseau CFH indisponible","HE-Netz nicht erreichbar"))+'</p>';HSL=false})}
 /* HS-station: sporen precies zoals het station in HS Net heeft (aantal sporen + sporen die lijnen gebruiken), met wat er per spoor als eerste vertrekt */
 function hsTracks(){var on=segVal("fk")==="hs"&&isPrV(segVal("fm")),hid=$("fh").value,st=on&&hid&&HS.net.st(hid),W=$("fhtw");
  if(!st){W.classList.add("hid");$("ftone").classList.remove("hid");return}
@@ -961,8 +1026,8 @@ function hsTracks(){var on=segVal("fk")==="hs"&&isPrV(segVal("fm")),hid=$("fh").
  if(!K.length){W.classList.add("hid");$("ftone").classList.remove("hid");return}
  var nx={};try{HS.net.departures(hid,new Date(Date.now()-6e4),80,{pass:1}).forEach(function(x){var k=ntrk(x.tr);if(!k||nx[k]||x.line.bus)return;nx[k]=x})}catch(e){}
  var cur=ntrk($("ft").value),H=HS.net;
- $("fhtk").innerHTML=K.map(function(k){var x=nx[k],d="";if(x){var t=new Date(x.np&&x.stand?x.t:x.t);d=x.np?'<small class="np">⛔ '+hm(t)+' testrit · niet instappen</small>':x.pass?'<small class="ps">» '+hm(t)+' doorrijdende trein</small>':'<small>'+hm(t)+' '+esc(H.catTx?H.catTx(x.line.cat,false)+(x.line.nr||""):x.line.cat)+' '+esc(H.name(H.st(x.dest),false))+(x.cx?' · vervalt':'')+'</small>'}else d='<small class="no">geen vertrek · aucun départ</small>';
-  return '<button type="button" data-tk="'+esc(k)+'" aria-pressed="'+(k===cur)+'"><b><i>'+esc(tshow(k))+'</i>Spoor<span style="opacity:.6;font-weight:500">· voie</span></b>'+d+'</button>'}).join("");
+ $("fhtk").innerHTML=K.map(function(k){var x=nx[k],d="";if(x){var t=new Date(x.np&&x.stand?x.t:x.t);d=x.np?'<small class="np">⛔ '+hm(t)+' '+SL("testrit · niet instappen","course d’essai · ne pas monter","Testfahrt · nicht einsteigen")+'</small>':x.pass?'<small class="ps">» '+hm(t)+' '+SL("doorrijdende trein","train sans arrêt","durchfahrender Zug")+'</small>':'<small>'+hm(t)+' '+esc(H.catTx?H.catTx(x.line.cat,false)+(x.line.nr||""):x.line.cat)+' '+esc(H.name(H.st(x.dest),false))+(x.cx?' · '+SL("vervalt","supprimé","entfällt"):'')+'</small>'}else d='<small class="no">'+SL("geen vertrek","aucun départ","keine Abfahrt")+'</small>';
+  return '<button type="button" data-tk="'+esc(k)+'" aria-pressed="'+(k===cur)+'"><b><i>'+esc(tshow(k))+'</i>'+SL("Spoor","Voie","Gleis")+'</b>'+d+'</button>'}).join("");
  W.classList.remove("hid");$("ftone").classList.add("hid")}
 setInterval(function(){var W=$("fhtw");if(W&&!W.classList.contains("hid")&&W.offsetParent)hsTracks()},30000);
 $("fhtk")&&$("fhtk").addEventListener("click",function(e){var b=e.target.closest("[data-tk]");if(!b)return;$("ft").value=b.dataset.tk;[].forEach.call($("fhtk").children,function(c){c.setAttribute("aria-pressed",String(c===b))})});
@@ -996,13 +1061,50 @@ $("olink").onclick=function(){var o=ownAll().find(function(x){return x.id===$("f
  var u=location.origin+location.pathname+"?"+q.toString(),fe=$("fe");
  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){fe.style.color="#bff2d4";fe.textContent="Link gekopieerd · Lien copié"},function(){fe.style.color="";fe.textContent=u});setTimeout(function(){fe.style.color=""},4000)};
 
+/* ---------- startscherm: één taal tegelijk (NL, FR of DE), los van de taal op het bord ---------- */
+var UL=(function(){try{var u=localStorage.getItem("hsri_ui");if(/^(nl|fr|de)$/.test(u||""))return u}catch(e){}try{var L0=HS.lang();return L0.de?"de":L0.fr&&!L0.nl?"fr":"nl"}catch(e){return"nl"}})();
+function SL(nl,fr,de){return UL==="fr"?fr:UL==="de"?(de||nl):nl}
+var UT={title:["HS Reisinformatie","Information voyageurs CFH","HE Reiseinformation"],sub:["Kies een station en een bord","Choisissez une gare et un écran","Wähle einen Bahnhof und eine Anzeige"],back:["‹ HS Diensten","‹ Services CFH","‹ HE Dienste"],
+ s1:["Station","Gare","Bahnhof"],s2:["Soort bord","Type d’écran","Art der Anzeige"],s3:["Taal op het bord","Langue de l’écran","Sprache der Anzeige"],
+ khs:["HS-station","Gare CFH","HE-Bahnhof"],khs2:["HS Net · dienstregeling","Réseau CFH · horaire","HE-Netz · Fahrplan"],kns:["NS-station","Gare NS","NS-Bahnhof"],kns2:["live","en direct","live"],kown:["Eigen (oud)","Propre (ancien)","Eigener (alt)"],kown2:["alleen dit apparaat","cet appareil","nur dieses Gerät"],
+ nsn:["Live vertrektijden van NS, elke 30 seconden ververst.","Horaires NS en direct, actualisés toutes les 30 secondes.","Live-Abfahrten der NS, alle 30 Sekunden aktualisiert."],
+ lw:["Automatisch","Automatique","Automatisch"],
+ bov:["Vertrekbord","Tableau des départs","Abfahrtstafel"],bov2:["Alle vertrekken","Tous les départs","Alle Abfahrten"],bpq:["Perronbord","Écran de quai","Bahnsteiganzeige"],bpq2:["Eén spoor, groot","Une voie, en grand","Ein Gleis, groß"],
+ bin:["Informatiebord","Écran d’information","Infotafel"],bin2:["Storingen en berichten","Perturbations et messages","Störungen und Meldungen"],bdm:["Dotmatrixbord","Écran à points","Punktmatrixanzeige"],bdm2:["Kleine stations","Petites gares","Kleine Bahnhöfe"],
+ dz4:["Perron · 4 vertrekken","Quai · 4 départs","Bahnsteig · 4 Abfahrten"],dz2:["Halte · 2 vertrekken","Halte · 2 départs","Haltestelle · 2 Abfahrten"],dzn:["Alleen voor HS-stations.","Uniquement pour les gares CFH.","Nur für HE-Bahnhöfe."],
+ fia:["Storingen en werkzaamheden tonen","Afficher perturbations et travaux","Störungen und Bauarbeiten zeigen"],
+ fian:["HS-station: storingen en werkzaamheden (nu en gepland) uit HS-net. NS-station: storingen en werkzaamheden van NS rond dit station.","Gare CFH : perturbations et travaux (en cours et prévus) du réseau CFH. Gare NS : perturbations et travaux NS autour de cette gare.","HE-Bahnhof: Störungen und Bauarbeiten (aktuell und geplant) aus dem HE-Netz. NS-Bahnhof: Störungen und Bauarbeiten der NS rund um diesen Bahnhof."],
+ ftx:["Eigen tekst NL (optioneel; lege regel = nieuw bericht)","Texte libre NL (facultatif ; ligne vide = nouveau message)","Eigener Text NL (optional; Leerzeile = neue Meldung)"],ftxf:["Eigen tekst FR (optioneel)","Texte libre FR (facultatif)","Eigener Text FR (optional)"],
+ dv1:["Eén spoor","Une voie","Ein Gleis"],dvn:["Bij DVM toont het perronbord de treinen van beide sporen; het spoor verschijnt zodra het kort voor vertrek bekend is.","Avec le DVM, l’écran affiche les trains des deux voies ; la voie apparaît dès qu’elle est connue.","Bei DVM zeigt die Anzeige die Züge beider Gleise; das Gleis erscheint, sobald es kurz vor Abfahrt feststeht."],
+ trk:["Spoor","Voie","Gleis"],pv:["Voorbeeld","Aperçu","Vorschau"],pvl:["zoals op het scherm","comme à l’écran","wie auf dem Bildschirm"],pve:["Kies een station om het bord te zien.","Choisissez une gare pour voir l’écran.","Wähle einen Bahnhof, um die Anzeige zu sehen."],
+ go:["Bord tonen","Afficher l’écran","Anzeige zeigen"],link:["🔗 Link kopiëren","🔗 Copier le lien","🔗 Link kopieren"],win:["↗ Nieuw venster","↗ Nouvelle fenêtre","↗ Neues Fenster"]};
+var UP={fhq:["Zoek een HS-station","Chercher une gare CFH","HE-Bahnhof suchen"],fs:["Bijv. Assen","P. ex. Assen","Z. B. Assen"]};
+function applyUL(){var i=UL==="fr"?1:UL==="de"?2:0;document.documentElement.lang=UL;[].forEach.call(document.querySelectorAll("#setup [data-t]"),function(e){var t=UT[e.dataset.t];if(t)e.textContent=t[i]});
+ [].forEach.call(document.querySelectorAll("#setup [data-tp]"),function(e){var t=UP[e.dataset.tp];if(t){e.placeholder=t[i];e.setAttribute("aria-label",t[i])}});
+ [].forEach.call($("ul").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.u===UL))});var dmb=$("fmdm");if(dmb&&dmb.disabled)dmb.title=SL("Alleen voor HS-stations","Uniquement pour les gares CFH","Nur für HE-Bahnhöfe");
+ document.title=SL("HS Reisinformatie","Information voyageurs CFH","HE Reiseinformation");hsRender();flNote()}
+$("ul").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;UL=b.dataset.u;try{localStorage.setItem("hsri_ui",UL)}catch(x){}applyUL()});
+/* HS-stations als doorzoekbare lijst (de select #fh blijft de waarde houden) */
+function hsRender(){var L=$("fhl"),S=$("fh");if(!L||!S)return;var q=($("fhq").value||"").trim().toLowerCase(),H=window.HS&&HS.net,cur=S.value,fr=UL==="fr";
+ var O=[].filter.call(S.options,function(o){return o.value});if(!O.length){L.innerHTML="";return}
+ var cats=function(id){var C={};try{H.lines().forEach(function(l){if(l.bus)return;if((l.stops||[]).some(function(x){return x.s===id}))C[String(H.lab(l,UL!=="nl")).split(" ")[0]]=1})}catch(e){}return Object.keys(C).slice(0,4)};
+ var GW={nl:SL("Nederlandstalig","néerlandophone","niederländischsprachig"),fr:SL("Franstalig","francophone","französischsprachig"),de:SL("Duitstalig","germanophone","deutschsprachig")};
+ var R=O.map(function(o){var st=H&&H.st(o.value),nm=st?(fr&&st.nf?st.nf:st.n):o.textContent,al=st?(st.n+" "+(st.nf||"")).toLowerCase():o.textContent.toLowerCase();return{o:o,st:st,nm:nm,al:al}}).filter(function(x){return !q||x.al.indexOf(q)>=0});
+ L.innerHTML=R.slice(0,80).map(function(x){var g=H&&H.gwLang?H.gwLang(x.o.value):null,nxs=H&&H.nxSt?H.nxSt(x.o.value):null;
+  return '<button type="button" role="option" data-h="'+esc(x.o.value)+'" aria-selected="'+(x.o.value===cur)+'">'+esc(x.nm)+'<span class="ch">'+cats(x.o.value).map(function(c){return '<i>'+esc(c)+'</i>'}).join("")+'</span><small'+(nxs?' class="nx"':'')+'>'+esc(nxs?(nxs.kind==="new"?SL("nieuw","nouvelle","neu"):SL("verdwijnt","disparaît","entfällt")):g&&GW[g]?GW[g]:"")+'</small></button>'}).join("")||'<p class="note">'+esc(SL("Geen station gevonden.","Aucune gare trouvée.","Kein Bahnhof gefunden."))+'</p>';if(!q){var sel=L.querySelector('[aria-selected="true"]');if(sel)L.scrollTop=Math.max(0,sel.offsetTop-L.offsetTop-60)}}
+$("fhl").addEventListener("click",function(e){var b=e.target.closest("[data-h]");if(!b)return;$("fh").value=b.dataset.h;$("fh").dispatchEvent(new Event("change",{bubbles:true}));hsRender()});
+$("fhq").addEventListener("input",hsRender);
+/* uitleg bij de taal op het bord */
+function flNote(){var E=$("fln");if(!E)return;var v=segVal("fl"),k=segVal("fk"),H=window.HS&&HS.net,id=$("fh").value,st=k==="hs"&&id&&H&&H.st(id),g=st&&H.gwLang?H.gwLang(id):null,LN={nl:SL("het Nederlands","néerlandais","Niederländisch"),fr:SL("het Frans","français","Französisch"),de:SL("het Duits","allemand","Deutsch")};
+ E.textContent=v!=="w"?"":g?SL(st.n+" ligt in een "+({nl:"Nederlandstalig",fr:"Franstalig",de:"Duitstalig"})[g]+" gewest: het bord is in "+LN[g]+".",(st.nf||st.n)+" se trouve dans une région "+({nl:"néerlandophone",fr:"francophone",de:"germanophone"})[g]+" : l’écran est en "+LN[g]+".",st.n+" liegt in einer "+({nl:"niederländischsprachigen",fr:"französischsprachigen",de:"deutschsprachigen"})[g]+" Region: die Anzeige ist auf "+LN[g]+"."):SL("Het bord wisselt om de 8 seconden tussen Nederlands en Frans.","L’écran alterne toutes les 8 secondes entre le néerlandais et le français.","Die Anzeige wechselt alle 8 Sekunden zwischen Niederländisch und Französisch.")}
+
 function setup(){$("setup").classList.remove("hid");$("stage").classList.add("hid");
  var last=null;try{last=JSON.parse(localStorage.getItem("hsri")||"null")}catch(e){}
- ownList(CFG.own||(last&&last.o));$("fkown").classList.toggle("hid",!ownAll().length);
+ applyUL();setTimeout(pvUpd,400);ownList(CFG.own||(last&&last.o));$("fkown").classList.toggle("hid",!ownAll().length);
  var PK=!!P.get("pick");kind(PK?(CFG.hs?"hs":"ns"):CFG.own||(last&&last.k==="own"&&ownAll().length)?"own":(CFG.hs||(last&&last.k==="hs"))?"hs":"ns");if(segVal("fk")==="hs")hsList(CFG.hs||(last&&last.h));
  seg("fm",(function(m){return PR_UIT&&m==="pr"?"pq":m})(PK?CFG.m:(last&&last.m)||CFG.m));$("fiw").classList.toggle("hid",segVal("fm")!=="in");$("fdzw").classList.toggle("hid",segVal("fm")!=="dm");seg("fdz",(last&&last.dz)||CFG.dz);$("ftx").value=CFG.tx||(last&&last.tx)||"";$("ftxf").value=CFG.txf||(last&&last.txf)||"";$("fia").checked=P.get("ia")?CFG.ia:!(last&&last.ia===0);seg("fl",(last&&last.l)||CFG.l);$("ft").value=PK?"":(last&&last.t)||CFG.t;$("ftw").classList.toggle("hid",!isPrV(segVal("fm")));if(PK&&CFG.n)$("fs").value=CFG.n;else if(last&&last.n)$("fs").value=last.n;
  fetch(API+"?stations=1").then(function(r){return r.json()}).then(function(j){STN=(j.stations||[]).filter(function(s){return s.l==="NL"||!s.l});
-  $("fsl").innerHTML=STN.map(function(s){return '<option value="'+esc(s.n)+'">'}).join("");dvmUI()}).catch(function(){if(segVal("fk")==="ns")$("fe").textContent="Stationslijst niet beschikbaar · Liste des gares indisponible"})}
+  $("fsl").innerHTML=STN.map(function(s){return '<option value="'+esc(s.n)+'">'}).join("");dvmUI()}).catch(function(){if(segVal("fk")==="ns")$("fe").textContent=SL("Stationslijst niet beschikbaar.","Liste des gares indisponible.","Bahnhofsliste nicht verfügbar.")})}
 $("fk").addEventListener("click",function(e){var b=e.target.closest("button");if(b)kind(b.dataset.v)});
 $("fm").addEventListener("click",function(e){var b=e.target.closest("button");if(!b||b.disabled)return;seg("fm",b.dataset.v);$("fdzw").classList.toggle("hid",b.dataset.v!=="dm");$("ftw").classList.toggle("hid",!isPrV(b.dataset.v));$("fiw").classList.toggle("hid",b.dataset.v!=="in");hsTracks()});
 $("fh").addEventListener("change",function(){$("ft").value="";hsTracks()});
@@ -1013,19 +1115,30 @@ $("fd").addEventListener("click",function(e){var b=e.target.closest("button");if
 $("fs").addEventListener("input",dvmUI);$("fs").addEventListener("change",dvmUI);$("fk").addEventListener("click",function(){setTimeout(dvmUI,0)});
 $("fl").addEventListener("click",function(e){var b=e.target.closest("button");if(b)seg("fl",b.dataset.v)});
 $("fdz").addEventListener("click",function(e){var b=e.target.closest("button");if(b)seg("fdz",b.dataset.v)});
-function inQ(q,m){if(m!=="in")return q;var a=$("ftx").value.trim(),b=$("ftxf").value.trim();if(a)q.set("tx",a.slice(0,1500));if(b)q.set("txf",b.slice(0,1500));if(!$("fia").checked)q.set("ia","0");
+function inQ(q,m,save){if(m!=="in")return q;var a=$("ftx").value.trim(),b=$("ftxf").value.trim();if(a)q.set("tx",a.slice(0,1500));if(b)q.set("txf",b.slice(0,1500));if(!$("fia").checked)q.set("ia","0");if(save===false)return q;
  try{var o=JSON.parse(localStorage.getItem("hsri")||"{}");o.tx=a;o.txf=b;o.ia=$("fia").checked?1:0;localStorage.setItem("hsri",JSON.stringify(o))}catch(x){}return q}
-$("sf").onsubmit=function(e){e.preventDefault();var m=segVal("fm"),l=segVal("fl"),t=ntrk($("ft").value).replace(/[^0-9A-Z-]/g,"").slice(0,7),q;
- if(m==="dm"&&segVal("fk")!=="hs"){$("fe").textContent="Het dotmatrixbord is alleen voor HS-stations · L’écran à points est réservé aux gares CFH";return}
- if(segVal("fk")==="hs"){var hid=$("fh").value;if(!hid){$("fe").textContent="Kies een HS-station · Choisissez une gare CFH";return}var hst=HS.net.st(hid);
-  var dz=segVal("fdz")||"4";try{localStorage.setItem("hsri",JSON.stringify({k:"hs",h:hid,m:m,l:l,t:t,dz:dz}))}catch(x){}q=new URLSearchParams({hs:hid,n:hst?hst.n:"",m:m,l:l});if(m==="dm"&&dz==="2")q.set("dz","2");if(isPrV(m)&&t)q.set("t",t);location.search=inQ(q,m).toString();return}
- if(segVal("fk")==="own"){var id=$("fo").value;if(!id){$("fe").textContent="Maak eerst een eigen station · Créez d’abord une gare";return}
-  try{localStorage.setItem("hsri",JSON.stringify({k:"own",o:id,m:m,l:l,t:t}))}catch(x){}q=new URLSearchParams({own:id,m:m,l:l})}
+function buildQ(save){$("fe").textContent="";var m=segVal("fm"),l=segVal("fl"),t=ntrk($("ft").value).replace(/[^0-9A-Z-]/g,"").slice(0,7),q,ST=function(k,v){if(!save)return;try{localStorage.setItem("hsri",JSON.stringify(v))}catch(x){}};
+ if(m==="dm"&&segVal("fk")!=="hs"){$("fe").textContent=SL("Het dotmatrixbord is alleen voor HS-stations.","L’écran à points est réservé aux gares CFH.","Die Punktmatrixanzeige gibt es nur für HE-Bahnhöfe.");return null}
+ if(segVal("fk")==="hs"){var hid=$("fh").value;if(!hid){$("fe").textContent=SL("Kies een HS-station.","Choisissez une gare CFH.","Wähle einen HE-Bahnhof.");return null}var hst=HS.net.st(hid);
+  var dz=segVal("fdz")||"4";ST(0,{k:"hs",h:hid,m:m,l:l,t:t,dz:dz});q=new URLSearchParams({hs:hid,n:hst?hst.n:"",m:m,l:l});if(m==="dm"&&dz==="2")q.set("dz","2");if(isPrV(m)&&t)q.set("t",t);return inQ(q,m,save)}
+ if(segVal("fk")==="own"){var id=$("fo").value;if(!id){$("fe").textContent=SL("Maak eerst een eigen station.","Créez d’abord une gare.","Lege zuerst einen eigenen Bahnhof an.");return null}
+  ST(0,{k:"own",o:id,m:m,l:l,t:t});q=new URLSearchParams({own:id,m:m,l:l})}
  else{var v=$("fs").value.trim().toLowerCase();
   var s=STN.find(function(x){return x.n.toLowerCase()===v})||STN.find(function(x){return (x.s||"").toLowerCase().split("|").indexOf(v)>=0})||STN.find(function(x){return x.c.toLowerCase()===v});
-  if(!s){$("fe").textContent="Kies een station uit de lijst · Choisissez une gare dans la liste";return}
-  try{localStorage.setItem("hsri",JSON.stringify({k:"ns",n:s.n,m:m,l:l,t:t}))}catch(x){}q=new URLSearchParams({s:s.c,n:s.n,m:m,l:l})}
- if(isPrV(m)&&t)q.set("t",t);location.search=inQ(q,m).toString()};
+  if(!s){if(save)$("fe").textContent=SL("Kies een station uit de lijst.","Choisissez une gare dans la liste.","Wähle einen Bahnhof aus der Liste.");return null}
+  ST(0,{k:"ns",n:s.n,m:m,l:l,t:t});q=new URLSearchParams({s:s.c,n:s.n,m:m,l:l})}
+ if(isPrV(m)&&t)q.set("t",t);return inQ(q,m,save)}
+$("sf").onsubmit=function(e){e.preventDefault();var q=buildQ(true);if(q)location.search=q.toString()};
+function boardUrl(q){return location.origin+location.pathname+"?"+q.toString()}
+$("flink").onclick=function(){var q=buildQ(false),b=this;if(!q)return;var u=boardUrl(q);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){b.textContent="✓ "+SL("Link gekopieerd","Lien copié","Link kopiert");setTimeout(applyUL,1800)}).catch(function(){prompt(SL("Kopieer de link","Copiez le lien","Link kopieren"),u)})};
+$("fwin").onclick=function(){var q=buildQ(true);if(q)window.open(boardUrl(q),"_blank","noopener")};
+/* voorbeeld: het echte bord in klein, zoals het op het scherm komt */
+var PVK="",PVT=0;function pvUpd(){clearTimeout(PVT);PVT=setTimeout(function(){var q=buildQ(false),B=$("pvb");if(!B)return;var key=q?q.toString():"";if(key===PVK)return;PVK=key;
+ var old=B.querySelector("iframe");if(old)old.remove();$("pve").hidden=!!q;$("pvs").textContent=q?(q.get("n")||"")+" · "+(($("fm").querySelector('[aria-pressed="true"] [data-t]')||{}).textContent||""):"";if(!q)return;
+ q.set("pv","1");var f=document.createElement("iframe");f.title=SL("Voorbeeld van het bord","Aperçu de l’écran","Vorschau der Anzeige");f.tabIndex=-1;f.setAttribute("aria-hidden","true");f.src=boardUrl(q);B.appendChild(f);pvFit()},350)}
+function pvFit(){var B=$("pvb"),f=B&&B.querySelector("iframe");if(f)f.style.transform="scale("+(B.clientWidth/1600)+")"}
+addEventListener("resize",pvFit);
+$("sf").addEventListener("click",function(){setTimeout(function(){pvUpd();flNote()},0)});$("sf").addEventListener("input",pvUpd);$("sf").addEventListener("change",function(){setTimeout(function(){pvUpd();flNote()},0)});
 
 if((CFG.s||CFG.own||CFG.hs)&&!P.get("pick"))startBoard();else setup(); /* pick=1: keuzescherm met station en bord al ingevuld (vanuit de zoekbalk), alleen het spoor kiezen */
 /* opnieuw passend maken zodra het lettertype (Outfit) geladen is */

@@ -41,6 +41,12 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   await p.waitForTimeout(400);
   ok(await p.evaluate(() => !document.getElementById("fmdm").disabled), "HS-station: dotmatrixbord te kiezen");
   await p.click("#fmdm"); ok(await p.evaluate(() => !document.getElementById("fdzw").classList.contains("hid")), "maatkeuze (perron/halte) verschijnt");
+  // startscherm: één taal tegelijk, live voorbeeld, lijst met HS-stations
+  await p.click('#ul [data-u="de"]'); ok(await p.evaluate(() => document.querySelector('[data-t="s2"]').textContent === "Art der Anzeige" && !/Soort|Type/.test(document.querySelector("#setup").innerText.slice(0, 400))), "startscherm in het Duits, zonder NL of FR erdoor");
+  await p.click('#ul [data-u="nl"]');
+  ok(await p.evaluate(() => document.querySelectorAll("#fhl [data-h]").length > 10), "HS-stations als lijst");
+  await p.fill("#fhq", "Pullos"); await p.click('#fhl [data-h="s4"]'); await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => { const f = document.querySelector("#pvb iframe"); return !!f && /pv=1/.test(f.src) && /hs=s4/.test(f.src) && /m=dm/.test(f.src); }), "live voorbeeld van het gekozen bord");
   ok(!p.errs.length, "keuzescherm zonder fouten" + (p.errs.length ? " (" + p.errs.join(" | ").slice(0, 300) + ")" : ""));
   await browser.close(); srv.close();
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);

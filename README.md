@@ -537,6 +537,12 @@ Maakt Instagram-plaatjes van meldingen op het HS-net. Tegel bij Diensten op de s
 - Alle teksten zijn aan te passen, in NL en FR apart.
 - Formaten: post (1080×1350) en story (1080×1920). Je kunt één plaatje downloaden of alle vier (NL/FR, post en story) in één keer.
 
+## HS Reisinformatie: startscherm (ontwerp A)
+
+- Twee kolommen: links **1 Station** (tabbladen HS-station / NS-station / eigen (oud); HS-stations als doorzoekbare lijst met de treinsoorten die er stoppen en het gewest) en **3 Taal op het bord** (Automatisch = taal van het gewest, bij NS om de 8 s NL/FR; of vast NL, FR, DE) met uitleg; rechts **2 Soort bord** als kaarten met een kleine schets (Vertrekbord, Perronbord, Informatiebord, Dotmatrixbord), de instellingen van dat bord, een **live voorbeeld** (het echte bord, verkleind, `pv=1`) en de knoppen *Bord tonen*, *Link kopiëren* en *Nieuw venster*.
+- Het startscherm zelf is in één taal tegelijk (NL, FR of DE, rechtsboven; bewaard als `hsri_ui`), los van de taal op het bord. Op de telefoon staat alles onder elkaar.
+- De borden zelf zijn niet veranderd.
+
 ## HS Reisinformatie: dotmatrixbord (`m=dm`, `hs-dotmatrix.js`)
 
 - Voor **kleinere HS-stations**, als keuze op het startscherm (*Dotmatrixbord*); alleen bij een HS-station (bij een NS-station is de knop uit).
