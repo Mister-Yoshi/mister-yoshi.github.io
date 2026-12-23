@@ -9,7 +9,7 @@ const now = Date.now(), d = (h) => now + h * 36e5, ymd = (t) => new Date(t).toIS
 NET.plan = [
   { id: "pw", type: "werkzaamheden", w: "tr", dis: [{ a: "s42", b: "s1138" }], from: d(48), until: d(90), nl: "Werkzaamheden tussen Lincolndam en Voors.", fr: "Travaux." },
   { id: "pk", type: "staking", w: "st", at: "s25", mode: "ds", from: d(-1), until: d(8), nl: "Staking in Turnhout.", fr: "Grève à Turnhout." },
-  { id: "pi", type: "info", from: d(30), until: d(200), nl: "Nieuwe dienstregeling vanaf zondag. Er rijden meer treinen tussen Rutledge en Voors.", fr: "Nouvel horaire dès dimanche. Plus de trains entre Rutledge et Voors." }];
+  { id: "pi", type: "info", from: d(30), until: d(200), nl: "Reisinformatie – Kerstperiode en jaarwisseling\nVan donderdag tot en met maandag kan het drukker zijn in de treinen van de HS. HST-reizigers wordt aangeraden om vooraf een zitplaats te reserveren.", fr: "Info voyageurs – Fêtes de fin d’année\nIl peut y avoir plus de monde dans les trains." }];
 NET.cal = [{ d: ymd(d(72)), n: "Koningsdag", t: "we", x2: 1, ln: (NET.ln || []).slice(0, 2).map((l) => l.id) }];
 const STAT = { type: "storing", at: "s25", mode: "ux", from: d(-2), until: 0, nl: "Storing in Turnhout.", fr: "Dérangement à Turnhout." };
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
@@ -37,14 +37,15 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(geo && geo.n > 10 && !geo.wet.length, "kustlijn geladen; alle " + (geo ? geo.n : 0) + " stations liggen op het land of aan de kust" + (geo && geo.wet.length ? " (in zee: " + geo.wet.join(", ") + ")" : ""));
   const probe = () => p.evaluate(() => { const c = document.getElementById("cv"), D = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let blue = 0, land = 0;
     for (let i = 0; i < D.length; i += 4 * 13) { if (D[i] < 100 && D[i + 2] > 230 && D[i + 1] > 100 && D[i + 1] < 150) blue++; if (D[i] < 40 && D[i + 1] < 50 && D[i + 2] > 45 && D[i + 2] < 90) land++; }
-    return { w: c.width, h: c.height, blue, land }; });
+    return { w: c.width, h: c.height, blue, land, map: !!(window.mkModel && mkModel() && mkModel().map) }; });
   for (const [v, t] of opts) {
     if (v === "own") continue;
     await p.selectOption("#o_m", v); await p.waitForTimeout(250);
     for (const f of ["sq", "pt", "st", "wd"]) {
       await p.click('[data-f="' + f + '"]'); await p.waitForTimeout(200);
       const q = await probe();
-      ok(q.blue > 50 && q.land > 200, t.split(" · ")[0] + " · " + f + ": plaatje " + q.w + "×" + q.h + " met sporen en land op het kaartje");
+      if (/^Reisinformatie/.test(t)) ok(!q.map, "Reisinformatie · " + f + ": geen kaartje (standaard)");
+      else ok(q.map && q.blue > 50 && q.land > 200, t.split(" · ")[0] + " · " + f + ": plaatje " + q.w + "×" + q.h + " met sporen en land op het kaartje");
       if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); const b64 = await p.evaluate(() => document.getElementById("cv").toDataURL("image/png").split(",")[1]); fs.writeFileSync(path.join(SHOTS, v.replace(/[^a-z0-9]/gi, "_") + "-" + f + ".png"), Buffer.from(b64, "base64")); }
     }
   }
@@ -61,6 +62,10 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   // Frans en Duits
   await p.click('[data-t="fr"]'); await p.waitForTimeout(250); ok(/#CFH/.test(await p.inputValue("#cap")), "Frans: bijschrift met #CFH");
   await p.click('[data-t="de"]'); await p.waitForTimeout(250); ok(!(await p.$("text=Dit plaatje lukte niet")), "Duits tekent zonder fout");
+  // reisinformatie: titel uit het bericht, hele tekst, dagen in plaats van tijden
+  await p.click('[data-t="nl"]'); await p.selectOption("#o_m", opts.find((o) => /^Reisinformatie/.test(o[1]))[0]); await p.waitForTimeout(250);
+  ok((await p.getAttribute("#o_ti", "placeholder")) === "Kerstperiode en jaarwisseling", "reisinformatie: titel 'Kerstperiode en jaarwisseling' uit het bericht");
+  ok(/zitplaats te reserveren\.$/.test(await p.getAttribute("#o_r0", "placeholder")), "reisinformatie: de hele tekst, niet afgekapt");
   // eigen bericht valt terug op het oude tekstplaatje
   await p.click('[data-t="nl"]'); await p.selectOption("#o_m", "own"); await p.waitForTimeout(250);
   ok(!!(await p.$("#o_type")), "eigen bericht: oude velden (soort, titel, tekst)");

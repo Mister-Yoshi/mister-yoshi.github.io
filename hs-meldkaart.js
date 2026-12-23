@@ -8,6 +8,10 @@
   var N = w.HS.net, I = w.HS.impact, GEO = null, GP = null;
   var TC = { storing: ["#ff4136", "#ff6b62", "#ff8a82"], werkzaamheden: ["#ffc917", "#ffc917", "#ffd95a"], staking: ["#b980ff", "#b980ff", "#d4b3ff"],
     nacht: ["#5b7cff", "#7fa2ff", "#9fb6ff"], informatie: ["#4d7cff", "#7fa2ff", "#9fb6ff"], info: ["#4d7cff", "#7fa2ff", "#9fb6ff"] };
+  var ICP = { "🚆": ["M7 3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM4 11h16M9 21l-2-4M15 21l2-4M8.5 14h.01M15.5 14h.01", "#ff8a82"],
+    "🚌": ["M6 3h12a2 2 0 0 1 2 2v12H4V5a2 2 0 0 1 2-2zM4 11h16M7 20v-3M17 20v-3M8 14h.01M16 14h.01", "#ffc917"],
+    "💡": ["M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z", "#3ee0a1"],
+    "🧭": ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM15.5 8.5l-2 5-5 2 2-5z", "#7fa2ff"] };
   var RI = { "🚆": "rgba(255,65,54,.2)", "🚌": "rgba(255,201,23,.18)", "💡": "rgba(31,211,138,.18)", "🧭": "rgba(77,124,255,.2)" };
 
   function T3(l, nl, fr) { return l === "fr" ? fr : l === "de" && w.HS.de && w.HSDE ? w.HS.de(nl) : nl; }
@@ -47,9 +51,12 @@
     var plan = T3(l, "Bekijk je reisadvies in de HS-reisplanner.", "Consultez votre itinéraire dans le planificateur CFH.");
     if (it.k === "info") {
       var t = String(it.tx[l === "fr" ? "fr" : "nl"] || "").trim(); if (l === "de" && w.HS.deFree) t = it.tx.de || t;
-      var m = t.match(/^(.{8,70}?[.!?:])(\s|$)/), hd = m ? m[1].replace(/[.:]$/, "") : (t.length <= 60 ? t : "");
+      t = t.replace(/^(reisinformatie|info(rmation)? voyageurs|reiseinformation|informatie)\s*[–:-]\s*/i, "");
+      var hd = "", rest = t, nl1 = t.indexOf("\n");
+      if (nl1 > 0 && nl1 <= 90) { hd = t.slice(0, nl1).trim(); rest = t.slice(nl1 + 1).trim(); }
+      else { var m = t.match(/^(.{8,70}?[.!?:])(\s|$)/); if (m) { hd = m[1].replace(/[.:]$/, ""); rest = t.slice(m[0].length).trim(); } else if (t.length <= 60) { hd = t; rest = ""; } }
+      hd = hd.replace(/^(reisinformatie|info(rmation)? voyageurs|reiseinformation|informatie)\s*[–:-]\s*/i, "").replace(/[.:]$/, "");
       o.title = hd || T3(l, "Reisinformatie", "Info voyageurs"); o.sub = "";
-      var rest = hd ? (m ? t.slice(m[0].length).trim() : "") : t;
       o.r = [{ on: rest ? 1 : 0, i: "💡", h: T3(l, "Wat verandert er?", "Ce qui change"), t: rest }, { on: 1, i: "🧭", h: T3(l, "Je reis", "Votre trajet"), t: plan }];
     } else {
       var c = it.c, ls = (c.ln || []).map(function (id) { var x = N.line(id); return x ? N.lab(x, l !== "nl") : ""; }).filter(Boolean);
@@ -173,20 +180,22 @@
       else { X.fillStyle = "#141c34"; rr(lx, ly - 10 * K, 26 * K, 20 * K, 5 * K); X.fill(); X.strokeStyle = "#1a4a8c"; X.lineWidth = 2 * K; X.stroke(); lx += 36 * K; }
       X.fillStyle = "#c9d3ea"; X.textBaseline = "middle"; X.fillText(g[1], lx, ly + 1 * K); X.textBaseline = "alphabetic"; lx += X.measureText(g[1]).width + 26 * K; });
   }
-  function titleFit(t, maxW, px, maxL) { var p = px, a; do { font(900, p); a = wrap(t, maxW); if (a.length <= maxL && a.every(function (s) { return X.measureText(s).width <= maxW; })) break; p -= 4; } while (p > 54); font(900, p); return { px: p, lines: wrap(t, maxW, maxL) }; }
+  function titleFit(t, maxW, px, maxL) { if (maxL > 2) { var two = titleFit(t, maxW, px, 2); if (two.px >= px * .72) return two; } var p = px, a; do { font(900, p); a = wrap(t, maxW); if (a.length <= maxL && a.every(function (s) { return X.measureText(s).width <= maxW; })) break; p -= 4; } while (p > 54); font(900, p); return { px: p, lines: wrap(t, maxW, maxL) }; }
   function dateBox(x, y, sm, big, col, h) { font(600, 22); var w1 = X.measureText(sm).width; font(700, 46, 1); var w2 = Math.max(w1, X.measureText(big).width) + 40 * K;
     X.fillStyle = col + "1f"; rr(x, y, w2, h, 16 * K); X.fill(); X.strokeStyle = col + "73"; X.lineWidth = 2 * K; X.stroke();
     font(600, 22); X.fillStyle = col; X.fillText(sm, x + 20 * K, y + 32 * K); font(700, 46, 1); X.fillStyle = "#eef3fc"; X.fillText(big, x + 20 * K, y + h - 16 * K); return w2; }
 
   function draw(ctx, w2, h2, M, opt) {
     opt = opt || {}; X = ctx; W = w2; H = h2; K = Math.min(W, H) / 1080;
-    var l = M.l, tall = H > W * 1.4, wide = W > H * 1.4, C = TC[M.type] || TC.info, PX = 70 * K;
+    var l = M.l, tall = H > W * 1.4, noMap = !M.map, wide = W > H * 1.4 && !noMap, C = TC[M.type] || TC.info, PX = 70 * K;
     X.fillStyle = "#060b1a"; X.fillRect(0, 0, W, H);
+    if (noMap) { var bg = X.createRadialGradient(W * .85, 0, 0, W * .85, 0, Math.max(W, H) * 1.05); bg.addColorStop(0, "#132248"); bg.addColorStop(.45, "#0a1230"); bg.addColorStop(1, "#060b1a"); X.fillStyle = bg; X.fillRect(0, 0, W, H); }
     /* kop opmeten: kicker, titel, ondertitel */
-    var textW = wide ? W * .42 - PX : W - 2 * PX, tP = titleFit(String(M.title || "").replace(/ ([–-]) /g, "\u00a0$1 "), wide ? textW : textW - 280 * K, tall ? 128 : wide ? 96 : 112, 2), tTop = (wide ? 120 : tall ? 150 : 110) * K;
+    var textW = wide ? W * .42 - PX : W - 2 * PX, tP = titleFit(String(M.title || "").replace(/ ([–-]) /g, "\u00a0$1 "), wide ? textW : noMap ? Math.min(textW - 200 * K, W * .78 - PX) : textW - 280 * K, tall ? 128 : wide ? 96 : noMap ? 104 : 112, noMap ? 3 : 2), tTop = (wide ? 120 : tall ? 150 : 110) * K;
     var subL = []; font(700, tall ? 40 : 34); if (M.sub) subL = wrap(M.sub, textW - (wide ? 0 : 60 * K), 2);
     var yT = tTop + 46 * K + tP.px * .82 * K, textBottom = yT + (tP.lines.length - 1) * tP.px * 1.02 * K + (subL.length ? 18 * K + subL.length * (tall ? 50 : 44) * K : 0);
     /* kaart */
+    if (!noMap) {
     var heroH = wide ? H : Math.round(H * (tall ? .52 : H > W * 1.1 ? .54 : .52)), R = wide ? { x: W * .36, y: 0, w: W * .64, h: H } : { x: 0, y: 0, w: W, h: heroH };
     var lgY = wide ? H - 40 * K : heroH - 22 * K, lgX = wide ? R.x + 40 * K : PX, LG = legend(M, lgX, lgY, true);
     var G = wide ? { x: R.x + R.w * .3, y: 90 * K, w: R.w * .64, h: H - 90 * K - 110 * K } : { x: PX, y: Math.max(heroH * (tall ? .38 : .42), textBottom + 40 * K), w: W - 2 * PX, h: 0 };
@@ -197,6 +206,7 @@
     if (wide) { gr = X.createLinearGradient(R.x, 0, R.x + R.w * .45, 0); gr.addColorStop(0, "rgba(6,11,26,1)"); gr.addColorStop(.55, "rgba(6,11,26,.55)"); gr.addColorStop(1, "rgba(6,11,26,0)"); X.fillStyle = gr; X.fillRect(R.x, 0, R.w * .45, H); }
     else { var tb = Math.min(heroH * .7, textBottom + 30 * K); gr = X.createLinearGradient(0, 0, 0, heroH); gr.addColorStop(0, "rgba(6,11,26,.96)"); gr.addColorStop(Math.min(.9, tb / heroH * .7), "rgba(6,11,26,.72)"); gr.addColorStop(Math.min(.95, tb / heroH + .06), "rgba(6,11,26,0)"); gr.addColorStop(.86, "rgba(6,11,26,0)"); gr.addColorStop(1, "rgba(6,11,26,.92)"); X.fillStyle = gr; X.fillRect(0, 0, W, heroH); }
     legend(M, lgX, lgY);
+    }
     blocks(tall);
     /* kicker, titel, ondertitel */
     var ky = tTop; X.fillStyle = C[1]; X.beginPath(); X.moveTo(PX + 8 * K, ky - 12 * K); X.lineTo(PX + 40 * K, ky - 12 * K); X.lineTo(PX + 32 * K, ky + 2 * K); X.lineTo(PX, ky + 2 * K); X.closePath(); X.fill();
@@ -204,11 +214,15 @@
     font(900, tP.px); X.fillStyle = "#eef3fc"; tP.lines.forEach(function (s, i) { X.fillText(s, PX, yT + i * tP.px * 1.02 * K); });
     var sy = yT + (tP.lines.length - 1) * tP.px * 1.02 * K; font(700, tall ? 40 : 34); X.fillStyle = C[2]; subL.forEach(function (s) { sy += (tall ? 50 : 44) * K; X.fillText(s, PX, sy); });
     /* tijd */
-    var y = wide ? Math.max(textBottom + 40 * K, 330 * K) : heroH + 8 * K, bh = 96 * K, x = PX;
-    var mid = function (t) { var q = new Date(t); return q.getHours() === 0 && q.getMinutes() === 0; };
-    if (M.from && M.until && mid(M.from) && mid(M.until)) { /* hele dagen: geen 00:00 tonen */
-      var last = M.until - 864e5; x += dateBox(x, y, last > M.from ? T3(l, "van", "du") : T3(l, "hele dag", "toute la journée"), I.dayTx(M.from, l), C[1], bh) + 22 * K;
-      if (last > M.from) { font(700, 40); X.fillStyle = "#9fb3ff"; X.fillText("→", x, y + bh / 2 + 14 * K); x += 66 * K; dateBox(x, y, T3(l, "tot en met", "au"), I.dayTx(last, l), C[1], bh); } }
+    var sY = textBottom + tP.px * .26 * K + 16 * K;
+    if (noMap) { X.fillStyle = "#ff4136"; X.fillRect(PX, sY, 40 * K, 5 * K); X.fillStyle = "#4d7cff"; X.fillRect(PX + 40 * K, sY, 40 * K, 5 * K); X.fillStyle = "#a5a8ab"; X.fillRect(PX + 80 * K, sY, 40 * K, 5 * K); }
+    var y = noMap ? sY + 40 * K : wide ? Math.max(textBottom + 40 * K, 330 * K) : heroH + 8 * K, bh = 96 * K, x = PX;
+    /* een periode van een dag of langer als dagen (geen 00:00 of 02:00); de laatste dag eindigt pas als het na 06:00 is */
+    var dayStart = function (t) { var q = new Date(t); q.setHours(0, 0, 0, 0); return q.getTime(); };
+    var lastDay = M.until ? (new Date(M.until).getHours() < 6 ? dayStart(M.until - 864e5) : dayStart(M.until)) : 0;
+    if (M.from && M.until && M.until - M.from >= 20 * 36e5) {
+      var last = lastDay; x += dateBox(x, y, last > dayStart(M.from) ? T3(l, "van", "du") : T3(l, "hele dag", "toute la journée"), I.dayTx(M.from, l), C[1], bh) + 22 * K;
+      if (last > dayStart(M.from)) { font(700, 40); X.fillStyle = "#9fb3ff"; X.fillText("→", x, y + bh / 2 + 14 * K); x += 66 * K; dateBox(x, y, T3(l, "tot en met", "au"), I.dayTx(last, l), C[1], bh); } }
     else if (M.from) { x += dateBox(x, y, I.dayTx(M.from, l), I.hmTx(M.from, l), C[1], bh) + 22 * K; font(700, 40); X.fillStyle = "#9fb3ff"; X.fillText("→", x, y + bh / 2 + 14 * K); x += 66 * K;
       if (M.until) dateBox(x, y, I.dayTx(M.until, l), I.hmTx(M.until, l), C[1], bh); else if (M.type !== "info") { font(700, tall ? 38 : 34); X.fillStyle = "#eef3fc"; X.fillText(T3(l, "tot nader bericht", "jusqu’à nouvel ordre"), x, y + bh / 2 + 12 * K); } }
     y += bh + (tall ? 44 : 30) * K;
@@ -220,11 +234,11 @@
     font(700, 22, 1); X.fillStyle = "#ffc917"; X.textAlign = "right"; X.fillText(l === "fr" ? "#CFH" : "#HS", (wide ? W * .36 - 10 * K : W - PX), fy + 6 * K); X.textAlign = "left";
     /* regels: zo groot als past */
     var rows = (opt.rows || M.rows).filter(function (r) { return r.on !== 0 && (r.h || r.t); }), colW = (wide ? W * .36 + 40 * K : W - PX) - PX, avail = footTop - 24 * K - y;
-    var fitRows = function (s) { var ic = 54 * s * K, hs = 29 * s, ps = 24 * s, gap = 18 * s * K, L = []; rows.forEach(function (r) { font(500, ps); var pl = wrap(r.t, colW - ic - 22 * K, 4); L.push({ r: r, pl: pl, h: Math.max(ic, (r.h ? hs * 1.2 * K : 0) + pl.length * ps * 1.32 * K) }); });
+    var fitRows = function (s) { var ic = 54 * s * K, hs = 29 * s, ps = 24 * s, gap = 18 * s * K, L = []; rows.forEach(function (r) { font(500, ps); var pl = wrap(r.t, colW - ic - 22 * K, 10); L.push({ r: r, pl: pl, h: Math.max(ic, (r.h ? hs * 1.2 * K : 0) + pl.length * ps * 1.32 * K) }); });
       return { L: L, ic: ic, hs: hs, ps: ps, gap: gap, H: L.reduce(function (a, b) { return a + b.h; }, 0) + Math.max(0, L.length - 1) * gap }; };
-    var best = fitRows(1); for (var s = tall ? 1.45 : M.map ? 1.15 : 1.5; s >= .8; s -= .05) { var t = fitRows(s); if (t.H <= avail) { best = t; break; } best = t; }
+    var best = fitRows(1); for (var s = noMap ? (W > H * 1.4 ? 1.2 : tall ? 2 : 1.7) : tall ? 1.45 : 1.15; s >= .7; s -= .05) { var t = fitRows(s); if (t.H <= avail) { best = t; break; } best = t; }
     while (best.L.length > 1 && best.H > avail) { rows = rows.slice(0, -1); best = fitRows(.85); }
-    best.L.forEach(function (o) { var r = o.r; X.fillStyle = RI[r.i] || "rgba(77,124,255,.2)"; rr(PX, y, best.ic, best.ic, 14 * K); X.fill(); X.font = Math.round(best.ic * .5) + "px system-ui,sans-serif"; X.textAlign = "center"; X.textBaseline = "middle"; X.fillText(r.i, PX + best.ic / 2, y + best.ic / 2 + 2 * K); X.textAlign = "left"; X.textBaseline = "alphabetic";
+    best.L.forEach(function (o) { var r = o.r; X.fillStyle = RI[r.i] || "rgba(77,124,255,.2)"; rr(PX, y, best.ic, best.ic, 14 * K); X.fill(); var ip = ICP[r.i] || ICP["💡"]; X.save(); X.translate(PX + best.ic * .2, y + best.ic * .2); X.scale(best.ic * .6 / 24, best.ic * .6 / 24); X.strokeStyle = ip[1]; X.lineWidth = 2.1; X.lineCap = "round"; X.lineJoin = "round"; try { X.stroke(new Path2D(ip[0])); } catch (e) {} X.restore();
       var yy = y, tx = PX + best.ic + 20 * K; if (r.h) { font(800, best.hs); X.fillStyle = "#eef3fc"; yy += best.hs * .95 * K; X.fillText(r.h, tx, yy); } font(500, best.ps); X.fillStyle = "#c9d3ea"; o.pl.forEach(function (s2) { yy += best.ps * 1.32 * K; X.fillText(s2, tx, yy); }); y += o.h + best.gap; });
   }
   w.HSMeldkaart = { load: load, list: list, model: model, draw: draw, label: label, kind: kind, TC: TC, _geo: function () { return GP; } };
