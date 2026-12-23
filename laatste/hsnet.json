@@ -1,5 +1,5 @@
 {
- "gemaakt": "2026-12-22",
+ "gemaakt": "2026-12-23",
  "net": {
   "cal": [
    {
@@ -18812,15 +18812,15 @@
   "ats": [
    "qmxhhn0y1"
   ],
-  "de": "Bauarbeiten in Hoogezand wegen Arbeiten an der Oberleitung. Die Züge fahren ohne Halt durch Hoogezand. Ersatzbusse fahren von und nach Hoogezand. Dauer unbekannt.",
+  "de": "Störung in Hoogezand wegen eines Polizeieinsatzes. Die Züge fahren ohne Halt durch Hoogezand. Ersatzbusse fahren von und nach Hoogezand. Dauer unbekannt.",
   "dis": [],
-  "fr": "Travaux à Hoogezand en raison de travaux sur la caténaire. Les trains passent sans s’arrêter à Hoogezand. Des bus de remplacement desservent Hoogezand. Durée inconnue.",
+  "fr": "Perturbation à Hoogezand en raison d’une intervention de police. Les trains passent sans s’arrêter à Hoogezand. Des bus de remplacement desservent Hoogezand. Durée inconnue.",
   "hsl": [],
   "ln": [],
   "mode": "ds",
-  "nl": "Werkzaamheden in Hoogezand door werkzaamheden aan de bovenleiding. Treinen rijden door zonder te stoppen in Hoogezand. Er rijden vervangende bussen van en naar Hoogezand. Duur onbekend.",
-  "r": "bovenl",
-  "t": 1797930574148,
-  "type": "werkzaamheden"
+  "nl": "Storing in Hoogezand door politie-inzet. Treinen rijden door zonder te stoppen in Hoogezand. Er rijden vervangende bussen van en naar Hoogezand. Duur onbekend.",
+  "r": "pol",
+  "t": 1797954505650,
+  "type": "storing"
  }
 }
