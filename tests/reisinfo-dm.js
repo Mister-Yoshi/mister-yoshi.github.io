@@ -18,12 +18,12 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
       if (/workers\.dev/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/hsnet/.test(u) ? { ok: true, net: NET } : /hsstatus/.test(u) ? { ok: true, status: stat } : /stations/.test(u) ? { ok: true, stations: [{ n: "Assen", c: "ASN", l: "NL" }] } : { ok: true }) });
       return r.fulfill({ status: 200, contentType: "text/plain", body: "" }); });
     const p = await ctx.newPage(); p.errs = []; p.on("pageerror", (e) => p.errs.push(e.message)); return p; };
-  const lit = (p, y0, y1) => p.evaluate(([a, b]) => { const c = document.querySelector("#dm canvas"); if (!c) return { amber: 0, red: 0 }; const X = c.getContext("2d"), h = c.height, D = X.getImageData(0, Math.round(h * a), c.width, Math.round(h * (b - a))).data; let am = 0, rd = 0;
-    for (let i = 0; i < D.length; i += 4) { if (D[i] === 255 && D[i + 1] === 178 && D[i + 2] === 26) am++; if (D[i] === 255 && D[i + 1] === 65 && D[i + 2] === 54) rd++; } return { amber: am, red: rd, w: c.width, h }; }, [y0, y1]);
+  const lit = (p, y0, y1) => p.evaluate(([a, b]) => { const c = document.querySelector("#dm canvas"); if (!c) return { amber: 0, red: 0, white: 0 }; const X = c.getContext("2d"), h = c.height, D = X.getImageData(0, Math.round(h * a), c.width, Math.round(h * (b - a))).data; let am = 0, rd = 0, wh = 0;
+    for (let i = 0; i < D.length; i += 4) { if (D[i] === 255 && D[i + 1] === 189 && D[i + 2] === 31) am++; if (D[i] === 255 && D[i + 1] === 74 && D[i + 2] === 61) rd++; if (D[i] === 244 && D[i + 1] === 247 && D[i + 2] === 255) wh++; } return { amber: am, red: rd, white: wh, w: c.width, h }; }, [y0, y1]);
   let p = await mk(STAT);
   await p.goto(base + "hs_reisinformatie.html?hs=s4&n=Pullos&m=dm&l=nl"); await p.waitForTimeout(2500);
   ok(await p.evaluate(() => !document.getElementById("dm").classList.contains("hid") && !!document.querySelector("#dm canvas")), "m=dm toont het dotmatrixbord");
-  let q = await lit(p, .2, .85); ok(q.amber > 600, "vertrekregels branden in amber (" + q.amber + " pixels)");
+  let q = await lit(p, .2, .85); ok(q.amber > 600, "vertrektijden branden in amber (" + q.amber + " pixels)"); ok(q.white > 600, "bestemmingen branden wit (" + q.white + " pixels)");
   q = await lit(p, .86, 1); ok(q.red > 200, "storing staat rood in de meldingsband");
   ok(await p.evaluate(() => document.querySelector(".dm-br").textContent === "Hoggynesische Spoorwegen"), "naam van HS op de kast");
   ok(await p.evaluate(() => document.getElementById("hsbar") ? document.getElementById("hsbar").classList.contains("hid") || !document.body.classList.contains("sbar") : true), "geen gewone storingsbalk over het dotmatrixbord");
