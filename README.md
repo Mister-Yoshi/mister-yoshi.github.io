@@ -547,8 +547,8 @@ Maakt Instagram-plaatjes van meldingen op het HS-net. Tegel bij Diensten op de s
 
 - Voor **kleinere HS-stations**, als keuze op het startscherm (*Dotmatrixbord*); alleen bij een HS-station (bij een NS-station is de knop uit).
 - Grafietkast met het HS-logo en de naam (HS / CFH) op de kast; in het scherm alleen lampjes: amber, warm wit en rood. Geen schuine vormen in het scherm.
-- Alles punt voor punt: het bord wordt op een klein canvas getekend (1 pixel = 1 lampje, elke regel 20 lampjes hoog) en daarna lampje voor lampje in de kleur die erop staat.
-- **Perron** (standaard): kopregel met station, "Vertrek" en klok; vier vertrekken met soort in een kadertje, bestemming (om de 4 s afgewisseld met de via-stations), vertrektijd, spoor in een kadertje (wit = gewijzigd), aftelbalk van zes vakjes in het laatste kwartier (of "+5" bij vertraging) en minuten ("nu" bij vertrek); onderin een meldingsband (storing/staking rood en lopend, werkzaamheden en reisinformatie amber, anders de datum).
+- Alles punt voor punt: het bord wordt op een klein canvas getekend (1 pixel = 1 lampje). De lampjes zijn ongeveer 2,6 beeldpunten groot; het aantal lampjes past zich aan het scherm aan (op een gewoon scherm ruim 25 lampjes per regel), zodat de letters scherp en leesbaar blijven en daarna lampje voor lampje in de kleur die erop staat.
+- **Perron** (standaard): kopregel met station, "Vertrek" en klok; vier vertrekken met soort in een kadertje, bestemming (4 s, daarna **alle tussenstops**; past dat niet, dan schuift de tekst rustig naar links en blijft hij aan het eind staan), vertrektijd, spoor in een kadertje (wit = gewijzigd), aftelbalk van zes vakjes in het laatste kwartier (of "+5" bij vertraging) en minuten ("nu" bij vertrek); onderin een meldingsband (storing/staking rood en lopend, werkzaamheden en reisinformatie amber, anders de datum).
 - **Halte** (`dz=2`): kopregel en twee vertrekken met spoor en minuten.
 - Taal per gewest zoals de andere borden: NL/FR/DE ("vervalt / supprimé / entfällt", "via / über", "14h32" in het Frans, TGV in FR/DE).
 - Test: `tests/reisinfo-dm.js`.
