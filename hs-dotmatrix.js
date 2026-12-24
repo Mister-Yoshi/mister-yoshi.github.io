@@ -3,7 +3,7 @@
    Alles wordt eerst op een klein canvas getekend (1 pixel = 1 lampje) en daarna lampje voor lampje in de kleur die erop staat.
    Twee maten: groot (4 vertrekken, aftelbalk, meldingsband) en halte (2 vertrekken, alleen minuten).
    Gebruik: HSDot.mount(el) en daarna HSDot.set(model) zo vaak als nodig; de module tekent zelf (wisselen bestemming/via, lopende melding).
-   model = { size:"4"|"2", lang:"nl"|"fr"|"de", st, brand, clock, head, rows:[{k,nr,dest,via,tm,tr,ch,x,min,dl}] (nr: treinnummer, wisselt in het kadertje met de soort), msg:{t,red}|null, none, snow: 0-3 (sneeuwvlokjes in de onderste balk) } */
+   model = { size:"4"|"2", lang:"nl"|"fr"|"de", st, brand, clock, head, rows:[{k,nr,dest,via,tm,tr,ch,x,min,dl}] (nr: treinnummer, wisselt in het kadertje met de soort), msg:{t,red}|null, none, logo: "ns" (NS-logo op de kast), snow: 0-3 (sneeuwvlokjes in de onderste balk) } */
 (function (w) {
   "use strict";
   var F = "Outfit, system-ui, sans-serif", AM = "#ffbd1f", WH = "#f4f7ff", RD = "#ff4a3d", YL = "#ffe14d", BL = "#5b8cff", BH = "#8fb0ff"; /* kleuren B: bestemming wit, tijden amber, vertraging geel, soort HS-blauw, vervallen rood */
@@ -82,7 +82,7 @@
     P = pp; CV.width = P * C; CV.height = P * R; CV.style.width = (P * C / dpr / (kk || 1)) + "px"; /* hele pixels per lampje: geen restjes bij het opnieuw tekenen */ PREV = null; render(true);
   }
   function mount(el) {
-    EL = el; el.innerHTML = '<div class="dm-case"><div class="dm-scr"><canvas></canvas></div><svg class="dm-lg" viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg><span class="dm-br"></span></div>';
+    EL = el; el.innerHTML = '<div class="dm-case"><div class="dm-scr"><canvas></canvas></div><svg class="dm-lg" viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg><img class="dm-lg dm-ns" src="images/ns-logo-wit.png" alt="" hidden><span class="dm-br"></span></div>';
     CV = el.querySelector("canvas");
     var RM = w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
     clearInterval(PH); clearInterval(TICK);
@@ -99,6 +99,8 @@
   function set(m) {
     var resize = !M || M.size !== m.size; M = m; if (EL) EL.className = "dm-wrap dm-" + (m.size === "2" ? "s" : "l");
     var br = EL && EL.querySelector(".dm-br"); if (br) br.textContent = m.brand || "";
+    /* NS-station: het NS-logo (wit) in plaats van het HS-logo */
+    if (EL) { var ns = m.logo === "ns", sv = EL.querySelector("svg.dm-lg"), im = EL.querySelector("img.dm-ns"); if (sv) sv.style.display = ns ? "none" : ""; if (im) im.hidden = !ns; EL.classList.toggle("dm-nsb", ns); }
     if (resize) size(); else render();
   }
   w.HSDot = { mount: mount, set: set, size: size, model: function () { return M; }, _paint: function () { return G; } };

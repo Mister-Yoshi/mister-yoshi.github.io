@@ -45,10 +45,12 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(dm.msg && dm.msg.t && !/\b(Treinen|treinen|rijden|keert|keren|Vervangende|bussen|tussen|Storing)\b/.test(dm.msg.t), "Duits: meldingsband zonder Nederlandse woorden");
   ok(dm.rows.every((r) => !/^(HST)$/.test(r.k)), "Duits: TGV in plaats van HST");
   ok(!p.errs.length, "geen JavaScript-fouten" + (p.errs.length ? " (" + p.errs.join(" | ").slice(0, 300) + ")" : ""));
-  // keuzescherm: alleen bij HS-station
+  // keuzescherm: bij HS- en NS-stations, niet bij een eigen station
   p = await mk(null); await p.goto(base + "hs_reisinformatie.html?pick=1"); await p.waitForTimeout(1500);
   await p.evaluate(() => { const b = document.querySelector('#fk [data-v="ns"]'); b && b.click(); });
-  ok(await p.evaluate(() => document.getElementById("fmdm").disabled), "NS-station: dotmatrixbord niet te kiezen");
+  ok(await p.evaluate(() => !document.getElementById("fmdm").disabled), "NS-station: dotmatrixbord te kiezen");
+  await p.evaluate(() => { const b = document.querySelector('#fk [data-v="own"]'); b && b.click(); });
+  ok(await p.evaluate(() => !document.querySelector('#fk [data-v="own"]') || document.getElementById("fmdm").disabled), "eigen station: dotmatrixbord niet te kiezen");
   await p.evaluate(() => { document.querySelector('#fk [data-v="hs"]').click(); });
   await p.waitForTimeout(400);
   ok(await p.evaluate(() => !document.getElementById("fmdm").disabled), "HS-station: dotmatrixbord te kiezen");
@@ -60,6 +62,24 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   await p.fill("#fhq", "Pullos"); await p.click('#fhl [data-h="s4"]'); await p.waitForTimeout(1200);
   ok(await p.evaluate(() => { const f = document.querySelector("#pvb iframe"); return !!f && /pv=1/.test(f.src) && /hs=s4/.test(f.src) && /m=dm/.test(f.src); }), "live voorbeeld van het gekozen bord");
   ok(!p.errs.length, "keuzescherm zonder fouten" + (p.errs.length ? " (" + p.errs.join(" | ").slice(0, 300) + ")" : ""));
+  // NS-station: echte NS-vertrektijden (hier nep-Worker), NS-logo en naam op de kast, geen HS-meldingen
+  { const t0 = Date.now(), iso = (m) => new Date(t0 + m * 6e4).toISOString().replace(/\.\d+Z$/, "+0000");
+    const NSD = { payload: { departures: [
+      { direction: "Groningen", plannedDateTime: iso(9), actualDateTime: iso(9), plannedTrack: "2", product: { categoryCode: "IC", number: "537", shortCategoryName: "NS Intercity" }, routeStations: [{ mediumName: "Haren" }], cancelled: false },
+      { direction: "Zwolle", plannedDateTime: iso(15), actualDateTime: iso(18), plannedTrack: "1", product: { categoryCode: "IC", number: "538", shortCategoryName: "NS Intercity" }, routeStations: [{ mediumName: "Beilen" }, { mediumName: "Hoogeveen" }], cancelled: false } ] } };
+    const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+    await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url();
+      if (/workers\.dev/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/hsnet/.test(u) ? { ok: true, net: NET } : /hsstatus/.test(u) ? { ok: true, status: STAT } : /stations/.test(u) ? { ok: true, stations: [{ n: "Assen", c: "ASN", l: "NL" }] } : /disruptions/.test(u) ? [] : NSD) });
+      return r.fulfill({ status: 200, contentType: "text/plain", body: "" }); });
+    const q2 = await ctx.newPage(), e2 = []; q2.on("pageerror", (e) => e2.push(e.message)); await q2.goto(base + "hs_reisinformatie.html?s=ASN&n=Assen&m=dm&l=nl"); await q2.waitForTimeout(3000);
+    const M = await q2.evaluate(() => { const m = HSDot.model(); return { st: m.st, logo: m.logo, brand: m.brand, n: m.rows.length, k: m.rows.map((r) => r.k + "/" + r.nr).join(","), msg: m.msg && m.msg.t, red: m.msg && m.msg.red,
+      img: !document.querySelector("#dm img.dm-ns").hidden, svg: getComputedStyle(document.querySelector("#dm svg.dm-lg")).display, br: document.querySelector(".dm-br").textContent }; });
+    ok(M.st === "Assen" && M.n === 2 && M.k === "IC/537,IC/538", "NS-station: NS-vertrektijden op het dotmatrixbord (" + M.k + ")");
+    ok(M.logo === "ns" && M.img && M.svg === "none" && M.br === "Nederlandse Spoorwegen", "NS-station: NS-logo en 'Nederlandse Spoorwegen' op de kast");
+    ok(!M.red && /december|januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november/.test(M.msg || ""), "NS-station: alleen de datum onderaan, geen HS-storing");
+    ok(!e2.length, "NS-dotmatrixbord zonder fouten" + (e2.length ? ": " + e2.join(" | ") : ""));
+    if (SHOTS) await q2.screenshot({ path: path.join(SHOTS, "dm-ns.png") });
+    await ctx.close(); }
   await browser.close(); srv.close();
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
