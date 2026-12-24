@@ -200,7 +200,7 @@
     /* kop opmeten: kicker, titel, ondertitel */
     var textW = wide ? W * .42 - PX : W - 2 * PX, tP = titleFit(String(M.title || "").replace(/ ([–-]) /g, "\u00a0$1 "), wide ? textW : noMap ? Math.min(textW - 200 * K, W * .78 - PX) : textW - 280 * K, tall ? 128 : wide ? 96 : noMap ? 104 : 112, noMap ? 3 : 2), tTop = (wide ? 120 : tall ? 150 : 110) * K;
     var subL = []; font(700, tall ? 40 : 34); if (M.sub) subL = wrap(M.sub, textW - (wide ? 0 : 60 * K), 2);
-    var yT = tTop + 46 * K + tP.px * .82 * K, textBottom = yT + (tP.lines.length - 1) * tP.px * 1.02 * K + (subL.length ? 18 * K + subL.length * (tall ? 50 : 44) * K : 0);
+    var SUB0 = tP.px * .27 * K + (tall ? 40 : 34) * .92 * K + 8 * K, yT = tTop + 46 * K + tP.px * .82 * K, textBottom = yT + (tP.lines.length - 1) * tP.px * 1.02 * K + (subL.length ? 18 * K + SUB0 - (tall ? 50 : 44) * K + subL.length * (tall ? 50 : 44) * K : 0);
     /* kaart */
     if (!noMap) {
     var heroH = wide ? H : Math.round(H * (tall ? .52 : H > W * 1.1 ? .54 : .52)), R = wide ? { x: W * .36, y: 0, w: W * .64, h: H } : { x: 0, y: 0, w: W, h: heroH };
@@ -219,7 +219,7 @@
     var ky = tTop; X.fillStyle = C[1]; X.beginPath(); X.moveTo(PX + 8 * K, ky - 12 * K); X.lineTo(PX + 40 * K, ky - 12 * K); X.lineTo(PX + 32 * K, ky + 2 * K); X.lineTo(PX, ky + 2 * K); X.closePath(); X.fill();
     font(800, 24); X.save(); try { X.letterSpacing = (3 * K) + "px"; } catch (e) {} X.fillText(String(M.chip || "").toUpperCase(), PX + 54 * K, ky + 2 * K); X.restore();
     font(900, tP.px); X.fillStyle = "#eef3fc"; tP.lines.forEach(function (s, i) { X.fillText(s, PX, yT + i * tP.px * 1.02 * K); });
-    var sy = yT + (tP.lines.length - 1) * tP.px * 1.02 * K; font(700, tall ? 40 : 34); X.fillStyle = C[2]; subL.forEach(function (s) { sy += (tall ? 50 : 44) * K; X.fillText(s, PX, sy); });
+    var sy = yT + (tP.lines.length - 1) * tP.px * 1.02 * K; font(700, tall ? 40 : 34); X.fillStyle = C[2]; subL.forEach(function (s, i) { sy += i ? (tall ? 50 : 44) * K : SUB0; X.fillText(s, PX, sy); }); /* eerste regel onder de staarten van de titel (g, j, p) */
     /* tijd */
     var sY = textBottom + tP.px * .26 * K + 16 * K;
     if (noMap) { X.fillStyle = "#ff4136"; X.fillRect(PX, sY, 40 * K, 5 * K); X.fillStyle = "#4d7cff"; X.fillRect(PX + 40 * K, sY, 40 * K, 5 * K); X.fillStyle = "#a5a8ab"; X.fillRect(PX + 80 * K, sY, 40 * K, 5 * K); }
