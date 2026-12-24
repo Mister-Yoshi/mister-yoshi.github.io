@@ -513,6 +513,15 @@ Beeldstudio voor sociale media, als HS-dienst (tegel en snelknop in HS Diensten;
 
 Onderwerpen: Storingen en reisinformatie (zie hieronder), Nieuw op het net, Promotie (zie hieronder), Station in beeld (lijnen, eerste en laatste trein), Lijn op de kaart (route, rijtijd, frequentie, materieel), Materieel (ook push-pull loc + rijtuigen), Dienstregelingswissel (verschil met de concept-dienstregeling), HS in cijfers, Reizigers (Mijn HS, maximumtarief, melden, abonnement), Personeel (vacature HS of HSInfra) en Groet / wist-je-dat. Alle cijfers komen uit HS-net; ingevulde teksten blijven op het apparaat.
 
+### Opbouw van de app
+
+- **Links** de onderwerpen in groepen: Actueel (Storingen met teller, Promotie met "nieuw" de eerste twee weken na een nieuwe functie, Dienstregelingswissel), Het net en Mensen.
+- **Midden** het plaatje met de formaten (Post 1:1, Post 4:5, Story 9:16, Breed 16:9) erboven en eronder een strip met alle formaten klein; tik om te wisselen.
+- **Rechts** drie stappen: 1 Inhoud (keuzes en de taal op het plaatje), 2 Teksten (alle invulvelden; "automatisch" = leeg laten geeft de tekst uit HS-net), 3 Delen (bijschrift met hashtags om aan/uit te tikken, ⬇ PNG, ⬇ Alle formaten, ↗ Delen via het deelmenu van de telefoon, bijschrift kopiëren). Het sjabloon bepaalt de velden; de pagina zet keuzes bij stap 1 en tekstvelden bij stap 2.
+- Bovenaan ↶/↷ (ongedaan maken en opnieuw, ook Ctrl+Z) en **Recent**: de laatste 8 plaatjes die je downloadde of deelde, met een klein voorbeeld (alleen op dit apparaat); tik om terug te zetten.
+- **Telefoon**: onderaan drie tabbladen (Onderwerp, Bewerken, Delen). Delen kopieert ook het bijschrift, want Instagram neemt de tekst uit het deelmenu niet over.
+- Test: `tests/social-ui.js`.
+
 ### Promotie (ontwerp B, kaart met beeld)
 
 - Drie soorten: **Nieuwe functie** (vaste lijst `FEAT` met wat recent nieuw is bij HS, nieuwste bovenaan, plus "Eigen functie"), **HS-net** (automatisch uit HS Net: nieuwe dienstregeling uit het concept met ingangsdatum, nieuwe lijnen, lijnen die vaker rijden, nieuwe stations en de treinseries; alleen echte gegevens) en **Actie** (thema Standaard/Kerst/Zomer/Lente, titel, tekst, grote tekst met regel erboven en eronder, periode en een knop: Bekijk in Mijn HS, Plan je reis, eigen tekst of geen).

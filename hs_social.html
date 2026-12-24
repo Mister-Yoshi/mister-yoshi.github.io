@@ -45,32 +45,63 @@ h3{margin:0 0 10px;font-size:12.5px;color:var(--dm);font-weight:700;letter-spaci
 .lock .btn{display:inline-flex;width:auto;padding:12px 20px;text-decoration:none}
 .chk{display:flex;flex-wrap:wrap;gap:6px;max-height:180px;overflow:auto;padding:2px}.chk label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 10px;border:1px solid var(--ln);border-radius:999px;font-size:12.5px;color:#c9d5ee;cursor:pointer}.chk input{width:auto;margin:0}
 .only-nl .fr,.only-fr .nl{display:none}
-@media(max-width:1100px){.g{grid-template-columns:240px minmax(0,1fr)}.set{grid-column:1/-1}}
-@media(max-width:760px){.g{grid-template-columns:1fr;gap:16px}.cats{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}.cat{flex:none;width:auto}.cat small{display:none}.cats h3{display:none}.pv{position:static}#cv{max-height:none}.top small{display:none}}
+/* nieuwe opbouw: groepen links, formaten-strip, drie stappen rechts */
+.g{grid-template-columns:250px minmax(0,1fr) 360px}
+.cats{gap:2px;max-height:calc(100vh - 100px);overflow:auto}.cats h3{margin:14px 8px 6px;font-size:11px;letter-spacing:.1em;color:#6f7f9f}.cats h3:first-child{margin-top:0}
+.cat{padding:8px 10px;gap:10px}.cat .i{width:30px;height:30px;border-radius:9px}.cat b{font-size:14px}.cat small{display:none}.cat.on{box-shadow:inset 3px 0 0 var(--b)}
+.cat .bd{margin-left:auto;font-size:11px;font-weight:800;color:#1fd38a;white-space:nowrap}.cat .bd.n{min-width:20px;height:20px;border-radius:999px;background:#ff4136;color:#fff;display:grid;place-items:center;padding:0 6px}
+#cv{max-height:calc(100vh - 290px)}
+.strip{display:flex;gap:10px;justify-content:center;align-items:flex-end;flex-wrap:wrap}.strip button{background:none;border:2px solid transparent;border-radius:9px;padding:0;cursor:pointer;opacity:.75;color:var(--dm);font-size:11px;font-weight:700}
+.strip button canvas{display:block;height:68px;width:auto;border-radius:6px;background:#0a1430}.strip button.on{border-color:var(--b);opacity:1;color:#fff}.strip button:hover{opacity:1}.strip button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.st h4{display:flex;align-items:center;gap:9px;margin:0 0 4px;font-size:14px}.st h4 em{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--b);color:#fff;display:grid;place-items:center;font-size:12px;flex:none}.st h4 span{color:var(--dm);font-weight:600;font-size:12.5px}
+.st .sub2{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--ln)}
+.f label .au{float:right;font-size:11px;font-weight:700;color:#1fd38a}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.tags button{border:1px solid var(--ln);background:none;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:#a9c0ff;cursor:pointer}.tags button.on{background:rgba(77,124,255,.18);border-color:var(--b);color:#fff}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.acts .btn,.acts .btn2{margin:0;padding:11px 8px;font-size:14px}.acts .shr{background:var(--b);color:#fff;border:0}
+.top .ib{display:inline-grid;place-items:center;min-width:36px;height:34px;padding:0 10px;border:1px solid var(--ln);border-radius:10px;background:none;color:#c9d5ee;cursor:pointer;font-size:14px;font-weight:700;gap:6px;grid-auto-flow:column}.top .ib:disabled{opacity:.35;cursor:default}.top .ib:hover:not(:disabled){border-color:#3a5aa8;color:#fff}
+.rec{position:fixed;z-index:30;top:62px;right:clamp(14px,2.4vw,28px);width:min(380px,calc(100vw - 28px));max-height:70vh;overflow:auto;background:#0a1124;border:1px solid #2a3c70;border-radius:16px;padding:12px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.rec h5{margin:2px 4px 8px;font-size:13px;color:var(--dm)}.rec button.it{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:12px;padding:8px;cursor:pointer;color:var(--tx)}.rec button.it:hover{background:rgba(255,255,255,.04);border-color:var(--ln)}
+.rec img{width:54px;height:54px;object-fit:cover;border-radius:8px;flex:none;background:#0a1430}.rec b{display:block;font-size:13.5px}.rec small{display:block;color:var(--dm);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.mtab{display:none}
+@media(max-width:1180px){.g{grid-template-columns:220px minmax(0,1fr)}.set{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.set .f{margin:0}}
+@media(max-width:760px){
+ .top{padding:10px 14px;gap:8px}.top small,.top .wide{display:none}.top b{font-size:17px}.lng button{padding:5px 8px}
+ .g{grid-template-columns:1fr;gap:12px;padding:12px 12px 100px}.set{display:block}.set .f{margin-bottom:12px}
+ .cats{position:static;max-height:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}.cats h3{grid-column:1/-1;margin:8px 2px 0}
+ .cat{flex-direction:column;align-items:flex-start;height:84px;padding:12px;background:var(--p);border:1px solid var(--ln);border-radius:14px}.cat .bd{position:absolute;margin:0}.cat{position:relative}.cat .bd{top:12px;right:12px}
+ .pv{position:static}#cv{max-height:58vh}.strip button canvas{height:54px}
+ body.m-cat .pv,body.m-cat .set,body.m-edit .cats,body.m-edit #s3,body.m-share .cats,body.m-share #s1,body.m-share #s2,body.m-share .strip,body.m-share #fmts{display:none}
+ body.m-share #cv{max-height:36vh}
+ .mtab{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(10,17,36,.97);backdrop-filter:blur(8px);border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+ .mtab button{flex:1;border:0;background:none;color:var(--dm);font-size:11.5px;font-weight:700;padding:6px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}.mtab button[aria-pressed="true"]{color:#fff}.mtab button[aria-pressed="true"] svg{color:var(--b)}
+ .rec{top:56px}
+}
 </style>
 </head>
 <body>
 <header class="top"><span class="hsk" aria-hidden="true"><i></i><i></i><i></i></span><b>HS Social</b><small id="sub"></small><span class="sp"></span>
- <a class="pill" href="hs_diensten.html" id="back">← HS Diensten</a><div class="lng" role="group" aria-label="Taal / Langue"><button type="button" id="bnl">NL</button><button type="button" id="bfr">FR</button></div></header>
+ <button type="button" class="ib" id="undo" disabled aria-label="Ongedaan maken" title="Ongedaan maken (Ctrl+Z)">↶</button><button type="button" class="ib" id="redo" disabled aria-label="Opnieuw" title="Opnieuw (Ctrl+Shift+Z)">↷</button><button type="button" class="ib" id="recb" aria-expanded="false"><span aria-hidden="true">🕘</span><span class="wide" id="recl">Recent</span></button>
+ <a class="pill wide" href="hs_diensten.html" id="back">← HS Diensten</a><div class="lng" role="group" aria-label="Taal / Langue"><button type="button" id="bnl">NL</button><button type="button" id="bfr">FR</button></div></header>
 <main id="app" hidden>
  <div class="g">
   <nav class="cats" id="cats" aria-label="Onderwerp"></nav>
   <section class="pv" aria-label="Voorbeeld">
    <div class="tabs" id="fmts" role="tablist"></div>
    <div class="frame"><canvas id="cv" width="1080" height="1080" role="img" aria-label="Voorbeeld van het plaatje"></canvas></div>
+   <div class="strip" id="strip" role="group"></div>
    <p class="note" id="pvn"></p>
   </section>
   <aside class="set">
-   <h3 id="seth"></h3>
-   <div class="f" id="opts"></div>
-   <div class="f"><label id="tlab"></label><div class="seg" id="tl"></div></div>
-   <div class="f"><label for="cap" id="caplab"></label><textarea id="cap" rows="4"></textarea></div>
-   <button class="btn" type="button" id="dl"></button>
-   <button class="btn2" type="button" id="cpy"></button>
-   <p class="msg" id="msg" role="status"></p>
+   <div class="f st" id="s1"><h4><em>1</em><b id="s1h"></b><span id="seth"></span></h4><div id="opts"></div><div class="sub2"><label id="tlab"></label><div class="seg" id="tl"></div></div></div>
+   <div class="f st" id="s2"><h4><em>2</em><b id="s2h"></b></h4><div id="opts2"></div></div>
+   <div class="f st" id="s3"><h4><em>3</em><b id="s3h"></b></h4><label for="cap" id="caplab"></label><textarea id="cap" rows="4"></textarea><div class="tags" id="tags"></div>
+    <div class="acts"><button class="btn" type="button" id="dl"></button><button class="btn2" type="button" id="dla"></button><button class="btn2 shr" type="button" id="shr" hidden></button><button class="btn2" type="button" id="cpy"></button></div>
+    <p class="msg" id="msg" role="status"></p></div>
   </aside>
  </div>
 </main>
+<nav class="mtab" id="mtab" aria-label="HS Social"><button type="button" data-m="cat"></button><button type="button" data-m="edit"></button><button type="button" data-m="share"></button></nav>
+<div class="rec" id="rec" hidden></div>
 <div class="lock" id="lock" hidden><span class="hsk" style="justify-content:center" aria-hidden="true"><i></i><i></i><i></i></span><h1>HS Social</h1><p id="lockp"></p><a class="btn" href="hs_diensten.html" id="lockb"></a></div>
 <script src="hs-de.js?v=20261224a"></script>
 <script src="hs-net.js?v=20261223b"></script><script src="hs-impact.js?v=20261223a"></script><script src="hs-meldkaart.js?v=20261224a"></script>
@@ -80,7 +111,7 @@ h3{margin:0 0 10px;font-size:12.5px;color:var(--dm);font-weight:700;letter-spaci
 var $=function(i){return document.getElementById(i)},API="https://hs-trein.mitchell-middelbosch.workers.dev/";
 var L=HS.lang();function TX(nl,fr){return L.fr&&!L.nl?fr:nl}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function applyLang(){document.body.className=L.nl&&L.fr?"":L.nl?"only-nl":"only-fr";$("bnl").setAttribute("aria-pressed",L.nl);$("bfr").setAttribute("aria-pressed",L.fr);uiText();if(READY){drawCats();drawOpts();draw()}}
+function applyLang(){document.body.classList.remove("only-nl","only-fr");if(!(L.nl&&L.fr))document.body.classList.add(L.nl?"only-nl":"only-fr");$("bnl").setAttribute("aria-pressed",L.nl);$("bfr").setAttribute("aria-pressed",L.fr);uiText();if(READY){drawCats();drawOpts();draw()}}
 function tog(k){L[k]=!L[k];if(!L.nl&&!L.fr)L[k==="nl"?"fr":"nl"]=true;HS.ls("hsstart4",L);applyLang()}
 $("bnl").onclick=function(){tog("nl")};$("bfr").onclick=function(){tog("fr")};
 /* ---------- toegang: alleen HS-personeel (zelfde login als HS Diensten) ---------- */
@@ -432,28 +463,90 @@ function prDM(x,y,w,h){var pad=34*K,bx=x+pad,by=y+pad,bw=w-2*pad,bh=h-2*pad;rr(b
 function inp(k,lb,v,ph,lang){if(lang==="nl"&&S.tl==="de"&&DEK[k]){k=k+"d";lb=(HS.de?HS.de(lb):lb).replace("(NL","(DE");ph=HS.de?HS.de(ph||""):ph}else if(lang&&S.tl!=="both"&&S.tl!==lang)return"";return '<label for="o_'+k+'">'+esc(lb)+'</label><input id="o_'+k+'" data-k="'+k+'" value="'+esc(v)+'" placeholder="'+esc(ph||"")+'" maxlength="160">'}
 function area(k,lb,v,ph,lang){if(lang==="nl"&&S.tl==="de"&&DEK[k]){k=k+"d";lb=(HS.de?HS.de(lb):lb).replace("(NL","(DE");ph=HS.de?HS.de(ph||""):ph}else if(lang&&S.tl!=="both"&&S.tl!==lang)return"";return '<label for="o_'+k+'">'+esc(lb)+'</label><textarea id="o_'+k+'" data-k="'+k+'" placeholder="'+esc(ph||"")+'" maxlength="600">'+esc(v)+'</textarea>'}
 function sel(k,lb,A,v){return '<label for="o_'+k+'">'+esc(lb)+'</label><select id="o_'+k+'" data-k="'+k+'">'+A.map(function(a){return '<option value="'+esc(a[0])+'"'+(String(a[0])===String(v)?" selected":"")+'>'+esc(a[1])+'</option>'}).join("")+'</select>'}
-function drawCats(){$("cats").innerHTML='<h3>'+esc(TX("Waarover?","Sur quoi ?"))+'</h3>'+CATS.map(function(c){return '<button type="button" class="cat'+(S.c===c[0]?" on":"")+'" data-c="'+c[0]+'" aria-pressed="'+(S.c===c[0])+'"><span class="i">'+ic(c[1],19)+'</span><span><b>'+esc(TX(c[2],c[3]))+'</b><small>'+esc(TX(c[4],c[5]))+'</small></span></button>'}).join("")}
-function drawOpts(){var c=CATS.filter(function(x){return x[0]===S.c})[0];$("seth").textContent=TX(c[2],c[3]);$("opts").innerHTML=TPL[S.c].opts();
+/* onderwerpen in groepen; teller bij storingen, "nieuw" bij promotie */
+var GRP=[["Actueel","Actuel",["st","pr","dr"]],["Het net","Le réseau",["nw","stn","lin","mat","cij"]],["Mensen","Les gens",["rz","pers","gr"]]];
+function badge(k){try{if(k==="st"){var n=mkList().length;return n?'<span class="bd n">'+n+'</span>':""}if(k==="pr"&&window.FEAT&&FEAT[0]&&Date.now()-new Date(FEAT[0].d+"T12:00").getTime()<14*864e5)return '<span class="bd">'+esc(TX("nieuw","nouveau"))+'</span>'}catch(e){}return ""}
+function drawCats(){var C={};CATS.forEach(function(c){C[c[0]]=c});var used={};
+ $("cats").innerHTML=GRP.map(function(g){return '<h3>'+esc(TX(g[0],g[1]))+'</h3>'+g[2].filter(function(k){return C[k]&&(used[k]=1)}).map(function(k){var c=C[k];return catBtn(c)}).join("")}).join("")+
+  CATS.filter(function(c){return!used[c[0]]}).map(catBtn).join("")}
+function catBtn(c){return '<button type="button" class="cat'+(S.c===c[0]?" on":"")+'" data-c="'+c[0]+'" aria-pressed="'+(S.c===c[0])+'" title="'+esc(TX(c[4],c[5]))+'"><span class="i">'+ic(c[1],17)+'</span><span><b>'+esc(TX(c[2],c[3]))+'</b><small>'+esc(TX(c[4],c[5]))+'</small></span>'+badge(c[0])+'</button>'}
+/* opties verdelen: keuzes (selects, foto, lijsten) bij stap 1, teksten (invulvelden) bij stap 2 */
+function drawOpts(){var c=CATS.filter(function(x){return x[0]===S.c})[0];$("seth").textContent="· "+TX(c[2],c[3]);
+ var tmp=document.createElement("div");tmp.innerHTML=TPL[S.c].opts();var G=[],cur=null;
+ Array.prototype.slice.call(tmp.childNodes).forEach(function(n){if(n.nodeType===3&&!n.textContent.trim())return;if(n.tagName==="LABEL"){cur=[n];G.push(cur)}else if(cur&&(n.tagName==="SMALL"||!cur.ctl)){cur.push(n);if(n.tagName!=="SMALL")cur.ctl=n}else{cur=null;G.push([n])}});
+ var o1=$("opts"),o2=$("opts2");o1.innerHTML="";o2.innerHTML="";
+ G.forEach(function(g){var ctl=g.ctl||g[0],txt=ctl&&(ctl.tagName==="TEXTAREA"||ctl.tagName==="INPUT"&&!/^(file|checkbox|radio)$/.test(ctl.type||""));
+  if(txt&&g[0].tagName==="LABEL"&&!ctl.value&&ctl.placeholder&&!/^(bijv|bijvoorbeeld|zum|par ex|p\. ?ex)/i.test(ctl.placeholder))g[0].insertAdjacentHTML("beforeend",'<span class="au">'+esc(TX("automatisch","automatique"))+'</span>');
+  g.forEach(function(n){(txt?o2:o1).appendChild(n)})});
+ if(!o1.childNodes.length)o1.innerHTML='<small class="h">'+esc(TX("Dit onderwerp vult zich vanzelf uit HS-net.","Ce sujet se remplit tout seul depuis le réseau CFH."))+'</small>';
+ if(!o2.childNodes.length)o2.innerHTML='<small class="h">'+esc(TX("Hier zijn geen teksten om aan te passen.","Rien à modifier ici."))+'</small>';
  $("fmts").innerHTML=Object.keys(FMT).map(function(k){return '<button type="button" class="tab'+(S.f===k?" on":"")+'" role="tab" aria-selected="'+(S.f===k)+'" data-f="'+k+'">'+esc(TX(FMT[k][2],FMT[k][3]||FMT[k][2]))+'</button>'}).join("");
- $("tl").innerHTML=[["nl","NL"],["fr","FR"],["de","DE"],["both","NL + FR"]].map(function(x){return '<button type="button" data-t="'+x[0]+'" class="'+(S.tl===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("")}
+ $("tl").innerHTML=[["nl","NL"],["fr","FR"],["de","DE"],["both","NL + FR"]].map(function(x){return '<button type="button" data-t="'+x[0]+'" class="'+(S.tl===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("");drawTags()}
+var MTI={cat:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',share:'<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>'};
 function uiText(){$("sub").textContent=TX("beeldstudio voor sociale media","studio d’images pour les réseaux sociaux");$("back").textContent="← "+TX("HS Diensten","Services CFH");$("tlab").textContent=TX("Taal op het plaatje","Langue sur l’image");$("caplab").textContent=TX("Bijschrift voor de post","Légende de la publication");
- $("dl").textContent="⬇ "+TX("Download PNG","Télécharger le PNG");$("cpy").textContent=TX("Bijschrift kopiëren","Copier la légende");$("pvn").textContent=TX("Gegevens komen uit HS-net en de HS-status. Alles wat je invult blijft op dit apparaat bewaard.","Les données viennent du réseau CFH et du statut CFH. Vos saisies restent sur cet appareil.");
+ $("s1h").textContent=TX("Inhoud","Contenu");$("s2h").textContent=TX("Teksten","Textes");$("s3h").textContent=TX("Delen","Partager");$("recl").textContent=TX("Recent","Récents");
+ $("dl").textContent="⬇ PNG";$("dla").textContent="⬇ "+TX("Alle formaten","Tous les formats");$("shr").textContent="↗ "+TX("Delen","Partager");$("cpy").textContent="⧉ "+TX("Bijschrift","Légende");
+ $("undo").setAttribute("aria-label",TX("Ongedaan maken","Annuler"));$("redo").setAttribute("aria-label",TX("Opnieuw","Rétablir"));$("undo").title=TX("Ongedaan maken","Annuler")+" (Ctrl+Z)";$("redo").title=TX("Opnieuw","Rétablir")+" (Ctrl+Shift+Z)";
+ $("pvn").textContent=TX("Gegevens komen uit HS-net en de HS-status. Alles wat je invult blijft op dit apparaat bewaard.","Les données viennent du réseau CFH et du statut CFH. Vos saisies restent sur cet appareil.");
+ [["cat","Onderwerp","Sujet"],["edit","Bewerken","Modifier"],["share","Delen","Partager"]].forEach(function(m){var b=document.querySelector('#mtab [data-m="'+m[0]+'"]');b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+MTI[m[0]]+'</svg>'+esc(TX(m[1],m[2]))});
  $("lockp").textContent=TX("HS Social is een dienst voor HS-personeel. Ontgrendel eerst HS Diensten.","CFH Social est réservé au personnel CFH. Déverrouillez d’abord les services CFH.");$("lockb").textContent=TX("Naar HS Diensten","Vers les services CFH")}
 var CAPED=false;
+/* één formaat tekenen op een eigen canvas (voor de strip en "alle formaten") */
+function drawInto(c,fk){var sv=[X,W,H,K],f=FMT[fk];W=f[0];H=f[1];K=Math.min(W,H)/1080;c.width=W;c.height=H;X=c.getContext("2d");X.setTransform(1,0,0,1,0,0);X.clearRect(0,0,W,H);
+ try{TPL[S.c].draw()}catch(e){console.error(e)}X=sv[0];W=sv[1];H=sv[2];K=sv[3];return c}
 function draw(){var f=FMT[S.f];W=f[0];H=f[1];K=Math.min(W,H)/1080;cv.width=W;cv.height=H;X.setTransform(1,0,0,1,0,0);X.clearRect(0,0,W,H);
  try{TPL[S.c].draw()}catch(e){console.error(e);X.fillStyle="#ff8a80";font("600",30);X.fillText(TX("Dit plaatje lukte niet: ","Échec : ")+e.message,70,H/2)}
- if(!CAPED){var cp=TPL[S.c].cap();$("cap").value=S.tl==="de"&&window.HSDE&&HS.de?HS.de(cp):cp}}
-document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-c],[data-f],[data-t],#grm [data-v]");if(!t||!READY)return;
- if(t.dataset.c){S.c=t.dataset.c;CAPED=false;save();drawCats();drawOpts();draw();if(matchMedia("(max-width:760px)").matches)$("cv").scrollIntoView({block:"start"})}
- else if(t.dataset.f){S.f=t.dataset.f;save();drawOpts();draw()}else if(t.dataset.t){S.tl=t.dataset.t;CAPED=false;save();drawOpts();draw()}
+ if(!CAPED){var cp=TPL[S.c].cap();$("cap").value=S.tl==="de"&&window.HSDE&&HS.de?HS.de(cp):cp}drawTags();stripLater();remember()}
+/* formaten-strip: de andere formaten klein, even na de laatste wijziging */
+var STT0=0,OFF=document.createElement("canvas");
+function stripLater(){clearTimeout(STT0);STT0=setTimeout(drawStrip,350)}
+function drawStrip(){var el=$("strip");if(!el||!READY)return;if(getComputedStyle(el).display==="none")return;
+ el.innerHTML=Object.keys(FMT).map(function(k){var f=FMT[k];return '<button type="button" data-sf="'+k+'" class="'+(S.f===k?"on":"")+'" aria-pressed="'+(S.f===k)+'" aria-label="'+esc(TX(f[2],f[3]||f[2]))+'"><canvas width="'+Math.round(68*f[0]/f[1]*2)+'" height="136"></canvas>'+esc(f[2].replace(/^(Post|Story|Breed|Large) /,""))+'</button>'}).join("");
+ Object.keys(FMT).forEach(function(k){var t=el.querySelector('[data-sf="'+k+'"] canvas');if(k===S.f){t.getContext("2d").drawImage(cv,0,0,t.width,t.height);return}drawInto(OFF,k);t.getContext("2d").drawImage(OFF,0,0,t.width,t.height)})}
+/* hashtags: tik om toe te voegen of weg te halen */
+function tagSet(){return S.tl==="fr"?["#CFH","#Hoggynésie","#train","#voyage"]:S.tl==="de"?["#HE","#Hoggynesien","#Bahn","#Reisen"]:["#HS","#Hoggynesië","#trein","#reizen"]}
+function drawTags(){var c=$("cap").value;$("tags").innerHTML=tagSet().map(function(t){var on=new RegExp("(^|\\s)"+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?=\\s|$)").test(c);return '<button type="button" data-tag="'+esc(t)+'" class="'+(on?"on":"")+'" aria-pressed="'+on+'">'+esc(t)+'</button>'}).join("")}
+/* ongedaan maken: momentopnamen van de instellingen */
+var HIST=[],HI=-1,HT=0,RESTORING=false;
+function remember(){if(RESTORING)return;clearTimeout(HT);HT=setTimeout(function(){var s=JSON.stringify({c:S.c,f:S.f,tl:S.tl,o:S.o});if(HIST[HI]===s)return;HIST=HIST.slice(0,HI+1);HIST.push(s);if(HIST.length>60)HIST.shift();HI=HIST.length-1;histBtns()},450)}
+function histBtns(){$("undo").disabled=HI<=0;$("redo").disabled=HI>=HIST.length-1}
+function restore(s){var o=JSON.parse(s);RESTORING=true;S.c=o.c;S.f=o.f;S.tl=o.tl;S.o=o.o;save();CAPED=false;drawCats();drawOpts();draw();RESTORING=false;histBtns()}
+$("undo").onclick=function(){if(HI>0){HI--;restore(HIST[HI])}};$("redo").onclick=function(){if(HI<HIST.length-1){HI++;restore(HIST[HI])}};
+document.addEventListener("keydown",function(e){if(!READY||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=="z")return;var t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;e.preventDefault();$(e.shiftKey?"redo":"undo").click()});
+/* recent gemaakt: laatste 8 plaatjes, met een klein voorbeeld (alleen op dit apparaat) */
+function recAdd(){try{var t=document.createElement("canvas"),f=FMT[S.f],h=120;t.width=Math.round(h*f[0]/f[1]);t.height=h;t.getContext("2d").drawImage(cv,0,0,t.width,t.height);var c=CATS.filter(function(x){return x[0]===S.c})[0];
+ var R0=HS.ls("hs_social_rec")||[];R0.unshift({c:S.c,f:S.f,tl:S.tl,o:JSON.parse(JSON.stringify(S.o[S.c]||{})),t:Date.now(),n:TX(c[2],c[3]),cap:$("cap").value.slice(0,90),th:t.toDataURL("image/jpeg",.7)});HS.ls("hs_social_rec",R0.slice(0,8))}catch(e){}}
+function recShow(on){var r=$("rec");if(!on){r.hidden=true;$("recb").setAttribute("aria-expanded","false");return}var R0=HS.ls("hs_social_rec")||[];
+ r.innerHTML='<h5>'+esc(TX("Recent gemaakt","Créés récemment"))+'</h5>'+(R0.length?R0.map(function(x,i){return '<button type="button" class="it" data-ri="'+i+'"><img alt="" src="'+esc(x.th||"")+'"><span><b>'+esc(x.n)+' · '+esc(FMT[x.f]?FMT[x.f][2]:x.f)+'</b><small>'+esc(new Date(x.t).toLocaleString(L.fr&&!L.nl?"fr-FR":"nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+' · '+esc(x.cap)+'</small></span></button>'}).join(""):'<small class="h" style="display:block;padding:6px 4px;color:var(--dm)">'+esc(TX("Nog niets. Wat je downloadt of deelt komt hier.","Rien encore. Ce que vous téléchargez ou partagez apparaît ici."))+'</small>');
+ r.hidden=false;$("recb").setAttribute("aria-expanded","true");var f0=r.querySelector("button");if(f0)f0.focus()}
+$("recb").onclick=function(e){e.stopPropagation();recShow($("rec").hidden)};
+$("rec").addEventListener("click",function(e){var b=e.target.closest("[data-ri]");if(!b)return;var x=(HS.ls("hs_social_rec")||[])[+b.dataset.ri];if(!x||!TPL[x.c])return;S.c=x.c;S.f=x.f;S.tl=x.tl;S.o[x.c]=JSON.parse(JSON.stringify(x.o||{}));save();CAPED=false;recShow(false);drawCats();drawOpts();draw();mode("edit")});
+document.addEventListener("click",function(e){if(!$("rec").hidden&&!e.target.closest("#rec,#recb"))recShow(false)});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("rec").hidden){recShow(false);$("recb").focus()}});
+/* telefoon: drie tabbladen */
+function mode(m){document.body.classList.remove("m-cat","m-edit","m-share");document.body.classList.add("m-"+m);Array.prototype.forEach.call(document.querySelectorAll("#mtab [data-m]"),function(b){b.setAttribute("aria-pressed",b.dataset.m===m)});if(m!=="cat")stripLater();try{window.scrollTo(0,0)}catch(e){}}
+$("mtab").addEventListener("click",function(e){var b=e.target.closest("[data-m]");if(b)mode(b.dataset.m)});mode("edit");
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-c],[data-f],[data-sf],[data-t],[data-tag],#grm [data-v]");if(!t||!READY)return;
+ if(t.dataset.c){S.c=t.dataset.c;CAPED=false;save();drawCats();drawOpts();draw();mode("edit")}
+ else if(t.dataset.f||t.dataset.sf){S.f=t.dataset.f||t.dataset.sf;save();drawOpts();draw()}else if(t.dataset.t){S.tl=t.dataset.t;CAPED=false;save();drawOpts();draw()}
+ else if(t.dataset.tag){var c=$("cap"),tg=t.dataset.tag,re=new RegExp("(^|\\s)"+tg.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?=\\s|$)");c.value=re.test(c.value)?c.value.replace(re,"").replace(/\s{2,}/g," ").trim():(c.value.trim()+" "+tg).trim();CAPED=true;drawTags()}
  else if(t.dataset.v){setO("m",t.dataset.v);CAPED=false;drawOpts();draw()}});
-$("opts").addEventListener("input",function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k)return;setO(k,e.target.value);CAPED=false;draw()});
-$("opts").addEventListener("change",function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k)return;setO(k,e.target.value);CAPED=false;if(e.target.tagName==="SELECT")drawOpts();draw()});
-$("cap").addEventListener("input",function(){CAPED=true});
-/* eigen foto voor Promotie: alleen in het geheugen, niet bewaard */
-$("opts").addEventListener("change",function(e){if(e.target.id!=="o_foto"||!e.target.files||!e.target.files[0])return;var f=e.target.files[0];if(!/^image\//.test(f.type))return;var u=URL.createObjectURL(f),im=new Image();im.onload=function(){if(PHOTO&&PHOTO._u)URL.revokeObjectURL(PHOTO._u);im._u=u;PHOTO=im;drawOpts();draw()};im.src=u});
-$("dl").onclick=function(){var b=this;b.disabled=true;var c=CATS.filter(function(x){return x[0]===S.c})[0],nm="hs-social-"+S.c+"-"+S.f+"-"+new Date().toISOString().slice(0,10)+".png";
- cv.toBlob(function(bl){b.disabled=false;if(!bl){$("msg").textContent=TX("Opslaan lukte niet.","Échec de l’enregistrement.");return}var a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=nm;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);$("msg").textContent="✓ "+nm},"image/png")};
+["opts","opts2"].forEach(function(id){
+ $(id).addEventListener("input",function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k)return;setO(k,e.target.value);CAPED=false;var lb=e.target.previousElementSibling,au=lb&&lb.querySelector&&lb.querySelector(".au");if(au)au.hidden=!!e.target.value;draw()});
+ $(id).addEventListener("change",function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k)return;setO(k,e.target.value);CAPED=false;if(e.target.tagName==="SELECT")drawOpts();draw()});
+ /* eigen foto voor Promotie: alleen in het geheugen, niet bewaard */
+ $(id).addEventListener("change",function(e){if(e.target.id!=="o_foto"||!e.target.files||!e.target.files[0])return;var f=e.target.files[0];if(!/^image\//.test(f.type))return;var u=URL.createObjectURL(f),im=new Image();im.onload=function(){if(PHOTO&&PHOTO._u)URL.revokeObjectURL(PHOTO._u);im._u=u;PHOTO=im;drawOpts();draw()};im.src=u})});
+$("cap").addEventListener("input",function(){CAPED=true;drawTags()});
+function fname(fk){return "hs-social-"+S.c+"-"+fk+"-"+new Date().toISOString().slice(0,10)+".png"}
+function saveBlob(bl,nm){var a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=nm;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
+function blobOf(c){return new Promise(function(res){c.toBlob(function(b){res(b)},"image/png")})}
+$("dl").onclick=function(){var b=this,nm=fname(S.f);b.disabled=true;blobOf(cv).then(function(bl){b.disabled=false;if(!bl){$("msg").textContent=TX("Opslaan lukte niet.","Échec de l’enregistrement.");return}saveBlob(bl,nm);recAdd();$("msg").textContent="✓ "+nm})};
+$("dla").onclick=function(){var b=this;b.disabled=true;var ks=Object.keys(FMT),i=0,done=[];(function nx(){if(i>=ks.length){b.disabled=false;recAdd();$("msg").textContent="✓ "+done.length+" "+TX("plaatjes opgeslagen","images enregistrées");return}var k=ks[i++],c=drawInto(document.createElement("canvas"),k);blobOf(c).then(function(bl){if(bl){saveBlob(bl,fname(k));done.push(k)}setTimeout(nx,350)})})()};
+/* delen via het telefoonmenu (Instagram, WhatsApp…); het bijschrift gaat ook naar het klembord, Instagram neemt de tekst niet over */
+if(navigator.share&&navigator.canShare){$("shr").hidden=false}
+$("shr").onclick=function(){var b=this,t=$("cap").value;b.disabled=true;try{navigator.clipboard&&navigator.clipboard.writeText(t).catch(function(){})}catch(e){}
+ blobOf(cv).then(function(bl){var f=bl&&new File([bl],fname(S.f),{type:"image/png"});if(!f||!navigator.canShare({files:[f]})){b.disabled=false;$("msg").textContent=TX("Delen kan hier niet; gebruik ⬇ PNG.","Partage impossible ici ; utilisez ⬇ PNG.");return}
+  return navigator.share({files:[f],text:t}).then(function(){recAdd();$("msg").textContent=TX("✓ Gedeeld. Het bijschrift staat op je klembord.","✓ Partagé. La légende est dans le presse-papiers.")}).catch(function(e){if(e&&e.name!=="AbortError")$("msg").textContent=TX("Delen lukte niet.","Échec du partage.")}).then(function(){b.disabled=false})})};
 $("cpy").onclick=function(){var t=$("cap").value;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$("msg").textContent=TX("✓ Bijschrift gekopieerd","✓ Légende copiée")}).catch(function(){$("cap").select();$("msg").textContent=TX("Selecteer en kopieer het bijschrift zelf.","Sélectionnez et copiez la légende.")})};
 /* ---------- start ---------- */
 applyLang();
