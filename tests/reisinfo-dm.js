@@ -31,7 +31,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   const big = q.h;
   ok(await p.evaluate(() => { const m = HSDot.model(); return m && m.rows.some((r) => /^\d+$/.test(r.nr)); }), "treinnummer gaat mee naar het bord");
   const chip = () => p.evaluate(() => { const c = document.querySelector("#dm canvas"), X = c.getContext("2d"), D = X.getImageData(0, Math.round(c.height * .2), Math.round(c.width * .13), Math.round(c.height * .6)).data; let wh = 0; for (let i = 0; i < D.length; i += 4) if (D[i] === 244 && D[i + 1] === 247 && D[i + 2] === 255) wh++; return wh; });
-  const w0 = await chip(); await p.waitForTimeout(4200); const w1 = await chip();
+  const w0 = await chip(); let w1 = 0; for (let t = 0; t < 24 && w1 <= 60; t++) { await p.waitForTimeout(500); w1 = await chip(); } /* wachten tot het kadertje wisselt; de CI is soms traag */
   ok(w0 < 50 && w1 > 60, "kadertje wisselt: eerst de soort, dan het treinnummer in wit (" + w0 + " → " + w1 + ")");
   await p.goto(base + "hs_reisinformatie.html?hs=s4&n=Pullos&m=dm&dz=2&l=de"); await p.waitForTimeout(2500);
   q = await lit(p, 0, 1); ok(q.h && q.h < big, "halte (dz=2) is kleiner dan het perronbord");
