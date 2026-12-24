@@ -22,6 +22,8 @@ on:
       - "tests/net-series.js"
       - "tests/social-promo.js"
       - "tests/social-ui.js"
+      - "tests/sneeuw.js"
+      - "hs-sneeuw.js"
       - "hs_net.html"
       - "hs_reisinformatie.html"
       - "hs-dotmatrix.js"
@@ -91,3 +93,5 @@ jobs:
         run: node tests/social-promo.js
       - name: HS Social, app-opbouw (groepen, strip, stappen, delen, ongedaan maken, telefoon)
         run: node tests/social-ui.js
+      - name: Sneeuw op de borden (ingepland in HS Net)
+        run: node tests/sneeuw.js

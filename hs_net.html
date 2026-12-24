@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261223b"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261224a"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c;--sea:#081226}
 *{box-sizing:border-box}
@@ -1176,7 +1176,7 @@ function preview(l){updTimes(l);var E=$("lpv");if(!E)return;if(l.stops.length<2)
 
 /* ================= instellingen ================= */
 /* ================= Planning: geplande werkzaamheden en bijzondere dagen ================= */
-var PLF=null,CLF=null,SXF=null;
+var PLF=null,CLF=null,SXF=null,SNF=null; /* SNF: formulier "Sneeuw inplannen" */
 function pad2(n){return String(n).padStart(2,"0")}
 function dtIn(t){if(!t)return"";var d=new Date(t);return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+"T"+pad2(d.getHours())+":"+pad2(d.getMinutes())}
 function dtFmt(t,F){var d=new Date(t);return d.toLocaleDateString(F?"fr-BE":"nl-NL",{weekday:"short",day:"numeric",month:"short"})+" "+pad2(d.getHours())+(F?"h":":")+pad2(d.getMinutes())}
@@ -1281,6 +1281,23 @@ function renderPl(){var E=$("s-pl");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slic
   '<div class="note" style="margin:8px 0 4px">'+T("Voor deze treinseries (leeg = alle)","Pour ces lignes (vide = toutes)")+'</div><div class="pll'+((c.ln||[]).length?" any":"")+'">'+NET.ln.map(function(l){var on=(c.ln||[]).indexOf(l.id)>=0;return '<button type="button" class="pli'+(on?" on":"")+'" data-cl="'+esc(l.id)+'">'+lab(l)+'</button>'}).join("")+'</div>'+
   '<div class="bt"><button class="btn pri" id="clok">'+T("Opslaan","Enregistrer")+'</button><button class="btn" id="clcx">'+T("Annuleren","Annuler")+'</button></div></div>'}
  h+='<p class="note">'+T("Vergeet niet bovenaan op Opslaan te tikken, dan geldt het voor iedereen.","N’oubliez pas d’enregistrer en haut pour que ce soit valable pour tous.")+'</p></div>';
+ /* sneeuw op de borden: perioden met van/tot, waar (overal, gewesten of stations), hoeveel en welke borden. Alleen beeld: treinen en tijden veranderen niet */
+ var SN=(NET.sn||[]).slice().sort(function(a,b){return a.a<b.a?-1:1}),now=Date.now(),SQ={1:TX("Een beetje","Un peu"),2:TX("Flink","Beaucoup"),3:TX("Sneeuwstorm","Tempête de neige")},SB={both:TX("Grote borden en dotmatrix","Grands écrans et écran LED"),big:TX("Grote borden","Grands écrans"),dm:TX("Dotmatrix","Écran LED")};
+ var GWK=[];NET.st.forEach(function(x){if(x.gw&&GWK.indexOf(x.gw)<0)GWK.push(x.gw)});var gwn=function(k){var g=HS.net.gwInfo?HS.net.gwInfo(k):null;return g?(F?g.fr:g.nl):k};
+ var snT=function(v){var d=new Date(v);return isNaN(d)?"":d.toLocaleDateString(F?"fr-BE":"nl-NL",{weekday:"short",day:"numeric",month:"short"})+" "+pad2(d.getHours())+":"+pad2(d.getMinutes())};
+ h+='<div class="form" id="snf"><h3>❄ '+T("Sneeuw op de borden","Neige sur les écrans")+'</h3><p class="note" style="margin-top:2px">'+T("Plan in wanneer er sneeuw valt op de borden van HS Reisinformatie. Treinen en tijden veranderen niet.","Planifiez la neige sur les écrans d’infos voyageurs. Les trains et les horaires ne changent pas.")+'</p>';
+ h+=SN.length?'<div class="cal">'+SN.map(function(x){var on=new Date(x.a).getTime()<=now&&now<new Date(x.z).getTime(),past=new Date(x.z).getTime()<=now,wh=x.w==="gw"?(x.ids||[]).map(gwn).join(", "):x.w==="st"?(x.ids||[]).map(function(i){return nm(stById(i))}).join(", "):TX("overal","partout");
+   return '<div class="calr"><b>❄ '+esc(snT(x.a))+' – '+esc(snT(x.z))+'</b><span>'+esc(SQ[x.q]||SQ[2])+' · '+esc(wh)+' · '+esc(SB[x.b]||SB.both)+'</span><span class="tag" style="font-weight:800;color:'+(on?"#1fd38a":past?"#93a3c2":"#8fb0ff")+'">'+(on?T("NU AAN","EN COURS"):past?T("VOORBIJ","PASSÉ"):T("GEPLAND","PRÉVU"))+'</span><button class="btn sm" data-sne="'+esc(x.id)+'">'+T("Wijzig","Modifier")+'</button><button class="btn sm" data-snd="'+esc(x.id)+'" aria-label="'+TX("Verwijderen","Supprimer")+'">✕</button></div>'}).join("")+'</div>':'';
+ if(!SNF)h+='<div class="bt"><button class="btn" id="snn">❄ '+T("Sneeuw inplannen","Planifier de la neige")+'</button></div>';
+ else{var f=SNF;h+='<div class="plf"><div class="row2"><label>'+T("Van","De")+'<input id="sna" type="datetime-local" value="'+esc(f.a||"")+'"></label><label>'+T("Tot","À")+'<input id="snz" type="datetime-local" value="'+esc(f.z||"")+'"></label></div>'+
+  '<div class="note" style="margin:6px 0 4px">'+T("Waar","Où")+'</div><div class="seg">'+[["all",TX("Overal","Partout")],["gw",TX("Per gewest","Par région")],["st",TX("Per station","Par gare")]].map(function(o){return '<button type="button" class="btn sm'+(f.w===o[0]?" pri":"")+'" data-snw="'+o[0]+'">'+esc(o[1])+'</button>'}).join("")+'</div>'+
+  (f.w==="gw"?'<div class="pll any" style="margin-top:6px">'+GWK.map(function(k){return '<button type="button" class="pli'+((f.ids||[]).indexOf(k)>=0?" on":"")+'" data-sni="'+esc(k)+'">'+esc(gwn(k))+'</button>'}).join("")+'</div>':'')+
+  (f.w==="st"?'<div class="pll any" style="margin-top:6px;max-height:180px;overflow:auto">'+NET.st.filter(function(x){return!x.wp}).slice().sort(function(a,b){return nm(a).localeCompare(nm(b))}).map(function(x){return '<button type="button" class="pli'+((f.ids||[]).indexOf(x.id)>=0?" on":"")+'" data-sni="'+esc(x.id)+'">'+esc(nm(x))+'</button>'}).join("")+'</div>':'')+
+  '<div class="note" style="margin:10px 0 4px">'+T("Hoeveel sneeuw","Quantité de neige")+'</div><div class="seg">'+[1,2,3].map(function(q){return '<button type="button" class="btn sm'+(+f.q===q?" pri":"")+'" data-snq="'+q+'">'+esc(SQ[q])+'</button>'}).join("")+'</div>'+
+  '<div class="note" style="margin:10px 0 4px">'+T("Op welke borden","Sur quels écrans")+'</div><div class="seg">'+["both","big","dm"].map(function(k){return '<button type="button" class="btn sm'+(f.b===k?" pri":"")+'" data-snb="'+k+'">'+esc(SB[k])+'</button>'}).join("")+'</div>'+
+  '<p class="note" style="margin:10px 0 6px">'+T("Wie op zijn apparaat “minder beweging” heeft, ziet stilstaande sneeuw. Op elk bord kan sneeuw ook uit.","Avec « réduire les animations », la neige ne bouge pas. Elle peut aussi être coupée sur chaque écran.")+'</p>'+
+  '<div class="bt"><button class="btn pri" id="snok">'+T("Opslaan","Enregistrer")+'</button><button class="btn" id="sncx">'+T("Annuleren","Annuler")+'</button></div></div>'}
+ h+='</div>';
  E.innerHTML=nxHtml()+h;nxBind();
  /* koppelingen: werkzaamheden */
  var rd=function(){if(!PLF)return;var f=PLF,a=$("plfr"),b=$("plun");if(a)f.from=a.value?new Date(a.value).getTime():0;if(b)f.until=b.value?new Date(b.value).getTime():0;if($("plty"))f.type=$("plty").value;if($("plat"))f.at=$("plat").value;if($("plmo"))f.mode=$("plmo").value;if($("pldl"))f.dl=Math.max(1,Math.min(180,+$("pldl").value||10));
@@ -1333,6 +1350,23 @@ function renderPl(){var E=$("s-pl");if(!E)return;var F=L.fr&&!L.nl,S=NET.st.slic
  /* koppelingen: bijzondere dagen */
  var crd=function(){if(!CLF)return;if($("cld"))CLF.d=$("cld").value;if($("cld2"))CLF.d2=$("cld2").value;if($("cln2"))CLF.n=$("cln2").value;if($("clt"))CLF.t=$("clt").value;if($("clx2"))CLF.x2=$("clx2").checked?1:0;if($("clh0"))CLF.h0=$("clh0").value;if($("clh1"))CLF.h1=$("clh1").value};
  if($("cln"))$("cln").onclick=function(){CLF={_new:1,d:"",n:"",t:"we",x2:0,ln:[]};renderPl()};
+ /* sneeuw inplannen */
+ var snrd=function(){if(!SNF)return;if($("sna"))SNF.a=$("sna").value;if($("snz"))SNF.z=$("snz").value};
+ var snGo=function(){renderPl();var e=$("snf");if(e&&e.scrollIntoView)e.scrollIntoView({block:"nearest"})};
+ var lt=function(d){return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+"T"+pad2(d.getHours())+":"+pad2(d.getMinutes())};
+ if($("snn"))$("snn").onclick=function(){var a=new Date();a.setMinutes(0,0,0);var z=new Date(a.getTime()+24*36e5);SNF={_new:1,id:"sn"+Date.now().toString(36),a:lt(a),z:lt(z),w:"all",ids:[],q:2,b:"both"};snGo()};
+ E.querySelectorAll("[data-sne]").forEach(function(b){b.onclick=function(){var x=(NET.sn||[]).filter(function(y){return y.id===b.dataset.sne})[0];if(x){SNF=JSON.parse(JSON.stringify(x));snGo()}}});
+ E.querySelectorAll("[data-snd]").forEach(function(b){b.onclick=function(){NET.sn=(NET.sn||[]).filter(function(y){return y.id!==b.dataset.snd});if(SNF&&SNF.id===b.dataset.snd)SNF=null;mark();renderAll()}});
+ E.querySelectorAll("[data-snw]").forEach(function(b){b.onclick=function(){snrd();SNF.w=b.dataset.snw;SNF.ids=[];snGo()}});
+ E.querySelectorAll("[data-sni]").forEach(function(b){b.onclick=function(){snrd();var a=SNF.ids||(SNF.ids=[]),i=a.indexOf(b.dataset.sni);if(i>=0)a.splice(i,1);else a.push(b.dataset.sni);snGo()}});
+ E.querySelectorAll("[data-snq]").forEach(function(b){b.onclick=function(){snrd();SNF.q=+b.dataset.snq;snGo()}});
+ E.querySelectorAll("[data-snb]").forEach(function(b){b.onclick=function(){snrd();SNF.b=b.dataset.snb;snGo()}});
+ if($("sncx"))$("sncx").onclick=function(){SNF=null;renderPl()};
+ if($("snok"))$("snok").onclick=function(){snrd();var f=SNF,re=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;if(!re.test(f.a||"")||!re.test(f.z||"")||f.z<=f.a){hint(TX("Kies een begin en een einde na het begin.","Choisissez un début et une fin après le début."));return}
+  if((new Date(f.z)-new Date(f.a))>31*864e5){hint(TX("Maximaal 31 dagen achter elkaar.","Maximum 31 jours d’affilée."));return}
+  if(f.w!=="all"&&!(f.ids||[]).length){hint(f.w==="gw"?TX("Kies minstens één gewest.","Choisissez au moins une région."):TX("Kies minstens één station.","Choisissez au moins une gare."));return}
+  var o={id:f.id,a:f.a,z:f.z,w:f.w,ids:f.w==="all"?[]:f.ids.slice(0,80),q:[1,2,3].indexOf(+f.q)>=0?+f.q:2,b:["both","big","dm"].indexOf(f.b)>=0?f.b:"both"};
+  NET.sn=(NET.sn||[]).filter(function(y){return y.id!==o.id});NET.sn.push(o);SNF=null;mark();renderAll()};
  E.querySelectorAll("[data-ce]").forEach(function(b){b.onclick=function(){var c=NET.cal.filter(function(x){return x.d===b.dataset.ce})[0];if(c){CLF=JSON.parse(JSON.stringify(c));CLF._old=c.d;renderPl()}}});
  E.querySelectorAll("[data-cd]").forEach(function(b){b.onclick=function(){NET.cal=NET.cal.filter(function(x){return x.d!==b.dataset.cd});mark();renderAll()}});
  E.querySelectorAll("[data-cl]").forEach(function(b){b.onclick=function(){crd();var id=b.dataset.cl,a=CLF.ln||(CLF.ln=[]),i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);renderPl()}});
@@ -1420,13 +1454,13 @@ function bkHtml(){var lb=null;try{lb=JSON.parse(localStorage.getItem("hsnet_back
 function bkLocal(){try{localStorage.setItem("hsnet_backup",JSON.stringify({t:Date.now(),net:NET}))}catch(e){}}
 function bkCheck(n){if(n&&n.net&&!Array.isArray(n.st))n=n.net;if(!n||!Array.isArray(n.st)||!Array.isArray(n.sp)||!Array.isArray(n.ln))return null;
  var ok=function(x){return x&&typeof x.id==="string"};if(!n.st.every(ok)||!n.sp.every(function(x){return ok(x)&&typeof x.a==="string"&&typeof x.b==="string"})||!n.ln.every(function(x){return ok(x)&&Array.isArray(x.stops)}))return null;
- return {v:n.v||1,st:n.st,sp:n.sp,wp:Array.isArray(n.wp)?n.wp.filter(function(w){return w&&typeof w.id==="string"&&isFinite(w.x)&&isFinite(w.y)}):[],poi:Array.isArray(n.poi)?n.poi.filter(function(q){return q&&typeof q.id==="string"&&isFinite(q.x)&&isFinite(q.y)}):[],ln:n.ln.map(function(l){l.tt=l.tt||{wk:{f:60,a:"06:00",z:"22:00",nr:"",both:true},we:null};return l}),plan:Array.isArray(n.plan)?n.plan:[],cal:Array.isArray(n.cal)?n.cal:[],sx:Array.isArray(n.sx)?n.sx:[],td:Array.isArray(n.td)?n.td:[],snet:Array.isArray(n.snet)?n.snet:[],fl:Array.isArray(n.fl)?n.fl.filter(function(f){return f&&f.nr&&f.mt}):[],nx:n.nx&&Array.isArray(n.nx.ln)&&/^\d{4}-\d{2}-\d{2}$/.test(n.nx.d||"")?n.nx:null,cfg:n.cfg&&typeof n.cfg==="object"?n.cfg:(NET.cfg||{})}}
+ return {v:n.v||1,st:n.st,sp:n.sp,wp:Array.isArray(n.wp)?n.wp.filter(function(w){return w&&typeof w.id==="string"&&isFinite(w.x)&&isFinite(w.y)}):[],poi:Array.isArray(n.poi)?n.poi.filter(function(q){return q&&typeof q.id==="string"&&isFinite(q.x)&&isFinite(q.y)}):[],ln:n.ln.map(function(l){l.tt=l.tt||{wk:{f:60,a:"06:00",z:"22:00",nr:"",both:true},we:null};return l}),plan:Array.isArray(n.plan)?n.plan:[],cal:Array.isArray(n.cal)?n.cal:[],sn:Array.isArray(n.sn)?n.sn:[],sx:Array.isArray(n.sx)?n.sx:[],td:Array.isArray(n.td)?n.td:[],snet:Array.isArray(n.snet)?n.snet:[],fl:Array.isArray(n.fl)?n.fl.filter(function(f){return f&&f.nr&&f.mt}):[],nx:n.nx&&Array.isArray(n.nx.ln)&&/^\d{4}-\d{2}-\d{2}$/.test(n.nx.d||"")?n.nx:null,cfg:n.cfg&&typeof n.cfg==="object"?n.cfg:(NET.cfg||{})}}
 function bkUse(n,msg){if(n&&n.net&&!n.st&&n.net.st)n=n.net; /* back-upbestand van GitHub (hs-backups): {gemaakt, net, status} */var E=bkCheck(n);if(!E){$("bkm").innerHTML=T("Dit bestand is geen HS-net.","Ce fichier n’est pas un réseau CFH.");return false}
  if(EDNX)nxSwap();bkLocal();NET.st=E.st;NET.sp=E.sp;NET.ln=E.ln;NET.poi=E.poi;NET.cfg=E.cfg;NET.nx=E.nx||null;SEL={st:null,sp:null,ln:null};SPA=null;mark();renderAll();tab("set");
  $("bkm").innerHTML=msg+" "+E.st.length+" "+T("stations","gares")+", "+E.sp.length+" "+T("spoorstukken","tronçons")+", "+E.ln.length+" "+T("lijnen","lignes")+". "+T("Druk op Opslaan om het voor iedereen te laten gelden.","Appuyez sur Enregistrer pour l’appliquer à tous.");return true}
 function bkBind(){if(!$("bkdl"))return;
  $("bkdl").onclick=function(){var d=new Date(),f="hs-net-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+".json";
-  var NO=netOut(),b=new Blob([JSON.stringify({app:"hs-net",saved:d.toISOString(),rev:REV,net:{v:NET.v||1,st:NO.st,sp:NO.sp,wp:NET.wp||[],ln:NO.ln,nx:NO.nx||null,poi:NET.poi||[],plan:NET.plan||[],cal:NET.cal||[],sx:NET.sx||[],td:NET.td||[],snet:NET.snet||[],fl:NET.fl||[],cfg:NET.cfg||{}}},null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+  var NO=netOut(),b=new Blob([JSON.stringify({app:"hs-net",saved:d.toISOString(),rev:REV,net:{v:NET.v||1,st:NO.st,sp:NO.sp,wp:NET.wp||[],ln:NO.ln,nx:NO.nx||null,poi:NET.poi||[],plan:NET.plan||[],cal:NET.cal||[],sn:NET.sn||[],sx:NET.sx||[],td:NET.td||[],snet:NET.snet||[],fl:NET.fl||[],cfg:NET.cfg||{}}},null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
   $("bkm").innerHTML=T("Gedownload: ","Téléchargé : ")+esc(f)};
  $("bkld").onclick=function(){$("bkf").click()};
  $("bkf").onchange=function(){var f=this.files&&this.files[0];if(!f)return;if(f.size>5e6){$("bkm").innerHTML=T("Bestand is te groot.","Fichier trop volumineux.");return}
@@ -1911,7 +1945,7 @@ addEventListener("beforeunload",function(e){if(DIRTY){e.preventDefault();e.retur
 function load(){applyLang();setMode("view");
  Promise.all([fetch("data/hsr-geo.json").then(function(r){return r.json()}),fetch(API+"?hsnet=1",{cache:"no-store"}).then(function(r){return r.json()}).catch(function(){return null})]).then(function(a){
   G=a[0];SCALE=G.scale||3;G.burgs.forEach(function(b){BURG[b.i]=b});
-  var srv=a[1]&&a[1].ok?a[1].net:null;if(srv){NET={st:srv.st||[],sp:srv.sp||[],wp:srv.wp||[],ln:srv.ln||[],poi:srv.poi||[],plan:srv.plan||[],cal:srv.cal||[],sx:srv.sx||[],td:srv.td||[],snet:srv.snet||[],fl:srv.fl||[],nx:srv.nx||null,cfg:srv.cfg||{}};REV=srv.rev||""}
+  var srv=a[1]&&a[1].ok?a[1].net:null;if(srv){NET={st:srv.st||[],sp:srv.sp||[],wp:srv.wp||[],ln:srv.ln||[],poi:srv.poi||[],plan:srv.plan||[],cal:srv.cal||[],sn:srv.sn||[],sx:srv.sx||[],td:srv.td||[],snet:srv.snet||[],fl:srv.fl||[],nx:srv.nx||null,cfg:srv.cfg||{}};REV=srv.rev||""}
   var dr=null;try{dr=JSON.parse(localStorage.getItem("hsnet_draft")||"null")}catch(e){}
   if(dr&&dr.net&&dr.rev===REV&&JSON.stringify(dr.net)!==JSON.stringify(NET)){NET=dr.net;NET.cfg=NET.cfg||{};NET.poi=NET.poi||[];NET.wp=NET.wp||[];NET.plan=NET.plan||[];NET.cal=NET.cal||[];NET.sx=NET.sx||[];NET.td=NET.td||[];NET.snet=NET.snet||[];DIRTY=true}
   if(!a[1])status(T("HS-net niet geladen (geen verbinding)","Réseau non chargé (pas de connexion)"),"err");

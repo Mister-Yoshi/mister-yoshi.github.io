@@ -586,6 +586,11 @@ async function handle(req, env, ctx) {
           d: c.d, t: c.t, n: txt2(c.n, 60), x2: c.x2 ? 1 : 0, ln: (Array.isArray(c.ln) ? c.ln : []).filter(sid).slice(0, 60),
           ...(/^\d{4}-\d{2}-\d{2}$/.test(c.d2 || "") && c.d2 > c.d && (Date.parse(c.d2) - Date.parse(c.d)) <= 14 * 864e5 ? { d2: c.d2 } : {}),
           ...(/^\d{1,2}:\d{2}$/.test(c.h0 || "") ? { h0: c.h0 } : {}), ...(/^\d{1,2}:\d{2}$/.test(c.h1 || "") ? { h1: c.h1 } : {}) }));
+        // sneeuw op de borden: perioden (lokale tijd JJJJ-MM-DDTUU:MM), waar (overal, gewesten, stations), hoeveel (1-3), welke borden; voorbije perioden ouder dan 7 dagen vallen weg
+        const snRe = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, snOld = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 16);
+        const sn = (Array.isArray(n.sn) ? n.sn : []).filter((x) => x && snRe.test(x.a || "") && snRe.test(x.z || "") && x.z > x.a && x.z >= snOld && (Date.parse(x.z) - Date.parse(x.a)) <= 31 * 864e5).slice(0, 100).map((x) => ({
+          id: txt2(x.id, 24) || "sn" + Math.random().toString(36).slice(2, 8), a: x.a, z: x.z, w: ["all", "gw", "st"].includes(x.w) ? x.w : "all",
+          ids: x.w === "all" ? [] : (Array.isArray(x.ids) ? x.ids : []).map((i) => txt2(i, 40)).filter(Boolean).slice(0, 80), q: [1, 2, 3].includes(+x.q) ? +x.q : 2, b: ["both", "big", "dm"].includes(x.b) ? x.b : "both" }));
         // extra ritten (handmatig ingelegd): route met stoppen/doorrijden, materieel, datum(s) en vertrektijd; oude (> 7 dagen voorbij) vallen weg
         const old = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), dRe = /^\d{4}-\d{2}-\d{2}$/;
         const sx = (Array.isArray(n.sx) ? n.sx : []).filter((x) => x && dRe.test(x.d0) && /^\d{1,2}:\d{2}$/.test(x.t) && Array.isArray(x.stops) && x.stops.length > 1 && (x.d1 && dRe.test(x.d1) ? x.d1 : x.d0) >= old).slice(0, 200).map((x) => ({
@@ -616,7 +621,7 @@ async function handle(req, env, ctx) {
         }
         // concept ingegaan (door dit opslaan, of de app had het al toegepast): de oude dienstregeling naar het archief
         if (prev && prev.nx && prev.nx.d <= hsToday() && !nx) { if (!cfg.drf) { cfg.drf = prev.nx.d; cfg.drn = txt2(prev.nx.n, 60); cfg.drnf = txt2(prev.nx.nf, 60); } await hsArchive(env, prev, prev.nx.d); }
-        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st, sp, ln, poi, wp, cfg, plan, cal, sx, td, snet, fl, ...(nx ? { nx } : {}) };
+        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st, sp, ln, poi, wp, cfg, plan, cal, sn, sx, td, snet, fl, ...(nx ? { nx } : {}) };
         await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
         if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
         // systeembericht in Discord: wat er in de huidige en de concept-dienstregeling veranderd is (en het sein als het concept nu ingaat)

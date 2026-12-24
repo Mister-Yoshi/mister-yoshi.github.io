@@ -9,7 +9,7 @@
   function F() { return !!(L.fr && !L.nl); }
   function W(nl, fr) { return F() ? fr : (window.HS && HS.isDE && HS.isDE() ? HS.de(nl) : nl); }
   /* stationsnamen voor de standplaats (uit het HS-net, als dat al geladen is; anders gewoon vrij invullen) */
-  function stOpts() { var N = window.HS && HS.net && HS.net.get && HS.net.get(); if (!N) { if (window.HS && !HS.net && !document.getElementById("psnetjs")) { var s = document.createElement("script"); s.id = "psnetjs"; s.src = "hs-net.js?v=20261223b"; s.onload = function () { HS.net.load().then(function () { var d = $("pssl"); if (d) d.innerHTML = stOpts(); }).catch(function () {}); }; document.head.appendChild(s); } return ""; }
+  function stOpts() { var N = window.HS && HS.net && HS.net.get && HS.net.get(); if (!N) { if (window.HS && !HS.net && !document.getElementById("psnetjs")) { var s = document.createElement("script"); s.id = "psnetjs"; s.src = "hs-net.js?v=20261224a"; s.onload = function () { HS.net.load().then(function () { var d = $("pssl"); if (d) d.innerHTML = stOpts(); }).catch(function () {}); }; document.head.appendChild(s); } return ""; }
     return (N.st || []).map(function (s) { return '<option value="' + esc(F() ? s.nf || s.n : s.n) + '">'; }).join(""); }
   function fnTx(k) { var f = FN[k] || FN.ov; return W(f[0], f[1]); }
   var ST = { actief: ["Login actief", "Connexion active", "#7ff0c3"], uitgenodigd: ["Uitgenodigd", "Invité", "#ffcf70"], uit: ["Login uit", "Connexion désactivée", "#ff8a80"], geen: ["Geen login", "Pas de connexion", "#9fb0cf"] };

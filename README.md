@@ -507,6 +507,13 @@ De HSR heeft zes gewesten uit de Azgaar-kaart (`data/hsr-geo.json`, gemaakt met 
 
 In HS-net → Instellingen → Regionale dochter kies je per gewest de taal op de borden (NL, FR, DE of taal van het bord) en wie de regionale treinen rijdt. Adlersteen is altijd Nederlands. De reisinformatieborden volgen de taal van het gewest (ook een FR- of wisselbord in Adlersteen toont Nederlands); in een Duitstalig gewest zijn ze Duits (Abfahrt, Gleis, Zug …). Het OBIS heeft een vakje **DE** (alleen, nooit samen met NL of FR); storingstekst als `NL ; FR ; DE`. De DMI blijft NL/FR. In het Duits heet HS **Hoggynesische Eisenbahnen** (HE).
 
+### Sneeuw op de borden (`hs-sneeuw.js`)
+
+- **Inplannen** in HS Net, tab Planning, blok "❄ Sneeuw op de borden": van–tot (datum en tijd, hoogstens 31 dagen), waar (overal, per gewest of per station), hoeveel (een beetje, flink, sneeuwstorm) en op welke borden (grote borden, dotmatrix of allebei). Opgeslagen als `NET.sn`; de Worker houdt het netjes en ruimt perioden op die meer dan 7 dagen voorbij zijn. Alleen beeld: treinen en tijden veranderen niet.
+- **Grote borden** (vertrekbord, perronbord, informatiebord): de sneeuw valt over het bord, maar niet over tekst, labels en spoorvakjes (ontwerp C).
+- **Dotmatrixbord**: sneeuwvlokken rond de kast (het LED-scherm blijft vrij) en kleine vlokjes van witte lampjes in het lege deel van de onderste balk (`snow` in het model van `hs-dotmatrix.js`).
+- `HS.net.snowAt(station, tijd, "big"|"dm")` geeft 0–3. Per bord: `sn=1` altijd sneeuw, `sn=0` nooit (keuze "Sneeuw op het bord" op de keuzepagina). Bij "minder beweging" staat de sneeuw stil. Test: `tests/sneeuw.js`.
+
 ## HS Social (`hs_social.html`)
 
 Beeldstudio voor sociale media, als HS-dienst (tegel en snelknop in HS Diensten; alleen open na de personeelslogin). Kies links een onderwerp, in het midden het formaat (Post 1:1, Story 9:16, Breed 16:9) en rechts de gegevens, de taal op het plaatje (NL, FR of NL + FR) en het bijschrift. *Download PNG* slaat het plaatje op.

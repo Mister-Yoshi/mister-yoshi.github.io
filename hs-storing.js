@@ -3,7 +3,7 @@
    Nodig op de pagina: hs.js (T, esc), $, L, TX, TOK, unl en TRAIN_API. HS Net (hs-net.js) wordt pas geladen als het venster opent. */
 (function () {
   "use strict";
-  var NETV = "hs-net.js?v=20261223b";
+  var NETV = "hs-net.js?v=20261224a";
   var ST = {
     operationeel: { c: "#1fd38a", i: "✓", l: "Operationeel", lf: "Opérationnel" },
     storing: { c: "#ff4136", i: "⚠", l: "Storing", lf: "Perturbation" },

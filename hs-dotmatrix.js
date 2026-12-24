@@ -3,13 +3,13 @@
    Alles wordt eerst op een klein canvas getekend (1 pixel = 1 lampje) en daarna lampje voor lampje in de kleur die erop staat.
    Twee maten: groot (4 vertrekken, aftelbalk, meldingsband) en halte (2 vertrekken, alleen minuten).
    Gebruik: HSDot.mount(el) en daarna HSDot.set(model) zo vaak als nodig; de module tekent zelf (wisselen bestemming/via, lopende melding).
-   model = { size:"4"|"2", lang:"nl"|"fr"|"de", st, brand, clock, head, rows:[{k,nr,dest,via,tm,tr,ch,x,min,dl}] (nr: treinnummer, wisselt in het kadertje met de soort), msg:{t,red}|null, none } */
+   model = { size:"4"|"2", lang:"nl"|"fr"|"de", st, brand, clock, head, rows:[{k,nr,dest,via,tm,tr,ch,x,min,dl}] (nr: treinnummer, wisselt in het kadertje met de soort), msg:{t,red}|null, none, snow: 0-3 (sneeuwvlokjes in de onderste balk) } */
 (function (w) {
   "use strict";
   var F = "Outfit, system-ui, sans-serif", AM = "#ffbd1f", WH = "#f4f7ff", RD = "#ff4a3d", YL = "#ffe14d", BL = "#5b8cff", BH = "#8fb0ff"; /* kleuren B: bestemming wit, tijden amber, vertraging geel, soort HS-blauw, vervallen rood */
   var PAL = [[255, 189, 31], [244, 247, 255], [255, 74, 61], [255, 225, 77], [91, 140, 255], [143, 176, 255]];
   var TX = { nl: { x: "vervalt", nu: "nu", via: "via" }, fr: { x: "supprimé", nu: "départ", via: "via" }, de: { x: "entfällt", nu: "jetzt", via: "über" } };
-  var EL = null, CV = null, G = null, M = null, B = { off: 0, ph: 0, vo: 0, t: 0, need: 0 }, PREV = null, C = 0, R = 0, P = 0, CW = 360, RH = 132, S = 1, TICK = null, PH = null, MSGW = 0;
+  var EL = null, CV = null, G = null, M = null, B = { off: 0, ph: 0, vo: 0, t: 0, need: 0, sn: 64 }, PREV = null, C = 0, R = 0, P = 0, CW = 360, RH = 132, S = 1, TICK = null, PH = null, MSGW = 0;
   function near(r, g, b) { var bi = 0, bd = 1e9; PAL.forEach(function (p, i) { var d = (p[0] - r) * (p[0] - r) + (p[1] - g) * (p[1] - g) + (p[2] - b) * (p[2] - b); if (d < bd) { bd = d; bi = i; } }); return PAL[bi]; }
   function txt(t, x, y, px, col, al, wt) { G.font = (wt || 600) + " " + px + "px " + F; G.fillStyle = col; G.textAlign = al || "left"; G.fillText(t, x, y); G.textAlign = "left"; return G.measureText(t).width; }
   function fitT(t, x, y, px, col, wt, max) { var p = px; do { G.font = wt + " " + p + "px " + F; if (G.measureText(t).width <= max) break; p--; } while (p > 12); txt(t, x, y, p, col, "left", wt); }
@@ -39,10 +39,20 @@
     if (d.min < 1) txt(T.nu, CW - 2, y + 16, 15, WH, "right", 800); else txt(d.min + "'", CW - 2, y + 16, d.min < 100 ? 15 : 13, AM, "right", 700); /* altijd minuten (ook na een uur): de vertrektijd staat er al */
   }
   function band(y) {
-    var m = M.msg; if (!m || !m.t) return;
-    G.save(); G.beginPath(); G.rect(0, y, CW, 22); G.clip(); G.font = "600 15px " + F; MSGW = G.measureText(m.t).width;
-    if (MSGW <= CW - 4) txt(m.t, 2, y + 15, 15, m.red ? RD : AM, "left", 600);
-    else { var x = CW - (B.off % (MSGW + CW)); txt(m.t, x, y + 15, 15, m.red ? RD : AM, "left", 600); }
+    var m = M.msg; MSGW = 0;
+    if (m && m.t) { G.save(); G.beginPath(); G.rect(0, y, CW, 22); G.clip(); G.font = "600 15px " + F; MSGW = G.measureText(m.t).width;
+      if (MSGW <= CW - 4) txt(m.t, 2, y + 15, 15, m.red ? RD : AM, "left", 600);
+      else { var x = CW - (B.off % (MSGW + CW)); txt(m.t, x, y + 15, 15, m.red ? RD : AM, "left", 600); }
+      G.restore(); }
+    if (M.snow && M.size !== "2" && MSGW <= CW - 4) snowLED(y, MSGW ? MSGW + 14 : 4);
+  }
+  /* sneeuwvlokjes van witte lampjes in het lege deel van de onderste balk (ingepland in HS Net) */
+  var FLK = [[".X.X.", "..X..", "XXXXX", "..X..", ".X.X."], ["X...X", ".X.X.", "..X..", ".X.X.", "X...X"], ["..X..", ".XXX.", "XX.XX", ".XXX.", "..X.."]];
+  function snowLED(y, x0) {
+    var x1 = CW - 4; if (x1 - x0 < 16) return; var L0 = Math.round(x0 * S), L1 = Math.round(x1 * S), T0 = Math.round(y * S), T1 = Math.round((y + 22) * S), hh = T1 - T0, n = Math.min(12, 2 + M.snow * 2 + Math.floor((L1 - L0) / 90));
+    G.save(); G.setTransform(1, 0, 0, 1, 0, 0); G.fillStyle = WH;
+    for (var i = 0; i < n; i++) { var fx = L0 + 3 + Math.floor(((i * .618 + .13) % 1) * (L1 - L0 - 8)), sp = 1 + (i % 3) * .5, fy = T0 - 6 + Math.floor((B.sn / 8 * sp + i * 11) % (hh + 8)), P = FLK[i % 3];
+      for (var r = 0; r < 5; r++) for (var c = 0; c < 5; c++) if (P[r][c] === "X") { var yy = fy + r; if (yy >= T0 && yy < T1) G.fillRect(fx + c, yy, 1, 1); } }
     G.restore();
   }
   function paint() {
@@ -81,6 +91,7 @@
       if (B.ph % 2 === 0) { if (B.t >= 100) { B.ph++; B.t = 0; B.vo = 0; ch = true; } }
       else { B.vo++; var end = RM ? 100 : Math.max(100, 40 + B.need / .8 + 35); /* kort stil aan het eind, dan weer de bestemming */ if (B.t >= end) { B.ph++; B.t = 0; B.vo = 0; ch = true; } else if (!RM && B.need > 0 && B.vo > 40 && (B.vo - 40) * .8 <= B.need + 1) ch = true; }
       if (!RM && M.size !== "2" && M.msg && MSGW > CW - 4) { B.off++; ch = true; }
+      if (!RM && M.snow && M.size !== "2") { B.sn = (B.sn || 0) + 1; if (B.sn % 8 === 0) ch = true; }
       if (ch) render();
     }, 40);
     w.addEventListener("resize", function () { setTimeout(size, 50); });
