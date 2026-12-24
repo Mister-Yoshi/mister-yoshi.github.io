@@ -79,6 +79,17 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
     ok(!M.red && /december|januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november/.test(M.msg || ""), "NS-station: alleen de datum onderaan, geen HS-storing");
     ok(!e2.length, "NS-dotmatrixbord zonder fouten" + (e2.length ? ": " + e2.join(" | ") : ""));
     if (SHOTS) await q2.screenshot({ path: path.join(SHOTS, "dm-ns.png") });
+    // robuust: rare gegevens, null, verborgen bord en verouderde NS-data
+    const RB = await q2.evaluate(async () => { const lit = () => { const c = document.querySelector("#dm canvas"), x = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < x.length; i += 4 * 7) if (x[i] > 150) n++; return n; };
+      const r = {};
+      try { HSDot.set(null); HSDot.set({ rows: [null, 5, { dest: null, min: NaN, dl: "x", tr: 7, nr: 12345678 }, { dest: "A".repeat(500), min: -4 }], msg: { t: null }, snow: 99, size: 4 }); r.junk = true; } catch (e) { r.junk = String(e); }
+      const m = HSDot.model(); r.rows = m.rows.length; r.dest = m.rows[0].dest; r.min = m.rows[0].min; r.snow = m.snow; r.lit = lit();
+      const d = document.getElementById("dm"); d.style.display = "none"; HSDot.set({ st: "X", rows: [] }); d.style.display = ""; await new Promise((z) => setTimeout(z, 400)); r.after = lit();
+      const dn = Date.now; Date.now = () => dn() + 6 * 6e4; await new Promise((z) => setTimeout(z, 5600)); Date.now = dn; r.old = HSDot.model().rows.length + "|" + HSDot.model().none; return r; });
+    ok(RB.junk === true && RB.rows === 2 && RB.dest === "—" && RB.min === 0 && RB.snow === 3 && RB.lit > 50, "robuust: rare gegevens geven geen fout en het bord tekent (" + JSON.stringify(RB).slice(0, 160) + ")");
+    ok(RB.after > 20, "robuust: bord tekent weer na verborgen zijn");
+    ok(RB.old === "0|Geen live data", "NS-station: na 5 minuten zonder update geen oude tijden maar 'Geen live data' (" + RB.old + ")");
+    ok(!e2.length, "robuust zonder paginafouten" + (e2.length ? ": " + e2.join(" | ") : ""));
     await ctx.close(); }
   await browser.close(); srv.close();
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
