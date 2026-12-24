@@ -74,7 +74,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
     const q2 = await ctx.newPage(), e2 = []; q2.on("pageerror", (e) => e2.push(e.message)); await q2.goto(base + "hs_reisinformatie.html?s=ASN&n=Assen&m=dm&l=nl"); await q2.waitForTimeout(3000);
     const M = await q2.evaluate(() => { const m = HSDot.model(); return { st: m.st, logo: m.logo, brand: m.brand, n: m.rows.length, k: m.rows.map((r) => r.k + "/" + r.nr).join(","), msg: m.msg && m.msg.t, red: m.msg && m.msg.red,
       img: !document.querySelector("#dm img.dm-ns").hidden, svg: getComputedStyle(document.querySelector("#dm svg.dm-lg")).display, br: document.querySelector(".dm-br").textContent }; });
-    ok(M.st === "Assen" && M.n === 2 && M.k === "IC/537,IC/538", "NS-station: NS-vertrektijden op het dotmatrixbord (" + M.k + ")");
+    ok(M.st === "Assen" && M.n === 2 && M.k === "IC5/537,IC5/538", "NS-station: NS-vertrektijden met lijnnummer op het dotmatrixbord (" + M.k + ")");
     ok(M.logo === "ns" && M.img && M.svg === "none" && M.br === "Nederlandse Spoorwegen", "NS-station: NS-logo en 'Nederlandse Spoorwegen' op de kast");
     ok(!M.red && /december|januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november/.test(M.msg || ""), "NS-station: alleen de datum onderaan, geen HS-storing");
     ok(!e2.length, "NS-dotmatrixbord zonder fouten" + (e2.length ? ": " + e2.join(" | ") : ""));

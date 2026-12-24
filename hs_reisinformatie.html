@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261224a"></script><script src="hs-impact.js?v=20261223a"></script><script src="hs-dotmatrix.js?v=20261224c"></script><script src="hs-sneeuw.js?v=20261224a"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261224a"></script><script src="hs-impact.js?v=20261223a"></script><script src="hs-dotmatrix.js?v=20261224d"></script><script src="hs-sneeuw.js?v=20261224a"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -36,10 +36,13 @@ body{-webkit-font-smoothing:antialiased}
 /* 16:9-scherm van 1600×900 eenheden, geschaald naar het venster */
 body:has(#dm:not(.hid)){background:#070b14}#dm .dm-case{position:relative;z-index:1}
 #dm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 0%,#141a26,#05080f)}#dm.hid{display:none}
-.dm-case{position:relative;width:1480px;background:linear-gradient(180deg,#262c38,#181c25);padding:22px 24px 62px;border-radius:12px;box-shadow:0 30px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}.dm-s .dm-case{width:1180px}
-.dm-scr{display:flex;justify-content:center;background:#070908;border-radius:4px;box-shadow:inset 0 2px 10px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.04);overflow:hidden}.dm-scr canvas{display:block;width:100%}
-.dm-lg{position:absolute;left:28px;bottom:18px;height:26px}.dm-br{position:absolute;left:84px;bottom:20px;font:600 18px Outfit,system-ui,sans-serif;color:rgba(230,236,248,.75)}
-.dm-nsb .dm-ns{height:24px;bottom:19px}.dm-nsb .dm-br{left:104px;color:rgba(230,236,248,.85)}.dm-nolg .dm-br{left:28px} /* NS-logo is breder dan het HS-logo */
+.dm-case{position:relative;width:1480px;background:linear-gradient(180deg,#2c3341,#1a1f29 60%,#14181f);border:1px solid #3a4252;padding:26px 28px 66px;border-radius:12px;box-shadow:0 30px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
+.dm-case::before,.dm-case::after{content:"";position:absolute;top:9px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#6b7488,#2a303c)} /* schroefjes */
+.dm-case::before{left:10px}.dm-case::after{right:10px}.dm-s .dm-case{width:1180px}
+.dm-scr{position:relative;display:flex;justify-content:center;background:#070908;border-radius:4px;box-shadow:inset 0 3px 14px rgba(0,0,0,.95),0 0 0 2px #0d1016,0 0 0 3px rgba(255,255,255,.05);overflow:hidden}
+.dm-scr::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,0) 35%);pointer-events:none} /* glas */.dm-scr canvas{display:block;width:100%}
+.dm-lg{position:absolute;left:30px;bottom:20px;height:26px}.dm-br{position:absolute;left:84px;bottom:22px;font:700 18px Outfit,system-ui,sans-serif;color:rgba(230,236,248,.75)}
+.dm-nsb .dm-ns{height:24px;bottom:21px}.dm-nsb .dm-br{left:104px;color:rgba(230,236,248,.85)}.dm-nolg .dm-br{left:28px} /* NS-logo is breder dan het HS-logo */
 #stage{position:fixed;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0;background:var(--bg);overflow:hidden;user-select:none;font-variant-numeric:tabular-nums}
 /* ---------- informatiebord ---------- */
 #in{position:absolute;inset:0;background:radial-gradient(1200px 700px at 80% 10%,#16275e 0%,#0b1430 55%,#060b18 100%);display:flex;flex-direction:column}
@@ -944,7 +947,7 @@ function drawDm0(){if(!window.HSDot)return;if(!$("dm").firstChild)HSDot.mount($(
  var NSM=!HSM&&!OWN; /* NS-station: echte NS-vertrektijden, NS-logo, geen HS-informatie op het bord */
  if(HSM&&HSOK){try{L=hsDeps()}catch(e){L=[]}}else if(NSM&&DATA&&!nsOld()){try{L=deps()}catch(e){L=[]}}
  L=L.filter(function(d){return !d.pass&&!d.np&&new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4});
- var rows=L.map(function(d){var l=d.hsl,lab=l&&H?H.lab(l,lang!=="nl"):(d.product&&d.product.categoryCode)||"",k=l&&l.cat==="HS"?String(lab).split(" ")[0]:String(lab) /* IC 5; HST alleen de soort, het treinnummer wisselt erin */,t=new Date(d.actualDateTime||d.plannedDateTime).getTime(),pt=new Date(d.plannedDateTime);
+ var rows=L.map(function(d){var l=d.hsl,lab=l&&H?H.lab(l,lang!=="nl"):(d.product&&d.product.categoryCode)||"",k=l&&l.cat==="HS"?String(lab).split(" ")[0]:NSM?(lineTxt(d)||String(lab)):String(lab) /* IC 5; HST alleen de soort, het treinnummer wisselt erin; NS: lijnnummer (IC5, S42, RS22) */,t=new Date(d.actualDateTime||d.plannedDateTime).getTime(),pt=new Date(d.plannedDateTime);
   var v=(d.rest||[]).filter(function(x){return !x.ps&&!x.cx}).map(function(x){return x.n});if(v.length)v=v.slice(0,-1);if(!v.length)v=(d.routeStations||[]).map(function(x){return x.mediumName}); /* alle tussenstops */
   return{k:k,nr:(d.product&&d.product.number)||"",dest:d.direction,via:v.join(", "),tm:lang==="fr"?pad(pt.getHours())+"h"+pad(pt.getMinutes()):hm(pt),tr:d.actualTrack||d.plannedTrack||"",ch:!!d.sw,x:!!d.cancelled,min:Math.max(0,Math.floor((t-now)/6e4)),dl:delay(d)}});
  var n=new Date(),clk=lang==="fr"?pad(n.getHours())+"h"+pad(n.getMinutes()):hm(n);

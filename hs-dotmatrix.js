@@ -15,13 +15,14 @@
   function fitT(t, x, y, px, col, wt, max) { var p = px; do { G.font = wt + " " + p + "px " + F; if (G.measureText(t).width <= max) break; p--; } while (p > 12); txt(t, x, y, p, col, "left", wt); }
   function dots(y) { /* stippellijn per lampje (niet geschaald), anders vallen er stippen weg */ G.save(); G.setTransform(1, 0, 0, 1, 0, 0); G.fillStyle = AM; var yy = Math.round(y * S); for (var x = 1; x < C; x += 3) G.fillRect(x, yy, 1, 1); G.restore(); }
   function head() {
-    var w2 = txt(M.st || "", 2, 16, 17, WH, "left", 700); if (M.head) txt(M.head, 2 + w2 + 8, 16, 13, BH, "left", 500);
+    var w2 = txt(M.st || "", 2, 16, 17, WH, "left", 700); if (M.head) txt(M.head, 2 + w2 + 8, 16, 13, AM, "left", 500);
     txt(M.clock || "", CW - 2, 16, 17, WH, "right", 700);
   }
-  function row(y, d, big) {
-    var T = TX[M.lang] || TX.nl, red = !!d.x, via = B.ph % 2 && d.via, col = red ? RD : WH, cc = red ? RD : BL;
-    G.strokeStyle = cc; G.lineWidth = 1; var shn = B.ph % 2 && d.nr; /* kadertje: soort, en tijdens de tussenstops het treinnummer (wit); zonder nummer alleen de soort */
-    G.strokeRect(1.5, y + 1.5, 46, 16); var ct = shn ? String(d.nr) : (d.k || ""); txt(ct, 24.5, y + 15, ct.length > 4 ? 11 : 13, shn && !red ? WH : cc, "center", 800);
+  /* uitgespaarde letters (lampjes uit) in een gevuld vlak */
+  function hole(t, x, y, px, wt) { G.save(); G.globalCompositeOperation = "destination-out"; txt(t, x, y, px, "#000", "center", wt); G.restore(); }
+  function row(y, d, big) { /* stijl A: soort en spoor als gevuld vlak met uitgespaarde letters */
+    var T = TX[M.lang] || TX.nl, red = !!d.x, via = B.ph % 2 && d.via, col = red ? RD : WH, shn = B.ph % 2 && d.nr; /* kadertje: soort/lijn, tijdens de tussenstops het treinnummer (wit vlak) */
+    var ct = shn ? String(d.nr) : (d.k || ""); G.fillStyle = red ? RD : shn ? WH : BL; G.fillRect(1, y + 1, 47, 18); hole(ct, 24.5, y + 15, ct.length > 4 ? 11 : 13, 800);
     var dw = big ? 140 : 134; /* ruimte tot de vertrektijd / het spoor */ G.save(); G.beginPath(); G.rect(54, y - 1, dw + 2, 23); G.clip(); /* ruimte voor staartjes (g, j, p) */
     if (via) { /* via: alle tussenstops; past het niet, dan schuift de tekst rustig naar links en blijft aan het eind staan */
       var vt = T.via + " " + d.via; G.font = "600 15px " + F; var tw = G.measureText(vt).width, over = Math.max(0, tw - dw);
@@ -30,7 +31,7 @@
     G.restore();
     var tx = big ? 254 : 198;
     if (big) txt(d.tm || "", 248, y + 16, 15, red ? RD : AM, "right", 600);
-    if (d.tr) { G.strokeStyle = d.ch ? WH : AM; G.strokeRect(tx + .5, y + 1.5, 20, 17); txt(String(d.tr), tx + 10.5, y + 15, 13, d.ch ? WH : AM, "center", 700); }
+    if (d.tr) { var trs = String(d.tr); G.fillStyle = red ? RD : d.ch ? WH : AM; G.fillRect(tx, y + 1, 21, 18); hole(trs, tx + 10.5, y + 15, trs.length > 2 ? 10 : 13, 800); } /* spoorwijziging: wit vlak */
     if (red) { txt(T.x, CW - 2, y + 16, big ? 15 : 13, RD, "right", 700); return; }
     if (big) {
       if (d.dl > 0) txt("+" + d.dl, 300, y + 16, 15, YL, "center", 700);
