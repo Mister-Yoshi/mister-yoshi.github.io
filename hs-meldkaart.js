@@ -110,7 +110,7 @@
     var F = (mp.F && mp.F.length ? mp.F : NET.st.filter(function (s) { return !s.wp; }).map(function (s) { return s.id; })).map(N.st).filter(Boolean);
     var xs = F.map(function (s) { return s.x; }), ys = F.map(function (s) { return s.y; }), x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
     var whole = !mp.F, pw = Math.max(x1 - x0, 28), ph = Math.max(y1 - y0, 28), cx0 = (x0 + x1) / 2, cy0 = (y0 + y1) / 2; pw *= whole ? 1.08 : 1.3; ph *= whole ? 1.08 : 1.3;
-    var gw = G.w, gh = G.h, k = Math.min(gw / pw, gh / ph); k = Math.min(k, 18 * K);
+    var gw = G.w, gh = G.h, k = Math.min(gw / pw, gh / ph); k = Math.min(k, (whole ? 18 : 34) * K);
     var ox = G.x + gw / 2 - cx0 * k, oy = G.y + gh / 2 - cy0 * k, P = function (s) { return [ox + s.x * k, oy + s.y * k]; };
     X.save(); X.beginPath(); X.rect(R.x, R.y, R.w, R.h); X.clip();
     X.fillStyle = "#08142e"; X.fillRect(R.x, R.y, R.w, R.h);
@@ -135,7 +135,7 @@
     if (A) {
       var bus = []; A.bus.forEach(function (r) { for (var i = 1; i < r.length; i++) { var a = N.st(r[i - 1]), b = N.st(r[i]), p = A.path(null, r[i - 1], r[i]), len = 0; for (var j = 1; j < p.length; j++) len += N.km(N.st(p[j - 1]), N.st(p[j]));
         if (p.length > 1 && len <= N.km(a, b) * 1.6) for (var j2 = 1; j2 < p.length; j2++) bus.push([p[j2 - 1], p[j2]]); else bus.push([r[i - 1], r[i]]); } });
-      bus.forEach(function (s) { seg(s[0], s[1], "#ffc917", 6 * K, [14 * K, 12 * K], 40); });
+      bus.forEach(function (s) { seg(s[0], s[1], "#ffc917", 8 * K, [16 * K, 11 * K], 40); });
       (A.D.dis || []).forEach(function (x) { var p = A.path(null, x.a, x.b); for (var j = 1; j < p.length; j++) { var a = P(N.st(p[j - 1])), b = P(N.st(p[j])), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         X.fillStyle = "#ff4136"; X.beginPath(); X.arc(m[0], m[1], 16 * K, 0, 7); X.fill(); X.strokeStyle = "#fff"; X.lineWidth = 4.5 * K; X.beginPath(); X.moveTo(m[0] - 7 * K, m[1] - 7 * K); X.lineTo(m[0] + 7 * K, m[1] + 7 * K); X.moveTo(m[0] + 7 * K, m[1] - 7 * K); X.lineTo(m[0] - 7 * K, m[1] + 7 * K); X.stroke(); } });
     }
@@ -148,8 +148,9 @@
     var segHit = function (r) { var n = 0; SEGS.forEach(function (q) { var dx = q[2] - q[0], dy = q[3] - q[1], L = Math.hypot(dx, dy), stp = Math.max(1, Math.ceil(L / (5 * K))); for (var u = 0; u <= stp; u++) { var x = q[0] + dx * u / stp, y = q[1] + dy * u / stp; if (x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3]) { n += q[4]; break; } } }); return n; };
     show.slice().sort(function (a, b) { return (isX(a) ? -1 : 0) - (isX(b) ? -1 : 0); }).forEach(function (id) {
       var s = N.st(id), p = P(s), red = isX(id), t = N.name(s, f), tw = X.measureText(t).width, px = 12 * K, bw = tw + 2 * px, bh = FS + 16 * K, g = (red ? 32 : 24) * K, d = g * .72;
-      var C = [[g, -bh / 2], [-g - bw, -bh / 2], [-bw / 2, -g - bh], [-bw / 2, g], [d, -d - bh], [-d - bw, -d - bh], [d, d], [-d - bw, d]], best = null, bs = 1e9;
-      C.forEach(function (c, ci) { var r = [p[0] + c[0], p[1] + c[1], bw, bh], pen = ci * .3;
+      var C0 = [[g, -bh / 2], [-g - bw, -bh / 2], [-bw / 2, -g - bh], [-bw / 2, g], [d, -d - bh], [-d - bw, -d - bh], [d, d], [-d - bw, d]], C = [], best = null, bs = 1e9;
+      [1, 1.9, 2.8].forEach(function (f, fi) { C0.forEach(function (c) { var ex = c[0] === -bw / 2 ? c[0] : c[0] >= 0 ? c[0] * f : (c[0] + bw) * f - bw, ey = c[1] === -bh / 2 ? c[1] : c[1] >= 0 ? c[1] * f : (c[1] + bh) * f - bh; C.push([ex, ey, fi]); }); });
+      C.forEach(function (c, ci) { var r = [p[0] + c[0], p[1] + c[1], bw, bh], pen = (ci % 8) * .3 + c[2] * 60;
         if (r[0] < R.x + 10 * K || r[0] + bw > R.x + R.w - 10 * K || r[1] + bh > R.y + R.h - 10 * K) pen += 1000;
         if (r[1] < top) pen += 700;
         if (left && r[0] < left) pen += 700;
@@ -157,17 +158,21 @@
         boxes.forEach(function (B) { if (r[0] < B[0] + B[2] && r[0] + bw > B[0] && r[1] < B[1] + B[3] && r[1] + bh > B[1]) pen += 500; });
         MK.forEach(function (m) { var cxp = Math.max(r[0], Math.min(m[0], r[0] + bw)), cyp = Math.max(r[1], Math.min(m[1], r[1] + bh)); if (Math.hypot(cxp - m[0], cyp - m[1]) < m[2] + 4 * K) pen += 300; });
         pen += segHit(r); if (pen < bs) { bs = pen; best = r; } });
+      if (!red && bs >= 450) return; /* past nergens zonder over een andere naam of buiten beeld: liever geen naam dan een rommelig kaartje */
+      if (c2lead(best, p, bw, bh, g)) { X.strokeStyle = "rgba(160,182,235,.55)"; X.lineWidth = 2.5 * K; X.beginPath(); X.moveTo(p[0], p[1]); var q = c2lead(best, p, bw, bh, g); X.lineTo(q[0], q[1]); X.stroke(); }
       boxes.push([best[0] - 6 * K, best[1] - 6 * K, best[2] + 12 * K, best[3] + 12 * K]);
       X.fillStyle = red ? "rgba(42,13,20,.94)" : "rgba(11,20,48,.92)"; rr(best[0], best[1], bw, bh, bh / 2); X.fill(); X.strokeStyle = red ? "rgba(255,65,54,.8)" : "rgba(160,182,235,.35)"; X.lineWidth = 2 * K; X.stroke();
       X.textAlign = "left"; X.textBaseline = "middle"; X.fillStyle = red ? "#ff8a80" : "#eef3fc"; X.fillText(t, best[0] + px, best[1] + bh / 2 + 1 * K); X.textBaseline = "alphabetic"; });
     X.restore();
   }
+  /* verder weg gezette naam: een dun lijntje naar het station */
+  function c2lead(r, p, bw, bh, g) { var cx = Math.max(r[0], Math.min(p[0], r[0] + bw)), cy = Math.max(r[1], Math.min(p[1], r[1] + bh)); return Math.hypot(cx - p[0], cy - p[1]) > g * 1.35 ? [cx, cy] : null; }
   function legendItems(M) {
     var l = M.l, mp = M.map || {}, A = mp.A, out = [["line", T3(l, "Trein rijdt", "Train")]];
     if (A) { if (A.bus.length) out.push(["bus", T3(l, "Bus", "Bus")]);
       if (N.ats(A.D).length && A.D.mode !== "vt") out.push(["x", A.D.mode === "ds" || A.D.type === "staking" && A.D.mode !== "ux" ? T3(l, "Treinen stoppen niet", "Pas d’arrêt") : T3(l, "Geen treinen", "Pas de trains")]);
       else if (A.cl && Object.keys(A.cl).length) out.push(["cl", T3(l, "Spoor dicht", "Voie fermée")]); }
-    out.push(["land", T3(l, "Land", "Terre")]); return out;
+    return out;
   }
   function legend(M, x, y, measure) {
     var L = legendItems(M); font(600, 22); var wT = L.reduce(function (a, g) { return a + X.measureText(g[1]).width + (g[0] === "x" ? 30 : g[0] === "land" ? 36 : 50) * K + 26 * K; }, 14 * K), h = 46 * K;
