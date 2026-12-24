@@ -511,7 +511,15 @@ In HS-net → Instellingen → Regionale dochter kies je per gewest de taal op d
 
 Beeldstudio voor sociale media, als HS-dienst (tegel en snelknop in HS Diensten; alleen open na de personeelslogin). Kies links een onderwerp, in het midden het formaat (Post 1:1, Story 9:16, Breed 16:9) en rechts de gegevens, de taal op het plaatje (NL, FR of NL + FR) en het bijschrift. *Download PNG* slaat het plaatje op.
 
-Onderwerpen: Storingen en reisinformatie (zie hieronder), Nieuw op het net, Station in beeld (lijnen, eerste en laatste trein), Lijn op de kaart (route, rijtijd, frequentie, materieel), Materieel (ook push-pull loc + rijtuigen), Dienstregelingswissel (verschil met de concept-dienstregeling), HS in cijfers, Reizigers (Mijn HS, maximumtarief, melden, abonnement), Personeel (vacature HS of HSInfra) en Groet / wist-je-dat. Alle cijfers komen uit HS-net; ingevulde teksten blijven op het apparaat.
+Onderwerpen: Storingen en reisinformatie (zie hieronder), Nieuw op het net, Promotie (zie hieronder), Station in beeld (lijnen, eerste en laatste trein), Lijn op de kaart (route, rijtijd, frequentie, materieel), Materieel (ook push-pull loc + rijtuigen), Dienstregelingswissel (verschil met de concept-dienstregeling), HS in cijfers, Reizigers (Mijn HS, maximumtarief, melden, abonnement), Personeel (vacature HS of HSInfra) en Groet / wist-je-dat. Alle cijfers komen uit HS-net; ingevulde teksten blijven op het apparaat.
+
+### Promotie (ontwerp B, kaart met beeld)
+
+- Drie soorten: **Nieuwe functie** (vaste lijst `FEAT` met wat recent nieuw is bij HS, nieuwste bovenaan, plus "Eigen functie"), **HS-net** (automatisch uit HS Net: nieuwe dienstregeling uit het concept met ingangsdatum, nieuwe lijnen, lijnen die vaker rijden, nieuwe stations en de treinseries; alleen echte gegevens) en **Actie** (thema Standaard/Kerst/Zomer/Lente, titel, tekst, grote tekst met regel erboven en eronder, periode en een knop: Bekijk in Mijn HS, Plan je reis, eigen tekst of geen).
+- Opbouw: kop met beeldmerk en naam, een kaart met het beeld, daaronder een label (✦ Nieuw bij HS / HS-net / Actie · periode), de titel en de tekst, bij acties de rode knop; voet met het onderwerp en #HS.
+- Beeld: automatisch (klein dotmatrixbord met de dienstregeling van een HS-station, treinseries als labels, of het HS-net met de lijn of het station fel), de HS-net-kaart, of een **eigen foto** (blijft alleen op de pagina, wordt niet bewaard).
+- Formaten zoals de rest; Post 4:5 en Story 9:16 zijn het mooist. Talen NL, FR en DE (Duitse teksten staan in het sjabloon; vaste schermteksten in `hs-de.js`).
+- Nieuwe functie toevoegen: zet hem bovenaan in `FEAT` in `hs_social.html` (id, datum, beeld `dm`/`ser`/`map`, onderwerp, titel en tekst in NL/FR/DE). Test: `tests/social-promo.js`.
 
 ### Storingen en reisinformatie (`hs-meldkaart.js`, ontwerp B)
 

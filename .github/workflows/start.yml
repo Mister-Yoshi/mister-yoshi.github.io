@@ -20,6 +20,7 @@ on:
       - "tests/social-melding.js"
       - "tests/reisinfo-dm.js"
       - "tests/net-series.js"
+      - "tests/social-promo.js"
       - "hs_net.html"
       - "hs_reisinformatie.html"
       - "hs-dotmatrix.js"
@@ -85,3 +86,5 @@ jobs:
         run: node tests/reisinfo-dm.js
       - name: HS Net, treinseries hernummeren (willekeurig en op volgorde)
         run: node tests/net-series.js
+      - name: HS Social, promotie (nieuwe functies, HS-net, acties)
+        run: node tests/social-promo.js

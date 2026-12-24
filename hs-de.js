@@ -4,6 +4,14 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  /* HS Social, Promotie */
+  "Promotie": "Werbung", "Nieuwe functies, HS-net, acties": "Neue Funktionen, HE-Netz, Aktionen", "Nieuwe functie": "Neue Funktion", "Actie": "Aktion", "Recent bij HS": "Neu bei der HE", "Eigen functie": "Eigene Funktion",
+  "Beeld": "Bild", "Automatisch": "Automatisch", "HS-net-kaart": "HE-Netzkarte", "Eigen foto": "Eigenes Foto", "Foto": "Foto", "Recent in HS-net": "Neu im HE-Netz", "Thema": "Thema", "Standaard": "Standard", "Kerst": "Weihnachten", "Zomer": "Sommer", "Lente": "Frühling",
+  "Knop": "Schaltfläche", "Bekijk in Mijn HS": "In Meine HE ansehen", "Plan je reis": "Reise planen", "Geen knop": "Keine Schaltfläche", "Grote tekst op het thema": "Großer Text auf dem Thema", "Kies een foto": "Foto wählen",
+  "Periode (NL)": "Zeitraum (NL)", "Grote tekst (NL)": "Großer Text (NL)", "Boven de grote tekst (NL)": "Über dem großen Text (NL)", "Onder de grote tekst (NL)": "Unter dem großen Text (NL)", "Knoptekst (NL)": "Schaltflächentext (NL)",
+  "Vul alleen echte acties in: HS Social verzint geen aanbiedingen.": "Nur echte Aktionen eintragen: HE Social erfindet keine Angebote.", "De foto blijft op je apparaat en wordt niet bewaard.": "Das Foto bleibt auf Ihrem Gerät und wird nicht gespeichert.", "✓ Foto geladen. Hij blijft alleen op deze pagina.": "✓ Foto geladen. Es bleibt nur auf dieser Seite.",
+  "Komt uit HS Net (concept-dienstregeling en treinseries). Alleen echte HS-gegevens.": "Stammt aus dem HE-Netz (Fahrplanentwurf und Zugserien). Nur echte HE-Daten.", "Er is nu niets nieuws in HS Net: geen concept-dienstregeling en geen treinseries.": "Im HE-Netz gibt es gerade nichts Neues: kein Fahrplanentwurf und keine Zugserien.",
+  "Bijvoorbeeld: Thuis met Kerst": "Zum Beispiel: Zuhause an Weihnachten", "Wat houdt de actie in, voor wie en hoe?": "Was beinhaltet die Aktion, für wen und wie?", "Bijvoorbeeld: Nieuw in Mijn HS": "Zum Beispiel: Neu in Meine HE",
   /* Planning en bijsturing (hs-planning.js, hs_diensten.html) */
   "Diensten plannen en bijsturen. Collega’s zien hun dienst in HS In dienst.": "Dienste planen und disponieren. Kolleginnen und Kollegen sehen ihren Dienst in HE Im Dienst.",
   "Diensten plannen en bijsturen; collega’s zien ze in HS In dienst": "Dienste planen und disponieren; Kolleginnen und Kollegen sehen sie in HE Im Dienst",
