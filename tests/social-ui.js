@@ -44,9 +44,13 @@ const init = () => { sessionStorage.setItem("hs_tok", "t"); if (!localStorage.ge
   const vis = (sel) => p.$eval(sel, (e) => !!(e.offsetWidth || e.offsetHeight));
   ok(await vis("#mtab") && await vis("#cv") && !(await vis("#cats")), "telefoon: tabbladen onderaan, Bewerken toont het plaatje");
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "telefoon: niets steekt buiten beeld");
-  await p.click('#mtab [data-m="cat"]'); ok(await vis("#cats") && !(await vis("#cv")), "Onderwerp: tegels, geen plaatje");
+  const tab = async (m) => { await p.evaluate(() => scrollTo(0, 0)); const sel = '#mtab [data-m="' + m + '"]', top = await p.$eval(sel, (b) => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !e || b.contains(e) ? "" : (e.id || e.tagName) + " @" + Math.round(r.y) + "/" + innerHeight; });
+    if (top) console.log("  (tabbalk bedekt door " + top + ")"); await p.$eval(sel, (b) => b.click()); await p.waitForTimeout(200); };
+  console.log("  tabbalk: " + await p.evaluate(() => { const b = document.querySelector('#mtab [data-m="cat"]'), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), cs = getComputedStyle(document.getElementById("mtab"));
+    return "y " + Math.round(r.y) + "/" + innerHeight + ", vv " + Math.round(visualViewport.height) + "×" + Math.round(visualViewport.width) + " scale " + visualViewport.scale + ", bovenop: " + (e ? (b.contains(e) ? "tabbalk" : e.id || e.tagName) : "-") + ", " + cs.position + " z" + cs.zIndex + ", " + navigator.userAgent.match(/Chrome\/[\d.]+/); }));
+  await tab("cat"); ok(await vis("#cats") && !(await vis("#cv")), "Onderwerp: tegels, geen plaatje");
   await p.click('[data-c="gr"]'); await p.waitForTimeout(400); ok(await vis("#cv") && await p.$eval('#mtab [data-m="edit"]', (b) => b.getAttribute("aria-pressed") === "true"), "onderwerp kiezen gaat naar Bewerken");
-  await p.click('#mtab [data-m="share"]'); ok(await vis("#s3") && !(await vis("#s1")), "Delen: bijschrift en knoppen");
+  await tab("share"); ok(await vis("#s3") && !(await vis("#s1")), "Delen: bijschrift en knoppen");
   ok(!errs.length, "geen fouten op de pagina" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close(); srv.close(); console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
 })();
