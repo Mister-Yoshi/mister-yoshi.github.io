@@ -13,6 +13,7 @@
   var NC = {}; function near(r, g, b) { var key = r << 16 | g << 8 | b; if (NC[key]) return NC[key]; var bi = 0, bd = 1e9; PAL.forEach(function (p, i) { var d = (p[0] - r) * (p[0] - r) + (p[1] - g) * (p[1] - g) + (p[2] - b) * (p[2] - b); if (d < bd) { bd = d; bi = i; } }); return (NC[key] = PAL[bi]); }
   function txt(t, x, y, px, col, al, wt) { G.font = (wt || 600) + " " + px + "px " + F; G.fillStyle = col; G.textAlign = al || "left"; G.fillText(t, x, y); G.textAlign = "left"; return G.measureText(t).width; }
   function fitT(t, x, y, px, col, wt, max) { var p = px; do { G.font = wt + " " + p + "px " + F; if (G.measureText(t).width <= max) break; p--; } while (p > 12); txt(t, x, y, p, col, "left", wt); }
+  function fitT2(t, x, y, px, col, wt, max) { var p = px; do { G.font = wt + " " + p + "px " + F; if (G.measureText(t).width <= max) break; p--; } while (p > 10); txt(t, x, y, p, col, "right", wt); } /* rechts uitgelijnd en passend */
   function dots(y) { /* stippellijn per lampje (niet geschaald), anders vallen er stippen weg */ G.save(); G.setTransform(1, 0, 0, 1, 0, 0); G.fillStyle = AM; var yy = Math.round(y * S); for (var x = 1; x < C; x += 3) G.fillRect(x, yy, 1, 1); G.restore(); }
   function head() {
     var w2 = txt(M.st || "", 2, 16, 17, WH, "left", 700); if (M.head) txt(M.head, 2 + w2 + 8, 16, 13, AM, "left", 500);
@@ -23,7 +24,7 @@
   function row(y, d, big) { /* stijl A: soort en spoor als gevuld vlak met uitgespaarde letters */
     var T = TX[M.lang] || TX.nl, red = !!d.x, via = B.ph % 2 && d.via, col = red ? RD : WH, shn = B.ph % 2 && d.nr; /* kadertje: soort/lijn, tijdens de tussenstops het treinnummer (wit vlak) */
     var ct = shn ? String(d.nr) : (d.k || ""); G.fillStyle = red ? RD : shn ? WH : BL; G.fillRect(1, y + 1, 47, 18); hole(ct, 24.5, y + 15, ct.length > 4 ? 11 : 13, 800);
-    var dw = big ? 140 : 134; /* ruimte tot de vertrektijd / het spoor */ G.save(); G.beginPath(); G.rect(54, y - 1, dw + 2, 23); G.clip(); /* ruimte voor staartjes (g, j, p) */
+    var dw = big ? 134 : 132; /* ruimte tot de vertrektijd / het spoor, met een lampje of 6 marge */ G.save(); G.beginPath(); G.rect(54, y - 1, dw + 2, 23); G.clip(); /* ruimte voor staartjes (g, j, p) */
     if (via) { /* via: alle tussenstops; past het niet, dan schuift de tekst rustig naar links en blijft aan het eind staan */
       var vt = T.via + " " + d.via; G.font = "600 15px " + F; var tw = G.measureText(vt).width, over = Math.max(0, tw - dw);
       if (over > 0) B.need = Math.max(B.need, over); txt(vt, 55 - Math.min(over, Math.max(0, B.vo - 40) * .8), y + 16, 15, col, "left", 600);
@@ -33,11 +34,12 @@
     if (big) txt(d.tm || "", 248, y + 16, 15, red ? RD : AM, "right", 600);
     if (d.tr) { var trs = String(d.tr); G.fillStyle = red ? RD : d.ch ? WH : AM; G.fillRect(tx, y + 1, 21, 18); hole(trs, tx + 10.5, y + 15, trs.length > 2 ? 10 : 13, 800); } /* spoorwijziging: wit vlak */
     if (red) { txt(T.x, CW - 2, y + 16, big ? 15 : 13, RD, "right", 700); return; }
+    if (d.min < 1) { fitT2(T.nu, CW - 2, y + 16, 15, WH, 800, big ? 72 : 76); return; } /* vertrekt nu: geen aftelbalk, het woord krijgt die ruimte (FR "départ" is breed) */
     if (big) {
       if (d.dl > 0) txt("+" + d.dl, 300, y + 16, 15, YL, "center", 700);
       else { var n = Math.max(0, Math.min(6, Math.ceil(d.min / 2.5))); for (var i = 0; i < 6; i++) { G.fillStyle = AM; if (i < n) G.fillRect(282 + i * 7, y + 7, 5, 6); else G.fillRect(282 + i * 7 + 2, y + 9, 1, 2); } }
     }
-    if (d.min < 1) txt(T.nu, CW - 2, y + 16, 15, WH, "right", 800); else txt(d.min + "'", CW - 2, y + 16, d.min < 100 ? 15 : 13, AM, "right", 700); /* altijd minuten (ook na een uur): de vertrektijd staat er al */
+    txt(d.min + "'", CW - 2, y + 16, d.min < 100 ? 15 : 13, AM, "right", 700); /* altijd minuten (ook na een uur): de vertrektijd staat er al */
   }
   /* model opschonen: ontbrekende of rare waarden mogen het bord nooit laten vastlopen */
   function str(v, n) { v = v == null ? "" : String(v).replace(/\s+/g, " ").trim(); return n && v.length > n ? v.slice(0, n) : v; }
