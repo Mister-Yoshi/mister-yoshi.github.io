@@ -39,6 +39,20 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(nets.some((t) => /eigen nummer/.test(t)), "HS-net: treinseries");
   const nv = await p.$$eval("#o_n option", (o) => o.map((x) => x.value));
   for (const v of nv.slice(0, 3)) { await pick("n", v); ok((await ink()).w > 200, "HS-net " + v + ": plaatje getekend"); await shot("net-" + v); }
+  // 2b. nieuwe dienstregeling: folder met het echte HS-net rond een station
+  await pick("s", "ndr");
+  ok(await p.$eval("#o_dd", (i) => i.value) === NET.nx.d, "dienstregeling: datum uit de concept-dienstregeling (" + NET.nx.d + ")");
+  const sts = await p.$$eval("#o_ds option", (o) => o.map((x) => x.textContent)), sel0 = await p.$eval("#o_ds", (s) => s.selectedOptions[0].textContent);
+  ok(sts.length > 3 && /Adlersteen C/.test(sel0), "dienstregeling: station in het kaartje, standaard " + sel0);
+  const yel = () => p.evaluate(() => { const c = document.getElementById("cv"), D = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let y = 0, wm = 0; for (let i = 0; i < D.length; i += 4 * 13) { if (D[i] > 230 && D[i + 1] > 180 && D[i + 1] < 215 && D[i + 2] < 60) y++; } return y; });
+  for (const k of ["jr", "hj"]) { await pick("dk", k); for (const f of ["pt", "st", "wd"]) { await p.click('[data-f="' + f + '"]'); await p.waitForTimeout(250); const q = await ink(); ok(q.w > 300 && q.r > 30, "dienstregeling " + k + " " + f + ": folder, label en kaartje getekend"); await shot("dienstregeling-" + k + "-" + f); } }
+  await pick("dk", "jr"); await p.click('[data-f="pt"]'); await p.waitForTimeout(250); ok((await yel()) > 40, "dienstregeling jaarlijks: jaartal in HS-geel");
+  ok(/Nieuwe dienstregeling 20\d\d/.test(await p.$eval("#cap", (c) => c.value)), "dienstregeling: bijschrift met het jaar");
+  await pick("wv", "aan"); ok((await ink()).w > 300, "dienstregeling: met 'Wat verandert er?' uit HS Net"); await shot("dienstregeling-wv");
+  await pick("ds", (await p.$$eval("#o_ds option", (o) => o.map((x) => x.value)))[3]); ok((await ink()).w > 300, "dienstregeling: ander station in het kaartje");
+  for (const tl of ["fr", "de"]) { await p.click('#tl [data-t="' + tl + '"]'); await p.waitForTimeout(250); ok((await ink()).w > 300, "dienstregeling " + tl + ": getekend"); await shot("dienstregeling-" + tl); }
+  const capDe = await p.evaluate(() => TPL.pr.cap()); ok(/Neuer Fahrplan|fährt die HE/.test(capDe), "dienstregeling DE: Duitse tekst (" + capDe.slice(0, 40) + ")");
+  await p.click('#tl [data-t="nl"]'); await p.waitForTimeout(200);
   // 3. actie: alleen wat is ingevuld
   await pick("s", "ac"); await pick("th", "kerst");
   await p.fill("#o_ti", "Thuis met Kerst"); await p.fill("#o_bd", "Gratis"); await p.fill("#o_bt", "Eerste en tweede Kerstdag"); await p.fill("#o_pe", "24–26 december"); await p.fill("#o_tx", "Testtekst voor de actie."); await p.waitForTimeout(250);
