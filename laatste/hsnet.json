@@ -1,5 +1,5 @@
 {
- "gemaakt": "2026-12-23",
+ "gemaakt": "2026-12-24",
  "net": {
   "cal": [
    {
@@ -8408,7 +8408,7 @@
     "mt": "mr08",
     "mtn": 1,
     "n": "",
-    "nr": "5000",
+    "nr": "41",
     "stops": [
      {
       "a1": 0,
@@ -8447,6 +8447,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -8461,7 +8462,7 @@
     "mt": "tgvr",
     "mtn": 1,
     "n": "Adlersbrunn Express",
-    "nr": "10",
+    "nr": "126",
     "stops": [
      {
       "a1": 1,
@@ -8492,6 +8493,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -8515,7 +8517,7 @@
     "mt": "icmm",
     "mtn": 1,
     "n": "",
-    "nr": "3000",
+    "nr": "5",
     "stops": [
      {
       "a1": 0,
@@ -8567,6 +8569,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "ra": "06:00",
       "z": "01:30"
@@ -8582,7 +8585,7 @@
     "mt": "tgvr",
     "mtn": 1,
     "n": "",
-    "nr": "20",
+    "nr": "131",
     "stops": [
      {
       "a1": 1,
@@ -8687,6 +8690,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -8701,7 +8705,7 @@
     "mt": "icng",
     "mtn": 1,
     "n": "",
-    "nr": "2",
+    "nr": "7",
     "stops": [
      {
       "a1": 1,
@@ -8723,7 +8727,7 @@
       "a2": 1,
       "s": "s39",
       "tb": "1",
-      "tr": "4"
+      "tr": "2"
      },
      {
       "a1": 1,
@@ -8753,6 +8757,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -8768,7 +8773,7 @@
     "mt": "icmm",
     "mtn": 1,
     "n": "",
-    "nr": "4000",
+    "nr": "9",
     "stops": [
      {
       "a1": 0,
@@ -8812,6 +8817,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "ra": "06:00",
       "z": "01:30"
@@ -8836,7 +8842,7 @@
     "mt": "icng",
     "mtn": 1,
     "n": "",
-    "nr": "2000",
+    "nr": "11",
     "stops": [
      {
       "a1": 1,
@@ -8874,6 +8880,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "ra": "06:00",
       "z": "01:30"
@@ -8889,7 +8896,7 @@
     "mt": "icmm",
     "mtn": 1,
     "n": "",
-    "nr": "300",
+    "nr": "43",
     "stops": [
      {
       "a1": 1,
@@ -8926,6 +8933,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -8940,7 +8948,7 @@
     "mt": "flirt",
     "mtn": 1,
     "n": "",
-    "nr": "100",
+    "nr": "45",
     "stops": [
      {
       "a1": 1,
@@ -8987,6 +8995,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -8998,7 +9007,7 @@
     "id": "lmx5agbk4",
     "mat": "",
     "n": "",
-    "nr": "200",
+    "nr": "47",
     "stops": [
      {
       "a1": 1,
@@ -9049,6 +9058,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -9064,7 +9074,7 @@
     "mt": "flirt",
     "mtn": 2,
     "n": "",
-    "nr": "500",
+    "nr": "100",
     "stops": [
      {
       "a1": 0,
@@ -9103,6 +9113,7 @@
       "a": "00:30",
       "both": true,
       "f": "120",
+      "nm": "auto",
       "nr": "",
       "ra": "02:00",
       "z": "04:30"
@@ -9118,7 +9129,7 @@
     "mt": "tgvd",
     "mtn": 1,
     "n": "",
-    "nr": "30",
+    "nr": "136",
     "stops": [
      {
       "a1": 1,
@@ -9226,6 +9237,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -9240,7 +9252,7 @@
     "mt": "mr08",
     "mtn": 1,
     "n": "",
-    "nr": "301",
+    "nr": "49",
     "stops": [
      {
       "a1": 0,
@@ -9263,6 +9275,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -9277,7 +9290,7 @@
     "mt": "tgvd",
     "mtn": 2,
     "n": "",
-    "nr": "5002",
+    "nr": "141",
     "stops": [
      {
       "a1": 1,
@@ -9417,6 +9430,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -9432,7 +9446,7 @@
     "mt": "mr08",
     "mtn": 2,
     "n": "",
-    "nr": "5003",
+    "nr": "13",
     "stops": [
      {
       "a1": 0,
@@ -9518,6 +9532,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "ra": "06:00",
       "z": "01:30"
@@ -9533,7 +9548,7 @@
     "mt": "tgvr",
     "mtn": 2,
     "n": "",
-    "nr": "5004",
+    "nr": "146",
     "stops": [
      {
       "a1": 1,
@@ -9613,6 +9628,7 @@
       "a": "05:30",
       "both": true,
       "f": "120",
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -9629,7 +9645,7 @@
     "mtn": 1,
     "mtn2": 1,
     "n": "Zuid/Sud-Express",
-    "nr": "9000",
+    "nr": "151",
     "stops": [
      {
       "a1": 1,
@@ -9794,6 +9810,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -9844,7 +9861,7 @@
     "mt": "mr08",
     "mtn": 1,
     "n": "",
-    "nr": "302",
+    "nr": "51",
     "stops": [
      {
       "a1": 1,
@@ -9889,6 +9906,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -9903,7 +9921,7 @@
     "mt": "mr08",
     "mtn": 1,
     "n": "",
-    "nr": "303",
+    "nr": "53",
     "stops": [
      {
       "a1": 0,
@@ -9940,6 +9958,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -9954,7 +9973,7 @@
     "mt": "mr08",
     "mtn": 1,
     "n": "",
-    "nr": "304",
+    "nr": "55",
     "stops": [
      {
       "a1": 1,
@@ -9985,6 +10004,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -9999,7 +10019,7 @@
     "mt": "mr08",
     "mtn": 1,
     "n": "",
-    "nr": "5005",
+    "nr": "15",
     "stops": [
      {
       "a1": 1,
@@ -10057,6 +10077,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -10071,7 +10092,7 @@
     "mt": "mr08",
     "mtn": 1,
     "n": "",
-    "nr": "5006",
+    "nr": "17",
     "stops": [
      {
       "a1": 1,
@@ -10115,6 +10136,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -10131,7 +10153,7 @@
     "mtn": 1,
     "mtn2": 1,
     "n": "",
-    "nr": "5007",
+    "nr": "19",
     "stops": [
      {
       "a1": 1,
@@ -10182,6 +10204,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -10237,7 +10260,7 @@
     "mtn": 1,
     "mtn2": 1,
     "n": "",
-    "nr": "5008",
+    "nr": "21",
     "stops": [
      {
       "a1": 1,
@@ -10288,6 +10311,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -10335,7 +10359,7 @@
     "mtn": 1,
     "mtn2": 1,
     "n": "",
-    "nr": "5001",
+    "nr": "57",
     "stops": [
      {
       "a1": 1,
@@ -10381,6 +10405,7 @@
       "at": "23:30",
       "both": true,
       "f": "15",
+      "nm": "auto",
       "nr": "",
       "z": "01:30",
       "zh": "02:30",
@@ -10408,7 +10433,7 @@
     "mt": "icmm",
     "mtn": 2,
     "n": "",
-    "nr": "5009",
+    "nr": "105",
     "stops": [
      {
       "a1": 0,
@@ -10431,6 +10456,7 @@
       "a": "00:00",
       "both": true,
       "f": 60,
+      "nm": "auto",
       "nr": "",
       "z": "05:00"
      }
@@ -10447,7 +10473,7 @@
     "mtn": 1,
     "mtn2": 1,
     "n": "",
-    "nr": "5010",
+    "nr": "60",
     "stops": [
      {
       "a1": 0,
@@ -10484,6 +10510,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -10511,7 +10538,7 @@
     "id": "lmxego9rl",
     "mat": "",
     "n": "",
-    "nr": "5011",
+    "nr": "62",
     "stops": [
      {
       "a1": 0,
@@ -10555,6 +10582,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -10571,7 +10599,7 @@
     "mtn": 1,
     "mtn2": 1,
     "n": "",
-    "nr": "5012",
+    "nr": "64",
     "stops": [
      {
       "a1": 0,
@@ -10643,6 +10671,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -10678,7 +10707,7 @@
     "mt": "flirt",
     "mtn": 1,
     "n": "",
-    "nr": "5013",
+    "nr": "66",
     "stops": [
      {
       "a1": 1,
@@ -10729,6 +10758,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -10743,7 +10773,7 @@
     "mt": "nimbus",
     "mtn": 1,
     "n": "",
-    "nr": "5014",
+    "nr": "156",
     "stops": [
      {
       "a1": 1,
@@ -10794,6 +10824,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -10808,7 +10839,7 @@
     "mt": "nimbus",
     "mtn": 1,
     "n": "",
-    "nr": "5015",
+    "nr": "161",
     "stops": [
      {
       "a1": 1,
@@ -10852,6 +10883,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -10868,7 +10900,7 @@
     "mtn": 1,
     "mtn2": 1,
     "n": "",
-    "nr": "39000",
+    "nr": "68",
     "reg": 1,
     "stops": [
      {
@@ -10913,6 +10945,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -10943,7 +10976,7 @@
     "mt": "gtw26",
     "mtn": 1,
     "n": "",
-    "nr": "38000",
+    "nr": "70",
     "reg": 1,
     "stops": [
      {
@@ -11031,6 +11064,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -11047,7 +11081,7 @@
     "mtn": 1,
     "mtn2": 1,
     "n": "",
-    "nr": "5016",
+    "nr": "72",
     "stops": [
      {
       "a1": 1,
@@ -11112,6 +11146,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -11143,7 +11178,7 @@
     "mt": "mr08",
     "mtn": 1,
     "n": "",
-    "nr": "31004",
+    "nr": "74",
     "stops": [
      {
       "a1": 1,
@@ -11166,6 +11201,7 @@
       "a": "05:30",
       "both": true,
       "f": "60",
+      "nm": "auto",
       "nr": "",
       "ra": "06:00",
       "z": "01:30"
@@ -11181,7 +11217,7 @@
     "mt": "icmm",
     "mtn": 2,
     "n": "",
-    "nr": "5017",
+    "nr": "23",
     "stops": [
      {
       "a1": 1,
@@ -11232,6 +11268,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -11246,7 +11283,7 @@
     "mt": "icng",
     "mtn": 1,
     "n": "",
-    "nr": "5018",
+    "nr": "25",
     "stops": [
      {
       "a1": 1,
@@ -11318,6 +11355,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -11334,7 +11372,7 @@
     "mtn": 1,
     "mtn2": 1,
     "n": "",
-    "nr": "5019",
+    "nr": "76",
     "reg": 1,
     "stops": [
      {
@@ -11400,6 +11438,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -11430,7 +11469,7 @@
     "mt": "icng",
     "mtn": 1,
     "n": "",
-    "nr": "5020",
+    "nr": "27",
     "stops": [
      {
       "a1": 1,
@@ -11488,6 +11527,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -11502,7 +11542,7 @@
     "mt": "mr08",
     "mtn": 2,
     "n": "Zuidas Express",
-    "nr": "5021",
+    "nr": "29",
     "stops": [
      {
       "a1": 1,
@@ -11611,6 +11651,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -11625,7 +11666,7 @@
     "mt": "icng8",
     "mtn": 1,
     "n": "",
-    "nr": "5022",
+    "nr": "31",
     "stops": [
      {
       "a1": 1,
@@ -11704,6 +11745,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -11718,7 +11760,7 @@
     "mt": "wink",
     "mtn": 1,
     "n": "",
-    "nr": "5023",
+    "nr": "78",
     "stops": [
      {
       "a1": 1,
@@ -11741,6 +11783,7 @@
       "a": "05:30",
       "both": true,
       "f": "120",
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -11755,7 +11798,7 @@
     "mt": "flirt",
     "mtn": 2,
     "n": "Lordran-Expres",
-    "nr": "5024",
+    "nr": "80",
     "stops": [
      {
       "a1": 0,
@@ -11768,6 +11811,13 @@
       "a1": 1,
       "a2": 1,
       "s": "qmxpcuq0p",
+      "tb": "1",
+      "tr": "2"
+     },
+     {
+      "a1": 1,
+      "a2": 1,
+      "s": "qmxy0yscb",
       "tb": "1",
       "tr": "2"
      },
@@ -11785,6 +11835,7 @@
       "a": "05:30",
       "both": true,
       "f": "15",
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -11799,7 +11850,7 @@
     "mt": "hle18",
     "mtn": 1,
     "n": "",
-    "nr": "5025",
+    "nr": "33",
     "rtn": 7,
     "rtt": "m7",
     "stops": [
@@ -11866,6 +11917,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -11882,7 +11934,7 @@
     "mtn": 1,
     "mtn2": 1,
     "n": "",
-    "nr": "5026",
+    "nr": "35",
     "stops": [
      {
       "a1": 0,
@@ -11912,6 +11964,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -11937,7 +11990,7 @@
     "mt": "sng",
     "mtn": 2,
     "n": "",
-    "nr": "5027",
+    "nr": "83",
     "stops": [
      {
       "a1": 1,
@@ -11995,6 +12048,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -12009,7 +12063,7 @@
     "mt": "nimbus",
     "mtn": 1,
     "n": "",
-    "nr": "5028",
+    "nr": "166",
     "stops": [
      {
       "a1": 1,
@@ -12053,6 +12107,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -12067,7 +12122,7 @@
     "mt": "nimbus",
     "mtn": 1,
     "n": "Katana Expres",
-    "nr": "5029",
+    "nr": "171",
     "stops": [
      {
       "a1": 1,
@@ -12125,6 +12180,7 @@
       "a": "05:30",
       "both": true,
       "f": 30,
+      "nm": "auto",
       "nr": "",
       "z": "01:30"
      }
@@ -12149,10 +12205,28 @@
     "until": 1798398000000,
     "vr": 0,
     "w": "tr"
+   },
+   {
+    "at": "",
+    "de": "Fahrgastinformation – Weihnachtszeit und Jahreswechsel\n\nVon Donnerstag, dem 24. Dezember, bis einschließlich Montag, dem 4. Januar, kann es aufgrund der Weihnachtsfeiertage zu einem erhöhten Fahrgastaufkommen in den Zügen der HE kommen. Fahrgästen der HST-Züge wird empfohlen, vorab einen Sitzplatz zu reservieren.\n\nAm Silvesterabend verkehren ab 20:00 Uhr keine Züge der HE mehr. Der Zugverkehr wird am Neujahrstag ab 6:00 Uhr wieder aufgenommen.",
+    "dis": [],
+    "dl": 0,
+    "fr": "Information voyageurs – Période de Noël et Nouvel An\n\nDu jeudi 24 décembre au lundi 4 janvier inclus, les trains de la CFH pourraient être plus fréquentés en raison des fêtes de fin d’année. Il est recommandé aux voyageurs des trains HST de réserver leur place à l’avance.\n\nLe soir du Nouvel An, aucun train ne circulera à partir de 20h00. Le service ferroviaire reprendra le jour de l’An à partir de 6h00.",
+    "from": 1798095600000,
+    "hsl": [],
+    "id": "pmxzyspq0",
+    "ln": [],
+    "mode": "",
+    "nl": "Reisinformatie – Kerstperiode en jaarwisseling\n\nVan donderdag 24 december tot en met maandag 4 januari kan het drukker zijn in de treinen van de HS vanwege de kerstperiode. HST-reizigers wordt aangeraden om vooraf een zitplaats te reserveren.\n\nOp oudejaarsavond rijden er vanaf 20:00 uur geen treinen meer. De treindienst wordt op nieuwjaarsdag vanaf 06:00 uur hervat.",
+    "r": "",
+    "type": "info",
+    "until": 1799024400000,
+    "vr": 0,
+    "w": "tr"
    }
   ],
   "poi": [],
-  "rev": "mxy0ztw2",
+  "rev": "my0dleu9",
   "snet": [
    {
     "id": "nh8p39z4",
@@ -15254,6 +15328,15 @@
     "p": "htc",
     "t": "n",
     "v": 160
+   },
+   {
+    "a": "qmxhhsnnv",
+    "b": "qmxhhqmwf",
+    "e": "3",
+    "id": "tmxzzuxgn",
+    "p": "htc",
+    "t": "n",
+    "v": 160
    }
   ],
   "st": [
@@ -18046,7 +18129,7 @@
    }
   ],
   "sx": [],
-  "t": 1797902948882,
+  "t": 1798045043553,
   "td": [],
   "v": 1,
   "wp": [
@@ -18820,7 +18903,7 @@
   "mode": "ds",
   "nl": "Storing in Hoogezand door politie-inzet. Treinen rijden door zonder te stoppen in Hoogezand. Er rijden vervangende bussen van en naar Hoogezand. Duur onbekend.",
   "r": "pol",
-  "t": 1797954505650,
+  "t": 1798064014970,
   "type": "storing"
  }
 }
