@@ -593,17 +593,12 @@ function deps(){var now=Date.now(),L=HSM?hsDeps():OWN?ownDeps(OWN):((DATA&&DATA.
 function cat(d){var p=d.product||{};return(p.categoryCode||p.shortCategoryName||"").toUpperCase()}
 function tnr(d){return String((d.product&&d.product.number)||"")}
 /* Lijnnummers (vanaf 13 december).
-   Regionale vervoerders: de lijncode uit de treinserielijst van treinposities.nl (bijv. 8500 = Blauwnet RS22).
-   NS: soort + treinserie zonder de laatste 2 cijfers (3612 -> IC36, 712 -> IC7, 4235 -> S42); varianten 1xxxx/2xxxx tellen als de basisserie (11800 -> 18). */
-var TS=("3800:RE20,7900:RS23,8000:RS20,8500:RS22,13800:RE20,16900:RE18,17800:RS30,17900:IC23,18900:RE18,20000:RE19,20060:RE13,20100:RE6,20200:RB64,20250:RB51,20350:RB61,21200:RE19,22600:RE13,"+
- "30400:RE30,30700:RS32,30800:RS31,30900:RS32,31000:RS21,31100:RS33,31200:RS24,31300:RS34,31400:RS34,32000:RS18,32200:RS11,32300:RS11,32400:RS12,32500:RS15,36900:RS32,"+
- "37000:RS3,37100:RS3,37200:RS2,37300:RE1,37400:RS1,37500:RS7,37600:RS4,37700:RS6,37800:RS5,37900:RE6,38000:RE3,"+
- "11400:,11450:,11800:,12400:,12900:,13900:,14700:,14800:,15400:,15800:,16500:,18100:,18200:,18300:,18400:,21400:,21410:,21420:,21430:,21440:,21450:,21460:,21470:,25400:")
- .split(",").map(function(x){var p=x.split(":");return{s:+p[0],c:p[1]}}).sort(function(a,b){return a.s-b.s});
-function series(n){var r=null;for(var i=0;i<TS.length;i++){if(TS[i].s<=n&&n-TS[i].s<100)r=TS[i];if(TS[i].s>n)break}return r}
+   NS-stations: het lijnnummer uit de NS-gegevens zelf (product.lineNumber), ook voor Arriva, Keolis enz. Geen eigen berekening.
+   Eigen stations (d.own): soort + treinserie zonder de laatste 2 cijfers. */
 var LINE={IC:"IC",ICD:"ICD",SPR:"S",ST:"ST",NT:"NT",RE:"RE",RB:"RB",RS:"RS",HS:"HS",HSI:"HSI"};
-function lineTxt(d){if(d.hsl)return d.hsl.bus?"Bus":(d.hsl.cat==="HS"?(lang==="nl"?"HST":"TGV"):d.hsl.cat==="SPR"?"SPR":LINE[d.hsl.cat]||d.hsl.cat)+(d.hsl.cat==="HS"&&tnr(d)?tnr(d):(d.hsl.nr||"")); /* HST met treinnummer, de rest met de treinserie */var c=cat(d),n=parseInt(tnr(d),10);if(isNaN(n))return c;
- if(!d.own){var t=series(n);if(t&&t.c)return t.c}
+function lineTxt(d){if(d.hsl)return d.hsl.bus?"Bus":(d.hsl.cat==="HS"?(lang==="nl"?"HST":"TGV"):d.hsl.cat==="SPR"?"SPR":LINE[d.hsl.cat]||d.hsl.cat)+(d.hsl.cat==="HS"&&tnr(d)?tnr(d):(d.hsl.nr||"")); /* HST met treinnummer, de rest met de treinserie */var c=cat(d);
+ if(!d.own){var ln=d.product&&d.product.lineNumber;return ln?String(ln):c} /* NS-station: alleen wat NS zelf stuurt (product.lineNumber, bijv. IC5, S42, RE18); zonder lijnnummer (ICE) de soort */
+ var n=parseInt(tnr(d),10);if(isNaN(n))return c;
  if(!LINE[c]||n<100)return c;
  var b=Math.floor(n/100);if(!d.own&&n>=10000)b=Math.floor((n%10000)/100)||b;return LINE[c]+b}
 function labC(d){var c=cat(d),t=lineTxt(d)||"";if(/^(IC|ICD|ICE|EC|ECC|ECD|EST|EUR|THA|NJ|TGV)$/.test(c)||/^IC/.test(t))return"r";if(c==="SPR"||/^(S|RS)\d/.test(t))return"b";return"g"}
