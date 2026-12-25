@@ -2894,6 +2894,18 @@ async function rooster(env, ctx, me, b) {
     const stand = ((await kern(env, { op: "get", k: "rsstand" })).v || {})[today + "|" + pid] || null; // je laatste stand uit HS In dienst (ook van een ander toestel)
     return [{ ok: true, pid, now, today, nm, list, stand }];
   }
+  if (op === "team") { // planning van collega's (Mijn planning → Collega's): alleen lezen, alleen voor wie een dienstfunctie heeft
+    const pm = await perms(env, me); if (!can(pm, "dienst")) return [{ ok: false, error: "rol" }, 403];
+    const P = (await kern(env, { op: "get", k: "hspers" })).v || {}, A = await all(), D = []; for (let k = 0; k < 7; k++) D.push(rsDay(k));
+    const kort = (nm) => { const w = String(nm || "").trim().split(/\s+/).filter(Boolean); return w.length > 1 ? w[0] + " " + w[w.length - 1].charAt(0).toUpperCase() + "." : w[0] || ""; }; // voornaam + initiaal
+    const st = (x) => x ? { an: rsTxt(x.an, 60), anf: rsTxt(x.anf || x.an, 60), t: +x.t || 0 } : null;
+    const it = (i) => { const o = { k: i.k, an: i.an || "", anf: i.anf || i.an || "", t0: i.t0, t1: i.t1 };
+      ["c", "nr", "op", "bn", "bnf", "sp", "sp2"].forEach((f) => { if (i[f]) o[f] = i[f]; }); if (i.pg) o.pg = 1; if (/^NS:/.test(i.a || "")) o.a = i.a; return o; };
+    const ppl = Object.keys(P).filter((pid) => pid !== (me.pid || "") && ["mc", "co", "st", "vl"].includes(P[pid].fn)).map((pid) => ({ pid, nm: kort(P[pid].nm) || pid, fn: P[pid].fn }));
+    const days = {}; D.forEach((d) => { days[d] = {}; ppl.forEach((x) => { const v = A[d + "|" + x.pid]; if (!v || v.vrij || !(v.items || []).length) return; // vrij en verlof = geen dienst (zonder reden)
+      days[d][x.pid] = { beg: st(v.beg), end: st(v.end), items: v.items.map(it) }; }); }); // alleen de geldende dienst: geen akkoord, aanvragen, open bijsturing of logboek
+    return [{ ok: true, today, now, ppl, days }];
+  }
   if (op === "psub") { // meldingen over je dienst aan of uit (b.sub = PushSubscription, b.uit = uitzetten)
     const pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: false, error: "pid" }, 400];
     const sub = b.sub || {}, ep = String(sub.endpoint || b.endpoint || ""); if (!pushHostOk(ep)) return [{ ok: false, error: "endpoint" }, 400];

@@ -4,7 +4,8 @@
    Stippen: groen geaccepteerd, blauw nog accepteren, oranje bijsturing wacht op akkoord. Nodig op de pagina: hs.js (T, esc, HS.logo), $, L, TOK, unl en TRAIN_API. */
 (function () {
   "use strict";
-  var RS = null, SEL = "", BUSY = false, ERR = "";
+  var RS = null, SEL = "", BUSY = false, ERR = "", TAB = "mine", TM = null, TMERR = "", COL = "", Q = "", FN = ""; // TAB "team" = Collega's (alleen lezen)
+  var FNL = { mc: ["Machinist", "Conducteur"], co: ["Conducteur", "Accompagnateur"], st: ["Station", "Gare"], vl: ["Verkeersleiding", "Régulation"] }, FNC = { mc: "#4d7cff", co: "#ff4136", st: "#1fd38a", vl: "#9b6bff" };
   function F() { return !!(L.fr && !L.nl); }
   function de() { return window.HS && HS.isDE && HS.isDE(); }
   function W(nl, fr) { return F() ? fr : de() ? HS.de(nl) : nl; }
@@ -43,6 +44,13 @@
       "#mpd .mpa{display:flex;gap:8px;flex-wrap:wrap}#mpd .mpa>*{flex:1 1 160px;min-height:46px;border-radius:12px;font-weight:800;display:grid;place-items:center;text-align:center;text-decoration:none}" +
       "#mpd .mpa .r{background:#ff4136;border-color:#ff4136;color:#fff}#mpd .mpa a{border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--ink);padding:9px 14px}" +
       "#mpd .mpgo{display:flex;gap:8px;align-items:center;border-radius:12px;background:rgba(77,124,255,.12);border:1px solid rgba(77,124,255,.35);padding:10px 12px;font-size:13.5px;font-weight:700;color:var(--ink);text-decoration:none}" +
+      "#mpd .mptab{display:flex;gap:4px;background:#0c1630;border:1px solid var(--ln);border-radius:14px;padding:4px}#mpd .mptab button{flex:1;border:0;border-radius:10px;min-height:40px;font-weight:800;background:transparent;color:#9fb0cf}#mpd .mptab button[aria-selected=true]{background:#4d7cff;color:#fff}" +
+      "#mpd #mpq{width:100%;max-width:none}#mpd .mpflt{display:flex;gap:6px;flex-wrap:wrap}#mpd .mpflt button{border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:700}#mpd .mpflt button[aria-pressed=true]{background:rgba(77,124,255,.22);border-color:#4d7cff}" +
+      "#mpd .mpgrp{margin:4px 0 0;font-size:12px;color:var(--dm);font-weight:800;letter-spacing:.06em;text-transform:uppercase}" +
+      "#mpd .mpcol{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:#0f1a34;border:1px solid var(--ln);border-radius:14px;padding:10px 12px;width:100%}#mpd .mpcol.off{opacity:.6}" +
+      "#mpd .mpcol .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff}#mpd .mpcol b{font-size:15px;display:block;overflow:hidden;text-overflow:ellipsis}#mpd .mpcol small{display:block;color:var(--dm);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      "#mpd .mpcol .tm{font:600 13px 'IBM Plex Mono',monospace;color:#ffc917;text-align:right}#mpd .mpcol.off .tm{color:var(--dm)}#mpd .mpfn{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.08);color:#cfd9ef;margin-left:6px;vertical-align:1px}" +
+      "#mpd .mpcolh{display:flex;align-items:center;gap:10px}#mpd .mpcolh b{font-size:17px}#mpd .mpcolh small{display:block;color:var(--dm);font-size:12.5px}" +
       "#mpd .mpsh{min-height:44px;border-radius:12px;font-weight:800;background:rgba(255,65,54,.12);border-color:rgba(255,65,54,.45)}" +
       "#mpd .mpok{margin:0;border-radius:12px;background:rgba(31,211,138,.12);border:1px solid rgba(31,211,138,.4);color:#7ff0bf;padding:10px 12px;font-weight:700;font-size:14px}#mpd .mpro{color:var(--dm);font-size:12.5px;margin:0}#mpd .mpfree{border:1px dashed var(--ln);border-radius:16px;padding:22px 14px;text-align:center;color:var(--dm)}#mpd .mpfree b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}";
     document.head.appendChild(st);
@@ -53,6 +61,7 @@
     $("mpdx").onclick = function () { d.close(); };
     d.querySelectorAll(".sblng [data-l]").forEach(function (b) { b.onclick = function () { if (window.tog) tog(b.dataset.l); draw(); }; });
     d.addEventListener("click", click);
+    d.addEventListener("input", function (e) { if (e.target.id === "mpq") { Q = e.target.value; team.focus = true; draw(); } });
   }
 
   function row(i, cls, ti, tag, sub, t, done) {
@@ -74,6 +83,30 @@
     return span2(v); }
   function span2(v) { var P = pend(v), I = P ? P.items : v.items || [], B = P && "beg" in P ? P.beg : v.beg, E = P && "end" in P ? P.end : v.end; if (!I.length) return ""; return hm(B ? B.t : I[0].t0) + "–" + hm(E ? E.t : I[I.length - 1].t1); }
 
+  function strip(days) { var h = '<div class="mpwk" role="group" aria-label="' + esc(W("Dag kiezen", "Choisir le jour")) + '">';
+    days.forEach(function (d) { var x = dOf(d); h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === SEL) + '"' + (d === RS.today ? ' class="td"' : '') + '><small>' + esc(x.toLocaleDateString(loc(), { weekday: "short" }).replace(".", "")) + '</small><b>' + x.getDate() + '</b><i></i></button>'; });
+    return h + '</div>'; }
+  function team(days) {
+    if (!TM) return '<p class="abnote' + (TMERR ? " bad" : "") + '">' + esc(TMERR || W("Collega's laden…", "Chargement des collègues…")) + '</p>';
+    var D = TM.days[SEL] || {}, P = TM.ppl || [], who = P.filter(function (x) { return x.pid === COL; })[0];
+    if (who && D[COL]) { var v = D[COL], sp = span2(v), dl = dOf(SEL).toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" });
+      return '<div class="mpcolh"><button type="button" data-col="">← ' + esc(W("Collega's", "Collègues")) + '</button><div><b>' + esc(who.nm) + '</b><span class="mpfn">' + esc(F() ? FNL[who.fn][1] : W(FNL[who.fn][0], FNL[who.fn][0])) + '</span><small>' + esc(dl + (sp ? " · " + sp : "")) + '</small></div></div>' + list(v) +
+        '<p class="mpro">👀 ' + esc(W("Alleen lezen. Ruilen of bijsturing vragen gaat via de planning.", "Lecture seule. Pour un échange ou une régulation, passe par la régulation.")) + '</p>'; }
+    COL = "";
+    var q = Q.trim().toLowerCase(), first = function (v) { return v.beg ? v.beg.t : v.items[0].t0; }, last = function (v) { return v.end ? v.end.t : v.items[v.items.length - 1].t1; };
+    var stN = function (x) { return x ? (F() ? x.anf || x.an : x.an) : ""; }, from = function (v) { return v.beg ? stN(v.beg) : nm(v.items[0]); }, to = function (v) { var L1 = v.items[v.items.length - 1]; return v.end ? stN(v.end) : nm(L1, L1.k === "rit" || L1.k === "ps" || L1.k === "ns"); };
+    var match = function (x) { if (FN && x.fn !== FN) return false; if (!q) return true; var v = D[x.pid], t = x.nm.toLowerCase() + " " + x.pid.toLowerCase(); if (v) { t += " " + from(v).toLowerCase() + " " + to(v).toLowerCase(); v.items.forEach(function (i) { t += " " + String(i.an || "").toLowerCase() + " " + String(i.bn || "").toLowerCase(); }); } return t.indexOf(q) >= 0; };
+    var L = P.filter(match), on = L.filter(function (x) { return D[x.pid]; }).sort(function (a, b) { return first(D[a.pid]) - first(D[b.pid]); }), off = L.filter(function (x) { return !D[x.pid]; }).sort(function (a, b) { return a.nm.localeCompare(b.nm); });
+    var ini = function (n) { return n.split(/\s+/).map(function (w) { return w.charAt(0); }).join("").slice(0, 2).toUpperCase(); };
+    var card = function (x) { var v = D[x.pid], fl = FNL[x.fn] || ["", ""];
+      return '<button type="button" class="mpcol' + (v ? "" : " off") + '"' + (v ? ' data-col="' + esc(x.pid) + '"' : ' disabled') + '><span class="av" style="background:' + (v ? FNC[x.fn] || "#4d7cff" : "#2a3555") + '">' + esc(ini(x.nm)) + '</span><span><b>' + esc(x.nm) + '<span class="mpfn">' + esc(F() ? fl[1] : W(fl[0], fl[0])) + '</span></b><small>' + esc(v ? (from(v) === to(v) || !to(v) ? from(v) : from(v) + " → " + to(v)) : W("Geen dienst", "Pas de service")) + '</small></span><span class="tm">' + (v ? hm(first(v)) + "<br>" + hm(last(v)) : "—") + '</span></button>'; };
+    var h = strip(days) + '<input id="mpq" type="search" autocomplete="off" placeholder="' + esc(W("Zoek collega of station…", "Chercher un collègue ou une gare…")) + '" value="' + esc(Q) + '" aria-label="' + esc(W("Zoek collega of station", "Chercher un collègue ou une gare")) + '">' +
+      '<div class="mpflt" role="group">' + [["", W("Iedereen", "Tous")]].concat(Object.keys(FNL).map(function (k) { return [k, F() ? FNL[k][1] : W(FNL[k][0], FNL[k][0])]; })).map(function (o) { return '<button type="button" data-fn="' + o[0] + '" aria-pressed="' + (FN === o[0]) + '">' + esc(o[1]) + '</button>'; }).join("") + '</div>';
+    h += '<p class="mpgrp">' + esc(W("Aan het werk", "Au travail")) + ' · ' + on.length + '</p>' + (on.length ? on.map(card).join("") : '<p class="mpro">' + esc(W("Niemand gevonden.", "Personne trouvé.")) + '</p>');
+    if (off.length) h += '<p class="mpgrp">' + esc(W("Geen dienst", "Pas de service")) + ' · ' + off.length + '</p>' + off.map(card).join("");
+    return h;
+  }
+  function loadTeam() { TMERR = ""; return api({ op: "team" }).then(function (j) { if (!j || !j.ok) throw new Error(j && j.error); TM = j; draw(); }).catch(function (e) { TM = null; TMERR = e && e.message === "rol" ? W("Je functie heeft geen toegang tot de planning van collega's.", "Ta fonction n’a pas accès au planning des collègues.") : W("Geen live data.", "Pas de données en direct."); draw(); }); }
   function draw() {
     var M = $("mpm"); if (!M) return;
     if (window.HSDienstDeel && HSDienstDeel.active()) { HSDienstDeel.refresh(); return; } // deelscherm open
@@ -81,7 +114,9 @@
     if (!RS.pid) { M.innerHTML = '<div class="mpfree"><b>' + esc(W("Geen personeelsnummer", "Pas de numéro de personnel")) + '</b>' + esc(W("Log in met je personeelsnummer om je planning te zien.", "Connecte-toi avec ton numéro de personnel pour voir ton planning.")) + '</div>'; return; }
     var days = []; for (var k = 0; k < 7; k++) days.push(plus(RS.today, k));
     if (days.indexOf(SEL) < 0) SEL = days[0];
-    var v = byDay(SEL), dd = dOf(SEL), h = '<p class="mpwho">' + esc((RS.nm ? RS.nm + " · " : "") + RS.pid) + '</p><div class="mpwk" role="group" aria-label="' + esc(W("Dag kiezen", "Choisir le jour")) + '">';
+    var tabs = '<div class="mptab" role="tablist"><button type="button" role="tab" data-tab="mine" aria-selected="' + (TAB === "mine") + '">' + esc(W("Mijn diensten", "Mes services")) + '</button><button type="button" role="tab" data-tab="team" aria-selected="' + (TAB === "team") + '">' + esc(W("Collega's", "Collègues")) + '</button></div>';
+    if (TAB === "team") { M.innerHTML = tabs + team(days); var qi = $("mpq"); if (qi && team.focus) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); team.focus = false; } return; }
+    var v = byDay(SEL), dd = dOf(SEL), h = tabs + '<p class="mpwho">' + esc((RS.nm ? RS.nm + " · " : "") + RS.pid) + '</p><div class="mpwk" role="group" aria-label="' + esc(W("Dag kiezen", "Choisir le jour")) + '">';
     days.forEach(function (d) { var x = dOf(d), s = stat(byDay(d)); h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === SEL) + '"' + (d === RS.today ? ' class="td"' : '') + '><small>' + esc(x.toLocaleDateString(loc(), { weekday: "short" }).replace(".", "")) + '</small><b>' + x.getDate() + '</b><i class="' + s + '"></i></button>'; });
     h += '</div><div class="mplg"><span><i style="background:#1fd38a"></i>' + esc(W("geaccepteerd", "accepté")) + '</span><span><i style="background:#ffb020"></i>' + esc(W("bijsturing wacht op akkoord", "régulation en attente d’accord")) + '</span><span><i style="background:#4d7cff"></i>' + esc(W("nog accepteren", "à accepter")) + '</span><span><i style="background:#3ed6c8"></i>' + esc(W("vrij", "repos")) + '</span><span><i style="background:#b980ff"></i>' + esc(W("verlof", "congé")) + '</span></div>';
     var lab = SEL === RS.today ? W("Vandaag", "Aujourd’hui") : SEL === plus(RS.today, 1) ? W("Morgen", "Demain") : dd.toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" });
@@ -107,7 +142,10 @@
   function click(e) {
     if (e.target.closest("[data-share]")) { var sv = byDay(SEL); if (sv && window.HSDienstDeel) HSDienstDeel.open(sv, { pid: RS.pid, back: draw }); return; }
     if (window.HSDienstDeel && HSDienstDeel.active()) return; // klikken in het deelscherm regelt hs-dienstdeel.js
-    var b = e.target.closest("[data-d]"); if (b) { SEL = b.dataset.d; ERR = ""; draw(); var n = $("mpm").querySelector('[data-d="' + SEL + '"]'); if (n) n.focus(); return; }
+    var tb = e.target.closest("[data-tab]"); if (tb) { TAB = tb.dataset.tab; COL = ""; if (TAB === "team" && !TM) loadTeam(); draw(); return; }
+    var cl = e.target.closest("[data-col]"); if (cl) { COL = cl.dataset.col; draw(); var mm = $("mpm"); if (mm) mm.scrollTop = 0; return; }
+    var fb = e.target.closest("[data-fn]"); if (fb) { FN = fb.dataset.fn; draw(); return; }
+    var b = e.target.closest("[data-d]"); if (b) { SEL = b.dataset.d; ERR = ""; COL = ""; draw(); var n = $("mpm").querySelector('[data-d="' + SEL + '"]'); if (n) n.focus(); return; }
     var ok = e.target.closest("[data-ok]"), bev = e.target.closest("[data-bev]");
     if ((ok || bev) && !BUSY) {
       BUSY = true; ERR = ""; draw();
@@ -119,6 +157,6 @@
     return api({ op: "mine", n: 7 }).then(function (j) { if (!j || !j.ok) throw new Error(j && j.error); RS = j; ERR = ""; draw(); })
       .catch(function () { RS = null; ERR = W("Geen live data.", "Pas de données en direct."); draw(); });
   }
-  function open() { if (!unl) return; shell(); var d = $("mpd"); if (!d.open) d.showModal(); if (window.HSDienstDeel && HSDienstDeel.active()) HSDienstDeel.close(); RS = null; ERR = ""; SEL = ""; draw(); load(); }
+  function open() { if (!unl) return; shell(); var d = $("mpd"); if (!d.open) d.showModal(); if (window.HSDienstDeel && HSDienstDeel.active()) HSDienstDeel.close(); RS = null; ERR = ""; SEL = ""; TAB = "mine"; TM = null; COL = ""; Q = ""; FN = ""; draw(); load(); }
   window.HSMijnPlanning = { open: open, load: load };
 })();

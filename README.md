@@ -809,3 +809,10 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 - **HS en NS gescheiden**: NS-ritten (`k: "ns"`) staan geel met het NS-logo en het NS-lijnnummer, nooit op de HS-kaart (in B als lijst eronder), en tellen niet mee voor kilometers (die komen alleen uit HS-net, `HS.net.km`). Een dag met alleen NS krijgt een gele variant "Mijn NS-ritten".
 - **Privacy**: nooit een naam; personeelsnummer standaard uit; "Pas na de dienst delen" is een keuze (standaard uit, dus delen wanneer je wilt); exacte tijden, treinnummers en het NS-logo zijn uit te zetten (zonder NS-logo blijft het gele NS-label). Keuzes op dit apparaat (`hs_ddeel`).
 - Delen via het deelmenu van het toestel (Web Share met bestand) of downloaden als PNG. Test: `tests/dienstdeel.js`.
+
+## Collega's (Mijn planning)
+
+- Tweede tab **Collega's** in Mijn planning (`hs-mijnplanning.js`), via `?hsrooster` op `team`. Alleen voor wie een dienstfunctie heeft (machinist, conducteur, stationsmedewerker, verkeersleiding; recht `dienst`); kantoor/overig krijgt 403 "rol".
+- Per dag (vandaag + 6) wie werkt (op begintijd) en wie geen dienst heeft; zoeken op naam of station, filter op functie; aantikken = de hele dienst, alleen lezen.
+- De Worker stuurt alleen: ingekorte naam (voornaam + initiaal), functie, begin/eind en de ritten/pauzes/reserve van de geldende dienst. Niet: akkoord, logboek, aanvragen, open bijsturing, opmerkingen. Vrij en verlof = gewoon "geen dienst", zonder reden. Altijd zichtbaar (geen afschermen). Jezelf staat er niet in.
+- Tests: `tests/rooster.mjs` (Worker), `tests/dienstdeel.js` (scherm).

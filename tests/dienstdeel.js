@@ -17,6 +17,8 @@ const LIST = [
 ];
 function worker(u, body) { const q = u.split("?")[1] || "", b = JSON.parse(body || "{}");
   if (/^check=/.test(q)) return { ok: true }; if (/hsnet/.test(q)) return { ok: true, net: N0 };
+  if (/hsrooster/.test(q) && b.op === "team") return { ok: true, today: day(0), ppl: [{ pid: "HS-102", nm: "Jens D.", fn: "co" }, { pid: "HS-103", nm: "Mira L.", fn: "st" }, { pid: "HS-104", nm: "Sara B.", fn: "mc" }],
+    days: { [dT]: { "HS-102": { beg: { an: nmS(S[0]), t: T(dT, "07:15") }, end: { an: "Zwolle", t: T(dT, "13:00") }, items: [ride(dT, S[0], S[2], "07:34", "08:20", "IC 5", "537"), { k: "ns", nr: "1737", c: "IC5", op: "NS", a: "NS:ASN", an: "Assen", bn: "Zwolle", t0: T(dT, "11:37"), t1: T(dT, "12:30") }] }, "HS-103": { beg: null, end: null, items: [{ k: "res", an: "Turnhout", t0: T(dT, "08:00"), t1: T(dT, "16:00") }] } } } };
   if (/hsrooster/.test(q) && b.op === "mine") return { ok: true, pid: "HS-101", nm: "Geheime Naam", today: day(0), list: LIST };
   return { ok: true, list: [] }; }
 (async () => {
@@ -63,6 +65,21 @@ function worker(u, body) { const q = u.split("?")[1] || "", b = JSON.parse(body 
   ok(await p.evaluate(() => HSDienstDeel._opt.pn === false && HSDienstDeel._opt.na === false), "standaard: geen personeelsnummer, delen wanneer je wilt");
   const blob = await p.evaluate(async () => { const c = document.createElement("canvas"); HSDienstDeel._render(c); return c.toDataURL().length; }); ok(blob > 10000, "PNG te maken");
   await p.click('#mpd [data-dd="lang"][data-v="de"]'); await p.waitForTimeout(300); ok(await p.evaluate(() => HSDienstDeel._opt.lang === "de"), "taal van het plaatje: DE");
+  // Collega's: tab, lijst per dag, zoeken, filter, hele dienst alleen lezen
+  await p.evaluate(() => HSMijnPlanning.open()); await p.waitForSelector('#mpd [data-tab="team"]');
+  await p.click('#mpd [data-tab="team"]'); await p.waitForSelector("#mpd .mpcol");
+  await p.evaluate((d) => document.querySelector('#mpd [data-d="' + d + '"]').click(), dT); await p.waitForTimeout(150);
+  const tl = await p.evaluate(() => ({ on: [...document.querySelectorAll("#mpd .mpcol:not(.off) b")].map((b) => b.childNodes[0].textContent), off: [...document.querySelectorAll("#mpd .mpcol.off b")].map((b) => b.childNodes[0].textContent), g: [...document.querySelectorAll("#mpd .mpgrp")].map((x) => x.textContent) }));
+  ok(tl.on.join() === "Jens D.,Mira L." && tl.off.join() === "Sara B." && /Aan het werk · 2/.test(tl.g[0]) && /Geen dienst · 1/.test(tl.g[1]), "Collega's: wie werkt (op begintijd) en wie geen dienst heeft (" + JSON.stringify(tl) + ")");
+  await p.fill("#mpq", "zwolle"); await p.waitForTimeout(150);
+  ok((await p.locator("#mpd .mpcol:not(.off)").count()) === 1 && (await p.evaluate(() => document.activeElement.id)) === "mpq", "Collega's: zoeken op station (Zwolle), invoer houdt focus");
+  await p.fill("#mpq", ""); await p.click('#mpd [data-fn="st"]'); await p.waitForTimeout(100);
+  ok((await p.locator("#mpd .mpcol").count()) === 1, "Collega's: filter op functie");
+  await p.click('#mpd [data-fn=""]'); await p.click('#mpd [data-col="HS-102"]'); await p.waitForSelector("#mpd .mpcolh");
+  const dv = await p.locator("#mpm").innerText();
+  ok(/Jens D\./.test(dv) && /IC 5 537/.test(dv) && /NS/.test(dv) && /Alleen lezen/.test(dv) && !(await p.locator("#mpd [data-bev], #mpd [data-ok], #mpd [data-share]").count()), "Collega's: hele dienst, alleen lezen (geen akkoord, geen delen)");
+  if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "collegas.png") });
+  await p.click('#mpd [data-col=""]'); if (SHOTS) { await p.setViewportSize({ width: 390, height: 780 }); await p.waitForTimeout(200); await p.screenshot({ path: path.join(SHOTS, "collegas-tel.png") }); await p.setViewportSize({ width: 1200, height: 900 }); } ok((await p.locator("#mpd .mpcol").count()) === 3, "Collega's: terug naar de lijst");
   ok(!errs.length, "geen fouten" + (errs.length ? ": " + errs.join(" | ") : ""));
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); await browser.close(); srv.close(); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

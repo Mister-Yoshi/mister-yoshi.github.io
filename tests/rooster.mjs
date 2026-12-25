@@ -215,6 +215,19 @@ ok((await call(ADM, { op: "vrijreeks", pid: "HS-103", d0: dP(1), d1: dP(40), vri
 ok((await call(ADM, { op: "vrijreeks", pid: "HS-103", d0: "2020-01-01", d1: "2020-01-02", vrij: "vrij" })).error === "voorbij", "niet in het verleden");
 ok((await call(P103, { op: "vrijreeks", pid: "HS-103", d0: dP(1), d1: dP(2), vrij: "vrij" })).error === "rol", "collega kan geen reeks plannen");
 
+// Collega's: planning van anderen zien (alleen lezen, alleen voor dienstfuncties)
+await kern({ op: "mset", k: "hspers", key: "HS-105", val: { nm: "Kees Kantoor", fn: "kt", tr: 0 } });
+const P105 = (await kern({ op: "sesNew", via: "pin", pid: "HS-105", role: "pers" })).token;
+await call(ADM, { op: "save", d: dP(3), pid: "HS-103", rev: 0, items: [rit("3010", "Diest", "Turnhout", Date.parse(dP(3) + "T08:00:00"), Date.parse(dP(3) + "T09:00:00"))], beg: { a: "diest", an: "Diest", t: Date.parse(dP(3) + "T07:40:00") } });
+const vr = await call(ADM, { op: "vrijreeks", pid: "HS-104", d0: dP(6), d1: dP(6), vrij: "verlof", vx: "Bruiloft zus" });
+let tm = await call(P102, { op: "team" });
+ok(tm.ok && !tm.ppl.find((x) => x.pid === "HS-102") && !tm.ppl.find((x) => x.pid === "HS-105") && tm.ppl.find((x) => x.pid === "HS-103").nm === "Sara V.", "Collega's: anderen met een dienstfunctie, ingekorte naam, zonder jezelf en zonder kantoor");
+const t3 = tm.days[dP(3)]["HS-103"];
+ok(t3 && t3.items.length === 1 && t3.items[0].nr === "3010" && t3.beg.an === "Diest" && !("bev" in t3) && !("log" in t3) && !("req" in t3) && !("pend" in t3), "Collega's: hele dienst, zonder akkoord, logboek, aanvragen of open bijsturing");
+const tm3 = await call(P103, { op: "team" });
+ok(vr.ok && !tm3.days[dP(6)]["HS-104"] && !JSON.stringify(tm3).includes("Bruiloft") && !JSON.stringify(tm3).includes("verlof"), "Collega's: verlof is gewoon geen dienst, zonder reden");
+ok((await call(P105, { op: "team" }))._s === 403, "Collega's: kantoor/overig mag het niet zien");
+
 globalThis.fetch = realFetch;
 console.log("\n" + (n - fails) + " van " + n + " tests geslaagd");
 if (fails) process.exit(1);
