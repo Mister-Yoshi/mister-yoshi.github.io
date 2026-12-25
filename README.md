@@ -767,6 +767,16 @@ Zesde soort in Storingsbeheer (🔒, oranje `#ff8a3d`): het **hele station** gaa
 - `HS.net.closed(id, t)` geeft de sluiting van een station op tijd t. Borden: oranje melding *Station gesloten tot …* met de pendelbus en daaronder de pendelbussen; dotmatrixbord in de band; informatiescherm als eerste bericht; andere stations: balk en "Stopt niet in …". Reisplanner: melding bij een gesloten vertrek- of aankomststation. Lijnkaart: station grijs met 🔒.
 - Tests: `tests/run.js` (motor), `tests/sluiting.mjs` (Worker), `tests/sluiting-ui.js` (venster, borden, planner).
 
+## Kaartjesautomaat (`hs_automaat.html`)
+
+Eén pagina, twee vormen: op de **pc** een schermautomaat (groot aanraakscherm, toetsenbord op het scherm), op de **telefoon** een tik-automaat. Stappen: bestemming → kaartsoort → betalen → kaartje.
+- **Bestemming**: vertrek = station van de automaat (`?st=<id>`, anders het laatst gekozen station, te wijzigen). Veel gekozen = stations met de meeste lijnen, met reistijd en trein uit HS Net. Zoeken op NL- of FR-naam.
+- **Kaartsoort**: enkele reis of retour, 1e of 2e klas, reisdag (vandaag, morgen, tot 60 dagen), 1 tot 4 reizigers (volwassene, jongere, kind, 65+; categorie alleen als label, de prijs volgt HS Net zoals bij HS Ticketing en tegoed). Gesloten station (stationssluiting): melding met de pendelbus.
+- **Betalen**: *HS-tegoed* (de rekening uit Mijn HS op dit apparaat, ondertekende aankoop via `?rk` `buy`, nu ook met categorie) of *Simulatie* (`?hsauto`: geen geld, wel echte HS-kaartjes; maximaal 12 aankopen per adres per dag; logboek in HsKern `autolog`). Nooit bankgegevens.
+- **Kaartje**: retour = twee kaartjes, één per reiziger per richting. Telefoon: meteen in Mijn HS (`hs_mijn_tk`, met de sleutel voor de wisselende code). Pc: per kaartje een QR met een eenmalige link (`hs_abonnement.html#c=…`). Bonnetje printen.
+- Taal: eigen keuze NL/FR/DE op het scherm (één taal tegelijk), standaard de taal van het gewest van het vertrekstation.
+- Links: reisplanner (bij elk reisadvies, `?van=&naar=&d=`) en Mijn HS (tegoed). Tests: `tests/automaat.js` (pagina), `tests/automaat.mjs` (Worker).
+
 ## Treinstickers (HS-Diensten, alleen beheerder)
 
 Tegel **Treinstickers** (`hs-sticker.js`, venster `#skd`, link `#treinstickers`). Eerste sticker: **camerabewaking** in HS-stijl (donkere kop met logo en driekleur, wit vlak) met het camerapictogram zoals op de stickers in de trein (rode lijn met zwarte rand, grijze vulling).

@@ -803,6 +803,14 @@ async function handle(req, env, ctx) {
       await audit(env, { pid: me.pid || "", a: "hsorg.save" });
       return out({ ok: true, org: orgPub((await kern(env, { op: "get", k: "hsorg" })).v) });
     }
+    /* HS Kaartjesautomaat (hs_automaat.html): kaartje "betalen" als simulatie (geen geld). Maakt echte HS-kaartjes (UIC 918.9, ondertekend)
+       met een eenmalige link naar Mijn HS (zoals ?tkl). Betalen met HS-tegoed gaat via ?rk (op "buy"). Per adres maximaal 12 aankopen per dag. */
+    if (q.has("hsauto")) {
+      if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      return out(await autoSim(env, b, req));
+    }
     if (q.has("uickey")) {
       const m = /^([0-9A-Za-z]{1,5}):([0-9A-Za-z]{1,6})$/.exec(q.get("uickey") || "");
       if (!m) return out({ ok: false, error: "param" }, 400);
@@ -2684,6 +2692,25 @@ async function rkTicket(env, tt) {
   const raw = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, HSUIC.level1Bytes(l1)));
   return { id, b: b64u(HSUIC.frame(l1, HSUIC.rawToDer(raw))), t };
 }
+/* Kaartjesautomaat, simulatie: b = {f, t, d, c, ret, p: [categorie per reiziger], n}. Geeft per kaartje een eenmalige code c (tkc:<c>, zoals ?tkl). */
+async function autoSim(env, b, req) {
+  const cl = (v, n) => String(v == null ? "" : v).replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, n);
+  const d = String(b.d || ""), c = b.c === 1 ? 1 : 2, n = cl(b.n, 40) || "Reiziger", P = Array.isArray(b.p) ? b.p.slice(0, 5) : [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return { ok: false, error: "payload" };
+  if (!P.length || P.length > 4 || P.some((x) => !["kind", "jong", "volw", "65"].includes(x))) return { ok: false, error: "reizigers" };
+  const days = (Date.parse(d + "T00:00:00Z") - Date.parse(hsToday() + "T00:00:00Z")) / 864e5; if (!(days >= 0 && days <= 60)) return { ok: false, error: "date" };
+  const net = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null"), heen = rkPrice(net, b.f, b.t, c); if (!heen) return { ok: false, error: "route" };
+  const legs = b.ret ? [heen, rkPrice(net, b.t, b.f, c)] : [heen]; if (legs.some((x) => !x)) return { ok: false, error: "route" };
+  const rl = await rlTake(env, "auto:" + (await rlIp(req)) + ":" + hsToday(), { max: 12, ttl: 864e5 }); if (!rl.go) return { ok: false, error: "veel" };
+  const tk = []; let amt = 0;
+  for (const cat of P) for (const p of legs) {
+    const k = await rkTicket(env, { n, f: p.a.n, t: p.z.n, d, c, cat, pr: (p.amt / 100).toFixed(2) }), o = b64u(new TextEncoder().encode(JSON.stringify({ v: 1, k: "az", t: k.t, b: k.b })));
+    const code = abRand(18); await env.HS_KV.put("tkc:" + code, JSON.stringify({ o, made: Date.now(), auto: 1 }), { expirationTtl: 60 * 86400 });
+    tk.push({ c: code, t: k.t }); amt += p.amt;
+  }
+  await kern(env, { op: "push", k: "autolog", max: 200, item: { t: Date.now(), f: heen.a.n, to: heen.z.n, n: tk.length, amt, sim: 1 } });
+  return { ok: true, tk, amt };
+}
 async function rkNotify(env, nr, M) { const a = JSON.parse((await env.HS_KV.get("rk:" + nr)) || "null"); if (a && a.push && await rzPush(env, a, M, "hsrk-" + nr, "hs_abonnement.html#tab=tk")) await env.HS_KV.put("rk:" + nr, JSON.stringify(a)); }
 async function rkNames(env) { return (await kern(env, { op: "get", k: "rkidx" })).v || {}; }
 async function rkSetName(env, nr, a, nm) { a.nm = nm; await env.HS_KV.put("rk:" + nr, JSON.stringify(a)); await kern(env, { op: "mset", k: "rkidx", key: nr, val: nm || null }); }
@@ -2752,7 +2779,7 @@ async function rkApi(env, b, req) {
   if (op === "naam") { await rkSetName(env, nr, a, cl(b.nm, 30)); return { ok: true, nm: a.nm }; }
   if (op === "push") { const e = rzPushSet(a, b); if (e) return { ok: false, error: e }; await KV.put("rk:" + nr, JSON.stringify(a)); return { ok: true, n: (a.push || []).length }; }
   if (op === "buy") {
-    const t = b.t || {}, c = t.c === 1 ? 1 : 2, n = cl(t.n, 40), d = String(t.d || "");
+    const t = b.t || {}, c = t.c === 1 ? 1 : 2, n = cl(t.n, 40), d = String(t.d || ""), cat = ["kind", "jong", "volw", "65"].includes(t.cat) ? t.cat : "volw";
     if (!n || !/^[A-Za-z0-9_-]{8,40}$/.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return { ok: false, error: "payload" };
     const days = (Date.parse(d + "T00:00:00Z") - Date.parse(hsToday() + "T00:00:00Z")) / 864e5; if (!(days >= 0 && days <= 60)) return { ok: false, error: "date" };
     const prev = JSON.parse((await KV.get("rkbuy:" + nr + ":" + id)) || "null"); if (prev) return prev; // zelfde aankoop nogmaals: zelfde antwoord
@@ -2760,7 +2787,7 @@ async function rkApi(env, b, req) {
     if (b.amt !== undefined && +b.amt !== p.amt) return { ok: false, error: "prijs", amt: p.amt };
     const r = await rkDO(env, nr, { op: "buy", amt: p.amt, k: "tk", x: p.a.n + " → " + p.z.n, id: "buy:" + id });
     if (!r.ok) return r;
-    let tk; try { tk = await rkTicket(env, { n, f: p.a.n, t: p.z.n, d, c, pr: (p.amt / 100).toFixed(2) }); }
+    let tk; try { tk = await rkTicket(env, { n, f: p.a.n, t: p.z.n, d, c, cat, pr: (p.amt / 100).toFixed(2) }); }
     catch (e) { await rkDO(env, nr, { op: "add", amt: p.amt, k: "terug", x: "Kaartje maken mislukt", id: "fail:" + id }); return { ok: false, error: "tk" }; }
     const sec = abRand(16);
     await KV.put("tks:" + tk.id, JSON.stringify({ sec, cl: now, rk: nr }), { expirationTtl: 400 * 86400 });
@@ -3086,7 +3113,7 @@ async function rooster(env, ctx, me, b) {
    Daarom gaan deze sleutels via één Durable Object (binding KERN, één exemplaar "kern"). Bij het eerste gebruik van een sleutel
    neemt HsKern de waarde uit KV over; na elke wijziging schrijft hij een kopie terug naar KV (reservekopie en voor de back-up).
    Zonder binding (lokaal testen, of als Cloudflare de koppeling mist) draait dezelfde logica direct op KV. */
-const KERN_KEYS = { hsorg: "o", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
+const KERN_KEYS = { hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);

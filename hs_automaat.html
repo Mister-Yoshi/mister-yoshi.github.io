@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="nl" data-hsnotr><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060b18">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<title>Kaartjesautomaat – HS</title>
+<!-- og:start (gemaakt door scripts/og.mjs, niet met de hand aanpassen) -->
+<meta name="description" content="Kies je bestemming en kaartsoort, betaal met HS-tegoed of als simulatie. Je kaartje komt in Mijn HS.">
+<meta property="og:site_name" content="Hoggynesische Spoorwegen · CFH">
+<meta property="og:type" content="website">
+<meta property="og:title" content="HS Kaartjesautomaat · Distributeur de billets CFH">
+<meta property="og:description" content="Kies je bestemming en kaartsoort, betaal met HS-tegoed of als simulatie. Je kaartje komt in Mijn HS. / Choisissez votre destination et votre billet, payez avec le crédit CFH ou en simulation. Le billet arrive dans Mon CFH.">
+<meta property="og:url" content="https://mister-yoshi.github.io/hs_automaat.html">
+<meta property="og:image" content="https://mister-yoshi.github.io/images/og/hs_automaat.jpg?v=20261215">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="HS Kaartjesautomaat · Distributeur de billets CFH">
+<meta property="og:locale" content="nl_NL"><meta property="og:locale:alternate" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<!-- og:end -->
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<!--
+  HS Kaartjesautomaat. Eén pagina, twee vormen:
+  - pc/tablet (breed): schermautomaat (B) – groot aanraakscherm met stappen, toetsenbord op het scherm, kaartjes met QR om naar Mijn HS te halen.
+  - telefoon (smal): tik-automaat (C) – dezelfde stappen als app-scherm; kaartjes gaan meteen in Mijn HS op deze telefoon.
+  Stappen: 1 bestemming · 2 kaartsoort · 3 betalen · 4 kaartje.
+  Betalen: HS-tegoed (rekening uit Mijn HS op dit apparaat, via ?rk "buy") of simulatie (geen geld, via ?hsauto). Nooit echte betaalgegevens.
+  Prijs: HS Net (tarief per km, factor 1e klas, maximumtarief), dezelfde som als de Worker. Eén taal per scherm (NL, FR of DE), standaard die van het gewest.
+  Link met vertrekstation: hs_automaat.html?st=<station-id>  (of ?van=<naam>&naar=<naam> vanuit de reisplanner).
+-->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#060b18;color:#eef3fc;font-family:Outfit,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #ffc917;outline-offset:2px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+#app{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center}
+/* ---------- gedeeld ---------- */
+.scr{background:#0c1630;display:flex;flex-direction:column;min-height:0}
+.hd{display:flex;align-items:center;gap:12px}
+.hd h1{margin:0;font-weight:900;letter-spacing:-.01em;flex:1;min-width:0}
+.lg{display:flex;gap:4px;flex:none}
+.lg button{border:1px solid #2a3b66;background:transparent;border-radius:8px;padding:4px 9px;font-weight:700;font-size:13px}
+.lg button[aria-pressed=true]{background:#4d7cff;border-color:#4d7cff;color:#fff}
+.steps{display:flex;gap:6px;margin:12px 0 6px}.steps span{flex:1;height:6px;border-radius:3px;background:#1d2c52}.steps .on{background:#ffc917}
+.stx{color:#93a3c2;font-size:13px;margin-bottom:12px}.stx b{color:#ffc917}
+.body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.from{display:flex;align-items:center;gap:8px;color:#93a3c2;font-size:14px}.from b{color:#eef3fc}
+.lnk{background:none;border:0;color:#7fa2ff;text-decoration:underline;padding:2px}
+.q{display:flex;align-items:center;gap:8px;background:#070c1a;border:1px solid #2a3b66;border-radius:12px;padding:0 12px}
+.q input{flex:1;background:transparent;border:0;padding:12px 0;font-size:16px;min-width:0}.q input:focus{outline:none}.q:focus-within{border-color:#4d7cff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st{background:#111f42;border:1px solid transparent;border-radius:12px;padding:10px 12px;text-align:left;font-weight:700;min-height:58px}
+.st small{display:block;color:#93a3c2;font-weight:500;font-size:12px;margin-top:2px}
+.st:hover{border-color:#2a3b66}
+.kb{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}.kb button{background:#1a2a55;border:0;border-radius:8px;padding:12px 0;font-weight:700;font-size:15px}
+.kb .w2{grid-column:span 2}.kb .w4{grid-column:span 4}
+.h3{font-size:13px;color:#93a3c2;font-weight:700;margin:2px 0 6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;min-width:max-content;border:1px solid #2a3b66;background:transparent;border-radius:999px;padding:9px 14px;font-weight:600}
+.seg button[aria-pressed=true]{background:#4d7cff;border-color:#4d7cff;color:#fff;font-weight:800}
+.pax{display:flex;flex-direction:column;gap:6px}.pax div{display:flex;align-items:center;gap:10px;background:#111f42;border-radius:12px;padding:8px 10px}
+.pax span{flex:1}.pax small{color:#93a3c2;display:block;font-size:12px}
+.pax button{width:38px;height:38px;border-radius:10px;border:1px solid #2a3b66;background:#0c1630;font-size:20px;font-weight:800;line-height:1}
+.pax button:disabled{opacity:.35;cursor:default}.pax b{min-width:20px;text-align:center;font-size:18px}
+.sum{background:#070c1a;border:1px solid #2a3b66;border-radius:12px;padding:10px 12px}
+.sum .rt{font-weight:800;font-size:17px}.sum small{color:#93a3c2;display:block;font-size:13px;margin-top:2px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed #2a3b66;margin-top:8px;padding-top:8px}.tot b{font-size:24px}
+.go{background:#ff4136;border:0;color:#fff;border-radius:14px;padding:14px;font-weight:800;font-size:16px;min-height:52px;width:100%}
+.go:disabled{opacity:.45;cursor:default}
+.gh{background:rgba(255,255,255,.06);border:1px solid #2a3b66;border-radius:14px;padding:12px;font-weight:600;min-height:48px}
+.acts{display:flex;gap:8px}.acts>*{flex:1}
+.err{color:#ff8a80;font-size:14px;margin:0}
+.note{color:#93a3c2;font-size:13px;margin:0;line-height:1.4}
+.warn{border-left:5px solid #ff8a3d;background:rgba(255,138,61,.1);padding:8px 12px;border-radius:8px;font-size:14px}
+.pay{display:flex;flex-direction:column;gap:8px}
+.pay button{display:flex;align-items:center;gap:12px;text-align:left;background:#111f42;border:2px solid transparent;border-radius:14px;padding:12px 14px}
+.pay button[aria-pressed=true]{border-color:#4d7cff;background:rgba(77,124,255,.14)}.pay button:disabled{opacity:.5;cursor:default}
+.pay i{font-style:normal;font-size:24px}.pay span{flex:1}.pay small{display:block;color:#93a3c2;font-size:12.5px}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#93a3c2}
+.fld input{background:#070c1a;border:1px solid #2a3b66;border-radius:12px;padding:11px 12px;font-size:16px;color:#eef3fc}
+.ring{width:150px;height:150px;border-radius:50%;margin:4px auto;border:3px dashed #4d7cff;display:grid;place-items:center;text-align:center;color:#93a3c2;font-size:12px}
+.ring b{display:block;font-size:34px}
+/* kaartje */
+.tks{display:flex;flex-direction:column;gap:12px}
+.tk{background:#fff;color:#111;border-radius:14px;overflow:hidden;box-shadow:0 14px 26px rgba(0,0,0,.35)}
+.tk .th{background:#0c1630;color:#fff;padding:9px 14px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px}
+.tk .th span{flex:1}.tk .th small{font-weight:600;color:#c9d4ea;font-size:12px}
+.tk .ts{display:flex;height:5px}.tk .ts i{flex:1}
+.tk .tb{padding:12px 14px;display:flex;gap:12px;align-items:center}
+.tk .tb>div{flex:1;min-width:0}
+.tk .rt{font-size:19px;font-weight:900;line-height:1.15}.tk small{display:block;color:#555;font-size:12.5px;margin-top:3px}
+.tk canvas{flex:none;width:112px;height:112px;image-rendering:pixelated}
+.tk .id{font-family:"IBM Plex Mono",monospace;font-weight:700;color:#111;margin-top:6px;font-size:12.5px}
+.ok{background:rgba(31,211,138,.12);border:1px solid rgba(31,211,138,.4);color:#bff5dd;border-radius:12px;padding:10px 12px;font-size:14px}
+/* ---------- B: schermautomaat (pc/tablet) ---------- */
+body.kiosk{background:radial-gradient(120% 90% at 50% 0%,#1c2333,#060b18 70%)}
+body.kiosk #app{padding:24px}
+body.kiosk .frame{width:min(980px,100%);height:min(760px,calc(100vh - 48px));height:min(760px,calc(100dvh - 48px));background:#14171d;border-radius:26px;padding:16px;box-shadow:0 30px 60px rgba(0,0,0,.55)}
+body.kiosk .scr{height:100%;border-radius:16px;padding:22px 26px}
+body.kiosk .hd h1{font-size:28px}
+body.kiosk .grid{grid-template-columns:repeat(3,1fr)}
+body.kiosk .two{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;align-items:start}
+body.kiosk .tks{display:grid;grid-template-columns:repeat(2,1fr)}
+body.kiosk .tk canvas{width:132px;height:132px}
+/* ---------- C: telefoon ---------- */
+body.phone #app{align-items:stretch}
+body.phone .frame{width:100%}
+body.phone .scr{min-height:100vh;min-height:100dvh;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+body.phone .hd h1{font-size:21px}
+body.phone .kb{display:none}
+.bk{background:none;border:0;font-size:22px;padding:2px 6px;color:#eef3fc}
+.home{color:#93a3c2;font-size:13px;text-decoration:none}
+/* bonnetje printen */
+#bon{display:none}
+@media print{
+ body *{visibility:hidden}#bon,#bon *{visibility:visible}
+ #bon{display:block;position:absolute;left:0;top:0;width:72mm;color:#000;background:#fff;font-family:"IBM Plex Mono",monospace;font-size:11px;padding:4mm}
+ #bon h2{font-family:Outfit,sans-serif;font-size:15px;margin:0 0 2mm}#bon hr{border:0;border-top:1px dashed #000;margin:2mm 0}#bon p{margin:0 0 1mm}
+}
+@media (prefers-reduced-motion:no-preference){.tk{animation:uit .5s ease-out both}@keyframes uit{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<div id="app"><div class="frame"><div class="scr" id="scr" aria-live="polite"><p class="note" style="margin:auto">…</p></div></div></div>
+<div id="bon" aria-hidden="true"></div>
+<script src="hs-net.js?v=20261225a"></script>
+<script src="hs-qr.js?v=20261214a"></script>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},esc=HS.esc,API="https://hs-trein.mitchell-middelbosch.workers.dev/",H=HS.net;
+/* ---------- taal: één taal per scherm, los van de rest van de site; standaard die van het gewest van het vertrekstation ---------- */
+var LG=null,LGSET=false;
+function L(nl,fr,de){return LG==="fr"?fr:LG==="de"?de:nl}
+function F(){return LG==="fr"}
+function nm(id){var s=H.st(id);return s?H.name(s,F()):""}
+function eur(c){return "€ "+(c/100).toFixed(2).replace(".",LG==="nl"||LG==="de"?",":",")}
+function pad(n){return String(n).padStart(2,"0")}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function today(){return ymd(new Date())}
+function hm(t){var d=new Date(t);return pad(d.getHours())+(F()?"h":":")+pad(d.getMinutes())}
+function durTx(ms){var m=Math.round(ms/6e4),h=Math.floor(m/60);return h?h+" "+L("u","h","Std.")+" "+pad(m%60):m+" min"}
+function fdate(s){var d=new Date(s+"T12:00:00");return d.toLocaleDateString(LG==="fr"?"fr-BE":LG==="de"?"de-DE":"nl-NL",{weekday:"short",day:"numeric",month:"short"})}
+var CATN={volw:["Volwassene","Adulte","Erwachsene","26-64"],jong:["Jongere","Jeune","Jugendliche","12-25"],kind:["Kind","Enfant","Kind","4-11"],"65":["65+","65+","65+",""]};
+function catTx(k){var c=CATN[k]||CATN.volw;return L(c[0],c[1],c[2])}
+
+/* ---------- toestand ---------- */
+var P=new URLSearchParams(location.search);
+var S={step:1,from:"",to:"",q:"",pick:"to",ret:false,c:2,pax:{volw:1,jong:0,kind:0,"65":0},d:today(),dk:"v",n:HS.ls("hs_mijn_rkn")||"",pay:"",busy:false,err:"",res:null};
+var RK=HS.ls("hs_mijn_rk")||null,RKB=null;
+var KIOSK=false;
+function mode(){var k=window.matchMedia("(min-width: 860px) and (min-height: 560px)").matches;if(k!==KIOSK||!document.body.className){KIOSK=k;document.body.className=k?"kiosk":"phone";return true}return false}
+
+/* ---------- prijs: dezelfde som als de Worker (rkPrice) ---------- */
+function price(a,b,c){var A=H.st(a),B=H.st(b);if(!A||!B||a===b)return null;var r=H.route(a,b),km=r?r.km:H.km(A,B)*1.2,cf=H.get().cfg||{},ppk=+cf.ppk||0.2,k1=+cf.k1||1.5,mx=cf.max!=null&&isFinite(+cf.max)?+cf.max:33.2,vol=mx>0?Math.min(km*ppk,mx):km*ppk;
+ return {km:Math.round(km),amt:Math.round(vol*(c===1?k1:1)*100)}}
+function paxList(){var o=[];["volw","jong","kind","65"].forEach(function(k){for(var i=0;i<S.pax[k];i++)o.push(k)});return o}
+function total(){var p=price(S.from,S.to,S.c);if(!p)return null;var n=paxList().length*(S.ret?2:1);return {one:p.amt,n:n,amt:p.amt*n,km:p.km}}
+
+/* ---------- stations ---------- */
+function onNet(){var on={};(H.get().ln||[]).forEach(function(l){if(l.bus)return;(l.stops||[]).forEach(function(x){on[x.s]=(on[x.s]||0)+1})});return on}
+var ON=null;
+function stations(){if(!ON)ON=onNet();return H.get().st.filter(function(s){return ON[s.id]&&!s.wp})}
+function popular(ex){var L0=stations().filter(function(s){return s.id!==ex});L0.sort(function(a,b){return (ON[b.id]-ON[a.id])||H.name(a,F()).localeCompare(H.name(b,F()))});return L0.slice(0,KIOSK?6:4)}
+function search(q,ex){q=q.trim().toLowerCase();if(!q)return [];var L0=stations().filter(function(s){return s.id!==ex&&((s.n||"").toLowerCase().indexOf(q)>=0||(s.nf||"").toLowerCase().indexOf(q)>=0)});
+ L0.sort(function(a,b){var x=H.name(a,F()).toLowerCase().indexOf(q)===0?0:1,y=H.name(b,F()).toLowerCase().indexOf(q)===0?0:1;return x-y||H.name(a,F()).localeCompare(H.name(b,F()))});return L0.slice(0,KIOSK?9:8)}
+var JC={};
+function next(a,b){var k=a+">"+b;if(JC[k]!==undefined)return JC[k];var j=null;try{var R=H.withNx?H.withNx(new Date(),function(){return H.plan(a,b,new Date(),{max:1})}):H.plan(a,b,new Date(),{max:1});j=R&&R[0]||null}catch(e){}JC[k]=j;return j}
+function stBtn(s){var j=S.pick==="to"&&S.from?next(S.from,s.id):null,sub=j?durTx(j.arr-j.dep)+" · "+j.legs.map(function(g){return H.labT(g.line,g.nr,LG!=="nl")}).join(" › "):(s.gw?esc(s.gw):"");
+ return '<button type="button" class="st" data-st="'+esc(s.id)+'">'+esc(H.name(s,F()))+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>'}
+
+/* ---------- tekenen ---------- */
+function lgBtns(){return '<div class="lg" role="group" aria-label="Taal · Langue · Sprache">'+[["nl","NL"],["fr","FR"],["de","DE"]].map(function(x){return '<button type="button" data-lg="'+x[0]+'" aria-pressed="'+(LG===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>'}
+function head(t){var n=["",L("Bestemming","Destination","Ziel"),L("Kaartsoort","Type de billet","Fahrkartenart"),L("Betalen","Paiement","Bezahlen"),L("Kaartje","Billet","Fahrkarte")];
+ return '<div class="hd">'+(S.step>1&&S.step<4&&!KIOSK?'<button type="button" class="bk" data-k="back" aria-label="'+L("Terug","Retour","Zurück")+'">‹</button>':'')+HS.logo(KIOSK?30:24)+'<h1>'+esc(t)+'</h1>'+lgBtns()+'</div>'+
+  '<div class="steps" aria-hidden="true">'+[1,2,3,4].map(function(i){return '<span class="'+(i<=S.step?"on":"")+'"></span>'}).join("")+'</div>'+
+  '<div class="stx">'+[1,2,3,4].map(function(i){return i===S.step?'<b>'+esc(n[i])+'</b>':esc(n[i])}).join(" · ")+'</div>'}
+function draw(){var E=$("scr"),h="";
+ if(!LG){E.innerHTML='<p class="note" style="margin:auto">'+L("HS Net laden…","Chargement du réseau CFH…","HE-Netz wird geladen…")+'</p>';return}
+ document.documentElement.lang=LG;document.title=L("Kaartjesautomaat – HS","Distributeur de billets – CFH","Fahrkartenautomat – HE");
+ if(S.step===1)h=step1();else if(S.step===2)h=step2();else if(S.step===3)h=step3();else h=step4();
+ E.innerHTML=h;wire();if(S.step===4)drawCodes()}
+function step1(){var pick=S.pick,ex=pick==="to"?S.from:S.to,q=S.q,L0=q?search(q,ex):popular(ex);
+ var h=head(pick==="to"?L("Waar wil je naartoe?","Où allez-vous ?","Wohin möchten Sie?"):L("Waar vertrek je?","D’où partez-vous ?","Wo fahren Sie ab?"))+'<div class="body">';
+ h+='<div class="from">'+(pick==="to"?L("Vertrek: ","Départ : ","Abfahrt: ")+'<b>'+esc(nm(S.from)||"—")+'</b> <button type="button" class="lnk" data-k="pickfrom">'+L("wijzig","modifier","ändern")+'</button>':'<button type="button" class="lnk" data-k="cancelfrom">'+L("Annuleren","Annuler","Abbrechen")+'</button>')+'</div>';
+ h+='<label class="q"><span aria-hidden="true">🔎</span><input id="q" type="search" autocomplete="off" enterkeyhint="search" value="'+esc(q)+'" placeholder="'+esc(L("Typ een station","Tapez une gare","Bahnhof eingeben"))+'" aria-label="'+esc(L("Station zoeken","Chercher une gare","Bahnhof suchen"))+'"></label>';
+ if(!q)h+='<div class="h3">'+(pick==="to"?L("Veel gekozen","Destinations fréquentes","Häufig gewählt"):L("Stations","Gares","Bahnhöfe"))+'</div>';
+ h+=L0.length?'<div class="grid">'+L0.map(stBtn).join("")+'</div>':'<p class="note">'+L("Geen HS-station gevonden.","Aucune gare CFH trouvée.","Kein HE-Bahnhof gefunden.")+'</p>';
+ if(KIOSK)h+='<div class="kb" aria-hidden="true">'+"QWERTYUIOPASDFGHJKL".split("").map(function(c){return '<button type="button" tabindex="-1" data-kb="'+c+'">'+c+'</button>'}).join("")+'<button type="button" tabindex="-1" data-kb="⌫">⌫</button>'+"ZXCVBNM".split("").map(function(c){return '<button type="button" tabindex="-1" data-kb="'+c+'">'+c+'</button>'}).join("")+'<button type="button" tabindex="-1" class="w2" data-kb=" ">␣</button><button type="button" tabindex="-1" data-kb="-">-</button></div>';
+ return h+'</div>'}
+function step2(){var t=total(),p=paxList().length,cl=H.closed?H.closed(S.to):null,cf=H.closed?H.closed(S.from):null;
+ var h=head(L("Welk kaartje?","Quel billet ?","Welche Fahrkarte?"))+'<div class="body"><div class="'+(KIOSK?"two":"")+'"><div style="display:flex;flex-direction:column;gap:12px">';
+ h+='<div class="sum"><div class="rt">'+esc(nm(S.from))+' → '+esc(nm(S.to))+'</div><small>'+(t?t.km+" km":"")+' · <button type="button" class="lnk" data-k="back1">'+L("andere bestemming","autre destination","anderes Ziel")+'</button></small></div>';
+ [[cf,S.from],[cl,S.to]].forEach(function(x){if(x[0])h+='<div class="warn">🔒 '+esc(L(nm(x[1])+" is gesloten"+(x[0].pb?"; pendelbus naar "+nm(x[0].pb):"")+".","La gare de "+nm(x[1])+" est fermée"+(x[0].pb?" ; navette vers "+nm(x[0].pb):"")+".",nm(x[1])+" ist geschlossen"+(x[0].pb?"; Pendelbus nach "+nm(x[0].pb):"")+"."))+'</div>'});
+ h+='<div><div class="h3">'+L("Reis","Trajet","Reise")+'</div><div class="seg">'+[[0,L("Enkele reis","Aller simple","Einfache Fahrt")],[1,L("Retour","Aller-retour","Hin und zurück")]].map(function(x){return '<button type="button" data-ret="'+x[0]+'" aria-pressed="'+(+S.ret===x[0])+'">'+esc(x[1])+'</button>'}).join("")+'</div></div>';
+ h+='<div><div class="h3">'+L("Klasse","Classe","Klasse")+'</div><div class="seg">'+[[2,L("2e klas","2e classe","2. Klasse")],[1,L("1e klas","1re classe","1. Klasse")]].map(function(x){return '<button type="button" data-c="'+x[0]+'" aria-pressed="'+(S.c===x[0])+'">'+esc(x[1])+'</button>'}).join("")+'</div></div>';
+ var tm=new Date();tm.setDate(tm.getDate()+1);
+ h+='<div><div class="h3">'+L("Reisdag","Date du voyage","Reisetag")+'</div><div class="seg">'+[["v",L("Vandaag","Aujourd’hui","Heute")],["m",L("Morgen","Demain","Morgen")],["a",L("Andere dag","Autre jour","Anderer Tag")]].map(function(x){return '<button type="button" data-dk="'+x[0]+'" aria-pressed="'+(S.dk===x[0])+'">'+esc(x[1])+'</button>'}).join("")+'</div>'+
+  (S.dk==="a"?'<label class="fld" style="margin-top:8px">'+L("Kies een dag (tot 60 dagen vooruit)","Choisissez un jour (jusqu’à 60 jours)","Tag wählen (bis 60 Tage voraus)")+'<input id="dd" type="date" min="'+today()+'" max="'+ymd(new Date(Date.now()+60*864e5))+'" value="'+esc(S.d)+'"></label>':'')+'</div>';
+ h+='</div><div style="display:flex;flex-direction:column;gap:12px"><div><div class="h3">'+L("Reizigers (maximaal 4)","Voyageurs (4 maximum)","Reisende (höchstens 4)")+'</div><div class="pax">'+["volw","jong","kind","65"].map(function(k){var c=CATN[k];
+  return '<div><span>'+esc(catTx(k))+(c[3]?'<small>'+esc(c[3]+" "+L("jaar","ans","Jahre"))+'</small>':'')+'</span><button type="button" data-px="'+k+'" data-d="-1" aria-label="'+esc(L("Minder","Moins","Weniger")+" "+catTx(k))+'"'+(S.pax[k]<1||(p<=1&&S.pax[k]===1)?" disabled":"")+'>−</button><b>'+S.pax[k]+'</b><button type="button" data-px="'+k+'" data-d="1" aria-label="'+esc(L("Meer","Plus","Mehr")+" "+catTx(k))+'"'+(p>=4?" disabled":"")+'>+</button></div>'}).join("")+'</div>'+
+  '<p class="note" style="margin-top:6px">'+L("Kinderen onder de 4 reizen gratis mee.","Les enfants de moins de 4 ans voyagent gratuitement.","Kinder unter 4 Jahren fahren kostenlos.")+'</p></div>';
+ h+='<div class="sum">'+(t?'<small>'+t.n+" × "+eur(t.one)+'</small>':'')+'<div class="tot"><span>'+L("Totaal","Total","Gesamt")+'</span><b class="mono">'+(t?eur(t.amt):"—")+'</b></div></div>';
+ h+='<button type="button" class="go" data-k="to3"'+(t?"":" disabled")+'>'+L("Verder naar betalen","Continuer vers le paiement","Weiter zum Bezahlen")+'</button></div></div></div>';
+ return h}
+function step3(){var t=total(),rkOk=RK&&RKB!=null&&RKB>=t.amt;if(!S.pay)S.pay=RK?"rk":"sim";if(S.pay==="rk"&&!RK)S.pay="sim";
+ var h=head(L("Betalen","Paiement","Bezahlen"))+'<div class="body"><div class="'+(KIOSK?"two":"")+'"><div style="display:flex;flex-direction:column;gap:12px">';
+ h+='<div class="sum"><div class="rt">'+esc(nm(S.from))+' → '+esc(nm(S.to))+'</div><small>'+esc((S.ret?L("Retour","Aller-retour","Hin und zurück"):L("Enkele reis","Aller simple","Einfache Fahrt"))+" · "+(S.c===1?L("1e klas","1re classe","1. Klasse"):L("2e klas","2e classe","2. Klasse"))+" · "+fdate(S.d))+'</small><small>'+esc(paxSum())+'</small><div class="tot"><span>'+L("Te betalen","À payer","Zu zahlen")+'</span><b class="mono">'+eur(t.amt)+'</b></div></div>';
+ h+='<label class="fld">'+L("Naam op het kaartje","Nom sur le billet","Name auf der Fahrkarte")+'<input id="nm" maxlength="40" autocomplete="name" value="'+esc(S.n)+'" placeholder="'+esc(L("Reiziger","Voyageur","Reisende/r"))+'"></label>';
+ h+='<div class="h3">'+L("Hoe wil je betalen?","Comment payer ?","Wie möchten Sie bezahlen?")+'</div><div class="pay" role="radiogroup">';
+ h+='<button type="button" role="radio" data-pay="rk" aria-pressed="'+(S.pay==="rk")+'" aria-checked="'+(S.pay==="rk")+'"'+(RK?"":" disabled")+'><i>💳</i><span><b>'+L("HS-tegoed","Crédit CFH","HE-Guthaben")+'</b><small>'+esc(RK?(RKB==null?L("Saldo ophalen…","Solde en cours…","Guthaben wird geladen…"):L("Saldo ","Solde ","Guthaben ")+eur(RKB)+(rkOk?"":" · "+L("niet genoeg","insuffisant","nicht genug"))):L("Geen HS-tegoed op dit apparaat. Maak een rekening in Mijn HS.","Pas de crédit CFH sur cet appareil. Créez un compte dans Mon CFH.","Kein HE-Guthaben auf diesem Gerät. Konto in Mein HE anlegen."))+'</small></span></button>';
+ h+='<button type="button" role="radio" data-pay="sim" aria-pressed="'+(S.pay==="sim")+'" aria-checked="'+(S.pay==="sim")+'"><i>🎟️</i><span><b>'+L("Simulatie","Simulation","Simulation")+'</b><small>'+L("Doe alsof je betaalt: geen geld, wel een echt HS-kaartje.","Paiement fictif : pas d’argent, mais un vrai billet CFH.","Nur zum Schein: kein Geld, aber eine echte HE-Fahrkarte.")+'</small></span></button></div>';
+ h+='</div><div style="display:flex;flex-direction:column;gap:12px">';
+ if(KIOSK)h+='<div class="ring" aria-hidden="true"><div><b>💳</b>'+esc(S.pay==="rk"?L("Tegoed van dit apparaat","Crédit de cet appareil","Guthaben dieses Geräts"):L("Simulatie: geen kaart nodig","Simulation : pas de carte","Simulation: keine Karte nötig"))+'</div></div>';
+ if(S.err)h+='<p class="err" role="alert">'+esc(S.err)+'</p>';
+ h+='<button type="button" class="go" data-k="pay"'+(S.busy||(S.pay==="rk"&&!rkOk)?" disabled":"")+'>'+esc(S.busy?L("Bezig…","En cours…","Läuft…"):(S.pay==="rk"?L("Betalen met tegoed ","Payer avec le crédit ","Mit Guthaben zahlen ")+eur(t.amt):L("Simulatie: betaal ","Simulation : payer ","Simulation: zahlen ")+eur(t.amt)))+'</button>';
+ h+='<p class="note">'+L("Er wordt nooit echt geld afgeschreven en de automaat vraagt nooit om bankgegevens.","Aucun argent réel n’est débité et le distributeur ne demande jamais de données bancaires.","Es wird nie echtes Geld abgebucht und der Automat fragt nie nach Bankdaten.")+'</p>';
+ if(KIOSK)h+='<button type="button" class="gh" data-k="back">'+L("Terug","Retour","Zurück")+'</button>';
+ return h+'</div></div></div>'}
+function paxSum(){var o=[];["volw","jong","kind","65"].forEach(function(k){if(S.pax[k])o.push(S.pax[k]+"× "+catTx(k))});return o.join(", ")}
+function step4(){var R=S.res,h=head(L("Je kaartje is klaar","Votre billet est prêt","Ihre Fahrkarte ist fertig"))+'<div class="body">';
+ var mine=R.mine;
+ if(mine)h+='<div class="ok">✓ '+esc(R.tk.length>1?L("Je kaartjes staan in Mijn HS op dit apparaat.","Vos billets sont dans Mon CFH sur cet appareil.","Ihre Fahrkarten sind in Mein HE auf diesem Gerät."):L("Je kaartje staat in Mijn HS op dit apparaat.","Votre billet est dans Mon CFH sur cet appareil.","Ihre Fahrkarte ist in Mein HE auf diesem Gerät."))+(R.bal!=null?" "+esc(L("Nieuw saldo: ","Nouveau solde : ","Neues Guthaben: ")+eur(R.bal)):"")+'</div>';
+ else h+='<p class="note">'+L("Scan de code met je telefoon: het kaartje komt dan in Mijn HS. Elke code werkt maar één keer.","Scannez le code avec votre téléphone : le billet arrive dans Mon CFH. Chaque code ne fonctionne qu’une fois.","Scannen Sie den Code mit dem Telefon: Die Fahrkarte kommt in Mein HE. Jeder Code funktioniert nur einmal.")+'</p>';
+ h+='<div class="tks">'+R.tk.map(function(x,i){var t=x.t;return '<div class="tk"><div class="th">'+HS.logo(18)+'<span>'+esc(L("HS · Enkele reis","CFH · Aller simple","HE · Einfache Fahrt"))+'</span><small>'+(R.tk.length>1?(i+1)+"/"+R.tk.length:"")+'</small></div><div class="ts"><i style="background:#ff4136"></i><i style="background:#4d7cff"></i><i style="background:#a5a8ab"></i></div>'+
+  '<div class="tb"><div><div class="rt">'+esc(stN(t.f))+'<br>→ '+esc(stN(t.t))+'</div><small>'+esc(fdate(t.d)+" · "+(t.c===1?L("1e klas","1re classe","1. Klasse"):L("2e klas","2e classe","2. Klasse"))+" · "+catTx(t.cat))+'</small><small>'+esc(t.n)+'</small><div class="id">€ '+esc(String(t.pr).replace(".",","))+' · '+esc(t.id)+'</div></div>'+(x.c?'<canvas data-qr="'+i+'" width="132" height="132" role="img" aria-label="'+esc(L("QR-code: kaartje naar Mijn HS","Code QR : billet vers Mon CFH","QR-Code: Fahrkarte zu Mein HE"))+'"></canvas>':'')+'</div></div>'}).join("")+'</div>';
+ if(R.sim)h+='<p class="note">'+L("Simulatie: er is niets betaald.","Simulation : rien n’a été payé.","Simulation: Es wurde nichts bezahlt.")+'</p>';
+ h+='<div class="acts">'+(mine?'<a class="go" style="text-align:center;text-decoration:none;display:grid;place-items:center" href="hs_abonnement.html#tab=tk">'+L("Naar Mijn HS","Vers Mon CFH","Zu Mein HE")+'</a>':'')+'<button type="button" class="gh" data-k="bon">🖨 '+L("Bonnetje","Reçu","Beleg")+'</button><button type="button" class="gh" data-k="new">'+L("Nieuw kaartje","Nouveau billet","Neue Fahrkarte")+'</button></div>';
+ return h+'</div>'}
+function stN(n){var s=(H.get().st||[]).filter(function(x){return x.n===n})[0];return s?H.name(s,F()):n}
+function drawCodes(){var R=S.res;document.querySelectorAll("canvas[data-qr]").forEach(function(c){var x=R.tk[+c.dataset.qr];if(!x||!x.c)return;
+ var u=location.origin+location.pathname.replace(/[^/]*$/,"")+"hs_abonnement.html#c="+x.c;
+ try{var q=new HSQR.Model(-1,HSQR.Level.M);q.addData(u);q.make();var n=q.getModuleCount(),g=c.getContext("2d"),m=4,sz=c.width,s=Math.floor(sz/(n+2*m))||1,o=Math.floor((sz-s*n)/2);
+  g.fillStyle="#fff";g.fillRect(0,0,sz,sz);g.fillStyle="#000";for(var i=0;i<n;i++)for(var j=0;j<n;j++)if(q.isDark(i,j))g.fillRect(o+j*s,o+i*s,s,s);c.dataset.url=u}catch(e){}})}
+
+/* ---------- acties ---------- */
+function wire(){var E=$("scr");
+ var q=$("q");if(q){q.oninput=function(){S.q=q.value;var p=q.selectionStart;draw();var n=$("q");n.focus();try{n.setSelectionRange(p,p)}catch(e){}};
+  q.onkeydown=function(e){if(e.key==="Enter"){var b=E.querySelector("[data-st]");if(b)b.click()}};if(!KIOSK&&S.step===1&&S.q)q.focus()}
+ var dd=$("dd");if(dd)dd.onchange=function(){if(dd.value&&dd.value>=today())S.d=dd.value;draw()};
+ var n0=$("nm");if(n0)n0.oninput=function(){S.n=n0.value};
+}
+document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b||!$("scr").contains(b))return;var d=b.dataset;
+ if(d.lg){LG=d.lg;LGSET=true;draw();return}
+ if(d.kb){S.q=d.kb==="⌫"?S.q.slice(0,-1):(S.q+(S.q?d.kb.toLowerCase():d.kb));draw();return}
+ if(d.st){if(S.pick==="from"){S.from=d.st;HS.ls("hs_auto_van",d.st);if(!LGSET)LG=lgFor(d.st);S.pick="to";S.q="";if(S.to===d.st)S.to="";draw();return}
+  S.to=d.st;S.q="";S.step=2;S.err="";draw();return}
+ if(d.ret!==undefined){S.ret=d.ret==="1";draw();return}
+ if(d.c){S.c=+d.c;draw();return}
+ if(d.dk){S.dk=d.dk;if(d.dk==="v")S.d=today();else if(d.dk==="m"){var m=new Date();m.setDate(m.getDate()+1);S.d=ymd(m)}draw();return}
+ if(d.px){var v=S.pax[d.px]+(+d.d),tot=paxList().length+(+d.d);if(v<0||tot<1||tot>4)return;S.pax[d.px]=v;draw();return}
+ if(d.pay){S.pay=d.pay;S.err="";draw();return}
+ var k=d.k;
+ if(k==="pickfrom"){S.pick="from";S.q="";draw();return}
+ if(k==="cancelfrom"){S.pick="to";S.q="";draw();return}
+ if(k==="back1"){S.step=1;S.pick="to";draw();return}
+ if(k==="back"){S.step=Math.max(1,S.step-1);S.err="";draw();return}
+ if(k==="to3"){if(!total())return;S.step=3;S.err="";draw();rkBal();return}
+ if(k==="pay"){pay();return}
+ if(k==="bon"){bon();return}
+ if(k==="new"){S=Object.assign(S,{step:1,to:"",q:"",pick:"to",ret:false,c:2,pax:{volw:1,jong:0,kind:0,"65":0},d:today(),dk:"v",pay:"",busy:false,err:"",res:null});draw();return}
+});
+
+/* ---------- betalen ---------- */
+function rand(){var u=crypto.getRandomValues(new Uint8Array(12)),b="";for(var i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function ub64(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function rkCall(op,id,extra){var ts=Date.now(),msg="HSRK1."+RK.nr+"."+op+"."+(id||"")+"."+ts;
+ return crypto.subtle.importKey("raw",ub64(RK.sec),{name:"HMAC",hash:"SHA-256"},false,["sign"]).then(function(k){return crypto.subtle.sign("HMAC",k,new TextEncoder().encode(msg))}).then(function(sg){
+  var u=new Uint8Array(sg).slice(0,12),b="";for(var i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);
+  return fetch(API+"?rk=1",{method:"POST",cache:"no-store",body:JSON.stringify(Object.assign({op:op,nr:RK.nr,id:id||"",ts:ts,sig:btoa(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")},extra||{}))})}).then(function(r){return r.json()})}
+function rkBal(){if(!RK)return;rkCall("get","").then(function(j){if(j.ok){RKB=j.bal;if(S.step===3)draw()}else if(j.error==="onbekend"){RK=null;if(S.step===3)draw()}}).catch(function(){})}
+/* kaartje in Mijn HS op dit apparaat zetten (zelfde opslag als hs_abonnement.html) */
+function toMine(o,sec,rk){try{var x=JSON.parse(new TextDecoder().decode(ub64(o)));var TK=HS.ls("hs_mijn_tk")||[];TK=TK.filter(function(y){return y.t&&y.t.id!==x.t.id});
+ TK.unshift({k:x.k,b:x.b,t:x.t,add:Date.now(),sec:sec,rk:rk?1:undefined});HS.ls("hs_mijn_tk",TK.slice(0,30));HS.ls("hs_mijn_tab","tk");return x.t}catch(e){return null}}
+var OPS=null;
+function errTx(e){return e==="saldo"?L("Niet genoeg tegoed.","Crédit insuffisant.","Nicht genug Guthaben."):e==="prijs"?L("De prijs is net veranderd. Kijk de nieuwe prijs na.","Le prix vient de changer. Vérifiez le nouveau prix.","Der Preis hat sich gerade geändert. Bitte prüfen."):e==="veel"?L("Vandaag zijn er al veel kaartjes gemaakt vanaf deze verbinding. Probeer het morgen opnieuw.","Trop de billets aujourd’hui depuis cette connexion. Réessayez demain.","Heute wurden von dieser Verbindung schon viele Fahrkarten erstellt. Morgen erneut versuchen."):e==="date"?L("Kies een reisdag van vandaag tot 60 dagen vooruit.","Choisissez une date d’aujourd’hui à 60 jours.","Reisetag von heute bis 60 Tage voraus wählen."):e==="route"?L("Voor deze reis is geen prijs bekend.","Pas de prix connu pour ce trajet.","Für diese Reise ist kein Preis bekannt."):L("Er ging iets mis. Probeer het opnieuw.","Une erreur s’est produite. Réessayez.","Etwas ist schiefgelaufen. Bitte erneut versuchen.")}
+function pay(){var t=total();if(!t||S.busy)return;S.n=($("nm")&&$("nm").value||S.n).trim();S.busy=true;S.err="";draw();
+ var A=H.st(S.from).n,B=H.st(S.to).n,P=paxList();
+ if(S.pay==="rk"){
+  /* tegoed: per kaartje één aankoop (zelfde id bij opnieuw proberen = niet dubbel betalen) */
+  var legs=S.ret?[[S.from,S.to],[S.to,S.from]]:[[S.from,S.to]],jobs=[];P.forEach(function(cat){legs.forEach(function(l){jobs.push({f:H.st(l[0]).n,t:H.st(l[1]).n,amt:price(l[0],l[1],S.c).amt,cat:cat})})});
+  if(!OPS||OPS.length!==jobs.length)OPS=jobs.map(rand);
+  var out=[],bal=null;
+  jobs.reduce(function(p,j,i){return p.then(function(){return rkCall("buy",OPS[i],{amt:j.amt,t:{n:S.n||L("Reiziger","Voyageur","Reisende/r"),f:j.f,t:j.t,d:S.d,c:S.c,cat:j.cat}}).then(function(r){if(!r.ok)throw r;bal=r.bal;var tt=toMine(r.o,r.sec,1);if(tt)out.push({t:tt})})})},Promise.resolve())
+   .then(function(){OPS=null;HS.ls("hs_mijn_rkn",S.n||null);S.busy=false;S.res={tk:out,mine:true,bal:bal};S.step=4;RKB=bal;draw()})
+   .catch(function(r){S.busy=false;if(out.length){S.res={tk:out,mine:true,bal:bal};S.step=4;OPS=null;draw();return}S.err=errTx(r&&r.error);if(r&&r.error!=="saldo"&&r&&r.error!=="prijs")OPS=null;draw()});
+  return}
+ fetch(API+"?hsauto=1",{method:"POST",cache:"no-store",body:JSON.stringify({f:A,t:B,d:S.d,c:S.c,ret:S.ret?1:0,p:P,n:S.n})}).then(function(r){return r.json()}).then(function(j){
+  if(!j.ok){S.busy=false;S.err=errTx(j.error);draw();return}
+  if(S.n)HS.ls("hs_mijn_rkn",S.n);
+  if(KIOSK){S.busy=false;S.res={tk:j.tk,mine:false,sim:true};S.step=4;draw();return}
+  /* telefoon: meteen ophalen in Mijn HS op deze telefoon */
+  var out=[];j.tk.reduce(function(p,x){return p.then(function(){return fetch(API+"?tkclaim=1",{method:"POST",cache:"no-store",body:JSON.stringify({c:x.c})}).then(function(r){return r.json()}).then(function(c){var tt=c.ok?toMine(c.o,c.sec):null;out.push(tt?{t:tt}:x)})})},Promise.resolve())
+   .then(function(){S.busy=false;S.res={tk:out,mine:out.every(function(x){return !x.c}),sim:true};S.step=4;draw()},function(){S.busy=false;S.res={tk:j.tk,mine:false,sim:true};S.step=4;draw()});
+ }).catch(function(){S.busy=false;S.err=L("Geen verbinding met HS. Probeer het opnieuw.","Pas de connexion avec CFH. Réessayez.","Keine Verbindung zu HE. Bitte erneut versuchen.");draw()})}
+
+/* ---------- bonnetje ---------- */
+function bon(){var R=S.res;if(!R)return;var tot=R.tk.reduce(function(a,x){return a+Math.round(parseFloat(x.t.pr||0)*100)},0),now=new Date();
+ $("bon").innerHTML='<h2>'+esc(L("Hoggynesische Spoorwegen","Chemin de Fer Hoggynesiéns","Hoggynesische Eisenbahnen"))+'</h2><p>'+esc(L("Kaartjesautomaat","Distributeur de billets","Fahrkartenautomat"))+' · '+esc(nm(S.from))+'</p><p>'+esc(now.toLocaleString(LG==="fr"?"fr-BE":LG==="de"?"de-DE":"nl-NL"))+'</p><hr>'+
+  R.tk.map(function(x){var t=x.t;return '<p>'+esc(t.id)+'</p><p>'+esc(stN(t.f)+" → "+stN(t.t))+'</p><p>'+esc(fdate(t.d)+" · "+(t.c===1?L("1e kl","1re cl","1. Kl"):L("2e kl","2e cl","2. Kl"))+" · "+catTx(t.cat))+'</p><p style="text-align:right">€ '+esc(String(t.pr).replace(".",","))+'</p>'}).join("<hr>")+
+  '<hr><p><b>'+esc(L("Totaal","Total","Gesamt"))+' € '+(tot/100).toFixed(2).replace(".",",")+'</b></p><p>'+esc(R.sim?L("Simulatie: niets betaald","Simulation : rien payé","Simulation: nichts bezahlt"):L("Betaald met HS-tegoed","Payé avec le crédit CFH","Mit HE-Guthaben bezahlt"))+'</p>';
+ window.print()}
+
+/* ---------- start ---------- */
+function lgFor(id){var g=H.gwLang?H.gwLang(id):null;if(g)return g;var c=HS.langCode?HS.langCode():"nl";return c}
+function find(v){v=String(v||"").trim().toLowerCase();if(!v)return null;return (H.get().st||[]).filter(function(s){return (s.n||"").toLowerCase()===v||(s.nf||"").toLowerCase()===v})[0]||null}
+mode();window.addEventListener("resize",function(){if(mode())draw()});
+H.load().then(function(){
+ var st0=P.get("st"),van=find(P.get("van")),naar=find(P.get("naar")),last=HS.ls("hs_auto_van");
+ S.from=(st0&&H.st(st0)?st0:van?van.id:last&&H.st(last)?last:"")||"";
+ if(!S.from){var p=popular("");S.from=p[0]?p[0].id:(H.get().st[0]||{}).id||""}
+ LG=P.get("l")&&/^(nl|fr|de)$/.test(P.get("l"))?P.get("l"):lgFor(S.from);if(P.get("l"))LGSET=true;
+ if(naar&&naar.id!==S.from){S.to=naar.id;S.step=2}
+ var d0=P.get("d");if(d0&&/^\d{4}-\d{2}-\d{2}$/.test(d0)&&d0>=today()&&d0<=ymd(new Date(Date.now()+60*864e5))&&d0!==today()){S.d=d0;var tm=new Date();tm.setDate(tm.getDate()+1);S.dk=d0===ymd(tm)?"m":"a"}
+ draw()}).catch(function(){LG=HS.langCode?HS.langCode():"nl";$("scr").innerHTML='<p class="err" style="margin:auto">'+L("HS Net kon niet worden geladen. Probeer het later opnieuw.","Le réseau CFH n’a pas pu être chargé. Réessayez plus tard.","Das HE-Netz konnte nicht geladen werden. Bitte später erneut versuchen.")+'</p>'});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+})();
+</script>
+</body></html>

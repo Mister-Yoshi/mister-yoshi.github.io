@@ -21,7 +21,8 @@ Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedee
 
 **Reizigerspagina's**
 - `hs_reisinformatie.html`: stationsborden (overzicht, perron, informatiebord, dotmatrixbord `m=dm` voor kleine HS-stations via `hs-dotmatrix.js`; sneeuw ingepland in HS Net via `hs-sneeuw.js`, `NET.sn`), taal per gewest.
-- `hs_reisplanner.html`, `hs_vertrekstaat.html` (affiche), `hs_spoorboekje.html`, `hs_lijnkaart.html` (ook live treinposities `?live=1`), `hs_materieel.html` (+ `hs-materieel.js`).
+- `hs_automaat.html` = **Kaartjesautomaat**: pc = schermautomaat (toetsenbord op het scherm, QR per kaartje naar Mijn HS), telefoon = tik-automaat (kaartjes meteen in Mijn HS). Betalen met HS-tegoed (`?rk` buy) of simulatie (`?hsauto`, geen geld, max 12 per adres per dag). Eigen taalkeuze NL/FR/DE (standaard gewest), `?st=`, `?van=&naar=&d=`.
+- `hs_reisplanner.html` (link naar de automaat bij elk reisadvies), `hs_vertrekstaat.html` (affiche), `hs_spoorboekje.html`, `hs_lijnkaart.html` (ook live treinposities `?live=1`), `hs_materieel.html` (+ `hs-materieel.js`).
 - `hs_abonnement.html` = **Mijn HS**: kaartjes (wisselende code HSTK1), abonnementen (HSAB1), tegoed, UvB, meldingen, push. Gebruikt `hs-abo.js`, `hs-aztec.js`, `hs-qr.js`.
 - `hs_melden.html` (overlast/problemen), `HS_MentaleBijstand.html`, `kaartje.html` (foutpagina bij scannen met gewone camera), `hs_dienstkaart.html` (gedeelde dienstkaart).
 
@@ -36,7 +37,7 @@ Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedee
 
 **Worker** (`worker/ns-worker.js`, routes als `?naam=`)
 - NS-proxy: vertrek, ritten, materieel, reisplanner, storingen, voertuigen; OV via OVapi/Transitous.
-- HS: `hsnet` (net, KV `hsnet-v1`), `hsstatus`, `hstk`/`tkrev` (kaartjes), `hsab*` (abonnementen), `hsuvb*`, `hsmld*`, `rk` (tegoed), `hspers`, `hsauth`, `hssess`, `unlock`/`check`/`pk` (inloggen), `dkshare`/`dk` (dienstkaart-link), `hsrooster` (planning en bijsturing), `hsorg` (bedrijfsgegevens: GET iedereen, POST beheerder), `uickey` (UIC-sleutelregister), `push`.
+- HS: `hsnet` (net, KV `hsnet-v1`), `hsstatus`, `hstk`/`tkrev` (kaartjes), `hsab*` (abonnementen), `hsuvb*`, `hsmld*`, `rk` (tegoed), `hspers`, `hsauth`, `hssess`, `unlock`/`check`/`pk` (inloggen), `dkshare`/`dk` (dienstkaart-link), `hsrooster` (planning en bijsturing), `hsorg` (bedrijfsgegevens: GET iedereen, POST beheerder), `hsauto` (kaartjesautomaat, simulatie; logboek HsKern `autolog`), `uickey` (UIC-sleutelregister), `push`.
 - Opslag: KV `HS_KV`; Durable Objects `HsKern` (tellers, lijsten, sessies, `hspers`, `hsauth`, `audit`, `hsrooster`, `rsstand`) en `HsTegoed` (saldo per rekening).
 - Discord-bot "HS Systeem" (`/discord`), Web Push. Eén cron elke minuut (`* * * * *`, het gratis plan heeft 5 triggers per account): `rsTick` (herinnering bijsturing, terugval-melding) en om 22:01/23:01 UTC de dienstregelingswissel (`hsNxWissel`).
 - Dienstmeldingen: abonnementen per personeelsnummer in HsKern `rspush`, `rsPush()` bij plannen/aanpassen/bijsturen/verwijderen/antwoord; test `tests/rspush.mjs`.
