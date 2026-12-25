@@ -7,7 +7,7 @@
    Keuzes op dit apparaat (localStorage hs_ddeel). Nodig op de pagina: $, esc, L, HS (logo, lang), TRAIN_API. */
 (function () {
   "use strict";
-  var O = { sty: "A", fmt: "st", pn: false, tm: true, nr: true, na: true, lang: "" }, V = null, X = null, BACK = null, NETP = null, NSIMG = null, BUSY = false;
+  var O = { sty: "A", fmt: "st", pn: false, tm: true, nr: true, na: true, nsl: true, lang: "" }, V = null, X = null, BACK = null, NETP = null, NSIMG = null, BUSY = false;
   try { var s0 = JSON.parse(localStorage.getItem("hs_ddeel") || "{}"); if (s0 && typeof s0 === "object") Object.keys(O).forEach(function (k) { if (typeof s0[k] === typeof O[k]) O[k] = s0[k]; }); } catch (e) {}
   function keep() { try { localStorage.setItem("hs_ddeel", JSON.stringify(O)); } catch (e) {} }
   function uiF() { return !!(L.fr && !L.nl); }
@@ -62,13 +62,13 @@
   function rr(x, y, w, h, r) { G.beginPath(); G.moveTo(x + r, y); G.arcTo(x + w, y, x + w, y + h, r); G.arcTo(x + w, y + h, x, y + h, r); G.arcTo(x, y + h, x, y, r); G.arcTo(x, y, x + w, y, r); G.closePath(); }
   function para(x, y, w, h) { var s = h * .25; G.beginPath(); G.moveTo(x + s, y); G.lineTo(x + w, y); G.lineTo(x + w - s, y + h); G.lineTo(x, y + h); G.closePath(); }
   function logo(x, y, h) { var s = h / 30; G.save(); G.translate(x, y); G.scale(s, s); [["M10 2h12L14 28H2z", "#ff4136"], ["M24 2h12l-8 26H16z", "#4d7cff"], ["M38 2h8l-8 26h-8z", "#a5a8ab"]].forEach(function (p) { G.fillStyle = p[1]; G.fill(new Path2D(p[0])); }); G.restore(); }
-  function nsLogo(x, y, h, dark) { if (!NSIMG || !NSIMG.complete || !NSIMG.naturalWidth) return 0; var w = h * NSIMG.naturalWidth / NSIMG.naturalHeight; G.save(); if (dark) G.filter = "brightness(0)"; G.drawImage(NSIMG, x, y, w, h); G.restore(); return w; }
+  function nsLogo(x, y, h, dark) { if (!O.nsl || !NSIMG || !NSIMG.complete || !NSIMG.naturalWidth) return 0; var w = h * NSIMG.naturalWidth / NSIMG.naturalHeight; G.save(); if (dark) G.filter = "brightness(0)"; G.drawImage(NSIMG, x, y, w, h); G.restore(); return w; }
   function chip(t, x, y, h, c) { font(800, h / K * .62); var w = G.measureText(t).width + h * .7; rr(x, y, w, h, h * .22); G.fillStyle = c[0]; G.fill(); G.fillStyle = c[1]; G.textBaseline = "middle"; G.fillText(t, x + h * .35, y + h / 2 + 1); G.textBaseline = "alphabetic"; return w; }
   function stripe(nsOnly) { var h = 12 * K; if (nsOnly) { G.fillStyle = "#ffc917"; G.fillRect(0, Ht - h, Wd, h); return; } G.fillStyle = "#ff4136"; G.fillRect(0, Ht - h, Wd * .4, h); G.fillStyle = "#4d7cff"; G.fillRect(Wd * .4, Ht - h, Wd * .4, h); G.fillStyle = "#a5a8ab"; G.fillRect(Wd * .8, Ht - h, Wd * .2, h); }
   function bg(nsOnly) { var g = G.createRadialGradient(Wd / 2, 0, 0, Wd / 2, 0, Ht * .9); g.addColorStop(0, nsOnly ? "#3a3410" : "#1d3c8f"); g.addColorStop(.55, "#0b1736"); g.addColorStop(1, "#060b18"); G.fillStyle = g; G.fillRect(0, 0, Wd, Ht); }
   function head(v, nsOnly, y) {
     var m = 64 * K; logo(m, 56 * K, 40 * K); var x = m + 74 * K; txt("HS", x, 88 * K, 30, "#fff", 800);
-    if (nsOnly) { txt("×", x + 52 * K, 88 * K, 26, "#93a3c2", 600); nsLogo(x + 82 * K, 62 * K, 30 * K); }
+    if (nsOnly && O.nsl) { txt("×", x + 52 * K, 88 * K, 26, "#93a3c2", 600); nsLogo(x + 82 * K, 62 * K, 30 * K); }
     var pill = nsOnly ? P3("Mijn NS-ritten", "Mes trajets NS", "Meine NS-Fahrten") : P3("Mijn dienst", "Mon service", "Mein Dienst");
     font(900, 26); var pw = G.measureText(pill).width + 40 * K; para(m, y, pw, 48 * K); G.fillStyle = nsOnly ? "#ffc917" : "#ff4136"; G.fill(); G.fillStyle = nsOnly ? "#060b18" : "#fff"; G.textBaseline = "middle"; G.fillText(pill, m + 20 * K, y + 25 * K); G.textBaseline = "alphabetic";
     var d = new Date(V.d + "T12:00:00").toLocaleDateString(lcl(), { weekday: "long", day: "numeric", month: "long" }); d = d.charAt(0).toUpperCase() + d.slice(1);
@@ -140,7 +140,7 @@
   /* C: dienstkaartje */
   function drawC(v, nsOnly) {
     var x = items(v), m = 64 * K, s = stats(v), g = G.createLinearGradient(0, 0, 0, Ht); g.addColorStop(0, nsOnly ? "#2a260c" : "#0b1736"); g.addColorStop(1, "#060b18"); G.fillStyle = g; G.fillRect(0, 0, Wd, Ht);
-    logo(m, 56 * K, 40 * K); txt("HS", m + 74 * K, 88 * K, 30, "#fff", 800); if (nsOnly) { txt("×", m + 126 * K, 88 * K, 26, "#93a3c2", 600); nsLogo(m + 156 * K, 62 * K, 30 * K); }
+    logo(m, 56 * K, 40 * K); txt("HS", m + 74 * K, 88 * K, 30, "#fff", 800); if (nsOnly && O.nsl) { txt("×", m + 126 * K, 88 * K, 26, "#93a3c2", 600); nsLogo(m + 156 * K, 62 * K, 30 * K); }
     var tall = Ht > Wd * 1.4, cy = tall ? 300 * K : 170 * K, ch = Math.min(Ht - cy - (tall ? 520 : 200) * K, 760 * K), cw = Wd - 2 * m;
     G.save(); G.shadowColor = "rgba(0,0,0,.45)"; G.shadowBlur = 50 * K; G.shadowOffsetY = 20 * K; rr(m, cy, cw, ch, 40 * K); G.fillStyle = "#f4f6fa"; G.fill(); G.restore();
     var ink = "#0b1736", dim = "#4d5b7c", p = 50 * K, d = new Date(V.d + "T12:00:00");
@@ -187,7 +187,7 @@
       '<div><p class="ddl">' + esc(W("Stijl", "Style")) + '</p>' + seg("sty", [["A", "A · " + W("Dienstverloop", "Déroulé")], ["B", "B · " + W("Kaartje", "Carte")], ["C", "C · " + W("Dienstkaartje", "Fiche")]], O.sty) + '</div>' +
       '<div><p class="ddl">' + esc(W("Formaat", "Format")) + '</p>' + seg("fmt", [["st", "Story 9:16"], ["po", "Post 4:5"], ["sq", W("Vierkant", "Carré")]], O.fmt) + '</div>' +
       '<div><p class="ddl">' + esc(W("Taal op het plaatje", "Langue de l’image")) + '</p>' + seg("lang", [["nl", "NL"], ["fr", "FR"], ["de", "DE"]], PL()) + '</div>' +
-      '<div>' + tog("pn", W("Personeelsnummer tonen", "Afficher le numéro de personnel")) + tog("tm", W("Exacte tijden", "Heures exactes")) + tog("nr", W("Treinnummers", "Numéros de train")) + tog("na", W("Pas na de dienst delen", "Partager seulement après le service")) + '</div>' +
+      '<div>' + tog("pn", W("Personeelsnummer tonen", "Afficher le numéro de personnel")) + tog("tm", W("Exacte tijden", "Heures exactes")) + tog("nr", W("Treinnummers", "Numéros de train")) + tog("na", W("Pas na de dienst delen", "Partager seulement après le service")) + tog("nsl", W("NS-logo tonen", "Afficher le logo NS")) + '</div>' +
       (ok ? '<button type="button" class="ddgo" data-dd="share"' + (BUSY ? " disabled" : "") + '>' + esc(W("Delen…", "Partager…")) + '</button><button type="button" data-dd="png">⬇ ' + esc(W("Downloaden als PNG", "Télécharger en PNG")) + '</button>'
         : '<div class="ddwait">' + esc(W("Je kunt delen na je dienst (vanaf ", "Tu pourras partager après ton service (à partir de ") + hm(span(V)[1]) + ")." + W(" Zo weet niemand vooraf waar je bent.", " Ainsi personne ne sait à l’avance où tu es.")) + '</div>') +
       '<p class="ddh">' + esc(W("Nooit je naam. NS-ritten staan geel en apart; kilometers komen alleen uit HS-net.", "Jamais ton nom. Les trajets NS sont en jaune et à part ; les kilomètres viennent seulement du réseau CFH.")) + '</p></div>';

@@ -49,6 +49,10 @@ function worker(u, body) { const q = u.split("?")[1] || "", b = JSON.parse(body 
   ok(await p.locator('#mpd [data-dd="share"]').count() === 1, "dienst voorbij: Delen staat aan");
   const ns = await show(1, "A", "st"); ok(ns.ye > 2000 && ns.st.hs === 0 && ns.st.ns === 2 && ns.st.km === null, "alleen NS-ritten: gele variant, geen kilometers (" + ns.ye + ")");
   if (SHOTS) await p.locator("#ddcv").screenshot({ path: path.join(SHOTS, "deel-ns.png") });
+  const nsw = async () => p.evaluate(() => { const c = document.getElementById("ddcv"), x = c.getContext("2d").getImageData(150, 50, 140, 60).data; let w = 0; for (let k = 0; k < x.length; k += 4) if (x[k] > 235 && x[k + 1] > 235 && x[k + 2] > 235) w++; return w; });
+  const wOn = await nsw(); await p.evaluate(() => document.querySelector('#mpd [data-ddc="nsl"]').click()); await p.waitForTimeout(300); const wOff = await nsw();
+  ok(await p.evaluate(() => HSDienstDeel._opt.nsl === false) && wOff < wOn, "NS-logo uit te zetten (witte pixels bij het logo: " + wOn + " → " + wOff + ")");
+  await p.evaluate(() => document.querySelector('#mpd [data-ddc="nsl"]').click()); await p.waitForTimeout(200);
   const nb = await show(1, "B", "st"); ok(nb.lit > 500, "alleen NS in stijl B: geen HS-kaart, wel de lijst");
   // privacy: naam nooit; personeelsnummer standaard uit
   ok(await p.evaluate(() => HSDienstDeel._opt.pn === false && HSDienstDeel._opt.na === true), "standaard: geen personeelsnummer, pas na de dienst delen");
