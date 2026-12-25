@@ -17,6 +17,10 @@ on:
       - "hs.css"
       - "tests/start-smoke.js"
       - "tests/diensten-popups.js"
+      - "tests/dienstdeel.js"
+      - "hs-dienstdeel.js"
+      - "hs-mijnplanning.js"
+      - "hs-bord.js"
       - "tests/social-melding.js"
       - "tests/reisinfo-dm.js"
       - "tests/net-series.js"
@@ -77,6 +81,8 @@ jobs:
         run: node tests/start-smoke.js
       - name: Vensters van HS-Diensten
         run: node tests/diensten-popups.js
+      - name: Dienst delen (Mijn planning)
+        run: node tests/dienstdeel.js
       - name: Dienst gedeeld tussen app en HS In dienst
         run: node tests/dienst-sync.js
       - name: Planning en bijsturing (HS-Diensten en HS In dienst, met de echte Worker-code)

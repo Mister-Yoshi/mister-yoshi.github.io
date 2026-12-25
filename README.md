@@ -801,3 +801,11 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 - Stijlen: **A** klassiek blauw met witte rand, **B** HS-stijl (logo en rood-blauw-grijze streep), **C** wit, **D** perrongeel. Formaat lang (9:1) of kort (4:1).
 - **Letter naar keuze**: Outfit, Source Sans 3, Open Sans of Istok Web, allemaal met een open licentie (SIL OFL) in `fonts/bord/` met hun licentiebestand. De SVG bevat de letter zelf (base64), zodat hij overal hetzelfde blijft. Commerciële letters (zoals Frutiger of NS Sans) staan er bewust niet in.
 - Lange namen: eerst kleiner (tot 70%), daarna smaller geschaald; nooit afgekapt. Keuzes op dit apparaat (`hs_bord`). Test: `tests/diensten-popups.js`.
+
+## Dienst delen (Mijn planning)
+
+- In **Mijn planning** staat bij een dag met dienst de knop **Dienst delen op sociale media** (`hs-dienstdeel.js`, getekend in een canvas binnen het venster).
+- Drie stijlen: **A Dienstverloop** (tijdlijn van aanmelden tot uit dienst), **B Kaartje** (de HS-ritten op de echte HS-netkaart, het stuk lijn tussen begin en eind van elke rit), **C Dienstkaartje** (aanmelden → uit dienst, treinen, tellers). Formaten story 1080×1920, post 1080×1350, vierkant 1080×1080; taal van het plaatje NL, FR of DE.
+- **HS en NS gescheiden**: NS-ritten (`k: "ns"`) staan geel met het NS-logo en het NS-lijnnummer, nooit op de HS-kaart (in B als lijst eronder), en tellen niet mee voor kilometers (die komen alleen uit HS-net, `HS.net.km`). Een dag met alleen NS krijgt een gele variant "Mijn NS-ritten".
+- **Privacy**: nooit een naam; personeelsnummer standaard uit; "Pas na de dienst delen" standaard aan (Delen pas na het einde van de dienst); exacte tijden en treinnummers zijn uit te zetten. Keuzes op dit apparaat (`hs_ddeel`).
+- Delen via het deelmenu van het toestel (Web Share met bestand) of downloaden als PNG. Test: `tests/dienstdeel.js`.

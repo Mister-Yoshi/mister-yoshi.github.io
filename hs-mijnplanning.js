@@ -43,6 +43,7 @@
       "#mpd .mpa{display:flex;gap:8px;flex-wrap:wrap}#mpd .mpa>*{flex:1 1 160px;min-height:46px;border-radius:12px;font-weight:800;display:grid;place-items:center;text-align:center;text-decoration:none}" +
       "#mpd .mpa .r{background:#ff4136;border-color:#ff4136;color:#fff}#mpd .mpa a{border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--ink);padding:9px 14px}" +
       "#mpd .mpgo{display:flex;gap:8px;align-items:center;border-radius:12px;background:rgba(77,124,255,.12);border:1px solid rgba(77,124,255,.35);padding:10px 12px;font-size:13.5px;font-weight:700;color:var(--ink);text-decoration:none}" +
+      "#mpd .mpsh{min-height:44px;border-radius:12px;font-weight:800;background:rgba(255,65,54,.12);border-color:rgba(255,65,54,.45)}" +
       "#mpd .mpok{margin:0;border-radius:12px;background:rgba(31,211,138,.12);border:1px solid rgba(31,211,138,.4);color:#7ff0bf;padding:10px 12px;font-weight:700;font-size:14px}#mpd .mpro{color:var(--dm);font-size:12.5px;margin:0}#mpd .mpfree{border:1px dashed var(--ln);border-radius:16px;padding:22px 14px;text-align:center;color:var(--dm)}#mpd .mpfree b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}";
     document.head.appendChild(st);
     var d = document.createElement("dialog"); d.id = "mpd"; d.className = "abx"; d.setAttribute("aria-labelledby", "mptt");
@@ -75,6 +76,7 @@
 
   function draw() {
     var M = $("mpm"); if (!M) return;
+    if (window.HSDienstDeel && HSDienstDeel.active()) { HSDienstDeel.refresh(); return; } // deelscherm open
     if (!RS) { M.innerHTML = '<p class="abnote' + (ERR ? " bad" : "") + '">' + esc(ERR || T("Laden…", "Chargement…")) + '</p>'; return; }
     if (!RS.pid) { M.innerHTML = '<div class="mpfree"><b>' + esc(W("Geen personeelsnummer", "Pas de numéro de personnel")) + '</b>' + esc(W("Log in met je personeelsnummer om je planning te zien.", "Connecte-toi avec ton numéro de personnel pour voir ton planning.")) + '</div>'; return; }
     var days = []; for (var k = 0; k < 7; k++) days.push(plus(RS.today, k));
@@ -96,12 +98,15 @@
         : !v.bev ? '<button type="button" class="r" data-bev="1"' + (BUSY ? " disabled" : "") + '>' + esc(W("Akkoord, ik accepteer deze planning", "D’accord, j’accepte ce planning")) + '</button>' : '';
       if (v.bev && !P) h += '<p class="mpok">✓ ' + esc(W("Geaccepteerd", "Accepté")) + ' · ' + esc(new Date(v.bev.t).toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "short" }) + " " + hm(v.bev.t)) + '</p>';
       if (okb || td) h += '<div class="mpa">' + okb + (td ? '<a href="hs_in_dienst.html#dienst">' + esc(P ? W("Niet akkoord of bijsturing vragen", "Pas d’accord ou demander une régulation") : W("Bijsturing vragen", "Demander une régulation")) + '</a>' : '') + '</div>';
+      if (window.HSDienstDeel && (v.items || []).length) h += '<button type="button" class="mpsh" data-share="1">📤 ' + esc(W("Dienst delen op sociale media", "Partager le service sur les réseaux")) + '</button>';
       if (td) h += '<a class="mpgo" href="hs_in_dienst.html">🕒 ' + esc(W("Naar HS In dienst om je aan te melden", "Vers CFH En service pour prendre ton service")) + ' →</a>';
       else h += '<p class="mpro">' + esc(W("Klopt er iets niet? Vraag het bij de planning.", "Un souci ? Demande à la régulation.")) + '</p>';
     }
     M.innerHTML = h;
   }
   function click(e) {
+    if (e.target.closest("[data-share]")) { var sv = byDay(SEL); if (sv && window.HSDienstDeel) HSDienstDeel.open(sv, { pid: RS.pid, back: draw }); return; }
+    if (window.HSDienstDeel && HSDienstDeel.active()) return; // klikken in het deelscherm regelt hs-dienstdeel.js
     var b = e.target.closest("[data-d]"); if (b) { SEL = b.dataset.d; ERR = ""; draw(); var n = $("mpm").querySelector('[data-d="' + SEL + '"]'); if (n) n.focus(); return; }
     var ok = e.target.closest("[data-ok]"), bev = e.target.closest("[data-bev]");
     if ((ok || bev) && !BUSY) {
@@ -114,6 +119,6 @@
     return api({ op: "mine", n: 7 }).then(function (j) { if (!j || !j.ok) throw new Error(j && j.error); RS = j; ERR = ""; draw(); })
       .catch(function () { RS = null; ERR = W("Geen live data.", "Pas de données en direct."); draw(); });
   }
-  function open() { if (!unl) return; shell(); var d = $("mpd"); if (!d.open) d.showModal(); RS = null; ERR = ""; SEL = ""; draw(); load(); }
+  function open() { if (!unl) return; shell(); var d = $("mpd"); if (!d.open) d.showModal(); if (window.HSDienstDeel && HSDienstDeel.active()) HSDienstDeel.close(); RS = null; ERR = ""; SEL = ""; draw(); load(); }
   window.HSMijnPlanning = { open: open, load: load };
 })();
