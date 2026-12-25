@@ -13,7 +13,9 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
 (async () => {
   await new Promise((res) => srv.listen(0, res)); const base = "http://127.0.0.1:" + srv.address().port + "/";
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  const mk = async (stat) => { const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  /* vaste klok voor de HS-borden: woensdag 12:00 in Amsterdam, zodat er altijd treinen rijden (om 03:00 rijdt er in het testnet niets) */
+  const NOON = (() => { const d = new Date(); d.setUTCDate(d.getUTCDate() + ((3 - d.getUTCDay() + 7) % 7 || 7)); return new Date(d.toISOString().slice(0, 10) + "T12:00:00+01:00"); })();
+  const mk = async (stat) => { const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 }, timezoneId: "Europe/Amsterdam" }); await ctx.clock.setFixedTime(NOON);
     await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url();
       if (/workers\.dev/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/hsnet/.test(u) ? { ok: true, net: NET } : /hsstatus/.test(u) ? { ok: true, status: stat } : /stations/.test(u) ? { ok: true, stations: [{ n: "Assen", c: "ASN", l: "NL" }] } : { ok: true }) });
       return r.fulfill({ status: 200, contentType: "text/plain", body: "" }); });
