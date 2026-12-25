@@ -6,7 +6,7 @@
    Laden na hs.js en de vensterbestanden; gebruikt T() uit hs.js en de globale `unl` van de pagina. */
 (function () {
   "use strict";
-  var MAP = { ab: ["abonnementen", "HSAbo"], md: ["meldingen", "HSMeld"], uv: ["uvb", "HSUvb"], sb: ["beheer", "HSStoring"], rkd: ["tegoed", "HSTegoed"], psd: ["personeel", "HSPersoneel"], pld: ["planning", "HSPlanning"], std: ["status", "HSStatus"], szd: ["storingen", "HSStoringZien"], mpd: ["mijnplanning", "HSMijnPlanning"], ocd: ["omloopcode", "HSOmloopCode"], bdd: ["stationsbord", "HSBord"] };
+  var MAP = { ab: ["abonnementen", "HSAbo"], md: ["meldingen", "HSMeld"], uv: ["uvb", "HSUvb"], sb: ["beheer", "HSStoring"], rkd: ["tegoed", "HSTegoed"], psd: ["personeel", "HSPersoneel"], pld: ["planning", "HSPlanning"], std: ["status", "HSStatus"], szd: ["storingen", "HSStoringZien"], mpd: ["mijnplanning", "HSMijnPlanning"], ocd: ["omloopcode", "HSOmloopCode"], bdd: ["stationsbord", "HSBord"], skd: ["treinstickers", "HSSticker"] };
   var POP = false, SKIP = 0, ORDER = [];
   function mod(id) { return window[MAP[id][1]]; }
   function isOn() { try { return !!unl; } catch (e) { return true; } }

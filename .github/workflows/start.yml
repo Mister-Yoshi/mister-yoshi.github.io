@@ -25,6 +25,8 @@ on:
       - "hs-dienstdeel.js"
       - "hs-mijnplanning.js"
       - "hs-bord.js"
+      - "hs-sticker.js"
+      - "tests/sticker.js"
       - "tests/social-melding.js"
       - "tests/reisinfo-dm.js"
       - "tests/net-series.js"
@@ -89,6 +91,8 @@ jobs:
         run: node tests/dienstdeel.js
       - name: Overstappen volgens planning (HS In dienst)
         run: node tests/overstap-auto.js
+      - name: Treinstickers (HS-Diensten)
+        run: node tests/sticker.js
       - name: Stationssluiting (Storingsbeheer, borden, reisplanner)
         run: node tests/sluiting-ui.js
       - name: Dienst gedeeld tussen app en HS In dienst

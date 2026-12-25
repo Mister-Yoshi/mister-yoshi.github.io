@@ -767,6 +767,13 @@ Zesde soort in Storingsbeheer (🔒, oranje `#ff8a3d`): het **hele station** gaa
 - `HS.net.closed(id, t)` geeft de sluiting van een station op tijd t. Borden: oranje melding *Station gesloten tot …* met de pendelbus en daaronder de pendelbussen; dotmatrixbord in de band; informatiescherm als eerste bericht; andere stations: balk en "Stopt niet in …". Reisplanner: melding bij een gesloten vertrek- of aankomststation. Lijnkaart: station grijs met 🔒.
 - Tests: `tests/run.js` (motor), `tests/sluiting.mjs` (Worker), `tests/sluiting-ui.js` (venster, borden, planner).
 
+## Treinstickers (HS-Diensten, alleen beheerder)
+
+Tegel **Treinstickers** (`hs-sticker.js`, venster `#skd`, link `#treinstickers`). Eerste sticker: **camerabewaking** in HS-stijl (donkere kop met logo en driekleur, wit vlak) met het camerapictogram zoals op de stickers in de trein (rode lijn met zwarte rand, grijze vulling).
+- Meertalig op één sticker: NL, FR, DE en/of EN aan of uit. Formaat 10 × 14 of 7 × 10 cm. PNG op 300 dpi, SVG (met de letter Outfit erin, `fonts/bord/outfit-500.woff2` en `-700`), of kopiëren.
+- **Bedrijfsgegevens** (bedrijf, straat, postcode, plaats, e-mail, website, datum camerawet) staan op één plek in de Worker: `?hsorg` (GET voor iedereen, POST alleen beheerder, HsKern `hsorg`). *Opslaan voor alles* = geldt voor elke sticker en alles wat later de gegevens gebruikt. Standaard: HS N.V., Republieksplein 10, Adlersteen, Hoggynesië.
+- Tests: `tests/sticker.js` (venster), `tests/hsorg.mjs` (Worker).
+
 ## HS-abonnementen
 
 Persoonlijke abonnementen met een **Aztec-code die elke 30 seconden wisselt** (een screenshot werkt dus niet).

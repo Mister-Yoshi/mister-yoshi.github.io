@@ -786,6 +786,23 @@ async function handle(req, env, ctx) {
     }
 
     // Kaartjes van andere vervoerders: publieke sleutel uit het UIC-sleutelregister (?uickey=RICS:sleutel)
+    /* Bedrijfsgegevens van HS (naam, adres, contact, camerawet): één plek, gebruikt door o.a. Treinstickers.
+       GET = voor iedereen (staat op stickers); POST = alleen beheerder slaat op (HsKern "hsorg"). */
+    if (q.has("hsorg")) {
+      if (req.method === "GET") return out({ ok: true, org: orgPub((await kern(env, { op: "get", k: "hsorg" })).v) }, 200, 60);
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
+      const pm = await perms(env, me); if (!pm || !pm.adm) return out({ ok: false, error: "rol" }, 403);
+      const o = b.org && typeof b.org === "object" ? b.org : {}, v = {};
+      for (const k of Object.keys(ORG_DEF)) { if (k === "wd") { if (/^\d{4}-\d{2}-\d{2}$/.test(o.wd || "") && !isNaN(Date.parse(o.wd))) v.wd = o.wd; continue; }
+        if (typeof o[k] === "string") v[k] = o[k].replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, k === "nm" || k === "str" ? 60 : 80); }
+      if (!v.nm || !v.str || !v.pl) return out({ ok: false, error: "leeg" }, 400);
+      v.t = Date.now(); v.by = me.pid || "beheer";
+      await kern(env, { op: "mmerge", k: "hsorg", val: v });
+      await audit(env, { pid: me.pid || "", a: "hsorg.save" });
+      return out({ ok: true, org: orgPub((await kern(env, { op: "get", k: "hsorg" })).v) });
+    }
     if (q.has("uickey")) {
       const m = /^([0-9A-Za-z]{1,5}):([0-9A-Za-z]{1,6})$/.exec(q.get("uickey") || "");
       if (!m) return out({ ok: false, error: "param" }, 400);
@@ -1603,6 +1620,9 @@ async function pushOne(v, s, payload) {
 /* HS-storing afbouwen: na het einde rijden de treinen niet meteen weer normaal. Geannuleerde treinen blijven geannuleerd,
    de vertraging neemt af en rond "norm" is alles weer normaal. Duur: storing 30 min, werkzaamheden 20, staking 60,
    bij vertraging minstens 2× de vertraging. */
+/* bedrijfsgegevens: standaard + wat de beheerder heeft opgeslagen */
+const ORG_DEF = { nm: "HS N.V.", str: "Republieksplein 10", pc: "", pl: "Adlersteen", mail: "privacy@hs.hg", web: "hs.hg/privacy", wd: "2019-05-14" };
+function orgPub(v) { const o = Object.assign({}, ORG_DEF); if (v && typeof v === "object") for (const k of Object.keys(ORG_DEF)) if (typeof v[k] === "string" && (v[k] || k === "pc" || k === "mail" || k === "web")) o[k] = v[k]; if (v && v.t) o.t = v.t; return o; }
 function hsRecover(st, end) {
   if (st && st.type === "stationssluiting") return { type: "operationeel", nl: "", fr: "" }; // station weer open: geen afbouw, treinen stoppen meteen weer
   const base = { storing: 30, werkzaamheden: 20, staking: 60 }[st.type] || 30;
@@ -3066,7 +3086,7 @@ async function rooster(env, ctx, me, b) {
    Daarom gaan deze sleutels via één Durable Object (binding KERN, één exemplaar "kern"). Bij het eerste gebruik van een sleutel
    neemt HsKern de waarde uit KV over; na elke wijziging schrijft hij een kopie terug naar KV (reservekopie en voor de back-up).
    Zonder binding (lokaal testen, of als Cloudflare de koppeling mist) draait dezelfde logica direct op KV. */
-const KERN_KEYS = { "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
+const KERN_KEYS = { hsorg: "o", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);

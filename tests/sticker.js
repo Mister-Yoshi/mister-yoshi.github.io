@@ -1,0 +1,63 @@
+// Treinstickers (HS-Diensten, alleen beheerder): sticker camerabewaking in HS-stijl, meertalig, PNG/SVG, bedrijfsgegevens opslaan via ?hsorg.
+// Nep-Worker; er gaat niets naar buiten. Lokaal: npm i playwright && npx playwright install chromium && node tests/sticker.js
+const http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright");
+const ROOT = path.join(__dirname, "..");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webmanifest": "application/json" };
+const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html");
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r); });
+let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
+(async () => {
+  await new Promise((res) => srv.listen(0, res)); const base = "http://127.0.0.1:" + srv.address().port + "/";
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  let ORG = { nm: "HS N.V.", str: "Republieksplein 10", pc: "", pl: "Adlersteen", mail: "privacy@hs.hg", web: "hs.hg/privacy", wd: "2019-05-14" }, POSTS = [], ROLE = "adm";
+  const mk = async (vp) => {
+    const ctx = await browser.newContext({ viewport: vp, acceptDownloads: true });
+    await ctx.addInitScript((r) => { try { sessionStorage.setItem("hs_tok", "test-token"); if (r !== "adm") sessionStorage.setItem("hs_perm", JSON.stringify({ adm: false, fn: "co", pid: "HS-102", can: ["dienst", "tkchk", "uvbw", "mld", "stview"] })); } catch (e) {} }, ROLE);
+    await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url();
+      if (/workers\.dev/.test(u)) { let b = { ok: true, list: [], items: [] };
+        if (/hsorg/.test(u)) { if (r.request().method() === "POST") { const x = JSON.parse(r.request().postData() || "{}"); POSTS.push(x); ORG = Object.assign({}, ORG, x.org, { t: Date.now() }); } b = { ok: true, org: ORG }; }
+        else if (/check=/.test(u)) b = ROLE === "adm" ? { ok: true } : { ok: true, pid: "HS-102", fn: "co", nm: "Test" };
+        return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) }); }
+      return r.fulfill({ status: 200, contentType: "text/plain", body: "" }); });
+    const p = await ctx.newPage(); p.errs = []; p.on("pageerror", (e) => p.errs.push(e.message)); return p; };
+  for (const vp of [{ width: 1400, height: 900 }, { width: 400, height: 850 }]) {
+    const tag = vp.width < 600 ? "telefoon" : "computer";
+    const p = await mk(vp); await p.goto(base + "hs_diensten.html"); await p.waitForTimeout(1500);
+    ok(await p.locator('[data-act="sk"]').count() > 0, tag + ": tegel Treinstickers voor de beheerder");
+    await p.evaluate(() => HSSticker.open()); await p.waitForSelector("#skpv[src]", { timeout: 8000 }); await p.waitForTimeout(600);
+    let s = await p.evaluate(() => HSSticker._svg(false).s);
+    ok(/Camerabewaking – Camerawet van 14 mei 2019/.test(s) && /Surveillance par caméra – Loi du 14 mai 2019/.test(s) && /Gesetz vom 14\. Mai 2019/.test(s) && /Law of 14 May 2019/.test(s), tag + ": vier talen op één sticker");
+    ok(/Republieksplein 10/.test(s) && /Adlersteen, Hoggynesië/.test(s) && /Geldig in Hoggynesië/.test(s) && /Valid in Hoggynesia/.test(s), tag + ": adres en geldigheid");
+    ok(/#e3262b/.test(s) && /#dcd9d4/.test(s) && /#0c1630/.test(s), tag + ": HS-stijl met het camerapictogram");
+    ok(!/NS groep|Utrecht|ns\.nl/.test(s), tag + ": niets van NS");
+    await p.click('#skd [data-lg="en"]'); await p.waitForTimeout(300);
+    s = await p.evaluate(() => HSSticker._svg(false).s); ok(!/Law of/.test(s) && /Gesetz vom/.test(s), tag + ": taal uitzetten");
+    /* past alles: geen tekst buiten de sticker (meten in de pagina) */
+    const fit = await p.evaluate(() => { const v = HSSticker._svg(true), d = new DOMParser().parseFromString(v.s, "image/svg+xml").documentElement; document.body.appendChild(d); d.style.cssText = "position:fixed;left:0;top:0;width:" + v.w + "px;height:" + v.h + "px";
+      const vb = d.getBoundingClientRect(), bad = [...d.querySelectorAll("text")].filter((t) => { const r = t.getBoundingClientRect(); return r.left < vb.left - .5 || r.right > vb.right + .5 || r.bottom > vb.bottom + .5; }).map((t) => t.textContent); d.remove(); return bad; });
+    ok(!fit.length, tag + ": alle tekst past op de sticker " + fit.join(" | "));
+    await p.click('#skd [data-fmt="b"]'); await p.waitForTimeout(300);
+    ok(/width="7cm" height="10cm"/.test(await p.evaluate(() => HSSticker._svg(false).s)), tag + ": formaat 7 × 10 cm");
+    const [dl] = await Promise.all([p.waitForEvent("download"), p.click('#skd [data-sk="png"]')]);
+    const buf = fs.readFileSync(await dl.path()); ok(dl.suggestedFilename() === "hs-sticker-camerabewaking-7x10cm.png" && buf.readUInt32BE(16) === 827 && buf.readUInt32BE(20) === 1181, tag + ": PNG op 300 dpi (" + buf.readUInt32BE(16) + "×" + buf.readUInt32BE(20) + ")");
+    const [d2] = await Promise.all([p.waitForEvent("download"), p.click('#skd [data-sk="svg"]')]);
+    ok(/@font-face/.test(fs.readFileSync(await d2.path(), "utf8")), tag + ": SVG met de letter erin");
+    /* adres aanpassen en opslaan voor alles */
+    await p.fill("#sko_str", "Republieksplein 12"); await p.waitForTimeout(300);
+    ok((await p.evaluate(() => HSSticker._org().str)) === "Republieksplein 10", tag + ": typen verandert de opgeslagen gegevens nog niet");
+    await p.click('#skd [data-sk="save"]'); await p.waitForTimeout(500);
+    ok(POSTS.length && POSTS[POSTS.length - 1].org.str === "Republieksplein 12" && POSTS[POSTS.length - 1].token === "test-token", tag + ": opgeslagen via de Worker");
+    ok(/Republieksplein 12/.test(await p.evaluate(() => HSSticker._svg(false).s)) && /opgeslagen|Opgeslagen/.test(await p.textContent("#skd")), tag + ": sticker gebruikt de opgeslagen gegevens");
+    const wide = await p.evaluate(() => document.querySelector("#skd").scrollWidth <= innerWidth + 1); ok(wide, tag + ": venster past in de breedte");
+    if (process.env.SHOT) await p.screenshot({ path: "/tmp/sticker-" + tag + ".png" });
+    ok(!p.errs.length, tag + ": geen fouten " + p.errs.join(" | "));
+    await p.context().close();
+    ORG.str = "Republieksplein 10";
+  }
+  ROLE = "pers"; const q = await mk({ width: 1200, height: 800 }); await q.goto(base + "hs_diensten.html"); await q.waitForTimeout(1500);
+  ok(await q.locator('[data-act="sk"]').count() === 0, "personeel ziet de tegel niet");
+  await q.evaluate(() => HSSticker.open()); ok(!(await q.locator("#skd[open]").count()), "personeel kan het venster niet openen");
+  await browser.close(); srv.close();
+  console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
