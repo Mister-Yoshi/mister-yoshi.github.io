@@ -98,7 +98,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
     ok(await p.evaluate(() => document.getElementById("occv").height === 1920), vp.n + ": TikTok-formaat 1080×1920");
     await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     // Stationsbord: naam uit HS-net of zelf getypt, vier stijlen, letter naar keuze, PNG/SVG met de letter erin
-    ok(await p.evaluate(() => !![...document.querySelectorAll('[data-act="bd"]')].find((e) => e.offsetParent)), vp.n + ": tegel Stationsbord (beheerder)");
+    ok(await p.evaluate(() => { const t = [...document.querySelectorAll('[data-act="bd"]')].find((e) => e.offsetParent); return !!t && !/Niet van HS-net/i.test(t.textContent); }), vp.n + ": tegel Stationsbord (beheerder), zonder label Niet van HS-net");
     await p.evaluate(() => HSBord.open()); await p.waitForSelector("#bdd #bdst");
     await p.fill("#bdst", "Schaarbeek"); await p.waitForFunction(() => { const i = document.getElementById("bdpv"); return i && i.complete && i.naturalWidth === 1920 && /Schaarbeek/.test(i.alt); }, null, { timeout: 8000 });
     const bd = await p.evaluate(async () => { const r = {}; for (const st of ["A", "B", "C", "D"]) { document.querySelector('#bdd [data-sty="' + st + '"]').click(); await new Promise((z) => setTimeout(z, 150)); r[st] = HSBord._svg(true).s; }
