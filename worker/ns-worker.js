@@ -2963,6 +2963,8 @@ async function rooster(env, ctx, me, b) {
   if (op === "ack" || op === "req") {
     const d = RS_DAY.test(b.d || "") ? b.d : today, pid = me.pid || (adm ? okPid(b.pid) : ""); if (!pid) return [{ ok: false, error: "pid" }, 400];
     if (d !== today) return [{ ok: false, error: "dag" }, 400];
+    // met de hoofdcode alleen voor het eigen nummer van de beheerder ("Dit ben ik"), net als bij "bev"
+    if (!me.pid && !(((await kern(env, { op: "get", k: "hspers" })).v || {})[pid] || {}).ik) return [{ ok: false, error: "ik" }, 403];
     const key = d + "|" + pid; let dm = null;
     const r = await upd(key, (v) => {
       if (op === "ack") {

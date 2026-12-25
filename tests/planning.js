@@ -261,6 +261,20 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   const v7 = (await (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify({ token: ADM, op: "list", d: dK(13) }) }), env, wctx)).json()).list.find((x) => x.pid === "HS-102");
   ok(sv7.ok && v7 && v7.items[0].pg === 1, "Worker: meerijden met een NS-trein (pg) blijft bewaard");
 
+  // ---------- eigen dienst bijsturen ("Dit ben ik"): knop Akkoord voor mezelf ----------
+  await kern({ op: "mset", k: "hspers", key: "HS-104", val: { nm: "Eva Ik", fn: "co", tr: 1, ik: 1 } });
+  const WK = async (b) => (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify(Object.assign({ token: ADM }, b)) }), env, wctx)).json();
+  const tdy = (await WK({ op: "list" })).today, nw = Date.now(), mn = 6e4;
+  let s8 = await WK({ op: "save", d: tdy, pid: "HS-104", rev: 0, items: [{ k: "pz", t0: nw + 60 * mn, t1: nw + 90 * mn, an: "" }] });
+  s8 = await WK({ op: "save", d: tdy, pid: "HS-104", rev: s8.dienst.rev, items: [{ k: "pz", t0: nw + 100 * mn, t1: nw + 130 * mn, an: "" }] });
+  ok(s8.ok && s8.dienst.pend && s8.dienst.pend.st === "open", "eigen dienst bijgestuurd (" + JSON.stringify(s8).slice(0, 80) + ")");
+  await G.reload(); await G.waitForTimeout(1500); await G.evaluate(() => HSPlanning.open()); await G.waitForSelector('#pld [data-ackme="HS-104"]', { timeout: 8000 }).catch(() => {});
+  ok(await G.locator('#pld [data-ackme="HS-104"]').count() === 1, "planning: knop Akkoord voor mezelf bij je eigen bijsturing");
+  if (await G.locator('#pld [data-ackme="HS-104"]').count()) { await G.click('#pld [data-ackme="HS-104"]'); await G.waitForTimeout(800); }
+  const v8 = (await WK({ op: "list", d: tdy })).list.find((x) => x.pid === "HS-104");
+  ok(v8 && v8.pend && v8.pend.st === "ok", "akkoord gegeven op je eigen bijsturing");
+  ok(await G.locator('#pld [data-ackme="HS-104"]').count() === 0, "knop is weg na akkoord");
+
   ok(!errs.length, "geen fouten op de pagina's" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close(); srv.close(); globalThis.fetch = realFetch;
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd");

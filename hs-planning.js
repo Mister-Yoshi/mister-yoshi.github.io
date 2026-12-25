@@ -201,6 +201,7 @@
       (s ? '<div class="pst ' + s[0] + '">' + esc(s[1]) + '</div>' : '') + rows(show, po ? v.items : null, null, B, E) +
       '<div class="pa">' + (ADM() || DAY === today() ? '<button type="button" data-ed="' + esc(v.pid) + '">' + esc(DAY === today() ? W("Bijsturen", "Réguler") : W("Bewerken", "Modifier")) + '</button>' : '') +
       (q && q.st === "open" ? '<button type="button" data-keep="' + esc(v.pid) + '">' + esc(W("Geen wijziging", "Pas de changement")) + '</button>' : '') +
+      (isMe(v.pid) && po && v.d === today() ? '<button type="button" class="abnew" data-ackme="' + esc(v.pid) + '">' + esc(W("Akkoord voor mezelf", "D’accord pour moi")) + '</button>' : '') +
       (isMe(v.pid) && !v.bev && !po && v.d >= today() ? '<button type="button" class="abnew" data-bev="' + esc(v.pid) + '">' + esc(W("Voor mezelf accepteren", "Accepter pour moi")) + '</button>' : '') +
       '<button type="button" data-log="' + esc(v.pid) + '" aria-expanded="' + !!OPENLOG[v.pid] + '">' + esc(W("Logboek", "Journal")) + '</button></div>';
     if (OPENLOG[v.pid]) h += '<div class="plg">' + (v.log || []).slice(0, 12).map(function (l) { return '<div><span>' + hm(l.t) + '</span>' + esc(logTx(l)) + '</div>'; }).join("") + '</div>';
@@ -455,6 +456,8 @@
     if (ds.new) { if (ADM()) { if (TPD && ds.tpd) TPD.pick = tpDay(); edit("", TPD && ds.tpd ? TPD.pick : DAY >= today() ? DAY : today()); if (TPD && ds.tpd) { ADD.k = "tp"; draw(); } } return; }
     if (ds.ed) { edit(ds.ed, ds.d); return; }
     if (ds.log) { OPENLOG[ds.log] = !OPENLOG[ds.log]; draw(); return; }
+    if (ds.ackme) { var wa = (LIST || []).filter(function (x) { return x.pid === ds.ackme && x.d === DAY; })[0]; if (!wa) return; b.disabled = true;
+      api({ op: "ack", ok: true, d: wa.d, pid: wa.pid }).then(function (j) { MSG = j.ok ? W("Je hebt akkoord gegeven op je eigen bijsturing.", "Tu as accepté ta propre régulation.") : errTx(j); BAD = !j.ok; load(); }); return; }
     if (ds.bev) { var w = (LIST || []).filter(function (x) { return x.pid === ds.bev && x.d === DAY; })[0]; if (!w) return; b.disabled = true;
       api({ op: "bev", d: w.d, pid: w.pid }).then(function (j) { MSG = j.ok ? W("Je eigen dienst is geaccepteerd.", "Ton service est accepté.") : errTx(j); BAD = !j.ok; load(); }); return; }
     if (ds.keep) { var v = (LIST || []).concat(INBOX).filter(function (x) { return x.pid === ds.keep && x.d === (ds.d || DAY); })[0]; if (!v) return; b.disabled = true;

@@ -193,6 +193,14 @@ ok(r.list.find((x) => x.pid === "HS-102").ik && !r.list.find((x) => x.pid === "H
 await PS({ op: "save", old: "HS-103", pid: "HS-103", nm: "Sara Vos", fn: "co", tr: true, ik: true });
 r = await call(ADM, { op: "bev", d: tomorrow, pid: "HS-103" });
 ok(r.ok && r.dienst.bev, "hoofdcode: eigen dienst (Dit ben ik) accepteren lukt");
+// eigen dienst vandaag bijsturen met de hoofdcode: akkoord geven op je eigen bijsturing
+{ let l = (await call(ADM, { op: "list", d: today })).list.find((x) => x.pid === "HS-103");
+  if (!l) { await call(ADM, { op: "save", d: today, pid: "HS-103", rev: 0, items: [rit("5020", "Adlersbrunn", "Gendtricht", now + 30 * min, now + 70 * min)] }); l = (await call(ADM, { op: "list", d: today })).list.find((x) => x.pid === "HS-103"); }
+  r = await call(ADM, { op: "save", d: today, pid: "HS-103", rev: l.rev, items: [rit("5021", "Adlersbrunn", "Gendtricht", now + 80 * min, now + 120 * min)] });
+  ok(r.ok && r.dienst.pend && r.dienst.pend.st === "open", "hoofdcode: eigen dienst bijgestuurd, wacht op akkoord");
+  ok((await call(ADM, { op: "ack", ok: true, d: today, pid: "HS-102" })).error === "ik", "hoofdcode: geen akkoord voor een ander");
+  r = await call(ADM, { op: "ack", ok: true, d: today, pid: "HS-103" });
+  ok(r.ok && r.dienst.pend.st === "ok" && r.dienst.items.some((x) => x.nr === "5021"), "hoofdcode: akkoord op je eigen bijsturing lukt"); }
 
 // 15. vrij en verlof
 const dP = (k) => new Date(Date.parse(today + "T12:00:00Z") + k * 864e5).toISOString().slice(0, 10);
