@@ -108,6 +108,11 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
     ok(/@font-face\{font-family:"HSBord-os"[^}]*base64/.test(bd.os), vp.n + ": SVG bevat de gekozen letter (Open Sans) zelf");
     ok(bd.type === "image/png" && bd.png > 5000, vp.n + ": PNG gemaakt (" + bd.png + " bytes)");
     const lg = await p.evaluate(async () => { const i = document.getElementById("bdst"); i.value = "Sint-Pieters-Woluwe-Aarschotsesteenweg Centraal"; i.dispatchEvent(new Event("input", { bubbles: true })); await new Promise((z) => setTimeout(z, 200)); return HSBord._svg(true).s; });
+    const fitH = await p.evaluate(async () => { const r = []; for (const f of ["outfit", "ss3", "os", "istok"]) { document.querySelector('#bdd [data-font="' + f + '"]').click(); await new Promise((z) => setTimeout(z, 700));
+      const i = document.getElementById("bdst"); i.value = "Rutledge Centraal"; i.dispatchEvent(new Event("input", { bubbles: true }));
+      const sv = HSBord._svg(true).s, px = +sv.match(/font-size="([\d.]+)"/)[1], y = +sv.match(/<text[^>]* y="([\d.]+)"/)[1], c = document.createElement("canvas").getContext("2d"); c.font = (f === "outfit" || f === "istok" ? 700 : 600) + " " + px + "px 'HSBord-" + f + "'"; const m = c.measureText("Rutledge Centraal");
+      r.push(y - m.actualBoundingBoxAscent > 211 * .09 && y + m.actualBoundingBoxDescent < 211 * .91); } return r; });
+    ok(fitH.every(Boolean), vp.n + ": letters (ook de staart van de g) blijven binnen de rand, bij elke letter (" + fitH.join(",") + ")");
     ok(/scale\(0\.\d+ 1\)/.test(lg) && /Aarschotsesteenweg Centraal<\/text>/.test(lg), vp.n + ": lange naam wordt smaller gezet, niet afgekapt");
     await p.click('#bdd [data-lang="both"]'); await p.waitForTimeout(300);
     const two = await p.evaluate(async () => { const s = ((HS.net.get() || {}).st || []).find((x) => x.nf && x.nf !== x.n), i = document.getElementById("bdst"); if (!s) return "geen"; i.value = s.n; i.dispatchEvent(new Event("input", { bubbles: true })); return (HSBord._svg(true).s.match(/<text/g) || []).length; });

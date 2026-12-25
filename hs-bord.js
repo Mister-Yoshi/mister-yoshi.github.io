@@ -79,11 +79,16 @@
     /* tekst: zo groot mogelijk; te lang = kleiner, en daarna smaller (nooit afgekapt) */
     var padL = S.sty === "B" ? H0 * .3 + Math.min(H0 * .42, 130) * 1.6 + H0 * .2 : H0 * .35, padR = S.sty === "B" ? H0 * .45 : H0 * .35, maxW = W - padL - padR, cx = padL + maxW / 2;
     if (S.sty !== "B") { padL = padR = H0 * .35; maxW = W - 2 * padL; cx = W / 2; }
-    var big = S.fmt === "kort" ? .62 : .84, sizes = two ? [H0 * big * .74, H0 * big * .5] : [H0 * big], ys = two ? [H * .47, H * .82] : [0], mid = S.sty === "B" ? (H - Math.max(8, H0 * .075)) / 2 : H / 2; /* hoofdletters vullen zoals op een echt bord bijna de hele hoogte */
+    /* binnenvlak (binnen de rand of boven de streep); de echte hoogte van de letters (ook staarten zoals g en j) moet erin passen */
+    var bT = S.sty === "A" ? H0 * (.055 + .036) : S.sty === "B" ? H0 * .03 : H0 * .045, bB = S.sty === "B" ? Math.max(8, H0 * .075) : bT;
+    var top = bT + H0 * .085, bot = H - bB - H0 * .085, ih = bot - top;
+    var big = S.fmt === "kort" ? .62 : .84, R2 = two ? [[top, top + ih * .6], [top + ih * .6, bot]] : [[top, bot]], SZ = two ? [H0 * big * .74, H0 * big * .5] : [H0 * big];
+    function met(t, px) { MC.font = F[2] + " " + px + "px '" + fam(k) + "'"; var m = MC.measureText(t); return { w: m.width, a: m.actualBoundingBoxAscent || px * .72, d: m.actualBoundingBoxDescent || 0 }; }
     N.forEach(function (t, i) {
-      var px = sizes[i], w = tw(t, k, px), min = sizes[i] * .7;
-      while (w > maxW && px > min) { px -= 2; w = tw(t, k, px); }
-      var sx = w > maxW ? maxW / w : 1, y = two ? ys[i] : mid + px * .355; /* hoofdletter in het midden */
+      var px = SZ[i], rh = R2[i][1] - R2[i][0], m = met(t, px), min = SZ[i] * .45;
+      while (m.a + m.d > rh && px > min) { px -= 2; m = met(t, px); } /* eerst: past in de hoogte (ook staarten als g en j) */
+      while (m.w > maxW && px > SZ[i] * .7) { px -= 2; m = met(t, px); } /* dan: kleiner tot 70% als hij te breed is, daarna smaller */
+      var sx = m.w > maxW ? maxW / m.w : 1, y = (R2[i][0] + R2[i][1]) / 2 + (m.a - m.d) / 2; /* het echte lettervlak in het midden */
       g += '<text x="' + cx + '" y="' + y.toFixed(1) + '" text-anchor="middle" font-family="' + (embed ? fam(k) : F[0]) + ", '" + fam(k) + "', sans-serif" + '" font-weight="' + F[2] + '" font-size="' + px.toFixed(1) + '" fill="' + C[1] + '"' + (i ? ' opacity=".88"' : '') +
         (sx < 1 ? ' transform="translate(' + cx + ' 0) scale(' + sx.toFixed(4) + ' 1) translate(' + (-cx) + ' 0)"' : '') + '>' + xe(t) + '</text>';
     });
