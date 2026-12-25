@@ -1,5 +1,5 @@
 {
- "gemaakt": "2026-12-24",
+ "gemaakt": "2026-12-25",
  "net": {
   "cal": [
    {
@@ -12226,7 +12226,18 @@
    }
   ],
   "poi": [],
-  "rev": "my0dleu9",
+  "rev": "my1x1jg5",
+  "sn": [
+   {
+    "a": "2026-12-24T19:00",
+    "b": "both",
+    "id": "snmy1x11dc",
+    "ids": [],
+    "q": 2,
+    "w": "all",
+    "z": "2026-12-27T19:00"
+   }
+  ],
   "snet": [
    {
     "id": "nh8p39z4",
@@ -18129,7 +18140,7 @@
    }
   ],
   "sx": [],
-  "t": 1798045043553,
+  "t": 1798138174901,
   "td": [],
   "v": 1,
   "wp": [
@@ -18893,17 +18904,19 @@
  "status": {
   "at": "qmxhhn0y1",
   "ats": [
-   "qmxhhn0y1"
+   "qmxhhn0y1",
+   "qmxotj61z"
   ],
-  "de": "Störung in Hoogezand wegen eines Polizeieinsatzes. Die Züge fahren ohne Halt durch Hoogezand. Ersatzbusse fahren von und nach Hoogezand. Dauer unbekannt.",
-  "dis": [],
-  "fr": "Perturbation à Hoogezand en raison d’une intervention de police. Les trains passent sans s’arrêter à Hoogezand. Des bus de remplacement desservent Hoogezand. Durée inconnue.",
-  "hsl": [],
-  "ln": [],
+  "de": "Der Bahnhof Hoogezand ist geschlossen wegen eines Polizeieinsatzes. Die Züge fahren ohne Halt durch. Ein Pendelbus fährt zwischen Hoogezand und Beleen, mit Anschluss an jeden Zug. Dauer unbekannt.",
+  "fr": "La gare de Hoogezand est fermée en raison d’une intervention de police. Les trains passent sans s’arrêter. Une navette circule entre Hoogezand et Beleen, en correspondance avec chaque train. Durée inconnue.",
   "mode": "ds",
-  "nl": "Storing in Hoogezand door politie-inzet. Treinen rijden door zonder te stoppen in Hoogezand. Er rijden vervangende bussen van en naar Hoogezand. Duur onbekend.",
+  "nl": "Station Hoogezand is gesloten door een politie-inzet. Treinen rijden door zonder te stoppen. Er rijdt een pendelbus tussen Hoogezand en Beleen, aansluitend op elke trein. Duur onbekend.",
+  "pb": {
+   "qmxhhn0y1": "qmxhhqv24",
+   "qmxotj61z": "qmxhhsnnv"
+  },
   "r": "pol",
-  "t": 1798064014970,
-  "type": "storing"
+  "t": 1798186983044,
+  "type": "stationssluiting"
  }
 }
