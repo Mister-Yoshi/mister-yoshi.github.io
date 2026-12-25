@@ -43,6 +43,11 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
     ok(pb && pb.k === "s24" && /dichtstbij/.test(pb.t), tag + ": pendelbus met het dichtstbijzijnde open station voorgesteld (" + (pb && pb.t) + ")");
     const txt = await p.inputValue("#sbmn");
     ok(/Station Herentals is gesloten/.test(txt) && /pendelbus/.test(txt), tag + ": tekst schrijft zichzelf");
+    const nR = await p.locator("#sbr option").count(); ok(nR >= 20, tag + ": veel redenen om uit te kiezen (" + (nR - 1) + ")");
+    await p.selectOption("#sbr", "sneeuw"); await p.waitForTimeout(200);
+    ok(/door sneeuw en ijzel/.test(await p.inputValue("#sbmn")) && /en raison de la neige et le verglas/.test(await p.inputValue("#sbmf")) && /wegen Schnee und Glätte/.test(await p.inputValue("#sbmd")), tag + ": reden in NL, FR en DE");
+    await p.selectOption("#sbr", "bom"); await p.waitForTimeout(200);
+    ok(/en raison d’une alerte à la bombe/.test(await p.inputValue("#sbmf")), tag + ": Franse reden met d’une");
     const sbi = await p.textContent("#sbi"); ok(/pendelbussen/.test(sbi), tag + ": voorbeeld telt pendelbussen");
     const wide = await p.evaluate(() => document.querySelector("#sb").scrollWidth <= innerWidth + 1); ok(wide, tag + ": venster past in de breedte");
     await p.click("#sbok"); await p.waitForTimeout(500);
