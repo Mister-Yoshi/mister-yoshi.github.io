@@ -2,10 +2,12 @@
 // Controleert: HS.net.snowAt (tijd, gewest, station, soort bord), groot bord (sneeuw om de tekst heen), dotmatrix (achter de kast + LED-vlokjes),
 // sn=0 nooit, sn=1 altijd, buiten de periode geen sneeuw, en in HS Net een periode inplannen.
 // Lokaal: npm i playwright && npx playwright install chromium && node tests/sneeuw.js
+process.env.TZ = "Europe/Amsterdam"; /* zelfde tijdzone als de pagina */
 const http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright");
 const ROOT = path.join(__dirname, ".."), NETJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8")), NET0 = NETJ.net || NETJ;
 const lt = (d) => { const p = (n) => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); };
-const NOW = Date.now(), A = lt(new Date(NOW - 36e5)), Z = lt(new Date(NOW + 36e5));
+/* vaste klok: woensdag 12:00 Amsterdam, zodat er altijd treinen rijden (om 03:00 rijdt er in het testnet weinig) */
+const NOW = (() => { const d = new Date(); d.setUTCDate(d.getUTCDate() + ((3 - d.getUTCDay() + 7) % 7 || 7)); return Date.parse(d.toISOString().slice(0, 10) + "T12:00:00+01:00"); })(), A = lt(new Date(NOW - 36e5)), Z = lt(new Date(NOW + 36e5));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html");
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
@@ -14,7 +16,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
 (async () => {
   await new Promise((res) => srv.listen(0, res)); const base = "http://127.0.0.1:" + srv.address().port + "/";
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), errs = [];
-  const page = async (sn, url) => { const NET = JSON.parse(JSON.stringify(NET0)); NET.sn = sn; const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  const page = async (sn, url) => { const NET = JSON.parse(JSON.stringify(NET0)); NET.sn = sn; const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 }, timezoneId: "Europe/Amsterdam" }); await ctx.clock.setFixedTime(new Date(NOW));
     await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url();
       if (/workers\.dev/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/hsnet/.test(u) ? { ok: true, net: NET } : /hsstatus/.test(u) ? { ok: true, status: null } : { ok: true }) });
       return r.fulfill({ status: 200, contentType: "text/plain", body: "" }); });
