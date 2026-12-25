@@ -36,7 +36,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await new Promise((res) => srv.listen(0, res));
   const base = "http://127.0.0.1:" + srv.address().port + "/";
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  const IDS = { ab: "HSAbo", md: "HSMeld", uv: "HSUvb", sb: "HSStoring", rkd: "HSTegoed", psd: "HSPersoneel", pld: "HSPlanning", ocd: "HSOmloopCode" };
+  const IDS = { ab: "HSAbo", md: "HSMeld", uv: "HSUvb", sb: "HSStoring", rkd: "HSTegoed", psd: "HSPersoneel", pld: "HSPlanning", ocd: "HSOmloopCode", bdd: "HSBord" };
   for (const vp of [{ n: "computer", width: 1400, height: 900 }, { n: "telefoon", width: 400, height: 850, mob: true }]) {
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: !!vp.mob, isMobile: !!vp.mob });
     await ctx.addInitScript(() => { try { sessionStorage.setItem("hs_tok", "test-token"); } catch (e) {} });
@@ -96,6 +96,22 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
     ok(/^HS-SO-\d{6}$/.test(oc.code) && oc.w === 1080 && oc.px > 0 && oc.hist >= 1, vp.n + ": Omloopcode maakt " + oc.code + " met plaatje en geschiedenis");
     await p.click('#ocd [data-p="TT"]'); await p.waitForTimeout(100);
     ok(await p.evaluate(() => document.getElementById("occv").height === 1920), vp.n + ": TikTok-formaat 1080×1920");
+    await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    // Stationsbord: naam uit HS-net of zelf getypt, vier stijlen, letter naar keuze, PNG/SVG met de letter erin
+    ok(await p.evaluate(() => !![...document.querySelectorAll('[data-act="bd"]')].find((e) => e.offsetParent)), vp.n + ": tegel Stationsbord (beheerder)");
+    await p.evaluate(() => HSBord.open()); await p.waitForSelector("#bdd #bdst");
+    await p.fill("#bdst", "Schaarbeek"); await p.waitForFunction(() => { const i = document.getElementById("bdpv"); return i && i.complete && i.naturalWidth === 1920 && /Schaarbeek/.test(i.alt); }, null, { timeout: 8000 });
+    const bd = await p.evaluate(async () => { const r = {}; for (const st of ["A", "B", "C", "D"]) { document.querySelector('#bdd [data-sty="' + st + '"]').click(); await new Promise((z) => setTimeout(z, 150)); r[st] = HSBord._svg(true).s; }
+      document.querySelector('#bdd [data-font="os"]').click(); await new Promise((z) => setTimeout(z, 900)); r.os = HSBord._svg(true).s;
+      const b = await HSBord._png(); r.png = b.size; r.type = b.type; return r; });
+    ok(["A", "B", "C", "D"].every((k) => /<text[^>]*>Schaarbeek<\/text>/.test(bd[k])) && /#022356/.test(bd.A) && /#ff4136/.test(bd.B) && /#f4f6fa/.test(bd.C) && /#ffc917/.test(bd.D), vp.n + ": vier stijlen (A blauw, B HS, C wit, D geel)");
+    ok(/@font-face\{font-family:"HSBord-os"[^}]*base64/.test(bd.os), vp.n + ": SVG bevat de gekozen letter (Open Sans) zelf");
+    ok(bd.type === "image/png" && bd.png > 5000, vp.n + ": PNG gemaakt (" + bd.png + " bytes)");
+    const lg = await p.evaluate(async () => { const i = document.getElementById("bdst"); i.value = "Sint-Pieters-Woluwe-Aarschotsesteenweg Centraal"; i.dispatchEvent(new Event("input", { bubbles: true })); await new Promise((z) => setTimeout(z, 200)); return HSBord._svg(true).s; });
+    ok(/scale\(0\.\d+ 1\)/.test(lg) && /Aarschotsesteenweg Centraal<\/text>/.test(lg), vp.n + ": lange naam wordt smaller gezet, niet afgekapt");
+    await p.click('#bdd [data-lang="both"]'); await p.waitForTimeout(300);
+    const two = await p.evaluate(async () => { const s = ((HS.net.get() || {}).st || []).find((x) => x.nf && x.nf !== x.n), i = document.getElementById("bdst"); if (!s) return "geen"; i.value = s.n; i.dispatchEvent(new Event("input", { bubbles: true })); return (HSBord._svg(true).s.match(/<text/g) || []).length; });
+    ok(two === 2 || two === "geen", vp.n + ": NL + FR: twee regels uit HS-net (" + two + ")");
     await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     const real = errs.filter((e) => !/testfout/.test(e));
     ok(!real.length, vp.n + ": geen JavaScript-fouten" + (real.length ? " (" + real.join(" | ").slice(0, 300) + ")" : ""));

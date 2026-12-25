@@ -793,3 +793,11 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 - **Reizen**: Start, Plannen, Vertrek, Mijn HS, Meer (Storingen, Grens, Lijnkaart, Live, Materieel, Kaartjes, Instellingen, taal). Start toont zoeken, je abonnement, de volgende HS-trein, de status, vertrektijden en trajecten.
 - **Personeel**: eerst inloggen met de Diensten-code (of passkey via HS-Diensten, `?na=app`). Dan Dienst (uit HS In dienst: werktijd, overstappen, pauze; **overstap invoeren** en pauze kan hier), de live storing en snelknoppen; onderaan Dienst, Storing, Scan, HS Net, Meer.
 - De gekozen kant wordt onthouden (`hs_app_kant`).
+
+## Stationsbord (HS-Diensten, alleen beheerder)
+
+- Tegel **Stationsbord** (`hs-bord.js`, venster `#bdd`, ook via `hs_diensten.html#stationsbord`): een naambord zoals op het perron, als **PNG** (1920 breed) of **SVG**, of kopiëren.
+- Station uit HS-net (lijst) of zelf getypt; naam in **NL**, **FR** of **NL + FR** (twee regels, alleen als de namen verschillen).
+- Stijlen: **A** klassiek blauw met witte rand, **B** HS-stijl (logo en rood-blauw-grijze streep), **C** wit, **D** perrongeel. Formaat lang (9:1) of kort (4:1).
+- **Letter naar keuze**: Outfit, Source Sans 3, Open Sans of Istok Web, allemaal met een open licentie (SIL OFL) in `fonts/bord/` met hun licentiebestand. De SVG bevat de letter zelf (base64), zodat hij overal hetzelfde blijft. Commerciële letters (zoals Frutiger of NS Sans) staan er bewust niet in.
+- Lange namen: eerst kleiner (tot 70%), daarna smaller geschaald; nooit afgekapt. Keuzes op dit apparaat (`hs_bord`). Test: `tests/diensten-popups.js`.
