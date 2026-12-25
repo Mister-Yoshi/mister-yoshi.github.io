@@ -581,6 +581,15 @@
           var s0 = js >= 0 ? js : A, hh = Math.abs(Math.sin((+tr.nr || (S[Math.max(0, s0)].dep + s0)) * 12.9898) * 43758.5453) % 1, mv = Math.max(1, Math.round(+DD.dl * (DD.vr ? 0.5 + hh : 1)));
           if (s0 < 0) s0 = 0; tr.dl = mv; for (var k5 = s0; k5 < n; k5++) { var y5 = S[k5]; y5.pa = y5.arr; y5.pd = y5.dep; if (k5 > s0) y5.arr += mv; y5.dep += mv; y5.dl = mv; } S[s0].dl0 = 1;
           res.push(tr); return; }
+        /* stationssluiting: het hele station is dicht. Treinen rijden door zonder te stoppen (begint of eindigt de rit daar, dan begint of eindigt hij
+           een halte eerder); per trein die er zou stoppen rijdt een pendelbus tussen het gesloten station en het dichtstbijzijnde open HS-station */
+        if (DD.type === "stationssluiting") {
+          if (js < 0) { res.push(tr); return; }
+          var keep = S.slice(0, js).concat(S.slice(js + 1)), xs = S[js];
+          var sl = { line: tr.line, dir: tr.dir, day: tr.day, t0: tr.t0, nr: tr.nr, stops: keep, om: { at: DD.at, d: 0, ds: 1, sl: 1 } };
+          var P = pbFor(DD, DD.at); if (P && !DD.nopb) sl.pb = { at: DD.at, p: P, t: js === 0 ? xs.dep : xs.arr, pi: S.map(function (x) { return x.s; }).indexOf(P) - js, S: S };
+          if (keep.length < 2) { sl.stops = S; sl.cx = 1; S.forEach(function (x) { x.cx = 1; }); }
+          res.push(sl); return; }
         if (DD.mode === "ds" && js > 0 && js < n - 1) {
           var tS0 = S[js].arr, ds = { line: tr.line, dir: tr.dir, day: tr.day, t0: tr.t0, nr: tr.nr, stops: S.slice(0, js).concat(S.slice(js + 1)), om: { at: DD.at, d: 0, ds: 1 } };
           if (DD.type !== "staking") { ds.bseg = [S[A], DD.at, S[B]]; ds.bt = tS0; }
@@ -659,6 +668,22 @@
     return { line: tr.line, dir: tr.dir, day: tr.day, t0: tr.t0, nr: tr.nr, stops: nt, om: { seg: 1, d: d, sk: sk, via: rv.path }, dl: d || undefined };
   }
   /* rijtijd van een vervangende bus: afstand over de weg (± 1,25 × hemelsbreed) met ± 70 km/u, minstens 3 min */
+  /* pendelstation bij een stationssluiting: de keuze uit Beheer (pb: {gesloten id: pendel id}), anders het dichtstbijzijnde open station waar HS-treinen stoppen */
+  function pbFor(D, at) {
+    var X = st(at); if (!X) return null; var shut = {}; ats(D).concat(D.at ? [D.at] : []).forEach(function (id) { shut[id] = 1; });
+    var c = D.pb && D.pb[at]; if (c && st(c) && !shut[c] && c !== at) return c;
+    var on = {}; (NET.ln || []).forEach(function (l) { if (l.bus) return; (l.stops || []).forEach(function (x) { on[x.s] = 1; }); });
+    var best = null, bd = 1e9; Object.keys(on).forEach(function (id) { if (shut[id]) return; var Y = st(id); if (!Y || Y.wp) return; var d = km(X, Y); if (d < bd) { bd = d; best = id; } });
+    return best;
+  }
+  /* is station id dicht (stationssluiting) op tijd t? Geeft {D, at, pb, from, until} of null */
+  function closed(id, t) {
+    disOn(); t = t || Date.now(); var hit = null;
+    CTX.forEach(function (c) { var D = c.D; if (hit || !D || D.type !== "stationssluiting" || ats(D).indexOf(id) < 0) return;
+      var f = +D.from || +D.t || 0; if (t < f - 6e4 || (D.until && t >= D.until)) return;
+      hit = { D: D, at: id, pb: D.nopb ? null : pbFor(D, id), from: f, until: +D.until || 0 }; });
+    return hit;
+  }
   function busMin(a, b) { var A0 = st(a), B0 = st(b); return Math.max(3, Math.round((A0 && B0 ? km(A0, B0) : 10) * 1.25 / 70 * 60)); }
   /* alle treinritten die (na storingen) rijden op deze dag: per station de tijden waarop er een trein stopt, en de verbindingen (gesorteerd) */
   function runIndex(date) {
@@ -703,6 +728,17 @@
     lines(date).forEach(function (l) {
       trips(l, date).forEach(function (tr) {
         var K = tr.dk || DIS; if (noBus(K)) return;
+        if (tr.pb) {
+          /* pendelbus bij een stationssluiting, op de tijd van deze trein: komt de trein eerst langs het pendelstation, dan vertrekt de bus daar
+             na aankomst van de trein naar het gesloten station; komt hij daarna, dan brengt de bus reizigers op tijd naar die trein; anders vertrekt hij op de treintijd */
+          var pb = tr.pb, S0 = pb.S, ip = S0.map(function (x) { return x.s; }).indexOf(pb.p), ix = S0.map(function (x) { return x.s; }).indexOf(pb.at), dv = busMin(pb.at, pb.p), b0, b1, a0;
+          if (ip >= 0 && ip < ix) { b0 = pb.p; b1 = pb.at; a0 = S0[ip].arr + 3; }
+          else if (ip > ix) { b0 = pb.at; b1 = pb.p; a0 = S0[ip].dep - 4 - dv; }
+          else { b0 = pb.at; b1 = pb.p; a0 = pb.t; }
+          var bk = tr.day + ":" + a0 + ":" + b0 + ">" + b1;
+          if (!seen[bk]) { seen[bk] = 1; out.push({ line: BUS, dir: tr.dir, day: tr.day, t0: a0, nr: "", bus: 1, pbus: 1, of: tr, stops: [{ s: b0, i: -1, arr: a0, dep: a0, tr: "" }, { s: b1, i: -1, arr: a0 + dv, dep: a0 + dv, tr: "" }] }); }
+          return;
+        }
         if (tr.bseg) {
           /* storing op één station: bus van de laatste halte vóór het station, langs het station, naar de eerste halte erna */
           /* bus in plaats van de trein: hij is op het gestoorde station op de tijd van de trein (vertrek 1 min later) */
@@ -1001,5 +1037,5 @@
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },
-    loadDis: loadDis, setDis: setDis, dis: disOn, legHit: legHit, busTrips: busTrips, BUS: BUS, disSegs: function () { disOn(); return DSEG; } };
+    loadDis: loadDis, setDis: setDis, dis: disOn, closed: closed, pbFor: pbFor, legHit: legHit, busTrips: busTrips, BUS: BUS, disSegs: function () { disOn(); return DSEG; } };
 })(window);

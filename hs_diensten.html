@@ -531,7 +531,7 @@ body.pers .admo,body.pers [data-act="ps"],body.pers #dcl,body.pers #ovc,body.per
  </div>
  <nav class="mb" id="mb" aria-label="Menu"></nav>
 </main>
-<script src="hs-storing.js?v=20261217b"></script>
+<script src="hs-storing.js?v=20261225a"></script>
 <script src="hs-abo.js?v=20261214b"></script>
 <script src="hs-abonnementen.js?v=20261215a"></script>
 <script src="hs-qr.js?v=20261215a"></script>
@@ -539,7 +539,7 @@ body.pers .admo,body.pers [data-act="ps"],body.pers #dcl,body.pers #ovc,body.per
 <script src="hs-tegoed.js?v=20261217d"></script><script src="hs-personeel.js?v=20261222b"></script>
 <script src="hs-meldingen.js?v=20261222a"></script>
 <script src="hs-planning.js?v=20261225a"></script>
-<script src="hs-storingzien.js?v=20261222a"></script>
+<script src="hs-storingzien.js?v=20261225a"></script>
 <script src="hs-mijnplanning.js?v=20261225c"></script>
 <script src="hs-dienstdeel.js?v=20261225e"></script>
 <script src="hs-vandaag.js?v=20261222c"></script>
@@ -691,7 +691,7 @@ var MINE=null;function dOn(){var S=null;try{var d=JSON.parse(localStorage.getIte
 function mineLoad(){if(!PERM.pid||!can("dienst"))return;api("hsrooster",{op:"mine"}).then(function(j){if(j&&j.ok){MINE=j;dzStatic()}}).catch(function(){})}
 function wk(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+3-(d.getDay()+6)%7);var w1=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-w1)/864e5-3+(w1.getDay()+6)%7)/7)}
 var CLT=0;function clk(){var e=$("hclk");if(!e)return;var d=new Date();e.textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");clearTimeout(CLT);CLT=setTimeout(clk,(60-d.getSeconds())*1e3+50)}
-function stTx(s,short){var t=s&&s.type||"operationeel",M={operationeel:["HS rijdt normaal","La CFH circule normalement"],storing:["Storing op het HS-net","Perturbation sur le réseau CFH"],werkzaamheden:["Werkzaamheden","Travaux"],staking:["Staking","Grève"],nacht:["Nachtonderbreking","Interruption de nuit"],informatie:["Informatie","Information"]}[t]||["HS-status","Statut CFH"];return TX(M[0],M[1])}
+function stTx(s,short){var t=s&&s.type||"operationeel",M={operationeel:["HS rijdt normaal","La CFH circule normalement"],storing:["Storing op het HS-net","Perturbation sur le réseau CFH"],werkzaamheden:["Werkzaamheden","Travaux"],staking:["Staking","Grève"],stationssluiting:["Stationssluiting","Fermeture de gare"],nacht:["Nachtonderbreking","Interruption de nuit"],informatie:["Informatie","Information"]}[t]||["HS-status","Statut CFH"];return TX(M[0],M[1])}
 function ago(t){var m=Math.round((Date.now()-t)/6e4);return m<1?TX("zojuist","à l’instant"):m<60?m+TX(" min geleden"," min"):m<1440?Math.round(m/60)+TX(" uur geleden"," h"):new Date(t).toLocaleDateString(L.fr&&!L.nl?"fr-BE":"nl-NL",{day:"numeric",month:"short"})}
 var MCAT={overlast:["Overlast","Nuisances"],agressie:["Agressie","Agression"],vies:["Vies of kapot","Sale ou en panne"],station:["Station","Gare"],anders:["Anders","Autre"]};
 function wTx(w){return w?(w.t==="tr"?TX("Trein ","Train ")+w.tr+(w.wg?TX(", rijtuig ",", voiture ")+w.wg:""):TX("Station ","Gare ")+(w.st||"")):""}
@@ -704,7 +704,7 @@ function dzWait(){var E=$("wq");if(!E)return;if(ML===null&&UL===null){E.innerHTM
   R.unshift('<button type="button" class="q" data-act="pl"><span class="tgl r">'+esc(q?TX("BIJSTURING","RÉGULATION"):TX("NIET AKKOORD","PAS D’ACCORD"))+'</span><span class="qt"><b>'+esc(v.nm+" · "+v.pid)+'</b><small>'+esc(TX(WT[0],WT[1]))+(q&&v.req.wh&&v.req.wh.st?' · '+esc(v.req.wh.st):'')+' · '+esc(ago(q?v.req.t:v.pend.at))+'</small></span><span class="qa">'+esc(TX("Bijsturen","Réguler"))+' →</span></button>')});
  if(window.HSVandaag)R=R.concat(HSVandaag.wait());
  var W=$("wqs");if(W)W.hidden=!R.length;E.innerHTML=R.length?R.slice(0,6).join("")+(R.length>6?'<p class="pcm">+ '+(R.length-6)+T(" meer"," de plus")+'</p>':''):'<div class="pce">'+ic("spark",22)+'<span>'+T("Niets dat op je wacht. Fijne dienst!","Rien en attente. Bon service !")+'</span></div>'}
-var BTY={storing:["#ff4136","alert","STORING","PERTURBATION"],staking:["#ff4136","alert","STAKING","GRÈVE"],werkzaamheden:["#ffc917","alert","WERKZAAMHEDEN","TRAVAUX","#1a1400"],nacht:["#6f97ff","clock","NACHT","NUIT"],informatie:["#6f97ff","spark","INFORMATIE","INFORMATION"]};
+var BTY={storing:["#ff4136","alert","STORING","PERTURBATION"],staking:["#ff4136","alert","STAKING","GRÈVE"],stationssluiting:["#ff8a3d","alert","GESLOTEN","FERMÉE","#1a0d00"],werkzaamheden:["#ffc917","alert","WERKZAAMHEDEN","TRAVAUX","#1a1400"],nacht:["#6f97ff","clock","NACHT","NUIT"],informatie:["#6f97ff","spark","INFORMATIE","INFORMATION"]};
 function dzToday(){var E=$("vd"),B=$("ban");if(!E||!B)return;var s=HST,t=s&&s.type||"operationeel",msg=s&&(L.fr&&!L.nl?s.fr||s.nl:HS.deFree(t,s.nl||s.fr,false,s&&s.de)),fr=L.fr&&!L.nl,loc=fr?"fr-BE":"nl-NL";
  if(!HST)B.innerHTML='<div class="ban ok" style="--bc:#5c6c94"><span class="bi">'+ic("spark",20)+'</span><span><b>'+esc(TX("Status laden…","Chargement du statut…"))+'</b></span></div>';
  else if(t==="operationeel")B.innerHTML='<div class="ban ok" style="--bc:#1fd38a;--bt:#04261a"><span class="bi">'+ic("check",20)+'</span><span><b>'+esc(stTx(s))+'</b>'+(s.t?'<small>'+esc(TX("bijgewerkt ","mis à jour ")+ago(s.t))+'</small>':'')+'</span><span class="bacts"><button type="button" data-act="sb">'+esc(TX("Storing melden","Signaler"))+'</button></span></div>';
@@ -919,7 +919,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
 /* ---- links: klok, HS-status en de volgende dienstregeling (alleen ter info) ---- */
 function dzTick(){$("dzk").textContent=new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})}dzTick();setInterval(dzTick,15e3);
 function dzStatus(s){s=s||{};var op=!s.type||s.type==="operationeel"||s.type==="informatie";var e=$("dzs");e.className=op?"ok":"ok warn";
- e.innerHTML=T("HS: ","CFH : ")+(op?T("operationeel","opérationnel"):s.type==="werkzaamheden"?T("werkzaamheden","travaux"):s.type==="staking"?T("staking","grève"):s.type==="nacht"?T("nachtonderbreking","interruption de nuit"):T("storing","perturbation"))}
+ e.innerHTML=T("HS: ","CFH : ")+(op?T("operationeel","opérationnel"):s.type==="werkzaamheden"?T("werkzaamheden","travaux"):s.type==="staking"?T("staking","grève"):s.type==="stationssluiting"?T("station gesloten","gare fermée"):s.type==="nacht"?T("nachtonderbreking","interruption de nuit"):T("storing","perturbation"))}
 fetch(TRAIN_API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){dzStatus(j.status)}).catch(function(){});
 /* tegel HS Storingen: storingsbeheer openen op deze pagina */
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('[data-act="sb"],[data-act="ab"],[data-act="uv"],[data-act="uvn"],[data-act="md"],[data-act="rk"],[data-act="ps"],[data-act="pl"],[data-act="sz"],[data-act="mp"],[data-act="oc"],[data-act="bd"]');if(!a)return;e.preventDefault();sdOpen(false);if(a.dataset.act==="bd")HSBord.open();else if(a.dataset.act==="oc")HSOmloopCode.open();else if(a.dataset.act==="mp")HSMijnPlanning.open();else if(a.dataset.act==="sz")HSStoringZien.open();else if(a.dataset.act==="pl")HSPlanning.open();else if(a.dataset.act==="ps")HSPersoneel.open();else if(a.dataset.act==="rk")HSTegoed.open();else if(a.dataset.act==="ab")HSAbo.open();else if(a.dataset.act==="uvn")HSUvb.open({});else if(a.dataset.act==="uv")HSUvb.open();else if(a.dataset.act==="md")HSMeld.open();else HSStoring.open()});

@@ -20,7 +20,7 @@ function matDraw(){var E=$("g-mat");if(!E||E.children.length||!window.HSMAT)retu
   h+='<a class="matc'+(m.img?" big":"")+'" href="hs_materieel.html#'+k+'" style="--mc:'+m.c+'">'+(m.img?'<img src="'+m.img+'" alt="" loading="lazy">':'<i class="mthumb" aria-hidden="true">'+D.svg(k,1)+'</i>')+'<span class="mt"><b>'+esc(MATN[k])+'</b><small>'+T(esc(m.s[0]),esc(m.s[1]))+'</small></span><span class="mv">'+MATV[k]+'<small>'+T("km/u","km/h")+'</small></span></a>'});
  E.innerHTML=h+'</div>'}
 /* status */
-var STI={operationeel:"✓",storing:"⚠",werkzaamheden:"🚧",staking:"✊",informatie:"ℹ"};
+var STI={operationeel:"✓",storing:"⚠",werkzaamheden:"🚧",staking:"✊",stationssluiting:"🔒",informatie:"ℹ"};
 function applyStatus(){setTimeout(function(){if(window.nvBadge)nvBadge()},0);var c=ST[cfg.type],n=HS.deFree?HS.deFree(cfg.type,cfg.nl||c.nl,false,cfg.de):cfg.nl||c.nl,f=cfg.fr||cfg.nl||c.fr;document.documentElement.style.setProperty("--sc",c.c);var nb=document.querySelector('#nv button[data-t="lijnkaart"]');if(nb){nb.classList.toggle("hsd",cfg.type!=="operationeel");nb.style.setProperty("--dc",c.c)}
  $("at").innerHTML=T("HS · "+esc(n),"CFH · "+esc(f));$("hsa").title="HS · "+n+(f&&f!==n?"\nCFH · "+f:"");$("sl").innerHTML=T(c.l,c.lf);$("sd").innerHTML=T("HS-storingen","Perturbations CFH")}
 

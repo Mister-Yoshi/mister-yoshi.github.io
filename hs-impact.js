@@ -4,7 +4,7 @@
 "use strict";
 var N=w.HS.net;
 var TY={werkzaamheden:{c:"#ffc917",k:"#141a2b",i:"🚧",nl:"Werkzaamheden",fr:"Travaux",de:"Bauarbeiten"},storing:{c:"#ff4136",k:"#fff",i:"⚠️",nl:"Storing",fr:"Perturbation",de:"Störung"},
- staking:{c:"#b980ff",k:"#141a2b",i:"✊",nl:"Staking",fr:"Grève",de:"Streik"},nacht:{c:"#5b7cff",k:"#fff",i:"🌙",nl:"Nachtonderbreking",fr:"Interruption de nuit",de:"Nachtunterbrechung"},informatie:{c:"#4d7cff",k:"#fff",i:"ℹ",nl:"Informatie",fr:"Information",de:"Information"},
+ staking:{c:"#b980ff",k:"#141a2b",i:"✊",nl:"Staking",fr:"Grève",de:"Streik"},stationssluiting:{c:"#ff8a3d",k:"#1a0d00",i:"🔒",nl:"Stationssluiting",fr:"Fermeture de gare",de:"Bahnhofsschließung"},nacht:{c:"#5b7cff",k:"#fff",i:"🌙",nl:"Nachtonderbreking",fr:"Interruption de nuit",de:"Nachtunterbrechung"},informatie:{c:"#4d7cff",k:"#fff",i:"ℹ",nl:"Informatie",fr:"Information",de:"Information"},
  info:{c:"#4d7cff",k:"#fff",i:"ℹ️",nl:"Reisinformatie",fr:"Info voyageurs",de:"Reiseinformation"}};
 function blank(l){LG=l;var f=l==="fr";return{chip:TY.werkzaamheden[l],title:"",sub:"",foot:TX3(f,"Planifiez votre trajet avec le planificateur CFH","Plan je reis in de HS-reisplanner"),
  r:[{on:1,i:"🚆",h:"",t:""},{on:1,i:"🚌",h:"",t:""},{on:1,i:"💡",h:"",t:""}]}}
@@ -98,7 +98,7 @@ function focus(A){var F={},D=A.D;AT(D).forEach(function(id){F[id]=1});(D.dis||[]
 /* één alinea voor een scherm: ondertitel, treinen en bussen achter elkaar */
 function para(A,l){LG=l;var f=l==="fr",o=texts(A,l),D=A.D,p=[],nm=function(id){return N.name(N.st(id),f)},sub=o.sub;
  /* op een ander station dan het getroffen station: "dit station" en "dit traject" bij naam noemen */
- if(D.at&&D.mode!=="vt"&&D.type!=="staking"&&D.type!=="nacht")sub=D.mode==="ux"?(TX3(f,"Aucun train par ","Geen treinen via "))+atList(D,f):D.mode==="ds"?(TX3(f,"Les trains ne s’arrêtent pas à ","Treinen stoppen niet in "))+atList(D,f):sub;
+ if(D.at&&D.mode!=="vt"&&D.type!=="staking"&&D.type!=="nacht")sub=D.mode==="ux"?(TX3(f,"Aucun train par ","Geen treinen via "))+atList(D,f):D.type==="stationssluiting"?(TX3(f,"Gare fermée : ","Station gesloten: "))+atList(D,f):D.mode==="ds"?(TX3(f,"Les trains ne s’arrêtent pas à ","Treinen stoppen niet in "))+atList(D,f):sub;
  else if(!D.at&&D.dis&&D.dis.length&&D.mode!=="vt"&&D.type!=="staking"&&D.type!=="nacht")sub=(TX3(f,"Aucun train entre ","Geen treinen tussen "))+D.dis.map(function(x){return nm(x.a)+(TX3(f," et "," en "))+nm(x.b)}).join(TX3(f," et entre "," en tussen "));
  if(sub)p.push(sub.replace(/\.?$/,"."));
  var r0=o.r[0],r1=o.r[1];if(r0&&r0.on&&r0.t)p.push(r0.t.replace(/\.?$/,"."));

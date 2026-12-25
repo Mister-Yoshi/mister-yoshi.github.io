@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261224a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261225a"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -41,6 +41,7 @@ header h1 small{display:block;font-size:12px;font-weight:500;color:var(--dim)}
 .lg2 button{border:0;background:transparent;padding:6px 10px;font-size:13px;font-weight:700;color:var(--dim)}
 .lg2 button.on{background:var(--ink);color:var(--bg)}
 .bar{display:flex;gap:10px;align-items:center;padding:9px 14px;background:var(--yel);color:#141a2b;font-weight:600;font-size:14px;flex:0 0 auto}
+.bar.stationssluiting{background:#ff8a3d;color:#1a0d00}
 .bar.storing,.bar.staking{background:var(--red);color:#fff}
 .bar b{background:rgba(0,0,0,.2);padding:1px 8px;border-radius:6px}
 .app{flex:1;display:grid;grid-template-columns:1fr 340px;min-height:0}
@@ -154,11 +155,11 @@ var $=function(i){return document.getElementById(i)},esc=HS.esc,H=HS.net,L=HS.la
 var W=[{lines:"Lijnen",legend:"Legenda",hsl:"Hogesnelheidslijn (HSL)",norm:"Gewoon spoor",st:"Station",xf:"Overstapstation",cap:"Hoofdstad",intl:"HS International",
   every:"elke {n} min",hourly:"elk uur",we:"weekend",nowe:"niet in het weekend",rv:"Reservering verplicht",hit:"Door de storing rijdt deze lijn niet op het gestreepte deel; daar rijden vervangende bussen (niet bij een staking).",mat:"Materieel",next:"Volgende vertrekken",none:"Vandaag geen vertrekken meer.",
   board:"Stationsbord",planF:"Reis vanaf hier",planT:"Reis hierheen",served:"Lijnen hier",empty:"Er zijn nog geen HS-lijnen. Ze verschijnen hier zodra ze in <a href=\"hs_net.html\">HS Net</a> zijn opgeslagen.",net:"HS Net kon niet laden.",tip:"Tik op een lijn of station voor meer informatie.",
-  st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking",st_nacht:"Nachtonderbreking",st_informatie:"Informatie",st_rec:"Herstel"},
+  st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking",st_stationssluiting:"Stationssluiting",st_nacht:"Nachtonderbreking",st_informatie:"Informatie",st_rec:"Herstel"},
  {lines:"Lignes",legend:"Légende",hsl:"Ligne à grande vitesse (LGV)",norm:"Voie normale",st:"Gare",xf:"Gare de correspondance",cap:"Capitale",intl:"CFH International",
   every:"toutes les {n} min",hourly:"toutes les heures",we:"week-end",nowe:"pas le week-end",rv:"Réservation obligatoire",hit:"En raison de la perturbation, cette ligne ne circule pas sur la partie hachurée ; des bus de remplacement y circulent (sauf en cas de grève).",mat:"Matériel",next:"Prochains départs",none:"Plus de départs aujourd’hui.",
   board:"Écran de gare",planF:"Partir d’ici",planT:"Aller ici",served:"Lignes ici",empty:"Il n’y a pas encore de lignes CFH. Elles apparaîtront ici dès leur enregistrement dans <a href=\"hs_net.html\">HS Net</a>.",net:"Le réseau CFH n’a pas pu être chargé.",tip:"Touchez une ligne ou une gare pour plus d’informations.",
-  st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_nacht:"Interruption de nuit",st_informatie:"Information",st_rec:"Rétablissement"}];
+  st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_stationssluiting:"Fermeture de gare",st_nacht:"Interruption de nuit",st_informatie:"Information",st_rec:"Rétablissement"}];
 function w(k,o){var s=W[fr()?1:0][k]||k;if(o)for(var x in o)s=s.replace("{"+x+"}",o[x]);return s}
 function pad(n){return String(n).padStart(2,"0")}
 function hm(t){var d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())}
@@ -260,7 +261,7 @@ function draw(){var S=$("sv");if(!VB)return;S.setAttribute("viewBox",VB.x+" "+VB
   else h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#4b5878" stroke-width="'+(3*k)+'" stroke-linecap="round"/>'});
  /* getroffen trajecten bij een storing: rood gestreept over het spoor */
  var DS=H.dis()?H.disSegs():{};N.sp.forEach(function(sg){if(!DS[H.segKey(sg.a,sg.b)])return;var a=H.st(sg.a),b=H.st(sg.b);if(!a||!b)return;h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#ff4136" stroke-width="'+(16*k)+'" stroke-opacity=".35" stroke-linecap="round"/>'});
- if(H.dis()&&H.dis().at){var sa=H.st(H.dis().at);if(sa)h+='<circle cx="'+sa.x+'" cy="'+sa.y+'" r="'+(18*k)+'" fill="#ff4136" fill-opacity=".25" stroke="#ff4136" stroke-width="'+(3*k)+'" stroke-dasharray="'+(6*k)+' '+(4*k)+'"/>'}
+ if(H.dis()&&H.dis().at){var sa=H.st(H.dis().at),rc=H.dis().type==="stationssluiting"?"#ff8a3d":"#ff4136";if(H.dis().type==="stationssluiting"&&!(H.closed&&H.closed(H.dis().at)))sa=null;if(sa)h+='<circle cx="'+sa.x+'" cy="'+sa.y+'" r="'+(18*k)+'" fill="'+rc+'" fill-opacity=".25" stroke="'+rc+'" stroke-width="'+(3*k)+'" stroke-dasharray="'+(6*k)+' '+(4*k)+'"/>'}
  var hl=SEL&&SEL.t==="n"&&snetOf(SEL.id)?snetOf(SEL.id).ln.slice():SEL&&SEL.t==="l"?SEL.id:USE||(SEL&&(SEL.t==="t"||SEL.t==="g"))?"-":SEL&&SEL.t==="s"?linesAt(SEL.id).map(function(l){return l.id}):null,CH=CH0,LB={};CH.forEach(function(c){LB[c.id]=c.l});
  H.bundle(CH,BG).forEach(function(r){var l=LB[r.id];if(!l)return;var on=!hl||(Array.isArray(hl)?hl.indexOf(l.id)>=0||(l.of&&hl.indexOf(l.of.id)>=0):hl===l.id||(l.of&&hl===l.of.id)),pts=r.xy.map(function(p){return p[0].toFixed(2)+","+p[1].toFixed(2)}).join(" ");
   if(r.tag==="miss"){var m0=r.xy[0],m1=r.xy[1];h+='<polyline data-l="'+esc(l.id)+'" points="'+pts+'" fill="none" stroke="#ffc917" stroke-width="'+(2.5*k)+'" stroke-dasharray="'+(3*k)+' '+(6*k)+'" stroke-linecap="round" opacity="'+(on?1:.3)+'" style="cursor:pointer"/>'+
@@ -285,13 +286,14 @@ function draw(){var S=$("sv");if(!VB)return;S.setAttribute("viewBox",VB.x+" "+VB
  N.st.forEach(function(s){var n=linesAt(s.id).length,r0=(n>1?8:6.5)*k,sel=SEL&&SEL.t==="s"&&SEL.id===s.id;h+='<g class="st" data-s="'+esc(s.id)+'"><circle cx="'+s.x+'" cy="'+s.y+'" r="'+(16*k)+'" fill="transparent"/>';
   if(s.ext)h+='<path d="M'+(s.x-9*k)+' '+(s.y-8*k)+'L'+(s.x+9*k)+' '+s.y+'L'+(s.x-9*k)+' '+(s.y+8*k)+'Z" fill="#a9c0ff" stroke="#060b18" stroke-width="'+(2.5*k)+'"/>';
   else{var W=0,c2=0,s2=0;Object.keys(BD[s.id]||{}).forEach(function(kk){var m=Object.keys(BU[kk]||{}).length;W=Math.max(W,m);var ab=kk.split("|"),o=H.st(ab[0]===s.id?ab[1]:ab[0]);if(!o)return;var th=Math.atan2(o.y-s.y,o.x-s.x)*2;c2+=Math.cos(th)*m;s2+=Math.sin(th)*m});
-   var fc=s.cap?"#ffc917":s.intl?"#a9c0ff":"#fff",sc=sel?"#ffc917":"#060b18",sw=(sel?4:3)*k;
+   var CL=H.closed?H.closed(s.id):null,fc=CL?"#5b6275":s.cap?"#ffc917":s.intl?"#a9c0ff":"#fff",sc=sel?"#ffc917":"#060b18",sw=(sel?4:3)*k;
    if(!LVB)W=1;var tot=0,near=1e9;Object.keys(BD[s.id]||{}).forEach(function(kk){tot+=Object.keys(BU[kk]||{}).length});N.st.forEach(function(o){if(o!==s&&!o.wp){var d=Math.hypot(o.x-s.x,o.y-s.y);if(d<near)near=d}});
    var coh=tot?Math.hypot(c2,s2)/tot:0,hl2=Math.min((W-1)*BG/2,3*BG)+5*k,hh=(s.cap?7.5:6)*k;
    /* pil alleen waar de bundel één kant op loopt en er ruimte is; op knooppunten (lijnen alle kanten op) of dicht op elkaar: gewoon een rondje */
    if(W>1&&coh>.8&&hl2*2.2<near){var ang=Math.atan2(s2,c2)/2*180/Math.PI+90; /* pil dwars over de bundel, zoals op een metrokaart */
     h+='<rect x="'+(s.x-hl2)+'" y="'+(s.y-hh)+'" width="'+(2*hl2)+'" height="'+(2*hh)+'" rx="'+hh+'" fill="'+fc+'" stroke="'+sc+'" stroke-width="'+sw+'" transform="rotate('+ang.toFixed(1)+' '+s.x+' '+s.y+')"/>'}
    else h+='<circle cx="'+s.x+'" cy="'+s.y+'" r="'+(s.cap?r0+2.5*k:r0)+'" fill="'+fc+'" stroke="'+sc+'" stroke-width="'+sw+'"/>'}
+  if(!s.ext&&H.closed&&H.closed(s.id))h+='<text x="'+(s.x+9*k)+'" y="'+(s.y-7*k)+'" font-size="'+(13*k)+'" text-anchor="middle"><title>'+esc(TT("Station gesloten","Gare fermée"))+'</title>🔒</text>';
   var q=LB[s.id];h+=(q?'<text class="lbl" x="'+q.x+'" y="'+q.y+'" text-anchor="'+q.a+'" font-size="'+q.fs+'" stroke-width="'+(4*k)+'">'+esc(nm(s))+(s.pt&&H.POI[s.pt]?" "+H.POI[s.pt]:"")+'</text>':'')+'</g>'});
  S.innerHTML=h+OVL+'<g id="trn"></g>';drawTrains()}
 

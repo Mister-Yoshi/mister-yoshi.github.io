@@ -19,6 +19,7 @@ on:
       - "tests/diensten-popups.js"
       - "tests/dienstdeel.js"
       - "tests/overstap-auto.js"
+      - "tests/sluiting-ui.js"
       - "hs-rooster.js"
       - "hs_in_dienst.html"
       - "hs-dienstdeel.js"
@@ -88,6 +89,8 @@ jobs:
         run: node tests/dienstdeel.js
       - name: Overstappen volgens planning (HS In dienst)
         run: node tests/overstap-auto.js
+      - name: Stationssluiting (Storingsbeheer, borden, reisplanner)
+        run: node tests/sluiting-ui.js
       - name: Dienst gedeeld tussen app en HS In dienst
         run: node tests/dienst-sync.js
       - name: Planning en bijsturing (HS-Diensten en HS In dienst, met de echte Worker-code)

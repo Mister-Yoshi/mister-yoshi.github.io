@@ -3,20 +3,22 @@
    Nodig op de pagina: hs.js (T, esc), $, L, TX, TOK, unl en TRAIN_API. HS Net (hs-net.js) wordt pas geladen als het venster opent. */
 (function () {
   "use strict";
-  var NETV = "hs-net.js?v=20261224a";
+  var NETV = "hs-net.js?v=20261225a";
   var ST = {
     operationeel: { c: "#1fd38a", i: "✓", l: "Operationeel", lf: "Opérationnel" },
     storing: { c: "#ff4136", i: "⚠", l: "Storing", lf: "Perturbation" },
     werkzaamheden: { c: "#f5941f", i: "🚧", l: "Werkzaamheden", lf: "Travaux" },
     staking: { c: "#b980ff", i: "✊", l: "Staking", lf: "Grève" },
     informatie: { c: "#4d7cff", i: "ℹ", l: "Informatie", lf: "Information" },
-    nacht: { c: "#5b7cff", i: "🌙", l: "Nachtonderbreking", lf: "Interruption de nuit" }
+    nacht: { c: "#5b7cff", i: "🌙", l: "Nachtonderbreking", lf: "Interruption de nuit" },
+    stationssluiting: { c: "#ff8a3d", i: "🔒", l: "Stationssluiting", lf: "Fermeture de gare" }
   };
-  var TYPES = ["operationeel", "storing", "werkzaamheden", "staking", "informatie"];
+  var TYPES = ["operationeel", "storing", "werkzaamheden", "staking", "stationssluiting", "informatie"];
   /* redenen per soort, met NL- en FR-tekst; de melding wordt hieruit in beide talen samengesteld */
   var RSN = {
     storing: [["sein", "een seinstoring", "une panne de signalisation"], ["wissel", "een wisselstoring", "une panne d’aiguillage"], ["bovenl", "een storing aan de bovenleiding", "une panne de caténaire"], ["trein", "een defecte trein", "un train en panne"], ["aanr", "een aanrijding", "une collision"], ["pers", "een persoon op het spoor", "une personne sur la voie"], ["koper", "koperdiefstal", "un vol de câbles"], ["weer", "de weersomstandigheden", "les conditions météorologiques"], ["brand", "een brand bij het spoor", "un incendie près de la voie"], ["pol", "politie-inzet", "une intervention de police"], ["brug", "een defecte brug", "un pont en panne"], ["stroom", "een stroomstoring", "une panne de courant"]],
     werkzaamheden: [["spoor", "werkzaamheden aan het spoor", "des travaux sur la voie"], ["bovenl", "werkzaamheden aan de bovenleiding", "des travaux sur la caténaire"], ["wissel", "vernieuwing van wissels", "le renouvellement d’aiguillages"], ["station", "werkzaamheden aan het station", "des travaux en gare"], ["brug", "werkzaamheden aan een brug", "des travaux sur un pont"], ["hsl", "onderhoud aan de hogesnelheidslijn", "l’entretien de la ligne à grande vitesse"], ["sein", "vernieuwing van de seinen (HCTS)", "le renouvellement de la signalisation (HCTS)"]],
+    stationssluiting: [["werk", "werkzaamheden aan het station", "des travaux en gare"], ["brand", "een brandmelding", "une alarme incendie"], ["stroom", "een stroomstoring in het station", "une panne de courant en gare"], ["drukte", "grote drukte bij een evenement", "une forte affluence lors d’un événement"], ["pol", "een politie-inzet", "une intervention de police"], ["weer", "het weer", "les conditions météo"]],
     staking: [["pers", "een staking van het treinpersoneel", "une grève du personnel de bord"], ["mach", "een staking van machinisten", "une grève des conducteurs"], ["alg", "een algemene staking", "une grève générale"], ["onderh", "een staking bij het onderhoud", "une grève du personnel d’entretien"]]
   };
   var cur = { type: "operationeel", nl: "", fr: "" }; /* status zoals hij nu in de Worker staat */
@@ -123,7 +125,8 @@
   function fill() {
     var c = cur; sel = ST[c.type] && c.type !== "nacht" ? c.type : "operationeel";
     var u = c.until && c.until > Date.now() ? new Date(c.until) : null;
-    DHS = { w: "", hsl: (c.hsl || []).slice(), dis: (c.dis || []).map(function (d) { return { a: d.a, b: d.b }; }), ln: (c.ln || []).slice(), r: c.r || "", mo: c.mode || "", dl: c.dl || 0, vr: !!c.vr, ats: (Array.isArray(c.ats) && c.ats.length ? c.ats : c.at ? [c.at] : []).slice(), u: u ? loc(u) : "", man: !!(c.nl || c.fr || c.de) && c.type !== "nacht" };
+    DHS = { w: "", hsl: (c.hsl || []).slice(), dis: (c.dis || []).map(function (d) { return { a: d.a, b: d.b }; }), ln: (c.ln || []).slice(), r: c.r || "", mo: c.mode || "", dl: c.dl || 0, vr: !!c.vr, ats: (Array.isArray(c.ats) && c.ats.length ? c.ats : c.at ? [c.at] : []).slice(), u: u ? loc(u) : "", man: !!(c.nl || c.fr || c.de) && c.type !== "nacht",
+      pl: !!(c.from && c.from > Date.now()), f: c.from && c.from > Date.now() ? loc(new Date(c.from)) : "", pbs: Object.assign({}, c.pb || {}), pbon: !c.nopb };
     $("sbmn").value = c.type === "nacht" ? "" : c.nl || ""; $("sbmf").value = c.type === "nacht" ? "" : c.fr || ""; $("sbmd").value = c.type === "nacht" ? "" : c.de || "";
   }
 
@@ -163,6 +166,7 @@
       prev(); return;
     }
     var NN = N(), S = NN.get().st.slice().sort(function (a, b) { return NN.name(a, fr).localeCompare(NN.name(b, fr)); });
+    if (sel === "stationssluiting") { drawSl(NN, S, fr); return; }
     if (!DHS.w) DHS.w = DHS.ats.length ? "st" : (DHS.hsl || []).length ? "hsl" : DHS.dis.length ? "tr" : DHS.ln.length ? "ln" : "tr";
     /* 2. waar */
     var w = seg("sbwh", [["tr", W("Tussen stations", "Entre des gares"), "↔"], ["st", W("Op station(s)", "En gare(s)"), "◉"], ["ln", W("Treinseries", "Lignes"), "≡"], ["hsl", W("HSL", "LGV"), "⚡"]], DHS.w);
@@ -218,6 +222,46 @@
     E.innerHTML = h + '<datalist id="sbdl">' + S.map(function (s) { return '<option value="' + esc(stLabel(s.id)) + '"></option>'; }).join("") + '</datalist>';
     wire(); durWire(); prev();
   }
+  /* ---------- stationssluiting: hele station dicht, meteen of vooruit gepland, pendelbus naar het dichtstbijzijnde open HS-station ---------- */
+  function slCand(NN, id) {
+    var X = NN.st(id); if (!X) return []; var on = {}, shut = {}; atsOk().forEach(function (a) { shut[a] = 1; });
+    NN.get().ln.forEach(function (l) { if (!l.bus) (l.stops || []).forEach(function (x) { on[x.s] = 1; }); });
+    return Object.keys(on).filter(function (k) { var Y = NN.st(k); return Y && !Y.wp && !shut[k]; })
+      .map(function (k) { var Y = NN.st(k); return { id: k, d: Math.hypot(X.x - Y.x, X.y - Y.y) }; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 6);
+  }
+  function drawSl(NN, S, fr) {
+    var E = $("sbw"), n = 2, h = "", A = atsOk(); DHS.w = "st"; DHS.mo = "ds"; DHS.dis = []; DHS.hsl = []; DHS.ln = []; DHS.pbs = DHS.pbs || {}; if (DHS.pbon == null) DHS.pbon = true;
+    if (!DHS.ats.length) DHS.ats.push("");
+    h += step(n++, "Welk station gaat dicht?", "Quelle gare ferme ?", '<div class="sbpairs">' + DHS.ats.map(function (id, i) {
+      return '<div class="sbpair one">' + stIn(id, 'data-ai="' + i + '" aria-label="' + both("Station " + (i + 1), "Gare " + (i + 1)) + '"') +
+        (DHS.ats.length > 1 ? '<button type="button" class="sbrm" data-ar="' + i + '" aria-label="' + both("Weg", "Supprimer") + '">✕</button>' : '') + '</div>';
+    }).join("") + '</div><button type="button" class="sbadd" id="sbadda">＋ ' + T("Nog een station", "Une autre gare") + '</button>' +
+      note(T("Het hele station is dicht. Treinen rijden op de gewone tijden door zonder te stoppen; er vallen geen treinen uit.", "Toute la gare est fermée. Les trains passent aux heures habituelles sans s’arrêter ; aucun train n’est supprimé.")), true);
+    var pl = DHS.pl ? "pl" : "nu";
+    h += step(n++, "Wanneer?", "Quand ?", seg("sbpl", [["nu", W("Meteen", "Immédiatement"), "⚡"], ["pl", W("Vooruit plannen", "Planifier"), "📅"]], pl) +
+      (DHS.pl ? '<div class="sbfl wide"><span>' + T("Dicht vanaf", "Fermée à partir de") + '</span><div class="sbrow"><input type="datetime-local" id="sbfrom" value="' + esc(DHS.f || "") + '" aria-label="' + both("Begintijd", "Heure de début") + '"></div></div>' +
+        '<div class="sbfl wide"><span>' + T("Weer open op", "Réouverture") + '</span>' + dur() + '</div>' : dur()), true);
+    var RR = RSN.stationssluiting; if (DHS.r && !RR.some(function (x) { return x[0] === DHS.r; })) DHS.r = "";
+    h += step(n++, "Reden", "Raison", '<label class="sbfl"><span>' + T("Reden", "Raison") + '</span><select id="sbr"><option value="">' + W("— geen reden noemen —", "— sans raison —") + '</option>' + RR.map(function (x) { return '<option value="' + x[0] + '"' + (DHS.r === x[0] ? " selected" : "") + '>' + esc(fr ? x[2] : x[1]) + '</option>'; }).join("") + '</select></label>', true);
+    var pb = '<label class="sbck sbpbon"><input type="checkbox" id="sbpbon"' + (DHS.pbon ? " checked" : "") + '> ' + T("Pendelbus inzetten", "Mettre en place une navette") + '</label>';
+    if (DHS.pbon) {
+      pb += A.length ? A.map(function (id) {
+        var C = slCand(NN, id); if (!C.length) return note(T("Geen open HS-station gevonden voor ", "Aucune gare CFH ouverte trouvée pour ") + esc(NN.name(NN.st(id), fr)) + ".");
+        var cur0 = DHS.pbs[id] && C.some(function (c) { return c.id === DHS.pbs[id]; }) ? DHS.pbs[id] : C[0].id; DHS.pbs[id] = cur0;
+        return '<label class="sbfl wide sbpb"><span>' + esc(NN.name(NN.st(id), fr)) + ' ⇄</span><select data-pb="' + esc(id) + '">' + C.map(function (c, k) {
+          return '<option value="' + esc(c.id) + '"' + (c.id === cur0 ? " selected" : "") + '>' + esc(NN.name(NN.st(c.id), fr)) + (k ? "" : W(" (dichtstbij)", " (la plus proche)")) + '</option>'; }).join("") + '</select></label>';
+      }).join("") + note(T("De pendelbus rijdt net zo vaak als de treinen: bij elke trein die normaal in het gesloten station stopt, rijdt een bus die op die trein aansluit.", "La navette circule aussi souvent que les trains : pour chaque train qui s’arrêterait normalement dans la gare fermée, un bus assure la correspondance."))
+        : note(T("Kies eerst een station.", "Choisissez d’abord une gare."));
+    } else pb += note(T("Geen pendelbus: reizigers moeten zelf naar een ander station.", "Pas de navette : les voyageurs se rendent eux-mêmes dans une autre gare."));
+    h += step(n++, "Pendelbus", "Navette", pb, true);
+    E.innerHTML = h + '<datalist id="sbdl">' + S.map(function (s) { return '<option value="' + esc(stLabel(s.id)) + '"></option>'; }).join("") + '</datalist>';
+    wire(); durWire();
+    E.querySelectorAll("#sbpl [data-v]").forEach(function (b) { b.onclick = function () { keep(); DHS.pl = b.dataset.v === "pl"; if (DHS.pl && !DHS.f) { var d = new Date(Date.now() + 864e5); d.setHours(6, 0, 0, 0); DHS.f = loc(d); } draw(); gen(); }; });
+    if ($("sbfrom")) $("sbfrom").onchange = function () { DHS.f = this.value; gen(); };
+    $("sbpbon").onchange = function () { keep(); DHS.pbon = this.checked; draw(); gen(); };
+    E.querySelectorAll("[data-pb]").forEach(function (x) { x.onchange = function () { DHS.pbs[x.dataset.pb] = x.value; gen(); }; });
+    prev();
+  }
   /* uitleg bij het gekozen gevolg (kort, één taal per span) */
   function consequence() {
     var sk = sel === "staking";
@@ -271,7 +315,7 @@
       var pick = function () {
         var id = stFind(x.value); x.classList.toggle("bad", !!x.value.trim() && !id);
         if (id) x.value = stLabel(id);
-        if (x.dataset.ai != null) { var k = +x.dataset.ai; if (id !== DHS.ats[k]) { var had = atsOk().length; DHS.ats[k] = id; if (!had !== !atsOk().length) { keep(); draw(); } gen(); } return; }
+        if (x.dataset.ai != null) { var k = +x.dataset.ai; if (id !== DHS.ats[k]) { var had = atsOk().length; DHS.ats[k] = id; if (!had !== !atsOk().length || sel === "stationssluiting") { keep(); draw(); } gen(); } return; }
         var d = DHS.dis[+x.dataset.i]; if (d && d[x.dataset.k] !== id) { d[x.dataset.k] = id; gen(); }
       };
       x.onchange = pick; x.onblur = pick;
@@ -311,6 +355,14 @@
     var bad = document.querySelector("#sbw .sbin.bad");
     if (bad) return { err: W("Een station is niet gevonden. Kies er een uit de lijst.", "Une gare est introuvable. Choisissez-en une dans la liste.") };
     if (DHS.w === "st" && !atsOk().length) return { err: W("Kies een station.", "Choisissez une gare.") };
+    if (sel === "stationssluiting") {
+      var from = DHS.pl && DHS.f ? new Date(DHS.f).getTime() : 0;
+      if (DHS.pl && !(from > Date.now())) return { err: W("Kies een begintijd in de toekomst.", "Choisissez une heure de début future.") };
+      if (DHS.pl && !until) return { err: W("Kies wanneer het station weer opengaat.", "Indiquez la réouverture de la gare.") };
+      if (from && until <= from) return { err: W("Het station moet na de sluiting weer opengaan.", "La réouverture doit suivre la fermeture.") };
+      var P = {}; if (DHS.pbon) atsOk().forEach(function (id) { if (DHS.pbs && DHS.pbs[id]) P[id] = DHS.pbs[id]; });
+      return { dis: [], hsl: [], ln: [], until: until, from: from, pb: P, nopb: DHS.pbon ? 0 : 1 };
+    }
     if (DHS.w === "ln" && !DHS.ln.length && sel !== "staking") return { err: W("Kies minstens één treinserie.", "Choisissez au moins une ligne.") };
     if (DHS.w === "hsl" && !(DHS.hsl || []).length) return { err: W("Kies een HSL.", "Choisissez une LGV.") };
     if (DHS.w === "tr" && DHS.dis.some(function (d) { return !!d.a !== !!d.b; })) return { err: W("Vul bij elk stuk beide stations in.", "Indiquez les deux gares pour chaque tronçon.") };
@@ -318,7 +370,7 @@
     if (dis.some(function (d) { return d.a === d.b; })) return { err: W("Een stuk heeft twee verschillende stations nodig.", "Un tronçon nécessite deux gares différentes.") };
     return { dis: dis, hsl: DHS.w === "hsl" ? DHS.hsl || [] : [], ln: DHS.ln, until: until };
   }
-  function mode() { return sel === "staking" || sel === "operationeel" || sel === "informatie" ? "" : DHS.mo === "vt" ? "vt" : DHS.w === "st" && atsOk().length && (DHS.mo === "ds" || DHS.mo === "ux") ? DHS.mo : ""; }
+  function mode() { if (sel === "stationssluiting") return "ds"; return sel === "staking" || sel === "operationeel" || sel === "informatie" ? "" : DHS.mo === "vt" ? "vt" : DHS.w === "st" && atsOk().length && (DHS.mo === "ds" || DHS.mo === "ux") ? DHS.mo : ""; }
 
   /* ---------- automatische tekst (NL en FR) ---------- */
   function text() {
@@ -330,6 +382,7 @@
       if (!u) return fr ? " Durée inconnue." : " Duur onbekend."; var dd = u.toDateString() === new Date().toDateString(), h = p2(u.getHours()) + (fr ? "h" : ":") + p2(u.getMinutes());
       return fr ? " Prévu jusqu’à " + (dd ? "" : u.toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long" }) + " ") + h + "." : " Verwacht tot " + (dd ? "" : u.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" }) + " ") + h + ".";
     };
+    if (t === "stationssluiting") return slText(NN, r, nmS);
     var mk = function (fr) {
       var T0 = tr(fr), L0 = lns(fr), why = "";
       if (r) { if (fr) { var x = r[2]; why = " en raison " + (/^le /.test(x) ? "du " + x.slice(3) : /^l’/.test(x) ? "de " + x : /^les /.test(x) ? "des " + x.slice(4) : /^des /.test(x) ? "de " + x.slice(4) : /^(un|une) /.test(x) ? "d’" + x : "de " + x); } else why = " door " + r[1]; }
@@ -377,6 +430,34 @@
     };
     return { nl: mk(false), fr: mk(true), de: mkDe() };
   }
+  function slText(NN, r, nmS) {
+    var A = atsOk(); if (!A.length) return null;
+    var f = DHS.pl && DHS.f ? new Date(DHS.f) : null, u = DHS.u ? new Date(DHS.u) : null, td = new Date().toDateString();
+    var when = function (d, lg) { var loc0 = lg === "fr" ? "fr-BE" : lg === "de" ? "de-DE" : "nl-NL", h = p2(d.getHours()) + (lg === "fr" ? "h" : ":") + p2(d.getMinutes());
+      return (d.toDateString() === td ? "" : d.toLocaleDateString(loc0, { weekday: "long", day: "numeric", month: "long" }) + " ") + h; };
+    var lstL = function (a, j) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + j + a[a.length - 1]; };
+    var why = function (lg) { if (!r) return ""; if (lg === "nl") return " door " + r[1]; if (lg === "fr") { var x = r[2]; return " en raison " + (/^les /.test(x) ? "des " + x.slice(4) : /^(un|une) /.test(x) ? "d’" + x : /^des /.test(x) ? "de " + x.slice(4) : "de " + x); }
+      return " " + ({ werk: "wegen Bauarbeiten am Bahnhof", brand: "wegen eines Feueralarms", stroom: "wegen eines Stromausfalls im Bahnhof", drukte: "wegen großen Andrangs bei einer Veranstaltung", pol: "wegen eines Polizeieinsatzes", weer: "wegen der Wetterbedingungen" }[DHS.r] || ""); };
+    var mk = function (lg) {
+      var J = lg === "fr" ? " et " : lg === "de" ? " und " : " en ", S0 = lstL(A.map(function (id) { return nmS(id, lg === "fr"); }), J), out = "";
+      var pb = DHS.pbon ? A.map(function (id) { var p = DHS.pbs && DHS.pbs[id]; return p ? [nmS(id, lg === "fr"), nmS(p, lg === "fr")] : null; }).filter(Boolean) : [];
+      if (lg === "nl") {
+        out = (f ? "Van " + when(f, lg) + (u ? " tot " + when(u, lg) : "") + " is " : "") + (f ? "station " + S0 + " gesloten" : "Station " + S0 + " is gesloten") + why(lg) + ". Treinen rijden door zonder te stoppen.";
+        out += pb.length ? " Er rijdt een pendelbus " + pb.map(function (x) { return "tussen " + x[0] + " en " + x[1]; }).join(" en ") + ", aansluitend op elke trein." : " Er rijden geen bussen; reis via een ander station.";
+        if (!f) out += u ? " Verwacht weer open om " + when(u, lg) + "." : " Duur onbekend.";
+      } else if (lg === "fr") {
+        out = (f ? "Du " + when(f, lg) + (u ? " au " + when(u, lg) : "") + ", la gare de " + S0 + " est fermée" : "La gare de " + S0 + " est fermée") + why(lg) + ". Les trains passent sans s’arrêter.";
+        out += pb.length ? " Une navette circule " + pb.map(function (x) { return "entre " + x[0] + " et " + x[1]; }).join(" et ") + ", en correspondance avec chaque train." : " Pas de bus ; passez par une autre gare.";
+        if (!f) out += u ? " Réouverture prévue à " + when(u, lg) + "." : " Durée inconnue.";
+      } else {
+        out = (f ? "Von " + when(f, lg) + (u ? " bis " + when(u, lg) : "") + " ist der Bahnhof " + S0 + " geschlossen" : "Der Bahnhof " + S0 + " ist geschlossen") + why(lg) + ". Die Züge fahren ohne Halt durch.";
+        out += pb.length ? " Ein Pendelbus fährt " + pb.map(function (x) { return "zwischen " + x[0] + " und " + x[1]; }).join(" und ") + ", mit Anschluss an jeden Zug." : " Es fahren keine Busse; reisen Sie über einen anderen Bahnhof.";
+        if (!f) out += u ? " Voraussichtlich wieder offen um " + when(u, lg) + "." : " Dauer unbekannt.";
+      }
+      return out;
+    };
+    return { nl: mk("nl"), fr: mk("fr"), de: mk("de") };
+  }
   function gen(force) { setTimeout(prev, 0); if (DHS.man && !force) return; var x = text(); if (!x) { if (sel === "operationeel" || sel === "informatie") { $("sbmn").value = ""; $("sbmf").value = ""; $("sbmd").value = ""; grow(); } return; } $("sbmn").value = x.nl; $("sbmf").value = x.fr; $("sbmd").value = x.de || ""; DHS.man = false; grow(); }
   function grow() { ["sbmn", "sbmf", "sbmd"].forEach(function (k) { var t = $(k); if (!t) return; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 320) + "px"; }); }
 
@@ -385,14 +466,14 @@
     var E = $("sbi"); if (!E) return; var fr = F();
     if (sel === "operationeel" || sel === "informatie" || !NETOK || !N().disPreview) { E.className = "sbi"; E.innerHTML = ""; return; }
     var x = read(); if (x.err) { E.className = "sbi warn"; E.innerHTML = "<b>⚠ " + esc(x.err) + "</b>"; return; }
-    var r = N().disPreview({ type: sel, dis: x.dis, hsl: x.hsl || [], ln: x.ln, until: x.until, at: atsOk()[0] || "", ats: atsOk(), mode: mode(), dl: +DHS.dl || 10, vr: DHS.vr ? 1 : 0 });
+    var r = N().disPreview({ type: sel, dis: x.dis, hsl: x.hsl || [], ln: x.ln, until: x.until, from: x.from || 0, pb: x.pb, nopb: x.nopb || 0, at: atsOk()[0] || "", ats: atsOk(), mode: mode(), dl: +DHS.dl || 10, vr: DHS.vr ? 1 : 0 }, x.from ? { from: x.from, to: x.from + 3 * 36e5 } : null);
     if (r.err) { E.className = "sbi warn"; E.innerHTML = "<b>⚠ " + W("Voorbeeld mislukt: ", "Aperçu impossible : ") + esc(r.err) + "</b>"; return; }
     if (!r.ritten) { E.className = "sbi warn"; E.innerHTML = "<b>" + W("Nog geen ritten geraakt", "Aucun trajet touché") + "</b><p>" + W("Kies een stuk, een station of treinseries. Of er rijden de komende 3 uur geen treinen.", "Choisissez un tronçon, une gare ou des lignes. Ou aucun train ne circule dans les 3 prochaines heures.") + "</p>"; return; }
     var P = r.per || { uit: r.uit, kort: r.kort, om: r.om, vt: r.vt };
     var c = function (n, t, k) { return n ? '<span class="' + k + '"><b>' + n + "</b>" + t + "</span>" : ""; };
     E.className = "sbi ok";
-    E.innerHTML = '<div class="sbih"><b>' + r.ritten + '</b><span>' + W(" ritten anders de komende 3 uur", " trajets modifiés dans les 3 prochaines heures") + '<small>' + r.ln + W(r.ln > 1 ? " lijnen" : " lijn", r.ln > 1 ? " lignes" : " ligne") + '</small></span></div>' +
-      '<div class="sbic">' + c(P.uit, W("rijden niet", "supprimés"), "u") + c(P.kort, W("ingekort", "limités"), "k") + c(P.om, W("omgeleid", "déviés"), "o") + c(P.vt, W("vertraagd", "en retard"), "v") + c(r.bus, W("busritten", "trajets en bus"), "b") + '</div>' + list(r, fr);
+    E.innerHTML = '<div class="sbih"><b>' + r.ritten + '</b><span>' + (x.from ? W(" ritten anders in de eerste 3 uur", " trajets modifiés dans les 3 premières heures") : W(" ritten anders de komende 3 uur", " trajets modifiés dans les 3 prochaines heures")) + '<small>' + r.ln + W(r.ln > 1 ? " lijnen" : " lijn", r.ln > 1 ? " lignes" : " ligne") + '</small></span></div>' +
+      '<div class="sbic">' + c(P.uit, W("rijden niet", "supprimés"), "u") + c(P.kort, W("ingekort", "limités"), "k") + c(P.om, W("omgeleid", "déviés"), "o") + c(P.vt, W("vertraagd", "en retard"), "v") + c(r.bus, sel === "stationssluiting" ? W("pendelbussen", "navettes") : W("busritten", "trajets en bus"), "b") + '</div>' + list(r, fr);
   }
   function list(r, fr) {
     if (!r.list || !r.list.length) return ""; var NN = N();
@@ -407,13 +488,13 @@
     var nl = $("sbmn").value.trim(), fr = $("sbmf").value.trim(), de = $("sbmd").value.trim();
     if (sel === "informatie" && !nl && !fr) { msg("⚠ " + W("Schrijf eerst een bericht.", "Rédigez d’abord un message."), 1); $("sbmn").focus(); return; }
     var A = sel !== "operationeel" && sel !== "informatie" && DHS.w === "st" ? atsOk() : [], at = A[0] || "", mo = mode();
-    save({ at: at, ats: A, type: sel, nl: nl, fr: fr, de: de, dis: x.dis, hsl: x.hsl || [], ln: x.ln, until: x.until, r: DHS.r || "", mode: at || mo === "vt" ? mo : "", dl: mo === "vt" ? (+DHS.dl || 10) : 0, vr: mo === "vt" && DHS.vr ? 1 : 0 },
+    save({ at: at, ats: A, type: sel, nl: nl, fr: fr, de: de, dis: x.dis, hsl: x.hsl || [], ln: x.ln, until: x.until, r: DHS.r || "", mode: at || mo === "vt" ? mo : "", dl: mo === "vt" ? (+DHS.dl || 10) : 0, vr: mo === "vt" && DHS.vr ? 1 : 0, from: x.from || 0, pb: x.pb || null, nopb: x.nopb || 0 },
       sel === "operationeel" ? W("Gepubliceerd: alles rijdt normaal.", "Publié : tout circule normalement.") : W("Gepubliceerd. Borden en reisplanner volgen binnen een minuut.", "Publié. Écrans et planificateur suivent dans la minute."));
   }
   function busy(on) { document.querySelectorAll("#sb .sbft button").forEach(function (b) { b.disabled = on; }); }
   function save(c, done) {
     msg(W("Opslaan voor iedereen…", "Enregistrement pour tous…")); busy(true);
-    fetch(TRAIN_API + "?hsstatus=1", { method: "POST", body: JSON.stringify({ token: TOK, at: c.at || "", ats: c.ats || [], now: c.now ? 1 : 0, type: c.type, nl: c.nl, fr: c.fr, de: c.de || "", dis: c.dis || [], hsl: c.hsl || [], ln: c.ln || [], until: c.until || 0, from: c.from || 0, r: c.r || "", mode: c.mode || "", dl: c.dl || 0, vr: c.vr || 0 }) })
+    fetch(TRAIN_API + "?hsstatus=1", { method: "POST", body: JSON.stringify({ token: TOK, at: c.at || "", ats: c.ats || [], now: c.now ? 1 : 0, type: c.type, nl: c.nl, fr: c.fr, de: c.de || "", dis: c.dis || [], hsl: c.hsl || [], ln: c.ln || [], until: c.until || 0, from: c.from || 0, r: c.r || "", mode: c.mode || "", dl: c.dl || 0, vr: c.vr || 0, pb: c.pb || null, nopb: c.nopb || 0 }) })
       .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); }).then(function (x) {
         busy(false);
         if (x.j && x.j.ok) { cur = x.j.status || c; try { HS.ls("hs_status3", cur); } catch (e) {} msg(""); $("sb").close(); toast(done); if (window.dzStatus) dzStatus(cur); return; }

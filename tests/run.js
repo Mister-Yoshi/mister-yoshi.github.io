@@ -218,6 +218,36 @@ test("station: treinuitval, doorrijden zonder stop en vertraging", () => {
   ok(deps("C", 12).some((x) => x.dl === 10), "10 min vertraging vanaf C");
 });
 
+test("stationssluiting: treinen rijden door, pendelbus per trein naar het dichtstbijzijnde open station", () => {
+  setup({ dis: { type: "stationssluiting", at: "C", ats: ["C"], mode: "ds" } });
+  const sp = deps("A", 12).filter((x) => x.line.id === "SPR" && !x.bus && x.dest === "D");
+  ok(sp.length && sp.every((x) => x.trip.stops.every((s) => s.s !== "C")), "SPR stopt niet in C");
+  ok(sp.every((x) => !x.x), "geen uitval");
+  eq(N.pbFor(N.dis(), "C"), "B", "dichtstbijzijnde open station (B, D en E even ver: de eerste)");
+  const day = new Date(NOW), B = N.busTrips(day).filter((b) => b.pbus);
+  ok(B.length > 0, "pendelbussen");
+  ok(B.every((b) => b.stops.length === 2 && b.stops.map((x) => x.s).sort().join() === "B,C"), "pendelbus alleen tussen C en B");
+  /* net zo vaak als de treinen: één bus per trein die in C zou stoppen (SPR beide richtingen elk half uur + ST elk uur beide richtingen) */
+  const t0 = NOW, t1 = NOW + 2 * 36e5, inW = (b) => { const t = N.ms(b, b.stops[0].dep); return t >= t0 && t < t1; };
+  const nb = B.filter(inW).length; ok(nb >= 10 && nb <= 14, "ongeveer 12 bussen in 2 uur, kreeg " + nb);
+  /* trein komt eerst langs B (A→D): bus B→C vertrekt 3 min na aankomst van de trein in B */
+  const tr = N.trips(N.line("SPR"), day).find((x) => x.dir === 1 && x.pb);
+  const bus = B.find((b) => b.of === tr); const ib = tr.pb.S.find((x) => x.s === "B");
+  eq([bus.stops[0].s, bus.stops[0].dep], ["B", ib.arr + 3], "bus B→C sluit aan op de trein");
+  const cl = N.closed("C", NOW); ok(cl && cl.pb === "B", "closed() geeft het pendelstation");
+  eq(N.closed("B", NOW), null, "B is open");
+  setup({ dis: { type: "stationssluiting", at: "C", ats: ["C"], mode: "ds", pb: { C: "E" } } });
+  ok(N.busTrips(new Date(NOW)).filter((b) => b.pbus).every((b) => b.stops.some((x) => x.s === "E")), "gekozen pendelstation E");
+  setup({ dis: { type: "stationssluiting", at: "C", ats: ["C"], mode: "ds", nopb: 1 } });
+  eq(N.busTrips(new Date(NOW)).filter((b) => b.pbus).length, 0, "zonder pendelbus");
+  setup({ dis: { type: "stationssluiting", at: "C", ats: ["C"], mode: "ds", from: NOW + 36e5, until: NOW + 3 * 36e5 } });
+  ok(deps("A", 2).some((x) => x.line.id === "SPR" && x.trip.stops.some((s) => s.s === "C")), "vooruit gepland: nu stopt SPR nog in C");
+  eq(N.closed("C", NOW), null, "nog niet dicht");
+  ok(N.closed("C", NOW + 2 * 36e5), "over 2 uur dicht");
+  setup({ dis: { type: "stationssluiting", at: "A", ats: ["A"], mode: "ds" } });
+  ok(deps("B", 12).some((x) => x.line.id === "SPR" && !x.bus && x.trip.stops[0].s === "B"), "eindstation dicht: rit begint een halte later");
+});
+
 test("staking: lijn valt uit, geen bussen", () => {
   setup({ dis: { type: "staking", ln: ["IC"] } });
   ok(deps("A", 12).some((x) => x.line.id === "IC" && x.x), "IC valt uit");

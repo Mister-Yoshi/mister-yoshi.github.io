@@ -438,7 +438,7 @@ function drawTk0(){
 }
 
 /* ---------- reisinformatie: HS-status en vertrektijden van je stations (HS-net, los van NS) ---------- */
-function net(){if(NETP)return NETP;NETP=new Promise(function(ok,bad){var s=document.createElement("script");s.src="hs-net.js?v=20261224a";s.onload=ok;s.onerror=bad;document.head.appendChild(s)}).then(function(){return HS.net.load(true)}).then(function(){STAT=HS.net.dis&&HS.net.dis();
+function net(){if(NETP)return NETP;NETP=new Promise(function(ok,bad){var s=document.createElement("script");s.src="hs-net.js?v=20261225a";s.onload=ok;s.onerror=bad;document.head.appendChild(s)}).then(function(){return HS.net.load(true)}).then(function(){STAT=HS.net.dis&&HS.net.dis();
   var N=HS.net,fr=F();$("stl").innerHTML=N.get().st.map(function(s){return '<option value="'+esc(N.name(s,fr)+(s.c?" · "+s.c:""))+'"></option>'}).join("")});NETP.catch(function(){NETP=null});return NETP}
 function stFind(v){var N=HS.net;v=String(v||"").trim().toLowerCase();if(!v)return"";var S=N.get().st,lb=function(s){return(N.name(s,F())+(s.c?" · "+s.c:"")).toLowerCase()};
  var m=S.filter(function(s){return lb(s)===v||(s.c&&s.c.toLowerCase()===v)||[s.n,s.nf].some(function(x){return x&&x.toLowerCase()===v})});if(m.length)return m[0].id;
@@ -449,7 +449,7 @@ function drawRi(){
 function riNow(){
  if(TAB!=="ri")return;var M=$("main"),N=HS.net,fr=F(),s=STAT||{},ty=s.type||"operationeel",now=Date.now();
  var act=ty!=="operationeel"&&!(s.until&&now>s.until&&!s.rec),cls=!act?"ok":ty==="informatie"?"info":"warn";
- var lab=(act&&{storing:["Storing","Perturbation"],werkzaamheden:["Werkzaamheden","Travaux"],staking:["Staking","Grève"],informatie:["Informatie","Information"],nacht:["Nachtonderbreking","Interruption de nuit"]}[ty])||["Alles rijdt volgens dienstregeling","Tout circule selon l’horaire"];
+ var lab=(act&&{storing:["Storing","Perturbation"],werkzaamheden:["Werkzaamheden","Travaux"],staking:["Staking","Grève"],stationssluiting:["Stationssluiting","Fermeture de gare"],informatie:["Informatie","Information"],nacht:["Nachtonderbreking","Interruption de nuit"]}[ty])||["Alles rijdt volgens dienstregeling","Tout circule selon l’horaire"];
  var txt=act?(fr?s.fr||s.nl:HS.deFree(ty,s.nl||s.fr,false,s.de)):"";$("ric").hidden=!(act&&ty!=="informatie");
  var h='<div class="st '+cls+'" role="status"><span class="d"></span><div><b>'+T(lab[0],lab[1])+'</b>'+(txt?'<p>'+esc(txt)+'</p>':'')+(act&&s.until?'<p>'+T("Verwacht tot ","Prévu jusqu’à ")+hm(s.until)+'</p>':'')+'</div></div>';
  h+='<h2 class="sec">'+T("Mijn stations","Mes gares")+'</h2>';

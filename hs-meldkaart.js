@@ -6,7 +6,7 @@
 (function (w) {
   "use strict";
   var N = w.HS.net, I = w.HS.impact, GEO = null, GP = null;
-  var TC = { storing: ["#ff4136", "#ff6b62", "#ff8a82"], werkzaamheden: ["#ffc917", "#ffc917", "#ffd95a"], staking: ["#b980ff", "#b980ff", "#d4b3ff"],
+  var TC = { storing: ["#ff4136", "#ff6b62", "#ff8a82"], werkzaamheden: ["#ffc917", "#ffc917", "#ffd95a"], staking: ["#b980ff", "#b980ff", "#d4b3ff"], stationssluiting: ["#ff8a3d", "#ff8a3d", "#ffb27f"],
     nacht: ["#5b7cff", "#7fa2ff", "#9fb6ff"], informatie: ["#4d7cff", "#7fa2ff", "#9fb6ff"], info: ["#4d7cff", "#7fa2ff", "#9fb6ff"] };
   var ICP = { "🚆": ["M7 3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM4 11h16M9 21l-2-4M15 21l2-4M8.5 14h.01M15.5 14h.01", "#ff8a82"],
     "🚌": ["M6 3h12a2 2 0 0 1 2 2v12H4V5a2 2 0 0 1 2-2zM4 11h16M7 20v-3M17 20v-3M8 14h.01M16 14h.01", "#ffc917"],

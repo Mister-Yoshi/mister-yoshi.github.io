@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261224a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261225a"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c}
 *{box-sizing:border-box}
@@ -44,6 +44,8 @@ button{cursor:pointer}
 .lg2 button.on{background:var(--ink);color:var(--bg)}
 .tri{display:flex;height:4px;gap:4px;margin:-6px 0 18px}.tri i{transform:skewX(-35deg)}.tri i:nth-child(1){flex:5;background:var(--red)}.tri i:nth-child(2){flex:4;background:var(--blue)}.tri i:nth-child(3){flex:2;background:var(--grey)}
 .bar{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;margin-bottom:14px;background:var(--yel);color:#141a2b;font-weight:600}
+.bar.stationssluiting{background:#ff8a3d;color:#1a0d00}
+.slnote{border-left:6px solid #ff8a3d;padding:12px 16px;margin-bottom:12px;line-height:1.45}
 .bar.storing,.bar.staking{background:var(--red);color:#fff}
 .bar b{background:rgba(0,0,0,.2);padding:2px 10px;border-radius:7px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
@@ -148,11 +150,11 @@ $("bnl").onclick=function(){setLang(true)};$("bfr").onclick=function(){setLang(f
 var W=[{van:"Van",naar:"Naar",vert:"Vertrek",aank:"Aankomst",ovs:"Overstaptijd minstens",nu:"Nu",plan:"Plannen",foot:"Reisadviezen volgens de dienstregeling van de Hoggynesische Spoorwegen (HS Net). Geen live vertragingen; storingen staan bovenaan.",
   none:"Geen reis gevonden op dit moment. Probeer een ander tijdstip.",same:"Kies twee verschillende stations.",unk:"Kies een station uit de lijst.",net:"HS Net kon niet laden.",empty:"Er zijn nog geen HS-lijnen. Maak ze eerst in <a href=\"hs_net.html\">HS Net</a>.",
   ch0:"rechtstreeks",ch1:"1 overstap",chn:"{n} overstappen",dir:"richting",tr:"trein",sp:"spoor",xfer:"Overstappen in {s}: {m} min",stops:"{n} tussenstops",rv:"Reservering verplicht",om:"Rijdt om door een storing, stopt niet in {s}",cut:"Rijdt niet verder dan {e} door een storing (normaal tot {s})",ins:"Ingelegde trein door een storing",bus:"Vervangende bus (treinen rijden hier niet)",x:"Let op: door de storing vallen treinen uit; deze adviezen houden er al rekening mee.",tk:"Kaartje maken (HS Ticketing)",mat:"Materieel",early:"‹ Eerder",late:"Later ›",km:"{k} km",
-  st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking",st_nacht:"Nachtonderbreking",st_informatie:"Informatie",st_rec:"Herstel"},
+  st_storing:"Storing",st_werkzaamheden:"Werkzaamheden",st_staking:"Staking",st_stationssluiting:"Stationssluiting",pbus:"Pendelbus",sl:"{s} is gesloten. Treinen stoppen er niet; de pendelbus naar {p} sluit aan op elke trein.",sl0:"{s} is gesloten. Treinen stoppen er niet; reis via een ander station.",st_nacht:"Nachtonderbreking",st_informatie:"Informatie",st_rec:"Herstel"},
  {van:"De",naar:"À",vert:"Départ",aank:"Arrivée",ovs:"Correspondance au moins",nu:"Maintenant",plan:"Rechercher",foot:"Itinéraires selon l’horaire du Chemin de Fer Hoggynésien (Réseau CFH). Pas de retards en direct ; les perturbations s’affichent en haut.",
   none:"Aucun trajet trouvé pour le moment. Essayez une autre heure.",same:"Choisissez deux gares différentes.",unk:"Choisissez une gare dans la liste.",net:"Le réseau CFH n’a pas pu être chargé.",empty:"Il n’y a pas encore de lignes CFH. Créez-les d’abord dans <a href=\"hs_net.html\">HS Net</a>.",
   ch0:"direct",ch1:"1 correspondance",chn:"{n} correspondances",dir:"direction",tr:"train",sp:"voie",xfer:"Correspondance à {s} : {m} min",stops:"{n} arrêts intermédiaires",rv:"Réservation obligatoire",om:"Dévié en raison d’une perturbation, sans arrêt à {s}",cut:"Ne va pas plus loin que {e} en raison d’une perturbation (normalement jusqu’à {s})",ins:"Train supplémentaire en raison d’une perturbation",bus:"Bus de remplacement (pas de trains ici)",x:"Attention : des trains sont supprimés ; ces itinéraires en tiennent déjà compte.",tk:"Créer un billet (HS Ticketing)",mat:"Matériel",early:"‹ Plus tôt",late:"Plus tard ›",km:"{k} km",
-  st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_nacht:"Interruption de nuit",st_informatie:"Information",st_rec:"Rétablissement"}];
+  st_storing:"Perturbation",st_werkzaamheden:"Travaux",st_staking:"Grève",st_stationssluiting:"Fermeture de gare",pbus:"Navette",sl:"La gare de {s} est fermée. Les trains ne s’y arrêtent pas ; la navette vers {p} assure la correspondance avec chaque train.",sl0:"La gare de {s} est fermée. Les trains ne s’y arrêtent pas ; passez par une autre gare.",st_nacht:"Interruption de nuit",st_informatie:"Information",st_rec:"Rétablissement"}];
 function w(k,o){var s=W[fr()?1:0][k]||k;if(o)for(var x in o)s=s.replace("{"+x+"}",o[x]);return s}
 function pad(n){return String(n).padStart(2,"0")}
 function hm(t){var d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())}
@@ -192,17 +194,20 @@ function legHtml(g,i,legs){var l=g.line,dest=g.trip.stops[g.trip.stops.length-1]
  out+='<div class="leg" style="--c:'+esc(l.col||"#4d7cff")+'">'+
   '<div class="pt"><b>'+hm(g.dep)+(g.trip.dl?'<small class="dly">+'+g.trip.dl+'</small>':'')+'</b><strong>'+esc(nm(g.from))+'</strong>'+(g.tr?'<span class="trk" title="'+w("sp")+'">'+esc(g.tr)+'</span>':'<span></span>')+'</div>'+
   '<div class="inf"><span>'+lab(l)+' '+w("dir")+' <b style="color:var(--ink)">'+esc(nm(dest))+'</b>'+(g.trip.cut?' <s style="opacity:.6">'+esc(nm(g.trip.cut.dest))+'</s>':'')+''+(g.nr?' · '+w("tr")+' '+esc(g.nr):"")+'</span>'+
-  (l.bus?'<span class="rv">🚌 '+w("bus")+'</span>':"")+(g.trip.om?'<span class="rv">↪ '+w("om").replace("{s}",esc(nm(g.trip.om.at)))+'</span>':"")+(g.trip.cut?'<span class="rv">⚠ '+w("cut").replace("{s}",esc(nm(g.trip.cut.dest))).replace("{e}",esc(nm(g.trip.stops[g.trip.stops.length-1].s)))+'</span>':"")+(g.trip.ins?'<span class="rv">ⓘ '+w("ins")+'</span>':"")+(l.mat&&!l.bus?'<span>'+w("mat")+': '+esc(l.mat)+'</span>':"")+(l.cat==="HSI"?'<span class="rv">Ⓡ '+w("rv")+'</span>':"")+'</div>'+
+  (l.bus?'<span class="rv">🚌 '+(g.trip.pbus?w("pbus"):w("bus"))+'</span>':"")+(g.trip.om?'<span class="rv">↪ '+w("om").replace("{s}",esc(nm(g.trip.om.at)))+'</span>':"")+(g.trip.cut?'<span class="rv">⚠ '+w("cut").replace("{s}",esc(nm(g.trip.cut.dest))).replace("{e}",esc(nm(g.trip.stops[g.trip.stops.length-1].s)))+'</span>':"")+(g.trip.ins?'<span class="rv">ⓘ '+w("ins")+'</span>':"")+(l.mat&&!l.bus?'<span>'+w("mat")+': '+esc(l.mat)+'</span>':"")+(l.cat==="HSI"?'<span class="rv">Ⓡ '+w("rv")+'</span>':"")+'</div>'+
   (mid.length?'<details><summary>'+w("stops",{n:mid.length})+' · '+dur(g.arr-g.dep)+'</summary><ul>'+mid.map(function(s){return '<li><span>'+hm(s.arr)+'</span><span>'+esc(nm(s.s))+'</span></li>'}).join("")+'</ul></details>':"")+
   '<div class="pt"><b>'+hm(g.arr)+'</b><strong>'+esc(nm(g.to))+'</strong>'+(g.trTo?'<span class="trk">'+esc(g.trTo)+'</span>':'<span></span>')+'</div></div>';
  if(i<legs.length-1)out+='<div class="xfer">'+w("xfer",{s:'<b>'+esc(nm(g.to))+'</b>',m:Math.round((legs[i+1].dep-g.arr)/6e4)})+'</div>';
  return out}
 function chTxt(n){return n===0?w("ch0"):n===1?w("ch1"):w("chn",{n:n})}
+/* stationssluiting: vertrek- of aankomststation dicht op het reismoment */
+function slNote(S){if(!H.closed)return"";var o="";[S.a,S.b].forEach(function(id){var c=H.closed(id,S.when);if(!c)return;o+='<div class="slnote card" role="status">🔒 '+(c.pb?w("sl",{s:esc(nm(id)),p:esc(nm(c.pb))}):w("sl0",{s:esc(nm(id))}))+'</div>'});return o}
 function show(S){if(S&&H.withNx)return H.withNx(new Date(S.when),function(){return show0(S)});return show0(S)}
 function show0(S){var E=$("res");if(!S){E.innerHTML="";return}
  var n=H.get();if(!n.ln.length){E.innerHTML='<div class="empty card">'+w("empty")+'</div>';return}
- if(!S.R.length){E.innerHTML='<div class="empty card">'+w("none")+'</div>'+moreBtns();bindMore();return}
- E.innerHTML=S.R.map(function(j,i){var km=Math.round(j.legs.reduce(function(a,g){return a+H.tripKm(g)},0));
+ var SL=slNote(S);
+ if(!S.R.length){E.innerHTML=SL+'<div class="empty card">'+w("none")+'</div>'+moreBtns();bindMore();return}
+ E.innerHTML=SL+S.R.map(function(j,i){var km=Math.round(j.legs.reduce(function(a,g){return a+H.tripKm(g)},0));
   return '<div class="adv'+(i===OPEN?" open":"")+'"><button type="button" data-i="'+i+'" aria-expanded="'+(i===OPEN)+'"><div class="tm">'+hm(j.dep)+'<span>→</span>'+hm(j.arr)+'</div><div class="du"><b>'+dur(j.arr-j.dep)+'</b>'+chTxt(j.ch)+'</div>'+
    '<div class="chips">'+j.legs.map(function(g){return lab(g.line,g.nr)}).join('<i>›</i>')+'<i>· '+w("km",{k:km})+'</i></div></button>'+
    (i===OPEN?'<div class="det">'+j.legs.map(function(g,k){return legHtml(g,k,j.legs)}).join("")+tkLink(j)+'<div class="map" id="mp"></div></div>':"")+'</div>'}).join("")+moreBtns();

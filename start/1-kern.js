@@ -8,7 +8,7 @@ var s0=ls("hsstart4");if(s0&&(s0.nl||s0.fr))L=s0;
 var ST={operationeel:{c:"#1fd38a",l:"Operationeel",lf:"Opérationnel",nl:"Operationeel — geen actuele storingen op het netwerk",fr:"Opérationnel — aucune perturbation sur le réseau"},
 storing:{c:"#ff4136",l:"Storing",lf:"Perturbation",nl:"Storing — vertragingen op het netwerk",fr:"Perturbation — retards sur le réseau"},
 werkzaamheden:{c:"#f5941f",l:"Werkzaamheden",lf:"Travaux",nl:"Werkzaamheden — aangepaste dienstregeling",fr:"Travaux — horaires adaptés"},
-staking:{c:"#b980ff",l:"Staking",lf:"Grève",nl:"Staking — minder of geen treinen",fr:"Grève — trafic réduit ou interrompu"},
+staking:{c:"#b980ff",l:"Staking",lf:"Grève",nl:"Staking — minder of geen treinen",fr:"Grève — trafic réduit ou interrompu"},stationssluiting:{c:"#ff8a3d",l:"Stationssluiting",lf:"Fermeture de gare",nl:"Station tijdelijk gesloten",fr:"Gare temporairement fermée"},
 informatie:{c:"#4d7cff",l:"Informatie",lf:"Information",nl:"Informatie — reisinformatie voor HS-reizigers",fr:"Information — information voyageurs CFH"},
 nacht:{c:"#5b7cff",l:"Nachtonderbreking",lf:"Interruption de nuit",nl:"Nachtonderbreking — vannacht rijden er geen treinen",fr:"Interruption de nuit — pas de trains cette nuit"}};
 var cfg=ls("hs_status3")||{type:"operationeel",nl:"",fr:""};if(!ST[cfg.type])cfg={type:"operationeel",nl:"",fr:""};

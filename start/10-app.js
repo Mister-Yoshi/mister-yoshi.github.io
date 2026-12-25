@@ -26,7 +26,7 @@
     abo: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 10h6M7 14h4"/><circle cx="16.5" cy="12" r="1.8"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', pauze: '<path d="M9 6v12M15 6v12"/>', go: '<path d="M8 5l8 7-8 7"/>'
   };
-  var LAB = { storing: ["Storing", "Perturbation"], werkzaamheden: ["Werkzaamheden", "Travaux"], staking: ["Staking", "Grève"], informatie: ["Informatie", "Information"], nacht: ["Nachtonderbreking", "Interruption de nuit"] };
+  var LAB = { storing: ["Storing", "Perturbation"], werkzaamheden: ["Werkzaamheden", "Travaux"], staking: ["Staking", "Grève"], stationssluiting: ["Stationssluiting", "Fermeture de gare"], informatie: ["Informatie", "Information"], nacht: ["Nachtonderbreking", "Interruption de nuit"] };
   var lab = function (t) { var x = LAB[t] || ["Storing", "Perturbation"]; return F() ? x[1] : x[0]; };
   var svg = function (k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ico[k] + "</svg>"; };
   var NAV = {

@@ -46,7 +46,7 @@
     if (NETP) return NETP;
     NETP = new Promise(function (res, rej) {
       if (window.HS && HS.net) return res();
-      var s = document.createElement("script"); s.src = "hs-net.js?v=20261224a"; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "hs-net.js?v=20261225a"; s.onload = res; s.onerror = rej; document.head.appendChild(s);
     }).then(function () { return HS.net.load(); });
     NETP.catch(function () { NETP = null; });
     return NETP;

@@ -104,8 +104,8 @@ h3{margin:0 0 10px;font-size:12.5px;color:var(--dm);font-weight:700;letter-spaci
 <nav class="mtab" id="mtab" aria-label="HS Social"><button type="button" data-m="cat"></button><button type="button" data-m="edit"></button><button type="button" data-m="share"></button></nav>
 <div class="rec" id="rec" hidden></div>
 <div class="lock" id="lock" hidden><span class="hsk" style="justify-content:center" aria-hidden="true"><i></i><i></i><i></i></span><h1>HS Social</h1><p id="lockp"></p><a class="btn" href="hs_diensten.html" id="lockb"></a></div>
-<script src="hs-de.js?v=20261225c20261224b"></script>
-<script src="hs-net.js?v=20261224a"></script><script src="hs-impact.js?v=20261223a"></script><script src="hs-meldkaart.js?v=20261224c"></script>
+<script src="hs-de.js?v=20261225d"></script>
+<script src="hs-net.js?v=20261225a"></script><script src="hs-impact.js?v=20261225a"></script><script src="hs-meldkaart.js?v=20261225a"></script>
 <script>
 /* HS Social: beeldstudio voor sociale media (HS-dienst, achter de personeelslogin van HS Diensten).
    Alles wordt getekend op een <canvas> (betrouwbaar opslaan als PNG). Gegevens: HS-net (stations, lijnen, materieel, dienstregeling) en de HS-status. */
@@ -187,7 +187,7 @@ function base(sub,opt){opt=opt||{};if(!opt.noNet)bgFill();
 /* ---------- sjablonen ---------- */
 var TPL={};
 /* 1. storing en werkzaamheden (uit de HS-status) */
-var STT={operationeel:["HS rijdt normaal","La CFH circule normalement","#3fd99a","Goed nieuws","Bonne nouvelle"],storing:["Storing","Perturbation","#ff5a4e","Storing","Perturbation"],werkzaamheden:["Werkzaamheden","Travaux","#ffc917","Werkzaamheden","Travaux"],staking:["Staking","Grève","#ff5a4e","Staking","Grève"],nacht:["Nachtonderbreking","Interruption de nuit","#6f97ff","Let op","Attention"],informatie:["Informatie","Information","#6f97ff","Informatie","Information"]};
+var STT={operationeel:["HS rijdt normaal","La CFH circule normalement","#3fd99a","Goed nieuws","Bonne nouvelle"],storing:["Storing","Perturbation","#ff5a4e","Storing","Perturbation"],werkzaamheden:["Werkzaamheden","Travaux","#ffc917","Werkzaamheden","Travaux"],staking:["Staking","Grève","#ff5a4e","Staking","Grève"],stationssluiting:["Station gesloten","Gare fermée","#ff8a3d","Let op","Attention"],nacht:["Nachtonderbreking","Interruption de nuit","#6f97ff","Let op","Attention"],informatie:["Informatie","Information","#6f97ff","Informatie","Information"]};
 TPL.st0={opts:function(){var s=HST||{},t=s.type||"operationeel";return sel("type",TX("Soort","Type"),Object.keys(STT).map(function(k){return[k,TX(STT[k][0],STT[k][1])]}),O("type",t))+inp("ti",TX("Titel (NL)","Titre (NL)"),O("ti",""),TX(STT[O("type",t)][0],""),"nl")+inp("tif",TX("Titel (FR)","Titre (FR)"),O("tif",""),STT[O("type",t)][1],"fr")+
   area("tx",TX("Tekst (NL)","Texte (NL)"),O("tx",""),(S.tl==="de"&&HS.deFree?(s.de||HS.deFree(s.type||"informatie","",true)):s.nl)||TX("Bijvoorbeeld: tussen A en B rijden geen treinen.",""),"nl")+area("txf",TX("Tekst (FR)","Texte (FR)"),O("txf",""),s.fr||"","fr")+'<small class="h">'+esc(TX("Leeg = de tekst uit de HS-status.","Vide = le texte du statut CFH."))+'</small>'},
  cap:function(){var t=O("type",(HST||{}).type||"operationeel");return P((O("ti","")||STT[t][0])+": "+(O("tx","")||(S.tl==="de"&&HS.deFree?HS.deFree((HST&&HST.type)||"informatie","",true,HST&&HST.de):"")||(HST&&HST.nl)||""),(O("tif","")||STT[t][1])+" : "+(O("txf","")||(HST&&HST.fr)||""))+" #HS #Hoggynesië"},

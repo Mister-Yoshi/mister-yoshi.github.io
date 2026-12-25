@@ -757,6 +757,16 @@ Nieuw ontwerp: groot venster met links de stappen (1 soort als vijf schuine HS-t
 - Informatie zonder bericht wordt niet opgeslagen; bij wisselen van soort maakt de tekst zichzelf opnieuw.
 - **Meerdere stations**: bij *Op station(s)* voeg je met *＋ Nog een station* meer stations toe. De status krijgt `ats` (lijst) en `at` (het eerste station, voor oudere pagina's). De rekenmotor maakt per station een eigen storing met hetzelfde soort, gevolg en eindtijd; lijnkaart, reisinformatie, Insta-generator en Discord tonen alle stations.
 
+### Stationssluiting (tijdelijk)
+
+Zesde soort in Storingsbeheer (🔒, oranje `#ff8a3d`): het **hele station** gaat dicht.
+- Kies een of meer stations, **Meteen** (met eindtijd of onbekend) of **Vooruit plannen** (begin en heropening verplicht), een reden en de **pendelbus**.
+- Pendelbus: per gesloten station wordt het dichtstbijzijnde open station waar HS-treinen stoppen voorgesteld (`HS.net.pbFor`), te wijzigen in de lijst, of helemaal uit te zetten (`nopb`).
+- Status in de Worker: `type: "stationssluiting"`, `ats`/`at`, altijd `mode: "ds"`, optioneel `from` (gepland), `until`, `pb: {gesloten: pendelstation}`, `nopb`. Geen trajecten, lijnen of vertraging. *Opgelost* of het einde = meteen weer open (geen afbouw, `hsRecover`).
+- Rekenmotor: treinen rijden op de gewone tijden door zonder te stoppen (`om.sl`); begint of eindigt een rit in het gesloten station, dan een halte eerder/later. **De pendelbus rijdt net zo vaak als de treinen**: per trein die er zou stoppen één bus (`pbus`). Komt de trein eerst langs het pendelstation, dan vertrekt de bus 3 min na aankomst naar het gesloten station; komt hij daarna, dan is de bus 4 min voor vertrek bij de trein.
+- `HS.net.closed(id, t)` geeft de sluiting van een station op tijd t. Borden: oranje melding *Station gesloten tot …* met de pendelbus en daaronder de pendelbussen; dotmatrixbord in de band; informatiescherm als eerste bericht; andere stations: balk en "Stopt niet in …". Reisplanner: melding bij een gesloten vertrek- of aankomststation. Lijnkaart: station grijs met 🔒.
+- Tests: `tests/run.js` (motor), `tests/sluiting.mjs` (Worker), `tests/sluiting-ui.js` (venster, borden, planner).
+
 ## HS-abonnementen
 
 Persoonlijke abonnementen met een **Aztec-code die elke 30 seconden wisselt** (een screenshot werkt dus niet).

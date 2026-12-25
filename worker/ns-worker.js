@@ -660,7 +660,7 @@ async function handle(req, env, ctx) {
     }
     if (q.has("hsstatus")) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
-      const TYPES = ["operationeel", "storing", "werkzaamheden", "staking", "nacht", "informatie"]; // informatie = alleen een bericht, treinen rijden gewoon // nacht = nachtonderbreking (geen uitval, geen afbouw)
+      const TYPES = ["operationeel", "storing", "werkzaamheden", "staking", "nacht", "informatie", "stationssluiting"]; // stationssluiting = hele station(s) dicht, treinen rijden door, pendelbus // informatie = alleen een bericht, treinen rijden gewoon // nacht = nachtonderbreking (geen uitval, geen afbouw)
       if (req.method === "POST") {
         const code = env.DIENSTEN_CODE;
         if (!code) return out({ ok: false, error: "nocode" }, 500);
@@ -679,11 +679,17 @@ async function handle(req, env, ctx) {
           if (Array.isArray(b.hsl)) st.hsl = b.hsl.filter((h) => typeof h === "string" && /^[A-Za-z0-9 _-]{1,10}$/.test(h)).slice(0, 12); // afgesloten HSL/LGV-lijnen
           const u = +b.until; if (u && u > Date.now() && u < Date.now() + 90 * 864e5) st.until = Math.round(u);
           if (typeof b.r === "string" && /^[a-z]{1,10}$/.test(b.r)) st.r = b.r; // gekozen reden
+          if (b.type === "stationssluiting") { // altijd op station(s): treinen rijden door zonder te stoppen; meteen of vooruit gepland (from); pendelbus naar een open station
+            const f = +b.from; if (f && f > Date.now() && f < Date.now() + 90 * 864e5 && (!st.until || f < st.until)) st.from = Math.round(f);
+            if (b.pb && typeof b.pb === "object") { const P = {}; Object.keys(b.pb).slice(0, 12).forEach((k) => { if (id(k) && id(b.pb[k]) && k !== b.pb[k]) P[k] = b.pb[k]; }); if (Object.keys(P).length) st.pb = P; }
+            if (b.nopb) st.nopb = 1;
+          }
           if (b.type === "nacht") { const f = +b.from; if (f && f > Date.now() - 864e5 && f < (st.until || Date.now() + 2 * 864e5)) st.from = Math.round(f); } // begin van de nachtonderbreking
           if (id(b.at)) st.at = b.at; // storing / werkzaamheden / staking op één station
           if (Array.isArray(b.ats)) { const A = [...new Set(b.ats.filter(id))].slice(0, 12); if (A.length) { st.ats = A; st.at = A[0]; } } // of op meerdere stations (at = de eerste, voor oudere pagina's)
-          if ((b.mode === "ds" || b.mode === "ux") && st.at) st.mode = b.mode; // station(s): treinen rijden door zonder te stoppen / geen treinen
-          if (b.mode === "vt" && b.type !== "staking") { st.mode = "vt"; st.dl = Math.max(1, Math.min(180, Math.round(+b.dl || 10))); if (b.vr) st.vr = 1; } // vertraging i.p.v. uitval
+          if (b.type === "stationssluiting") { if (!st.at) return out({ ok: false, error: "station" }, 400); st.mode = "ds"; delete st.dis; delete st.hsl; delete st.ln; }
+          else if ((b.mode === "ds" || b.mode === "ux") && st.at) st.mode = b.mode; // station(s): treinen rijden door zonder te stoppen / geen treinen
+          if (b.mode === "vt" && b.type !== "staking" && b.type !== "stationssluiting") { st.mode = "vt"; st.dl = Math.max(1, Math.min(180, Math.round(+b.dl || 10))); if (b.vr) st.vr = 1; } // vertraging i.p.v. uitval
         }
         let prev = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "" };
         if (prev.until && Date.now() > prev.until && !prev.rec) prev = prev.type === "nacht" || prev.type === "informatie" ? { type: "operationeel", nl: "", fr: "" } : hsRecover(prev, prev.until);
@@ -1531,6 +1537,7 @@ const PUSH_ST = {
   werkzaamheden: ["Werkzaamheden", "Travaux", "Aangepaste dienstregeling", "Horaires adaptés", "Bauarbeiten", "Geänderter Fahrplan"],
   staking: ["Staking", "Grève", "Minder of geen treinen", "Trafic réduit ou interrompu", "Streik", "Weniger oder keine Züge"],
   nacht: ["Nachtonderbreking", "Interruption de nuit", "Vannacht rijden er geen treinen", "Pas de trains cette nuit", "Nachtunterbrechung", "In dieser Nacht fahren keine Züge"],
+  stationssluiting: ["Stationssluiting", "Fermeture de gare", "Station tijdelijk gesloten", "Gare temporairement fermée", "Bahnhofsschließung", "Bahnhof vorübergehend geschlossen"],
   informatie: ["Informatie", "Information", "Reisinformatie voor HS-reizigers", "Information voyageurs CFH", "Information", "Reiseinformation für HE-Reisende"],
 };
 function pushText(st, lang) {
@@ -1597,6 +1604,7 @@ async function pushOne(v, s, payload) {
    de vertraging neemt af en rond "norm" is alles weer normaal. Duur: storing 30 min, werkzaamheden 20, staking 60,
    bij vertraging minstens 2× de vertraging. */
 function hsRecover(st, end) {
+  if (st && st.type === "stationssluiting") return { type: "operationeel", nl: "", fr: "" }; // station weer open: geen afbouw, treinen stoppen meteen weer
   const base = { storing: 30, werkzaamheden: 20, staking: 60 }[st.type] || 30;
   const R = Math.max(base, st.mode === "vt" ? 2 * (+st.dl || 10) : 0);
   const norm = end + R * 6e4;
@@ -1917,6 +1925,7 @@ async function dcCheck(env) {
 // HS-storing / werkzaamheden / staking / opgelost als bericht in Discord (kanaal DISCORD_INFO_CHANNEL_ID, anders het systeemkanaal)
 const DC_HS = {
   storing: ["🔴 Storing", 0xf23f43, "🔴 Perturbation", "🔴 Störung"], werkzaamheden: ["🟠 Werkzaamheden", 0xf0b232, "🟠 Travaux", "🟠 Bauarbeiten"], staking: ["🟣 Staking", 0x9b59b6, "🟣 Grève", "🟣 Streik"],
+  stationssluiting: ["🔒 Stationssluiting", 0xff8a3d, "🔒 Fermeture de gare", "🔒 Bahnhofsschließung"],
   nacht: ["🌙 Nachtonderbreking", 0x5865f2, "🌙 Interruption de nuit", "🌙 Nachtunterbrechung"], informatie: ["🔵 Informatie", 0x1f4e8c, "🔵 Information", "🔵 Information"], operationeel: ["🟢 Weer normaal", 0x23a55a, "🟢 Retour à la normale", "🟢 Wieder normal"],
 };
 /* Discord-berichten over de HS-status in één taal (nl | fr | de), in te stellen in HS-Diensten › Instellingen */
@@ -1925,7 +1934,7 @@ const DC_TX = {
   fr: { rec: "🟡 Résolu · les retards diminuent", vv: "⚪ Information expirée", st: "Gare", sts: "Gares", tr: "Tronçon", ln: "Lignes", hsl: "LGV fermée", vt: "Retard", ds: "Les trains passent sans s’arrêter", van: "À partir de", tot: "Prévu jusqu’à", gt: "Valable jusqu’à", wn: "Retour à la normale", rond: "vers ", ok: "Aucune perturbation sur le réseau CFH.", net: "Réseau CFH", loc: "fr-BE" },
   de: { rec: "🟡 Behoben · Verspätungen nehmen ab", vv: "⚪ Information abgelaufen", st: "Bahnhof", sts: "Bahnhöfe", tr: "Strecke", ln: "Linien", hsl: "SFS gesperrt", vt: "Verspätung", ds: "Die Züge fahren ohne Halt durch", van: "Ab", tot: "Voraussichtlich bis", gt: "Gilt bis", wn: "Wieder normal", rond: "gegen ", ok: "Keine aktuellen Störungen im HE-Netz.", net: "HE-Netz", loc: "de-DE" },
 };
-const DC_DEF = { storing: "Störung im HE-Netz.", werkzaamheden: "Bauarbeiten im HE-Netz.", staking: "Streik bei der HE: Es fahren weniger oder keine Züge.", nacht: "Nachtunterbrechung: In dieser Nacht fahren keine Züge.", informatie: "Information der HE." };
+const DC_DEF = { storing: "Störung im HE-Netz.", werkzaamheden: "Bauarbeiten im HE-Netz.", staking: "Streik bei der HE: Es fahren weniger oder keine Züge.", nacht: "Nachtunterbrechung: In dieser Nacht fahren keine Züge.", informatie: "Information der HE.", stationssluiting: "Bahnhof vorübergehend geschlossen: Die Züge fahren ohne Halt durch, ein Pendelbus fährt zum nächsten HE-Bahnhof." };
 async function dcHsStatus(env, st, prev) {
   const ch = String(env.DISCORD_INFO_CHANNEL_ID || env.DISCORD_CHANNEL_ID || "").trim();
   if (!env.DISCORD_BOT_TOKEN || !ch || !env.HS_KV) return;
