@@ -61,8 +61,8 @@
     var P = pend(v), I = P ? P.items : v.items || [], B = P && "beg" in P ? P.beg : v.beg, E = P && "end" in P ? P.end : v.end, now = Date.now(), h = "<ol>";
     if (B) h += row(null, "be", W("Aanmelden", "Prise de service"), "", F() ? B.anf || B.an : B.an, B.t, B.t < now);
     I.forEach(function (i) {
-      if (i.k === "rit" || i.k === "ps" || i.k === "ns") h += row(i, i.k, (cat(i.c) + " " + i.nr).trim(), i.k === "ps" ? W("meerijden", "en voyageur") : i.k === "ns" ? (/^NS\b/.test(i.op || "") ? "NS" : String(i.op || "").split(/\s+/)[0] || "NS") : "", nm(i) + " → " + nm(i, true) + (i.sp ? " · " + W("spoor", "voie") + " " + i.sp : ""), i.t0, i.t1 < now);
-      else h += row(i, i.k, i.k === "pz" ? W("Pauze", "Pause") : W("Reserve", "Réserve"), "", nm(i) + " · " + (i.k === "pz" ? Math.round((i.t1 - i.t0) / 6e4) + " min" : W("tot", "jusqu’à") + " " + hm(i.t1)), i.t0, i.t1 < now);
+      if (i.k === "rit" || i.k === "ps" || i.k === "ns") h += row(i, i.k, (cat(i.c) + " " + i.nr).trim(), i.k === "ps" || i.pg ? W("meerijden", "en voyageur") : i.k === "ns" ? (/^NS\b/.test(i.op || "") ? "NS" : String(i.op || "").split(/\s+/)[0] || "NS") : "", nm(i) + " → " + nm(i, true) + (i.sp ? " · " + W("spoor", "voie") + " " + i.sp : ""), i.t0, i.t1 < now);
+      else h += row(i, i.k, i.k === "pz" ? W("Pauze", "Pause") : W("Reserve", "Réserve"), /^NS:/.test(i.a || "") ? "NS" : "", (nm(i) ? nm(i) + " · " : "") + (i.k === "pz" ? Math.round((i.t1 - i.t0) / 6e4) + " min" : W("tot", "jusqu’à") + " " + hm(i.t1)), i.t0, i.t1 < now);
     });
     var L1 = I[I.length - 1];
     if (E) h += row(null, "be", W("Uit dienst", "Fin de service"), "", F() ? E.anf || E.an : E.an, E.t, E.t < now);

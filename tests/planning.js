@@ -216,6 +216,51 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await F.click('#mpd [data-d="' + dK(5) + '"]'); const mv = await F.locator("#mpm").innerText();
   ok(/Vrij/.test(mv) && /Kerstavond/.test(mv) && !/Akkoord, ik accepteer/.test(mv), "Mijn planning: vrije dag met notitie, zonder Akkoord-knop");
 
+  // ---------- 7. NS-stations in de planning: los van HS-net, met (nep-)NS-gegevens via de Worker-routes ----------
+  const dN = dK(12), iso = (hm) => { const d = new Date(dN + "T" + hm + ":00"), o = -d.getTimezoneOffset(), z = (n) => String(Math.abs(n)).padStart(2, "0"); return dN + "T" + hm + ":00" + (o < 0 ? "-" : "+") + z(Math.floor(Math.abs(o) / 60)) + z(Math.abs(o) % 60); };
+  const NSQ = [];
+  const routeNS = async (r) => { const u = r.request().url();
+    if (/workers\.dev/.test(u) && /[?&](stations=1|station=|journey=)/.test(u) && !/hsrooster|hspers/.test(u)) { NSQ.push(u);
+      const body = /stations=1/.test(u) ? { stations: [{ c: "ASN", n: "Assen", l: "NL", u: "8400050" }, { c: "ZL", n: "Zwolle", l: "NL", u: "8400747" }, { c: "GN", n: "Groningen", l: "NL", u: "8400263" }] }
+        : /journey=/.test(u) ? { stops: [{ n: "Groningen", uic: "8400263", pd: iso("07:20") }, { n: "Assen", uic: "8400050", pa: iso("07:36"), pd: iso("07:37"), ptr: "2" }, { n: "Zwolle", uic: "8400747", pa: iso("08:30"), ptr: "11" }], ln: "IC5" }
+        : { payload: { departures: [{ plannedDateTime: iso("07:37"), direction: "Rotterdam Centraal", plannedTrack: "2", product: { number: "537", lineNumber: "IC5", categoryCode: "IC", operatorName: "NS" } }] } };
+      return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) }); }
+    return route(r); };
+  const cG = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  await cG.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); } catch (e) {} }, ADM);
+  await cG.route(/^(?!http:\/\/127\.0\.0\.1)/, routeNS);
+  const G = await cG.newPage(); G.on("pageerror", (e) => errs.push("planning NS: " + e.message));
+  await G.goto(base + "hs_diensten.html"); await G.waitForTimeout(1200);
+  await G.evaluate((d) => HSPlanning.edit("", d), dN); await G.waitForSelector('#pld [data-pid="HS-102"]'); await G.click('#pld [data-pid="HS-102"]');
+  await G.waitForSelector('#pld .plnet [data-net="ns"]');
+  ok(await G.locator('#pld .plnet [data-net="hs"][aria-pressed="true"]').count() >= 1, "NS: schakelaar HS-stations / NS-stations, standaard HS");
+  await G.click('#pld .plnet:not(.sm) [data-net="ns"]'); await G.waitForSelector('#plst[list="plnsl"]');
+  ok(await G.locator("#plnsl").count() === 1 && await G.locator("#plnsl option").count() === 3 && await G.locator('#plnsl option[value="' + first.n + '"]').count() === 0, "NS: de stationslijst bevat alleen NS-stations");
+  await G.fill("#plst", "Assen"); await G.fill("#pltm", "07:30"); await G.dispatchEvent("#plst", "change"); await G.waitForSelector("#pld [data-dep]", { timeout: 6000 });
+  ok(/IC5/.test(await G.locator("#pld .pldp").innerText()) && NSQ.some((u) => /station=ASN/.test(u) && /dateTime=/.test(u)), "NS: echte NS-vertrekken op de gekozen dag en tijd (met lijnnummer van NS)");
+  await G.click('#pld [data-dep="0"]'); await G.waitForSelector("#pld [data-off]");
+  ok(/Zwolle · 08:30/.test(await G.locator("#pld .plch").innerText()), "NS: uitstappen met de echte aankomsttijd");
+  await G.click('#pld [data-off="0"]');
+  ok(/IC5 537/.test(await G.locator("#pld ol.pli").innerText()) && await G.locator("#pld ol.pli li.nsr").count() === 1, "NS: NS-trein als dienstrit in de dienst");
+  // meerijden met een NS-trein
+  await G.click('#pld [data-k="ps"]'); await G.click('#pld .plnet:not(.sm) [data-net="ns"]'); await G.fill("#plst", "Assen"); await G.fill("#pltm", "07:30"); await G.dispatchEvent("#plst", "change"); await G.waitForSelector("#pld [data-dep]");
+  // pauze zonder station
+  await G.click('#pld [data-k="pz"]'); await G.fill("#plst", ""); await G.fill("#pltm", "09:00"); await G.click("#pld [data-addx]");
+  ok(/Pauze · 30 min/.test(await G.locator("#pld ol.pli").innerText()), "pauze zonder station");
+  // uit dienst op een NS-station
+  await G.click('#pld .plnet.sm [data-enet="e"][data-net="ns"]'); await G.fill("#ples", "Zwolle"); await G.dispatchEvent("#ples", "change"); await G.waitForTimeout(200);
+  await shot(G, "planning-ns.png");
+  await G.click("#pld [data-save]"); await G.waitForSelector("#pld .pc", { timeout: 8000 });
+  const vN = (await (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify({ token: ADM, op: "list", d: dN }) }), env, wctx)).json()).list.find((x) => x.pid === "HS-102");
+  const nsI = vN && vN.items.find((i) => i.k === "ns"), pzI = vN && vN.items.find((i) => i.k === "pz");
+  ok(nsI && nsI.a === "NS:ASN" && nsI.b === "NS:ZL" && nsI.c === "IC5" && nsI.nr === "537" && nsI.sp === "2" && nsI.sp2 === "11", "opgeslagen: NS-rit met NS-codes, lijnnummer en sporen (" + JSON.stringify(nsI || {}).slice(0, 120) + ")");
+  ok(pzI && pzI.an === "" && vN.end && vN.end.a === "NS:ZL" && vN.end.an === "Zwolle", "opgeslagen: pauze zonder station en uit dienst op NS-station Zwolle");
+  ok(!JSON.stringify(M.get("hsnet-v1")).includes("Zwolle"), "HS-net is niet aangeraakt");
+  // meerijden met NS: de Worker bewaart pg
+  const sv7 = await (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify({ token: ADM, op: "save", d: dK(13), pid: "HS-102", rev: 0, items: [{ k: "ns", pg: 1, nr: "537", c: "IC5", op: "NS", a: "NS:ASN", an: "Assen", b: "NS:ZL", bn: "Zwolle", t0: Date.parse(dK(13) + "T10:00:00"), t1: Date.parse(dK(13) + "T11:00:00") }] }) }), env, wctx)).json();
+  const v7 = (await (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify({ token: ADM, op: "list", d: dK(13) }) }), env, wctx)).json()).list.find((x) => x.pid === "HS-102");
+  ok(sv7.ok && v7 && v7.items[0].pg === 1, "Worker: meerijden met een NS-trein (pg) blijft bewaard");
+
   ok(!errs.length, "geen fouten op de pagina's" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close(); srv.close(); globalThis.fetch = realFetch;
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd");

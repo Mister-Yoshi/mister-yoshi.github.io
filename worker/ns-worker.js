@@ -898,7 +898,7 @@ async function handle(req, env, ctx) {
     if (q.has("journey")) {
       const nr = (q.get("journey") || "").replace(/\D/g, "");
       if (!nr) return out({ error: 400 }, 400);
-      const r = await xf(API + "/v2/journey?train=" + nr, H);
+      const r = await xf(API + "/v2/journey?train=" + nr + nsDT(q), H); /* ?dateTime=: een trein op een andere dag (Planning) */
       if (!r.ok) return bron(out, r);
       const j = await rjson(r);
       if (q.get("raw") === "1") return out(j, 200, 30);
@@ -1062,7 +1062,7 @@ async function handle(req, env, ctx) {
     const NJ = Math.max(1, Math.min(30, parseInt(q.get("n") || "8", 10) || 8));
     const SK = q.get("stock");
     const r = await xf(
-      "https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/departures?" + (UIC ? "uicCode=" + UIC + "&maxJourneys=14" : "station=" + ST + "&maxJourneys=" + NJ),
+      "https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/departures?" + (UIC ? "uicCode=" + UIC + "&maxJourneys=14" : "station=" + ST + "&maxJourneys=" + NJ) + nsDT(q), /* ?dateTime=: vertrekken vanaf een gekozen tijd (Planning) */
       H
     );
     if (!r.ok) return bron(out, r);
@@ -2778,6 +2778,8 @@ async function rkApi(env, b, req) {
    - Aanvraag (collega): req { why, x, wh, st: open|done, fb } met fb = terugval (15 min, of 5 min voor de volgende rit als dat eerder is).
    Collega's zien alleen hun eigen dienst (vandaag en morgen); plannen en bijsturen alleen de beheerder. Alles komt in log. */
 const RS_DAY = /^\d{4}-\d{2}-\d{2}$/, RS_WHY = ["rit", "uitval", "mat", "stop", "tijd", "bevoegd", "anders"];
+/* ?dateTime= voor NS (vertrekken en tussenhaltes op een gekozen dag): alleen een nette ISO-tijd, anders niets */
+function nsDT(q) { const v = String(q.get("dateTime") || ""); return /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?([+-]\d\d:?\d\d|Z)?$/.test(v) ? "&dateTime=" + encodeURIComponent(v) : ""; }
 function rsTxt(x, m) { return String(x == null ? "" : x).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, m); }
 function rsDay(off) { return new Date(Date.parse(hsToday() + "T12:00:00Z") + (off || 0) * 864e5).toISOString().slice(0, 10); }
 function rsItems(a) {
@@ -2789,7 +2791,8 @@ function rsItems(a) {
     if (!(t0 > 0 && t1 >= t0 && t1 - t0 <= 16 * 36e5)) return "items";
     const it = { k, t0, t1, a: rsTxt(x.a, 40), an: rsTxt(x.an, 60), anf: rsTxt(x.anf, 60) };
     if (k === "rit" || k === "ps") { Object.assign(it, { nr: rsTxt(x.nr, 12), b: rsTxt(x.b, 40), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf, 60), sp: rsTxt(x.sp, 8), c: rsTxt(x.c, 10) }); /* treinnummer mag leeg (lijnen zonder eerste treinnummer) */ if (!it.an || !it.bn) return "items"; }
-    else if (k === "ns") { Object.assign(it, { nr: rsTxt(x.nr, 12), c: rsTxt(x.c, 10), op: rsTxt(x.op, 30), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf || x.bn, 60), sp: rsTxt(x.sp, 8), sp2: rsTxt(x.sp2, 8), mat: rsTxt(x.mat, 30) }); if (!it.an || !it.bn) return "items"; } // echte trein (reisdag van treinposities.nl via de bladwijzerknop in Planning), apart van HS
+    else if (k === "ns") { Object.assign(it, { nr: rsTxt(x.nr, 12), c: rsTxt(x.c, 10), op: rsTxt(x.op, 30), b: rsTxt(x.b, 40), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf || x.bn, 60), sp: rsTxt(x.sp, 8), sp2: rsTxt(x.sp2, 8), mat: rsTxt(x.mat, 30) }); if (x.pg) it.pg = 1; /* pg = meerijden als reiziger in een echte (NS-)trein */ if (!it.an || !it.bn) return "items"; }
+    else if (k === "pz") { /* pauze mag zonder station */ } // echte trein (reisdag van treinposities.nl via de bladwijzerknop in Planning), apart van HS
     else if (!it.an) return "items";
     o.push(it);
   }
@@ -2833,9 +2836,9 @@ function rsPtx(kind, v, lang) {
   const B = P2 && "beg" in v.pend ? v.pend.beg : v.beg, E = P2 && "end" in v.pend ? v.pend.end : v.end;
   let wat = "";
   if (v.pend && v.pend.items) { const J = JSON.stringify, os = (v.items || []).map(J), n1 = v.pend.items.find((i) => os.indexOf(J(i)) < 0);
-    if (n1) wat = n1.k === "rit" || n1.k === "ns" ? ["Om {t} rij je {nr} naar {b}.", "À {t}, tu fais le {nr} vers {b}.", "Um {t} fährst du {nr} nach {b}."][L].replace("{t}", hm(n1.t0)).replace("{nr}", n1.nr).replace("{b}", nm(n1, true))
-      : n1.k === "pz" ? ["Vanaf {t}: pauze in {a}.", "À partir de {t} : pause à {a}.", "Ab {t}: Pause in {a}."][L].replace("{t}", hm(n1.t0)).replace("{a}", nm(n1))
-      : n1.k === "ps" ? ["Om {t} rij je mee met {nr} naar {b}.", "À {t}, tu voyages avec le {nr} vers {b}.", "Um {t} fährst du mit {nr} nach {b} mit."][L].replace("{t}", hm(n1.t0)).replace("{nr}", n1.nr).replace("{b}", nm(n1, true))
+    if (n1) wat = n1.k === "rit" || (n1.k === "ns" && !n1.pg) ? ["Om {t} rij je {nr} naar {b}.", "À {t}, tu fais le {nr} vers {b}.", "Um {t} fährst du {nr} nach {b}."][L].replace("{t}", hm(n1.t0)).replace("{nr}", n1.nr).replace("{b}", nm(n1, true))
+      : n1.k === "pz" ? (n1.an ? ["Vanaf {t}: pauze in {a}.", "À partir de {t} : pause à {a}.", "Ab {t}: Pause in {a}."][L] : ["Vanaf {t}: pauze.", "À partir de {t} : pause.", "Ab {t}: Pause."][L]).replace("{t}", hm(n1.t0)).replace("{a}", nm(n1))
+      : n1.k === "ps" || n1.k === "ns" ? ["Om {t} rij je mee met {nr} naar {b}.", "À {t}, tu voyages avec le {nr} vers {b}.", "Um {t} fährst du mit {nr} nach {b} mit."][L].replace("{t}", hm(n1.t0)).replace("{nr}", n1.nr).replace("{b}", nm(n1, true))
       : ["Vanaf {t}: reserve in {a}.", "À partir de {t} : réserve à {a}.", "Ab {t}: Reserve in {a}."][L].replace("{t}", hm(n1.t0)).replace("{a}", nm(n1));
     const e0 = v.end || null; if (E && (!e0 || e0.a !== E.a || e0.an !== E.an)) wat = (wat ? wat + " " : "") + ["Je dienst eindigt nu in {s} om {t}.", "Ton service se termine maintenant à {s} à {t}.", "Dein Dienst endet jetzt in {s} um {t}."][L].replace("{s}", L === 1 ? E.anf || E.an : E.an).replace("{t}", hm(E.t)); }
   const nx = (v.items || []).find((i) => i.k === "rit" && i.t0 > Date.now());

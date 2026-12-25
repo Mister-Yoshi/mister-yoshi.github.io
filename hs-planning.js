@@ -49,7 +49,21 @@
   function tnr(e) { return String(e.nr || (e.line && e.line.nr) || "").slice(0, 12); } // geen treinnummer in HS-net: dan het lijnnummer
   function stName(id, f) { var s = HS.net.st(id); return s ? (f ? s.nf || s.n : s.n) : id; }
   function stFind(q) { q = String(q || "").trim().toLowerCase(); if (!q) return null; var S = (HS.net.get() || {}).st || []; return S.filter(function (s) { return (s.n || "").toLowerCase() === q || (s.nf || "").toLowerCase() === q; })[0] || null; }
+  /* NS-stations en NS-treinen: los van HS-net, alleen echte NS-gegevens via de Worker (?stations, ?station=&dateTime=, ?journey=&dateTime=) */
+  var NSST = null, NSP = null;
+  function nsStations() {
+    if (NSP) return NSP;
+    NSP = fetch(TRAIN_API + "?stations=1").then(function (r) { return r.json(); }).then(function (j) { NSST = ((j && j.stations) || []).filter(function (x) { return x && x.c && x.n; }); draw(); return NSST; })
+      .catch(function () { NSP = null; NSST = NSST || []; draw(); return NSST; });
+    return NSP;
+  }
+  function nsFind(q) { q = String(q || "").trim().toLowerCase(); if (!q || !NSST) return null; return NSST.filter(function (x) { return x.n.toLowerCase() === q || x.c.toLowerCase() === q; })[0] || NSST.filter(function (x) { return (x.s || "").toLowerCase().split("|").indexOf(q) >= 0; })[0] || null; }
+  function isNs(id) { return /^NS:/.test(id || ""); }
+  function nsIso(t) { var d = new Date(t), o = -d.getTimezoneOffset(), p = function (n) { return String(Math.abs(n)).padStart(2, "0"); };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()) + ":00" + (o < 0 ? "-" : "+") + p(Math.floor(Math.abs(o) / 60)) + ":" + p(Math.abs(o) % 60); }
+  function nsT(v) { return v ? Date.parse(String(v).replace(/([+-]\d\d)(\d\d)$/, "$1:$2")) : NaN; }
   function isRit(i) { return i.k === "rit" || i.k === "ps" || i.k === "ns"; } // ps = passagieren: meerijden als reiziger; ns = echte trein (treinposities), apart van HS
+  function nsTag(i) { return i && isNs(i.a) ? '<span class="plns">NS</span>' : ''; } // pauze of reserve op een NS-station
   function opTag(i) { var o = String(i.op || "").trim(); return /^NS\b/.test(o) ? "NS" : o.split(/\s+/)[0] || W("echte trein", "train réel"); } // korte vervoerder: NS, DB, Arriva …
   function endSt(i) { return isRit(i) ? { id: i.b, n: i.bn, nf: i.bnf } : { id: i.a, n: i.an, nf: i.anf }; }
   function bName(x) { return x ? (F() ? x.anf || x.an : x.an) : ""; }
@@ -76,6 +90,10 @@
       "#pld .plend{display:grid;grid-template-columns:auto minmax(0,1fr) 120px auto;gap:10px;align-items:end}#pld .plend .ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#16305f}#pld .plend input{width:100%;max-width:none}#pld .plend .std{font-size:12px;color:#5fe5ad;font-weight:700;padding-bottom:10px;white-space:nowrap}" +
       "#pld .plchk{border-radius:12px;padding:10px 12px;font-size:14px;background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.45)}#pld .plchk.ok{background:rgba(31,211,138,.1);border-color:rgba(31,211,138,.45)}#pld .plchk.bad{background:rgba(255,65,54,.1);border-color:rgba(255,65,54,.5)}#pld .plchk b{display:block}#pld .plchk .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#pld .plchk .sug{border-color:rgba(155,107,255,.6);background:rgba(155,107,255,.14);font-weight:700}" +
       "#pld .pltab button[data-k=ps][aria-pressed=true]{background:rgba(155,107,255,.3);border-color:#9b6bff}" +
+      "#pld .plnet{display:flex;gap:4px;background:#0c1630;border:1px solid var(--ln);border-radius:14px;padding:4px}#pld .plnet button{flex:1;border:0;border-radius:10px;min-height:38px;font-weight:800;background:transparent;color:#9fb0cf;display:flex;gap:7px;align-items:center;justify-content:center}" +
+      "#pld .plnet button[data-net=hs][aria-pressed=true]{background:#4d7cff;color:#fff}#pld .plnet button[data-net=ns][aria-pressed=true]{background:#ffc917;color:#060b18}#pld .plnet button[data-net=ns][aria-pressed=true] img{filter:brightness(0)}" +
+      "#pld .plnet.sm{display:inline-flex;padding:2px;border-radius:9px;vertical-align:middle;margin-left:6px}#pld .plnet.sm button{min-height:24px;padding:0 9px;font-size:11.5px;border-radius:7px}" +
+      "#pld .plnsl{background:#ffc917;color:#060b18;border-radius:5px;padding:0 6px;font-weight:800}" +
       "#pld ol.pli li.dn{opacity:.5}#pld ol.pli li.nw{box-shadow:inset 3px 0 #ffc917}#pld ol.pli li.pz{color:#ffcf70}#pld ol.pli li.rs{color:#cfd9ef;font-style:italic}#pld ol.pli .tm{font:600 12.5px 'IBM Plex Mono',ui-monospace,monospace;color:#cfd9ef}" +
       "#pld ol.pli .x{width:30px;height:30px;padding:0;border-radius:9px;font-size:13px}#pld .pc .pa{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}#pld .pc .pa button{font-size:13.5px}" +
       "#pld .plg{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dm);border-top:1px solid var(--ln);padding-top:8px}#pld .plg span{font-family:'IBM Plex Mono',ui-monospace,monospace;color:#cfd9ef;margin-right:6px}" +
@@ -114,7 +132,7 @@
     if (!LIST) draw();
     return api({ op: "list", d: DAY }).then(function (j) {
       if (!j.ok) { MSG = errTx(j); BAD = true; LIST = LIST || []; draw(); return; }
-      LIST = j.list || []; INBOX = j.inbox || []; NOW = j.now || Date.now(); if (VIEW === "ov") draw();
+      LIST = j.list || []; INBOX = j.inbox || []; NOW = j.now || Date.now(); if (VIEW === "ov" || (VIEW === "ed" && ED && !ED.had)) draw();
       if (window.dzRooster) dzRooster(INBOX);
     }).catch(function () { MSG = W("Geen verbinding met de Worker.", "Pas de connexion avec le Worker."); BAD = true; LIST = LIST || []; draw(); });
   }
@@ -163,12 +181,12 @@
   function firstChg(v) { var p = v.pend; if (!p || !p.items) return Infinity; var o = JSON.stringify; for (var i = 0; i < p.items.length; i++) if (!v.items[i] || o(v.items[i]) !== o(p.items[i])) return p.items[i].t0; return Infinity; }
   function rows(items, other, lock, beg, end) {
     var now = Date.now(), o = JSON.stringify, oth = (other || []).map(o);
-    var be = function (x, nl, fr) { return x ? '<li class="be' + (x.t < now && DAY === today() ? " dn" : "") + '"><span class="tm">' + hm(x.t) + '</span><span>' + esc(W(nl, fr)) + ' · ' + esc(bName(x)) + '</span><span></span></li>' : ""; };
+    var be = function (x, nl, fr) { return x ? '<li class="be' + (x.t < now && DAY === today() ? " dn" : "") + '"><span class="tm">' + hm(x.t) + '</span><span>' + esc(W(nl, fr)) + ' · ' + esc(bName(x)) + nsTag(x) + '</span><span></span></li>' : ""; };
     return '<ol class="pli">' + be(beg, "Aanmelden", "Prise de service") + items.map(function (i, k) {
       var cls = (i.t1 < now && DAY === today() ? "dn " : "") + (other && oth.indexOf(o(i)) < 0 ? "nw " : "") + (i.k === "pz" ? "pz" : i.k === "res" ? "rs" : i.k === "ps" ? "ps" : i.k === "ns" ? "nsr" : "");
-      var tx = isRit(i) ? '<b>' + esc((i.c ? i.c + " " : "") + i.nr) + '</b>' + (i.k === "ps" ? '<span class="pltg">' + esc(W("meerijden", "voyage")) + '</span>' : '') + (i.k === "ns" ? '<span class="plns" title="' + esc(i.op || "") + '">' + esc(opTag(i)) + '</span>' : '') + ' ' + esc(iName(i)) + ' → ' + esc(iName(i, true)) + (i.sp ? ' · ' + W("spoor ", "voie ") + esc(i.sp) : '') + (i.k === "ns" && i.mat ? ' · ' + esc(i.mat) : '')
-        : i.k === "pz" ? W("Pauze", "Pause") + ' · ' + esc(iName(i)) + ' · ' + Math.round((i.t1 - i.t0) / 6e4) + ' min'
-        : W("Reserve", "Réserve") + ' · ' + esc(iName(i)) + ' · ' + W("tot ", "jusqu’à ") + hm(i.t1);
+      var tx = isRit(i) ? '<b>' + esc((i.c ? i.c + " " : "") + i.nr) + '</b>' + (i.k === "ps" || i.pg ? '<span class="pltg">' + esc(W("meerijden", "voyage")) + '</span>' : '') + (i.k === "ns" ? '<span class="plns" title="' + esc(i.op || "") + '">' + esc(opTag(i)) + '</span>' : '') + ' ' + esc(iName(i)) + ' → ' + esc(iName(i, true)) + (i.sp ? ' · ' + W("spoor ", "voie ") + esc(i.sp) : '') + (i.k === "ns" && i.mat ? ' · ' + esc(i.mat) : '')
+        : i.k === "pz" ? W("Pauze", "Pause") + (i.an ? ' · ' + esc(iName(i)) + nsTag(i) : '') + ' · ' + Math.round((i.t1 - i.t0) / 6e4) + ' min'
+        : W("Reserve", "Réserve") + ' · ' + esc(iName(i)) + nsTag(i) + ' · ' + W("tot ", "jusqu’à ") + hm(i.t1);
       var del = lock === "ed" ? (ED && ED.bij && i.t0 <= now ? '<span aria-label="vast">🔒</span>' : '<button type="button" class="x" data-del="' + k + '" aria-label="' + esc(W("Weghalen", "Retirer")) + '">✕</button>') : '';
       return '<li class="' + cls.trim() + '"><span class="tm">' + hm(i.t0) + '</span><span>' + tx + '</span>' + del + '</li>' + (lock === "ed" ? warn(items, k) : '');
     }).join("") + be(end, "Uit dienst", "Fin de service") + '</ol>';
@@ -208,14 +226,14 @@
 
   /* ---------- dienst samenstellen / bijsturen ---------- */
   function edit(pid, d) {
-    if (d && d !== DAY) DAY = d;
+    if (d && d !== DAY) { DAY = d; LIST = null; load(); } // andere dag: de lijst van die dag ophalen (wie al ingepland is)
     var v = pid && (LIST || []).concat(INBOX).filter(function (x) { return x.pid === pid && x.d === DAY; })[0];
     var base = v ? (v.pend && v.pend.st === "open" && v.pend.items ? v.pend.items : v.items) : [];
     var po = v && v.pend && v.pend.st === "open" && v.pend.items, B = v ? (po && "beg" in v.pend ? v.pend.beg : v.beg) : null, E = v ? (po && "end" in v.pend ? v.pend.end : v.end) : null;
     ED = { pid: v ? v.pid : "", nm: v ? v.nm : "", rev: v ? v.rev : 0, items: JSON.parse(JSON.stringify(base)), bij: !!(v && DAY === today() && !v.vrij), had: !!v, x: "", vrij: "", vx: v && v.vrij ? v.vx || "" : "",
       beg: B ? Object.assign({}, B) : null, end: E ? Object.assign({}, E) : null, bAuto: !B, eAuto: !E, sp: v ? spOf(v.pid) : "" };
     if (v && !B && !E) ends();
-    ADD = { k: "rit", st: "", tm: "", deps: null, pick: null, dur: 30, t1: "" }; addDefaults();
+    ADD = { k: "rit", net: "hs", st: "", tm: "", deps: null, pick: null, dur: 30, t1: "" }; addDefaults();
     VIEW = "ed"; MSG = ""; BAD = false; draw(); net().then(function () { if (VIEW === "ed") { if (ED.beg && !ED.beg.a) { var b = stObj(ED.beg.an); if (b) ED.beg = Object.assign(b, { t: ED.beg.t }); } if (ED.end && !ED.end.a) { var e = stObj(ED.end.an); if (e) ED.end = Object.assign(e, { t: ED.end.t }); } addDefaults(); draw(); } }).catch(function () { MSG = W("HS-net kon niet laden.", "Le réseau CFH n’a pas pu être chargé."); BAD = true; draw(); });
   }
   function last() { return ED.items[ED.items.length - 1] || null; }
@@ -224,7 +242,9 @@
     return !!((PERS || []).filter(function (p) { return p.pid === pid; })[0] || {}).ik; }
   function noMe() { return ADM() && !(window.PERM && PERM.pid) && PERS && !PERS.some(function (p) { return p.ik; }); } // hoofdcode, maar nog geen "Dit ben ik"
   function spOf(pid) { return ((PERS || []).filter(function (p) { return p.pid === pid; })[0] || {}).sp || ""; }
-  function stObj(name) { var s = window.HS && HS.net && HS.net.get() ? stFind(name) : null; return s ? { a: s.id, an: s.n, anf: s.nf || s.n } : name ? { a: "", an: name, anf: name } : null; }
+  function stObj(name, net) {
+    if (net === "ns") { var n = nsFind(name); return n ? { a: "NS:" + n.c, an: n.n, anf: n.n } : name ? { a: "", an: name, anf: name } : null; } // NS-station: alleen uit de NS-lijst
+    var s = window.HS && HS.net && HS.net.get() ? stFind(name) : null; return s ? { a: s.id, an: s.n, anf: s.nf || s.n } : name ? { a: "", an: name, anf: name } : null; }
   /* begin en eind automatisch: standplaats (of het eerste/laatste station), 15 min voor de eerste en 10 min na de laatste rit; met de hand aangepast = blijft staan */
   function ends() {
     var f = ED.items[0], l = last(); if (!f) return;
@@ -235,7 +255,7 @@
   }
   /* een trein om te passagieren van→naar, vertrek na "na"; voor = uiterlijk aankomen (optioneel) */
   function ride(from, to, na, voor) {
-    if (!from || !to || !(window.HS && HS.net && HS.net.get())) return null;
+    if (!from || !to || isNs(from) || isNs(to) || !(window.HS && HS.net && HS.net.get())) return null; // passagiers-voorstel alleen binnen HS-net
     var D = HS.net.departures(from, new Date(na), 40) || [], best = null;
     D.forEach(function (e) { if (best || e.pass || e.np || e.x || !e.trip || !e.trip.stops) return; var S = e.trip.stops;
       for (var k = e.j + 1; k < S.length; k++) if (S[k].s === to && !S[k].ps) { var arr = HS.net.ms(e.trip, S[k].arr); if (!voor || arr <= voor) best = { e: e, k: k, arr: arr }; return; } });
@@ -263,15 +283,47 @@
   }
   function endRow(k, x) {
     var nl = k === "b" ? "Aanmelden in" : "Uit dienst in", fr = k === "b" ? "Prise de service à" : "Fin de service à", isSp = ED.sp && x && bName(x).toLowerCase() === String(ED.sp).toLowerCase();
-    return '<div class="plend"><span class="ico" aria-hidden="true">' + (k === "b" ? "▶" : "■") + '</span><label class="abf"><span>' + esc(W(nl, fr)) + '</span><input id="pl' + k + 's" list="plstl" autocomplete="off" value="' + esc(bName(x)) + '"></label><label class="abf"><span>' + esc(W("Om", "À")) + '</span><input id="pl' + k + 't" type="time" value="' + (x ? hhmm(x.t) : "") + '"></label><span class="std">' + (isSp ? esc(W("= standplaats", "= résidence")) : "") + '</span></div>';
+    var nn = ED[k + "Net"] || (x && isNs(x.a) ? "ns" : "hs");
+    return '<div class="plend"><span class="ico" aria-hidden="true">' + (k === "b" ? "▶" : "■") + '</span><label class="abf"><span>' + esc(W(nl, fr)) + ' <span class="plnet sm" role="group">' + netBtns("data-enet=\"" + k + "\"", nn) + '</span></span><input id="pl' + k + 's" list="' + (nn === "ns" ? "plnsl" : "plstl") + '" autocomplete="off" value="' + esc(bName(x)) + '"></label><label class="abf"><span>' + esc(W("Om", "À")) + '</span><input id="pl' + k + 't" type="time" value="' + (x ? hhmm(x.t) : "") + '"></label><span class="std">' + (isSp ? esc(W("= standplaats", "= résidence")) : "") + '</span></div>';
   }
+  function netBtns(attr, cur) { return [["hs", W("HS", "CFH")], ["ns", "NS"]].map(function (x) { return '<button type="button" ' + attr + ' data-net="' + x[0] + '" aria-pressed="' + (cur === x[0]) + '">' + esc(x[1]) + '</button>'; }).join(""); }
+  function nsList() { return NSST ? '<datalist id="plnsl">' + NSST.map(function (x) { return '<option value="' + esc(x.n) + '">'; }).join("") + '</datalist>' : ''; }
   function hhmm(t) { var d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
   function at(tm) { return new Date(DAY + "T" + (tm || "00:00")).getTime(); }
-  function addDefaults() { var l = last(); if (l) { var e = endSt(l); ADD.st = F() ? e.nf || e.n : e.n; ADD.tm = hhmm(l.t1); } else { ADD.tm = ADD.tm || (DAY === today() ? hhmm(Date.now() + 10 * 6e4) : "06:00"); } ADD.deps = null; ADD.pick = null; if (ADD.st && window.HS && HS.net && HS.net.get()) deps(); }
+  function addDefaults() { var l = last(); if (l) { var e = endSt(l); ADD.st = F() ? e.nf || e.n : e.n; ADD.tm = hhmm(l.t1); if (e.id) ADD.net = isNs(e.id) ? "ns" : "hs"; if (ADD.net === "ns") nsStations(); } else { ADD.tm = ADD.tm || (DAY === today() ? hhmm(Date.now() + 10 * 6e4) : "06:00"); } ADD.deps = null; ADD.pick = null; if (ADD.st && (ADD.net === "ns" ? NSST : window.HS && HS.net && HS.net.get())) deps(); }
   function deps() {
+    if (ADD.net === "ns") return nsDeps();
     var s = stFind(ADD.st); if (!s) { ADD.deps = []; return; }
     var D = HS.net.departures(s.id, new Date(at(ADD.tm)), 14) || [];
     ADD.deps = D.filter(function (e) { return !e.pass && !e.np && e.trip && e.trip.stops; }).slice(0, 12);
+  }
+  /* NS-vertrekken op de gekozen dag en tijd (echte NS-gegevens; zonder data: geen lijst) */
+  function nsDeps() {
+    var s = nsFind(ADD.st); if (!s) { ADD.deps = []; return; }
+    var t = at(ADD.tm), key = s.c + "|" + t; ADD.nsk = key; ADD.deps = null; ADD.nsErr = false;
+    fetch(TRAIN_API + "?station=" + encodeURIComponent(s.c) + "&n=20&stock=0&dateTime=" + encodeURIComponent(nsIso(t))).then(function (r) { return r.json(); }).then(function (j) {
+      if (ADD.nsk !== key) return; var D = j && j.payload && j.payload.departures;
+      if (!Array.isArray(D)) { ADD.deps = []; ADD.nsErr = true; draw(); return; }
+      ADD.deps = D.map(function (d) { var p = d.product || {}; return { ns: 1, st: s, pt: nsT(d.plannedDateTime), nr: String(p.number || ""), ln: p.lineNumber || p.categoryCode || "", op: p.operatorName || "NS", dest: d.direction || "", tr: d.plannedTrack || "", x: !!d.cancelled }; })
+        .filter(function (e) { return e.pt && e.nr; }).slice(0, 14); draw();
+    }).catch(function () { if (ADD.nsk !== key) return; ADD.deps = []; ADD.nsErr = true; draw(); });
+  }
+  /* tussenhaltes van een NS-trein (waar uitstappen), met echte aankomsttijden */
+  function nsPick(e) {
+    ADD.pick = { ns: 1, e: e, stops: null }; draw(); var pk = ADD.pick;
+    fetch(TRAIN_API + "?journey=" + encodeURIComponent(e.nr) + "&dateTime=" + encodeURIComponent(nsIso(e.pt))).then(function (r) { return r.json(); }).then(function (j) {
+      if (ADD.pick !== pk) return; var S = (j && j.stops) || [], i0 = -1;
+      S.forEach(function (x, i) { if (i0 < 0 && (x.uic && x.uic === e.st.u || x.n.toLowerCase() === e.st.n.toLowerCase())) i0 = i; });
+      pk.stops = i0 < 0 ? [] : S.slice(i0 + 1).filter(function (x) { return x.pa && !x.x; }).map(function (x) { var n = NSST && NSST.filter(function (z) { return z.u && z.u === x.uic; })[0];
+        return { n: x.n, c: n ? n.c : "", arr: nsT(x.pa), tr: x.ptr || "" }; });
+      draw();
+    }).catch(function () { if (ADD.pick !== pk) return; pk.stops = []; draw(); });
+  }
+  function addNs(k) {
+    var p = ADD.pick, e = p.e, x = p.stops[k]; if (!x) return;
+    ED.items.push({ k: "ns", pg: ADD.k === "ps" ? 1 : 0, nr: e.nr, c: e.ln, op: e.op, a: "NS:" + e.st.c, an: e.st.n, anf: e.st.n, b: x.c ? "NS:" + x.c : "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr, sp2: x.tr });
+    if (!ED.items[ED.items.length - 1].pg) delete ED.items[ED.items.length - 1].pg;
+    ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); var kk = ADD.k; addDefaults(); ADD.k = kk; MSG = ""; draw();
   }
   function warn(items, k) {
     if (!k) return ""; var p = items[k - 1], c = items[k], pe = endSt(p).id, gap = Math.round((c.t0 - p.t1) / 6e4);
@@ -301,19 +353,29 @@
     // onderdelen
     var net1 = window.HS && HS.net && HS.net.get(), S1 = net1 ? (net1.st || []) : [];
     h += '<section class="plsec"><h4>' + esc(W("Dienst", "Service")) + (ED.items.length ? ' · ' + hm(ED.beg ? ED.beg.t : ED.items[0].t0) + '–' + hm(ED.end ? ED.end.t : last().t1) : '') + '</h4>' +
-      '<datalist id="plstl">' + S1.map(function (s) { return '<option value="' + esc(F() ? s.nf || s.n : s.n) + '">'; }).join("") + '</datalist>' +
+      '<datalist id="plstl">' + S1.map(function (s) { return '<option value="' + esc(F() ? s.nf || s.n : s.n) + '">'; }).join("") + '</datalist>' + nsList() +
       (ED.items.length ? endRow("b", ED.beg) + rows(ED.items, v && ED.bij ? v.items : null, "ed", ED.beg, ED.end) + checks() + endRow("e", ED.end) : '<p class="abnote">' + esc(W("Nog leeg. Voeg hieronder ritten, pauzes of reserve toe. Aanmelden en uit dienst komen dan vanzelf op de standplaats.", "Encore vide. Ajoute ci-dessous des trains, des pauses ou de la réserve. La prise et la fin de service se mettent sur la résidence.")) + '</p>') + '</section>';
     // toevoegen
     var net0 = window.HS && HS.net && HS.net.get(), S = net0 ? (net0.st || []) : [];
     h += '<section class="plsec"><h4>' + esc(W("Toevoegen", "Ajouter")) + '</h4><div class="pltab" role="group">' + [["rit", W("Rit", "Train")], ["ps", W("Passagieren", "Voyager")], ["pz", W("Pauze", "Pause")], ["res", W("Reserve", "Réserve")]].concat(ADM() ? [["tp", W("Reisdag inlezen", "Importer une journée")]] : []).map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (ADD.k === x[0]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div>' +
-      (ADD.k === "ps" ? '<p class="abmsg">' + esc(W("Meerijden als reiziger om op je plek te komen. Telt niet als dienstrit.", "Voyager comme passager pour rejoindre ton poste. Ne compte pas comme train de service.")) + '</p>' : '') + (ED.items.length ? '' : '<datalist id="plstl">' + S.map(function (s) { return '<option value="' + esc(F() ? s.nf || s.n : s.n) + '">'; }).join("") + '</datalist>');
+      (ADD.k === "ps" ? '<p class="abmsg">' + esc(W("Meerijden als reiziger om op je plek te komen. Telt niet als dienstrit.", "Voyager comme passager pour rejoindre ton poste. Ne compte pas comme train de service.")) + '</p>' : '') + (ED.items.length ? '' : '<datalist id="plstl">' + S.map(function (s) { return '<option value="' + esc(F() ? s.nf || s.n : s.n) + '">'; }).join("") + '</datalist>') +
+      (ADD.k !== "tp" ? '<div class="plnet" role="group" aria-label="' + esc(W("Stations", "Gares")) + '">' + netBtns("", ADD.net).replace('>' + esc(W("HS", "CFH")) + '<', '>' + esc(W("HS-stations", "Gares CFH")) + '<').replace('>NS<', '><img src="images/ns-logo-wit.png" alt="" height="12"> ' + esc(W("NS-stations", "Gares NS")) + '<') + '</div>' : '');
     if (ADD.k === "tp") {
       if (TPD) h += '<div class="pltpd"><b>' + esc(W(TPD.list.length + " echte treinen van " + dayTx(TPD.d), TPD.list.length + " vrais trains du " + dayTx(TPD.d))) + '</b><small>' + esc(TPD.list.slice(0, 4).map(function (x) { return x.t0 + " " + x.an + " → " + x.bn; }).join(" · ") + (TPD.list.length > 4 ? " …" : "")) + '</small>' +
         '<div class="plrow">' + (tpPast() && !ED.had ? tpPick() : '') + '<button type="button" class="abnew" data-tp="1">' + esc(W("Dienst maken", "Créer le service")) + '</button><button type="button" data-tpx="1">' + esc(W("Weggooien", "Abandonner")) + '</button></div></div>';
       else h += '<p class="abmsg">' + esc(W("Zo zet je een reisdag van treinposities.nl in de planning: sleep de knop hieronder één keer naar je bladwijzerbalk. Open daarna je deellink (“ritten van” een dag) en klik op de bladwijzer. HS-Diensten opent met de echte treinen van die dag.", "Pour planifier une journée de treinposities.nl : glisse une fois le bouton ci-dessous dans ta barre de favoris. Ouvre ensuite ton lien (« ritten van » d’une journée) et clique sur le favori. CFH Services s’ouvre avec les vrais trains de ce jour.")) + '</p>' +
         '<div class="plrow"><a class="pltpbm" href="' + esc(BM) + '" draggable="true">📥 ' + esc(W("HS reisdag", "CFH journée")) + '</a><button type="button" data-tpc="1">' + esc(W("Code kopiëren", "Copier le code")) + '</button></div>' +
         '<p class="abnote" style="margin:0">' + esc(W("De ritten worden in je eigen browser gelezen; er gaat niets naar een server en de deelcode wordt niet gebruikt. Op een telefoon: kopieer de code en maak er zelf een bladwijzer van.", "Les trajets sont lus dans ton propre navigateur ; rien ne part vers un serveur et le code de partage n’est pas utilisé. Sur téléphone : copie le code et crée toi-même un favori.")) + '</p>';
-    } else if (!net0) h += '<p class="abnote">' + T("HS-net laden…", "Chargement du réseau…") + '</p>';
+    } else if (ADD.net === "ns" && !NSST) h += '<p class="abnote">' + esc(W("NS-stations laden…", "Chargement des gares NS…")) + '</p>';
+    else if (ADD.net === "ns" && !NSST.length) h += '<p class="abnote bad">' + esc(W("Geen live data: de NS-stations konden niet geladen worden.", "Pas de données en direct : impossible de charger les gares NS.")) + '</p>';
+    else if (ADD.net === "ns" && (ADD.k === "rit" || ADD.k === "ps")) {
+      h += '<div class="plrow"><label class="abf"><span>' + esc(W("Vanaf NS-station", "Depuis la gare NS")) + '</span><input id="plst" list="plnsl" autocomplete="off" value="' + esc(ADD.st) + '"></label><label class="abf" style="flex:0 1 130px"><span>' + esc(W("Vanaf", "À partir de")) + '</span><input id="pltm" type="time" value="' + esc(ADD.tm) + '"></label></div>';
+      var P0 = ADD.pick;
+      if (P0 && P0.ns) h += '<p class="abmsg">' + esc(W("Uitstappen in:", "Descendre à :")) + ' <b>' + esc(P0.e.ln + " " + P0.e.nr) + '</b> · ' + hm(P0.e.pt) + '</p>' + (P0.stops === null ? '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>' : P0.stops.length ? '<div class="plch">' + P0.stops.map(function (x, i) { return '<button type="button" data-off="' + i + '">' + esc(x.n) + ' · ' + hm(x.arr) + '</button>'; }).join("") + '<button type="button" data-unpick="1">' + esc(W("Andere trein", "Autre train")) + '</button></div>' : '<p class="abnote bad">' + esc(W("Geen live data over de haltes van deze trein.", "Pas de données sur les arrêts de ce train.")) + ' <button type="button" data-unpick="1">' + esc(W("Andere trein", "Autre train")) + '</button></p>');
+      else if (ADD.st && !nsFind(ADD.st)) h += '<p class="abnote bad">' + esc(W("NS-station niet gevonden. Kies het uit de lijst.", "Gare NS introuvable. Choisis-la dans la liste.")) + '</p>';
+      else if (ADD.st && ADD.deps === null) h += '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>';
+      else if (ADD.deps) h += ADD.deps.length ? '<div class="pldp">' + ADD.deps.map(function (e, i) { return '<button type="button" data-dep="' + i + '"' + (e.x ? ' class="x"' : '') + '><span class="tm">' + hm(e.pt) + '</span><span><b class="plnsl">' + esc(e.ln) + '</b> ' + esc(e.nr) + ' → ' + esc(e.dest) + (e.x ? ' · ' + esc(W("rijdt niet", "supprimé")) : '') + '</span>' + (e.tr ? '<span class="sp">' + esc(e.tr) + '</span>' : '<span></span>') + '</button>'; }).join("") + '</div>' : '<p class="abnote">' + esc(ADD.nsErr ? W("Geen live data van NS.", "Pas de données NS en direct.") : W("Geen vertrekken gevonden rond deze tijd.", "Aucun départ trouvé vers cette heure.")) + '</p>';
+    } else if (ADD.net !== "ns" && !net0) h += '<p class="abnote">' + T("HS-net laden…", "Chargement du réseau…") + '</p>';
     else if (ADD.k === "rit" || ADD.k === "ps") {
       h += '<div class="plrow"><label class="abf"><span>' + esc(W("Vanaf station", "Depuis la gare")) + '</span><input id="plst" list="plstl" autocomplete="off" value="' + esc(ADD.st) + '"></label><label class="abf" style="flex:0 1 130px"><span>' + esc(W("Vanaf", "À partir de")) + '</span><input id="pltm" type="time" value="' + esc(ADD.tm) + '"></label></div>';
       if (ADD.pick) {
@@ -323,7 +385,7 @@
       else if (ADD.deps) h += ADD.deps.length ? '<div class="pldp">' + ADD.deps.map(function (e, i) { return '<button type="button" data-dep="' + i + '"' + (e.x ? ' class="x"' : '') + '><span class="tm">' + hm(e.pt) + '</span><span><b>' + esc(HS.net.labT(e.line, e.nr, F()) + (e.line.cat === "HS" ? "" : " " + e.nr)) + '</b> → ' + esc(stName(e.dest, F())) + (e.x ? ' · ' + esc(W("rijdt niet", "supprimé")) : '') + '</span>' + (e.tr ? '<span class="sp">' + esc(e.tr) + '</span>' : '<span></span>') + '</button>'; }).join("") + '</div>' : '<p class="abnote">' + esc(W("Geen vertrekken gevonden rond deze tijd.", "Aucun départ trouvé vers cette heure.")) + '</p>';
     } else {
       var l = last(), dflt = l ? iName(l, true) : "";
-      h += '<div class="plrow"><label class="abf"><span>' + esc(W("Station", "Gare")) + '</span><input id="plst" list="plstl" autocomplete="off" value="' + esc(ADD.st || dflt) + '"></label><label class="abf" style="flex:0 1 130px"><span>' + esc(W("Van", "De")) + '</span><input id="pltm" type="time" value="' + esc(ADD.tm) + '"></label>' +
+      h += '<div class="plrow"><label class="abf"><span>' + esc(ADD.net === "ns" ? W("NS-station", "Gare NS") : W("Station", "Gare")) + (ADD.k === "pz" ? ' ' + esc(W("(mag leeg)", "(facultatif)")) : '') + '</span><input id="plst" list="' + (ADD.net === "ns" ? "plnsl" : "plstl") + '" autocomplete="off" value="' + esc(ADD.st == null ? dflt : ADD.st) + '" placeholder="' + esc(ADD.k === "pz" ? W("geen station", "sans gare") : "") + '"></label><label class="abf" style="flex:0 1 130px"><span>' + esc(W("Van", "De")) + '</span><input id="pltm" type="time" value="' + esc(ADD.tm) + '"></label>' +
         (ADD.k === "pz" ? '<label class="abf" style="flex:0 1 110px"><span>' + esc(W("Minuten", "Minutes")) + '</span><input id="pldur" type="number" min="5" max="180" inputmode="numeric" value="' + esc(ADD.dur) + '"></label>' : '<label class="abf" style="flex:0 1 130px"><span>' + esc(W("Tot", "À")) + '</span><input id="plt1" type="time" value="' + esc(ADD.t1) + '"></label>') +
         '<button type="button" class="abnew" data-addx="1">+ ' + esc(ADD.k === "pz" ? W("Pauze", "Pause") : W("Reserve", "Réserve")) + '</button></div>';
     }
@@ -374,10 +436,10 @@
     ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); var kk = ADD.k; addDefaults(); ADD.k = kk; MSG = ""; draw();
   }
   function addX() {
-    var s = stFind(($("plst") || {}).value), t0 = at(($("pltm") || {}).value), t1 = ADD.k === "pz" ? t0 + Math.max(5, Math.min(180, +($("pldur") || {}).value || 30)) * 6e4 : at(($("plt1") || {}).value);
-    if (!s) { MSG = W("Kies een station uit de lijst.", "Choisis une gare dans la liste."); BAD = true; draw(); return; }
+    var q = String(($("plst") || {}).value || "").trim(), ns = ADD.net === "ns", s = ns ? nsFind(q) : stFind(q), t0 = at(($("pltm") || {}).value), t1 = ADD.k === "pz" ? t0 + Math.max(5, Math.min(180, +($("pldur") || {}).value || 30)) * 6e4 : at(($("plt1") || {}).value);
+    if (!s && !(ADD.k === "pz" && !q)) { MSG = W("Kies een station uit de lijst.", "Choisis une gare dans la liste."); BAD = true; draw(); return; } // pauze mag zonder station
     if (!(t1 > t0)) { MSG = W("De eindtijd moet na de begintijd liggen.", "L’heure de fin doit suivre l’heure de début."); BAD = true; draw(); return; }
-    ED.items.push({ k: ADD.k, a: s.id, an: s.n, anf: s.nf || s.n, t0: t0, t1: t1 }); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); ADD.k = "rit"; addDefaults(); MSG = ""; draw();
+    ED.items.push(!s ? { k: "pz", a: "", an: "", anf: "", t0: t0, t1: t1 } : ns ? { k: ADD.k, a: "NS:" + s.c, an: s.n, anf: s.n, t0: t0, t1: t1 } : { k: ADD.k, a: s.id, an: s.n, anf: s.nf || s.n, t0: t0, t1: t1 }); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); ADD.k = "rit"; addDefaults(); MSG = ""; draw();
   }
   function save() {
     var b = $("pld").querySelector("[data-save]"); if (b) b.disabled = true;
@@ -415,10 +477,12 @@
     if (ds.sug) { var it = SUG[ds.sug]; if (!it) return; ED.items.push(it); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); if (ds.sug === "e" && ED.end && ED.end.t < it.t1 + 5 * 6e4) ED.end.t = it.t1 + 10 * 6e4; ends(); draw(); return; }
     if (ds.fixb) { var f0 = ED.items[0]; ED.beg = { a: f0.a, an: f0.an, anf: f0.anf, t: ED.beg ? Math.min(ED.beg.t, f0.t0) : f0.t0 - 15 * 6e4 }; ED.bAuto = false; draw(); return; }
     if (ds.fixe) { var l0 = endSt(last()); ED.end = { a: l0.id, an: l0.n, anf: l0.nf, t: ED.end ? Math.max(ED.end.t, last().t1) : last().t1 + 10 * 6e4 }; ED.eAuto = false; draw(); return; }
-    if (ds.k) { ADD.k = ds.k; if (ds.k !== "rit" && ds.k !== "ps") { var l = last(); ADD.st = l ? iName(l, true) : ADD.st; ADD.tm = l ? hhmm(l.t1) : ADD.tm; ADD.t1 = l ? hhmm(l.t1 + 2 * 36e5) : ""; } else addDefaults(); draw(); return; }
-    if (ds.dep) { ADD.pick = ADD.deps[+ds.dep]; draw(); return; }
+    if (ds.enet) { ED[ds.enet + "Net"] = ds.net; if (ds.net === "ns") nsStations(); draw(); return; }
+    if (ds.net && !ds.enet) { if (ADD.net !== ds.net) { ADD.net = ds.net; ADD.st = ""; ADD.deps = null; ADD.pick = null; if (ds.net === "ns") nsStations(); } draw(); return; }
+    if (ds.k) { ADD.k = ds.k; if (ds.k !== "rit" && ds.k !== "ps") { var l = last(); ADD.st = l ? iName(l, true) : ADD.st; if (l && endSt(l).id) ADD.net = isNs(endSt(l).id) ? "ns" : "hs"; ADD.tm = l ? hhmm(l.t1) : ADD.tm; ADD.t1 = l ? hhmm(l.t1 + 2 * 36e5) : ""; } else addDefaults(); draw(); return; }
+    if (ds.dep) { var dp = ADD.deps[+ds.dep]; if (dp && dp.ns) { nsPick(dp); return; } ADD.pick = dp; draw(); return; }
     if (ds.unpick) { ADD.pick = null; draw(); return; }
-    if (ds.off) { addRit(ADD.pick, +ds.off); return; }
+    if (ds.off) { if (ADD.pick && ADD.pick.ns) addNs(+ds.off); else addRit(ADD.pick, +ds.off); return; }
     if (ds.addx) { addX(); return; }
     if (ds.save) { save(); return; }
     if ("ek" in ds) { ED.vrij = ds.ek; MSG = ""; draw(); return; }
@@ -427,10 +491,10 @@
   }
   function change(e) {
     if (!ED || !ADD) return; var id = e.target.id;
-    if (/^pl[be][st]$/.test(id)) { var k = id[2], key = k === "b" ? "beg" : "end", cur = ED[key] || {}; if (id[3] === "s") { var o = stObj(e.target.value); if (o) ED[key] = Object.assign(o, { t: cur.t || (k === "b" ? ED.items[0].t0 - 15 * 6e4 : last().t1 + 10 * 6e4) }); }
+    if (/^pl[be][st]$/.test(id)) { var k = id[2], key = k === "b" ? "beg" : "end", cur = ED[key] || {}; if (id[3] === "s") { var o = stObj(e.target.value, ED[k + "Net"] || (cur.a && isNs(cur.a) ? "ns" : "hs")); if (o) ED[key] = Object.assign(o, { t: cur.t || (k === "b" ? ED.items[0].t0 - 15 * 6e4 : last().t1 + 10 * 6e4) }); }
       else if (e.target.value) ED[key] = Object.assign({}, cur, { t: at(e.target.value) }); ED[k === "b" ? "bAuto" : "eAuto"] = false; draw(); return; }
     if (id === "plst") ADD.st = e.target.value; else if (id === "pltm") ADD.tm = e.target.value; else if (id === "pldur") ADD.dur = e.target.value; else if (id === "plt1") ADD.t1 = e.target.value; else return;
-    if ((ADD.k === "rit" || ADD.k === "ps") && (id === "plst" || id === "pltm")) { ADD.pick = null; if (window.HS && HS.net && HS.net.get()) deps(); draw(); var f = $(id); if (f && id === "pltm") f.focus(); }
+    if ((ADD.k === "rit" || ADD.k === "ps") && (id === "plst" || id === "pltm")) { ADD.pick = null; if (ADD.net === "ns" ? NSST : window.HS && HS.net && HS.net.get()) deps(); draw(); var f = $(id); if (f && id === "pltm") f.focus(); }
   }
   window.HSPlanning = { open: open, edit: function (pid, d) { open(); edit(pid, d); }, load: load, bm: BM };
 })();

@@ -105,9 +105,9 @@
   const bn = (x) => (x ? (lang === "fr" ? x.anf || x.an : x.an) : "");
   function nextRit(items) { const now = Date.now(); return (items || []).find((i) => isRit(i) && i.t0 > now - 6e4) || null; }
   function li(i, cls, tag) {
-    const x = t(), sub = isRit(i) ? esc(nm(i) + " → " + nm(i, true)) + (i.sp ? " · <span>" + esc(x.sp + " " + i.sp) + "</span>" : "") + (i.k === "ps" ? " · <span>" + esc(x.meers) + "</span>" : "") + (i.k === "ns" && i.mat ? " · " + esc(i.mat) : "") : i.k === "pz" ? esc(nm(i) + " · " + Math.round((i.t1 - i.t0) / 6e4) + " min") : esc(nm(i)) + " · <span>" + esc(x.tot + " " + hm(i.t1)) + "</span>";
+    const x = t(), sub = isRit(i) ? esc(nm(i) + " → " + nm(i, true)) + (i.sp ? " · <span>" + esc(x.sp + " " + i.sp) + "</span>" : "") + (i.k === "ps" || i.pg ? " · <span>" + esc(x.meers) + "</span>" : "") + (i.k === "ns" && i.mat ? " · " + esc(i.mat) : "") : i.k === "pz" ? esc((nm(i) ? nm(i) + " · " : "") + Math.round((i.t1 - i.t0) / 6e4) + " min") : esc(nm(i)) + " · <span>" + esc(x.tot + " " + hm(i.t1)) + "</span>";
     const ti = isRit(i) ? (i.c && i.c !== "HST" ? i.c + " " : i.c === "HST" ? (lang === "fr" ? "TGV " : "HST ") : "") + i.nr : i.k === "pz" ? x.pz : x.res;
-    return "<li class='" + cls + (i.k === "ps" ? " ps" : i.k === "ns" ? " nsr" : "") + "'><b>" + esc(ti) + (i.k === "ps" ? "<span class='pt'>" + esc(x.meer) + "</span>" : "") + (i.k === "ns" ? "<span class='pt nst' title='" + esc(i.op || "") + "'>" + esc(opTag(i)) + "</span>" : "") + (tag ? "<span class='nk'>" + esc(tag) + "</span>" : "") + "</b><small>" + sub + "</small><span class='tm'>" + hm(i.t0) + "</span></li>";
+    return "<li class='" + cls + (i.k === "ps" ? " ps" : i.k === "ns" ? " nsr" : "") + "'><b>" + esc(ti) + (i.k === "ps" || i.pg ? "<span class='pt'>" + esc(x.meer) + "</span>" : "") + (i.k === "ns" ? "<span class='pt nst' title='" + esc(i.op || "") + "'>" + esc(opTag(i)) + "</span>" : "") + (tag ? "<span class='nk'>" + esc(tag) + "</span>" : "") + "</b><small>" + sub + "</small><span class='tm'>" + hm(i.t0) + "</span></li>";
   }
   function list(v) {
     const now = Date.now(), J = JSON.stringify, chg = hasPend(v), cur = v.items, nw = chg ? v.pend.items : cur, oldS = cur.map(J), nwS = nw.map(J), nx = nextRit(cur);
@@ -128,7 +128,7 @@
     const x = t(), now = Date.now(), p = v.pend, q = v.req;
     if (hasPend(v)) {
       const J = JSON.stringify, os = v.items.map(J), ns = p.items.map(J), gone = v.items.filter((i) => ns.indexOf(J(i)) < 0 && i.t1 > now), add = p.items.filter((i) => os.indexOf(J(i)) < 0);
-      const row = (i, o) => "<div" + (o ? " class='o'" : "") + "><span class='tm'>" + hm(i.t0) + "</span><span>" + (o ? "" : "<b>") + esc(isRit(i) ? i.nr + " " + nm(i) + " → " + nm(i, true) : i.k === "pz" ? x.pz + " · " + nm(i) : x.res + " · " + nm(i)) + (o ? "" : "</b>") + (!o && i.sp ? " · " + esc(x.sp + " " + i.sp) : "") + "</span></div>";
+      const row = (i, o) => "<div" + (o ? " class='o'" : "") + "><span class='tm'>" + hm(i.t0) + "</span><span>" + (o ? "" : "<b>") + esc(isRit(i) ? i.nr + " " + nm(i) + " → " + nm(i, true) : i.k === "pz" ? x.pz + (nm(i) ? " · " + nm(i) : "") : x.res + " · " + nm(i)) + (o ? "" : "</b>") + (!o && i.sp ? " · " + esc(x.sp + " " + i.sp) : "") + "</span></div>";
       const E0 = v.end, E1 = "end" in p ? p.end : v.end, endRow = E1 && (!E0 || E0.an !== E1.an || E0.t !== E1.t) ? "<div><span class='tm'>" + hm(E1.t) + "</span><span><b>" + esc(f(x.endc, { a: bn(E0) || "–", b: bn(E1) })) + "</b></span></div>" : "";
       return "<div class='ntc y anim'><div class='hd'><span class='ic'>🔁</span><div><b>" + esc(x.chg) + "</b><small><span>" + esc(x.by) + "</span> · " + hm(p.t) + "</small></div></div>" +
         (p.x ? "<div style='font-size:14px'><span>" + esc(x.note) + "</span>: " + esc(p.x) + "</div>" : "") + "<div class='swp'>" + gone.map((i) => row(i, 1)).join("") + add.map((i) => row(i, 0)).join("") + endRow + "</div>" +
