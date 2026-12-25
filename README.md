@@ -816,3 +816,11 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 - Per dag (vandaag + 6) wie werkt (op begintijd) en wie geen dienst heeft; zoeken op naam of station, filter op functie; aantikken = de hele dienst, alleen lezen.
 - De Worker stuurt alleen: ingekorte naam (voornaam + initiaal), functie, begin/eind en de ritten/pauzes/reserve van de geldende dienst. Niet: akkoord, logboek, aanvragen, open bijsturing, opmerkingen. Vrij en verlof = gewoon "geen dienst", zonder reden. Altijd zichtbaar (geen afschermen). Jezelf staat er niet in.
 - Tests: `tests/rooster.mjs` (Worker), `tests/dienstdeel.js` (scherm).
+
+## Overstappen volgens planning (HS In dienst)
+
+- In dienst met een dienst uit de planning: op de vertrektijd van elke volgende rit komt de overstap vanzelf in het logboek (geplande tijd, trein, opstap- en uitstapstation, label "volgens planning"), met een melding en **Ongedaan**. Ook als de app dicht was: bij openen wordt bijgewerkt. Meerijden en NS-ritten tellen mee. Code: `autoTick()` in `hs-rooster.js` (elke 20 s, bij terugkomen in de app en bij elke nieuwe planning).
+- Een pauze uit de planning start en stopt vanzelf (`S.p`/`S.pak`); een voorbije pauze komt er in één keer bij.
+- Nooit dubbel: je begintrein (vertrok rond het in dienst melden) telt niet als overstap; een overstap die je zelf binnen 10 minuten van de vertrektijd logde telt als gedaan; Ongedaan gemaakt komt niet terug (`S.apx`). Zonder begintrein wordt de eerste rit je trein (geen overstap).
+- Bijsturing telt pas na je akkoord (tot dan geldt de oude dienst).
+- Schakelaar **Overstappen volgens planning** onder "Volgende rit volgens je dienst" (standaard aan, per dienst; `S.aoff`). Niet in de Wear OS-app. Test: `tests/overstap-auto.js`.

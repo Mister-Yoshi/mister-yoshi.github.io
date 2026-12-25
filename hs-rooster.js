@@ -9,6 +9,7 @@
   "use strict";
   const X = {
     nl: { jd: "Jouw dienst", jdm: "Jouw dienst morgen", by: "door de bijsturing", nx: "Volgende rit volgens je dienst", sp: "spoor", pz: "Pauze", res: "Reserve", tot: "tot", end: "Einde dienst",
+      au: "Overstappen volgens planning", aud: "Overgestapt volgens planning", aup: "Pauze volgens planning", aupe: "Pauze voorbij volgens planning", undo: "Ongedaan", aun: "Ongedaan gemaakt",
       chg: "Je dienst is gewijzigd", ok: "Akkoord", nok: "Niet akkoord", okd: "Akkoord gegeven", okds: "de bijsturing ziet het", nokd: "Niet akkoord", nokds: "Tot de bijsturing opnieuw stuurt, rij je je oude dienst.",
       ask: "Bijsturing vragen", asks: "Wat is er aan de hand?", auto: "Gaat automatisch mee", sent: "Aanvraag verstuurd", open: "Aanvraag open", wait: "wacht op de bijsturing", fbk: "Geen reactie: volg je oorspronkelijke dienst",
       fbt: "tot de terugval om {t}", fbx: "Komt er geen reactie, dan volg je je oorspronkelijke dienst.", keep: "Geen wijziging", keeps: "De bijsturing laat je dienst zoals hij is.", send: "Versturen", close: "Sluiten", why: "Waarom niet akkoord?",
@@ -20,7 +21,7 @@
       R: { rit: ["Ik haal mijn volgende rit niet", "vertraging of te krappe overstap"], uitval: ["Mijn trein valt uit", "of rijdt niet verder"], mat: ["Probleem met het materieel", "defect, schade, niet rijklaar"], stop: ["Ik moet eerder stoppen", "onwel of iets thuis"], anders: ["Anders", "kort typen wat er is"] },
       N: { rit: ["Haal ik niet", "te weinig overstaptijd"], bevoegd: ["Niet bevoegd", "voor dit materieel of deze lijn"], tijd: ["Over mijn diensttijd", "de wijziging duurt te lang"], anders: ["Anders", "kort typen wat er is"] } },
     fr: { jd: "Ton service", jdm: "Ton service demain", by: "par la régulation", nx: "Prochain train selon ton service", sp: "voie", pz: "Pause", res: "Réserve", tot: "jusqu’à", end: "Fin de service",
-      chg: "Ton service a été modifié", ok: "D’accord", nok: "Pas d’accord", okd: "Accord donné", okds: "la régulation le voit", nokd: "Pas d’accord", nokds: "Tant que la régulation ne te renvoie rien, tu fais ton ancien service.",
+      au: "Changements selon le planning", aud: "Changement selon le planning", aup: "Pause selon le planning", aupe: "Fin de pause selon le planning", undo: "Annuler", aun: "Annulé", chg: "Ton service a été modifié", ok: "D’accord", nok: "Pas d’accord", okd: "Accord donné", okds: "la régulation le voit", nokd: "Pas d’accord", nokds: "Tant que la régulation ne te renvoie rien, tu fais ton ancien service.",
       ask: "Demander une régulation", asks: "Que se passe-t-il ?", auto: "Envoyé automatiquement", sent: "Demande envoyée", open: "Demande ouverte", wait: "en attente de la régulation", fbk: "Pas de réponse : suis ton service d’origine",
       fbt: "avant le repli à {t}", fbx: "Sans réponse, tu suis ton service d’origine.", keep: "Pas de changement", keeps: "La régulation garde ton service tel quel.", send: "Envoyer", close: "Fermer", why: "Pourquoi pas d’accord ?",
       anders: "Que se passe-t-il ? (bref)", err: "Échec. Réessaie.", nokw: "Ton ancien service reste valable jusqu’à une nouvelle régulation.", begin: "commence à {t} à {s}", note: "Explication",
@@ -38,7 +39,7 @@
     "Geen reactie: volg je oorspronkelijke dienst": "Keine Antwort: Folge deinem ursprünglichen Dienst", "Komt er geen reactie, dan volg je je oorspronkelijke dienst.": "Kommt keine Antwort, folgst du deinem ursprünglichen Dienst.",
     "Geen wijziging": "Keine Änderung", "De bijsturing laat je dienst zoals hij is.": "Die Disposition lässt deinen Dienst, wie er ist.", "Versturen": "Senden", "Sluiten": "Schließen", "Waarom niet akkoord?": "Warum nicht einverstanden?",
     "Wat is er? (kort)": "Was ist los? (kurz)", "Niet gelukt. Probeer het opnieuw.": "Hat nicht geklappt. Versuch es noch einmal.", "Je oude dienst blijft gelden tot de bijsturing opnieuw stuurt.": "Dein alter Dienst gilt, bis die Disposition neu disponiert.",
-    "Toelichting": "Erläuterung", "Ik haal mijn volgende rit niet": "Ich schaffe meine nächste Fahrt nicht", "vertraging of te krappe overstap": "Verspätung oder zu knapper Umstieg", "Mijn trein valt uit": "Mein Zug fällt aus",
+    "Toelichting": "Erläuterung", "Overstappen volgens planning": "Umstiege laut Planung", "Overgestapt volgens planning": "Umgestiegen laut Planung", "Pauze volgens planning": "Pause laut Planung", "Pauze voorbij volgens planning": "Pause vorbei laut Planung", "Ongedaan": "Rückgängig", "Ongedaan gemaakt": "Rückgängig gemacht", "Ik haal mijn volgende rit niet": "Ich schaffe meine nächste Fahrt nicht", "vertraging of te krappe overstap": "Verspätung oder zu knapper Umstieg", "Mijn trein valt uit": "Mein Zug fällt aus",
     "of rijdt niet verder": "oder fährt nicht weiter", "Probleem met het materieel": "Problem mit dem Fahrzeug", "defect, schade, niet rijklaar": "defekt, Schaden, nicht fahrbereit", "Ik moet eerder stoppen": "Ich muss früher aufhören",
     "onwel of iets thuis": "unwohl oder etwas zu Hause", "Anders": "Anderes", "kort typen wat er is": "kurz schreiben, was los ist", "Haal ik niet": "Schaffe ich nicht", "te weinig overstaptijd": "zu wenig Umstiegszeit",
     "Niet bevoegd": "Nicht berechtigt", "voor dit materieel of deze lijn": "für dieses Fahrzeug oder diese Linie", "Over mijn diensttijd": "Über meiner Dienstzeit", "de wijziging duurt te lang": "die Änderung dauert zu lange",
@@ -86,6 +87,12 @@
       ".rsacc{margin-top:4px;background:#e8213f;border-color:#e8213f;color:#fff}.rsacd{margin:4px 0 0;padding:10px 14px;border-radius:14px;background:rgba(62,224,161,.12);border:1px solid rgba(62,224,161,.4);color:#7ff0bf;font-weight:700}" +
       ".board.rsb{grid-template-columns:auto minmax(0,1fr) auto}.board.rsb small{grid-column:1/-1;font:600 11px Outfit,sans-serif;color:#8fa6d6;margin-bottom:-4px}" +
       ".rsr{display:flex;align-items:center;gap:14px}.rsr svg{width:72px;height:72px;transform:rotate(-90deg);flex:none}.rsr circle{fill:none;stroke-width:8}.rsr .bg{stroke:#1e3263}.rsr .fg{stroke:var(--blue);stroke-linecap:round;stroke-dasharray:201;transition:stroke-dashoffset 1s linear}" +
+      ".rsau{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid rgba(255,255,255,.1);padding-top:8px;margin-top:2px;font:600 13.5px Outfit,sans-serif;color:#cfd9ef}" +
+      ".rsau input{-webkit-appearance:none;appearance:none;flex:none;width:46px;height:27px;border-radius:99px;background:#2a3555;border:1px solid #33416a;position:relative;cursor:pointer;margin:0}.rsau input::after{content:'';position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .15s}" +
+      ".rsau input:checked{background:#3ee0a1;border-color:#3ee0a1}.rsau input:checked::after{transform:translateX(19px)}@media(prefers-reduced-motion:reduce){.rsau input::after{transition:none}}" +
+      ".apl{display:inline-block;margin-left:7px;font:800 10.5px Outfit,sans-serif;background:rgba(62,224,161,.16);color:#7ff0bf;border:1px solid rgba(62,224,161,.45);border-radius:6px;padding:1px 6px;vertical-align:2px}" +
+      "#rsat{position:fixed;left:12px;right:12px;top:12px;z-index:80;max-width:520px;margin:0 auto;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:#0f2a22;border:1px solid rgba(62,224,161,.55);box-shadow:0 18px 40px rgba(0,0,0,.6);font-family:Outfit,sans-serif}" +
+      "#rsat b{display:block;font-size:15px}#rsat span{flex:1;font-size:13.5px;line-height:1.3}#rsat button{flex:none;font:700 13px Outfit,sans-serif;color:#eef3fc;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:8px 11px;cursor:pointer}" +
       ".rsr b{font:600 30px var(--mono);display:block;line-height:1.1}.rsr small{color:#a9bbe2;font-size:12.5px}";
     document.head.appendChild(st);
     const main = document.querySelector("main"), n = document.createElement("div"); n.id = "rsn"; n.className = "hid"; n.setAttribute("aria-live", "polite"); main.insertBefore(n, main.firstChild);
@@ -95,6 +102,7 @@
     sh.innerHTML = '<div class="bd" data-rx></div><div class="pn" role="dialog" aria-modal="true" aria-labelledby="rsht"><div class="grab"></div><div class="shh"><h3 id="rsht"></h3><button type="button" class="shx" data-rx>✕</button></div><div id="rshb" class="fld" style="gap:10px"></div></div>';
     document.body.appendChild(sh);
     sh.addEventListener("click", sheetClick);
+    b.addEventListener("change", (e) => { if (e.target.id === "rsauc") { S.aoff = !e.target.checked; save(); if (!S.aoff) autoTick(); } });
     n.addEventListener("click", noteClick); s.addEventListener("click", noteClick);
   }
   function hasPend(v) { return v && v.pend && v.pend.st === "open" && v.pend.items; }
@@ -176,7 +184,8 @@
     // dienst nog niet begonnen: hij staat dan bovenaan, anders onder de dienstkaart
     const main = document.querySelector("main"); if (S.on) main.insertBefore(R, $("ov")); else main.insertBefore(R, $("fm"));
     const Ev = v.end;
-    if (nx && S.on) { B.innerHTML = "<small>" + esc(x.nx) + "</small><span class='t'>" + hm(nx.t0) + "</span><span class='d'>" + esc(nx.nr + " " + nm(nx, true) + (nx.k === "ps" ? " · " + x.meer : "")) + "</span><span class='p'>" + esc(nx.sp || "") + "</span>"; B.classList.remove("hid"); }
+    const sw = "<label class='rsau'><span>" + esc(x.au) + "</span><input type='checkbox' id='rsauc'" + (S.aoff ? "" : " checked") + "></label>";
+    if (nx && S.on) { B.innerHTML = "<small>" + esc(x.nx) + "</small><span class='t'>" + hm(nx.t0) + "</span><span class='d'>" + esc(nx.nr + " " + nm(nx, true) + (nx.k === "ps" ? " · " + x.meer : "")) + "</span><span class='p'>" + esc(nx.sp || "") + "</span>" + sw; B.classList.remove("hid"); }
     else if (Ev && S.on && Ev.t > Date.now() - 36e5) { B.innerHTML = "<small>" + esc(x.nxu) + "</small><span class='t'>" + hm(Ev.t) + "</span><span class='d'>" + esc(bn(Ev)) + "</span><span class='p'>■</span>"; B.classList.remove("hid"); }
     else B.classList.add("hid");
     if (!S.on && I[0] && $("s0") && !$("s0").value && document.activeElement !== $("s0")) { const i0 = I.find((i) => i.k === "rit") || I[0]; $("s0").value = v.beg ? bn(v.beg) : nm(i0); }
@@ -296,5 +305,54 @@
   setInterval(() => { const v = cur(); if (v && (v.req || SHM === "sent")) { if (SHM === "sent") sheetDraw(); draw(); } }, 1000 * 15);
   addEventListener("focus", load); document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
   if (window.HSDienst) HSDienst.onChange(load);
-  window.HSRooster = { load, draw };
+  /* ---------- Overstappen volgens planning (variant A: helemaal automatisch, met Ongedaan) ----------
+     In dienst en de schakelaar aan (S.aoff niet gezet): op de vertrektijd van elke volgende rit uit je dienst van vandaag komt de overstap
+     in je logboek (geplande tijd, trein, opstap- en uitstapstation), ook als de app dicht was. Een pauze uit de planning start en stopt vanzelf.
+     Nooit dubbel: een rit is "gedaan" als je hem zelf al logde (overstap binnen 10 minuten van de vertrektijd) of als het je begintrein is.
+     Ongedaan gemaakt = komt niet terug (S.apx). Een bijsturing telt pas na je akkoord (tot dan staat de oude dienst in v.items). */
+  const RIDE = (i) => i.k === "rit" || i.k === "ps" || i.k === "ns";
+  const akey = (i) => i.k + "|" + (i.nr || "") + "|" + i.t0;
+  const alab = (i) => { const c = i.c === "HST" && lang !== "nl" ? "TGV" : i.c || ""; return ((c + " " + (i.nr || "")).trim() + " → " + nm(i, true)).trim(); };
+  function aToast(title, sub, key) {
+    let n = $("rsat"); if (!n) { n = document.createElement("div"); n.id = "rsat"; n.setAttribute("role", "status"); document.body.appendChild(n); }
+    n.innerHTML = "<span aria-hidden='true' style='flex:none;font-size:22px'>🔁</span><span><b>" + esc(title) + "</b>" + esc(sub) + "</span><button type='button'>" + esc(t().undo) + "</button>";
+    n.querySelector("button").onclick = () => { aUndo(key); n.remove(); };
+    clearTimeout(aToast.t); aToast.t = setTimeout(() => { if (n.parentNode) n.remove(); }, 12000);
+  }
+  function aUndo(key) {
+    S.apx = (S.apx || []).concat(key);
+    const i = S.log.findIndex((e) => e.pr === key); if (i >= 0) { const e = S.log[i]; if (e.pz) S.pt = Math.max(0, (S.pt || 0) - e.pz); S.log.splice(i, 1); }
+    if (S.pak === key && S.p) { S.p = 0; S.pak = ""; }
+    if (S.trk === key) { S.tr = ""; S.troff = ""; S.trk = ""; }
+    save(); render(); toast(t().aun);
+  }
+  function autoTick() {
+    try {
+      if (!S || !S.on || S.aoff) return; const v = cur(); if (!v || v.vrij || !(v.items || []).length) return;
+      const now = Date.now(), start = +S.t || 0, X0 = S.apx || [], I = v.items.slice().sort((a, b) => a.t0 - b.t0); let ch = false, last = null;
+      const done = (k) => X0.indexOf(k) >= 0 || S.log.some((e) => e.pr === k);
+      I.forEach((i) => {
+        const k = akey(i);
+        if (RIDE(i)) {
+          if (i.t0 > now || i.t0 < start - 3 * 6e4 || done(k)) return;
+          const own = S.log.some((e) => !e.pz && !e.pr && Math.abs(e.t - i.t0) <= 10 * 6e4); // zelf al gelogd
+          const startTrain = !!S.tr && !S.trk && i.t0 <= start + 10 * 6e4; // je begintrein: vertrok rond het moment dat je je in dienst meldde
+          if (own || startTrain) { S.apx = (S.apx || []).concat(k); ch = true; return; }
+          if (!S.tr && !S.log.some((e) => !e.pz)) { S.tr = alab(i); S.troff = nm(i, true); S.trk = k; S.apx = (S.apx || []).concat(k); ch = true; last = [t().aud, alab(i) + " · " + hm(i.t0), k]; return; } // eerste trein = geen overstap
+          S.log.push({ t: i.t0, s: alab(i), at: nm(i), off: nm(i, true), pr: k }); ch = true; last = [t().aud, alab(i) + " · " + hm(i.t0), k];
+        } else if (i.k === "pz") {
+          if (i.t0 > now || i.t0 < start - 3 * 6e4) return;
+          if (i.t1 <= now) { // pauze helemaal voorbij
+            if (S.pak === k && S.p) { const d = Math.max(0, i.t1 - S.p); S.pt = (S.pt || 0) + d; S.log.push({ t: S.p, pz: d, pr: k }); S.p = 0; S.pak = ""; ch = true; last = [t().aupe, hm(i.t1), k]; }
+            else if (!done(k) && !S.p && !S.log.some((e) => e.pz && Math.abs(e.t - i.t0) <= 10 * 6e4)) { const d = i.t1 - i.t0; S.pt = (S.pt || 0) + d; S.log.push({ t: i.t0, pz: d, pr: k }); ch = true; last = [t().aup, hm(i.t0) + "–" + hm(i.t1), k]; }
+          } else if (!S.p && !done(k) && S.pak !== k && !S.log.some((e) => e.pz && Math.abs(e.t - i.t0) <= 10 * 6e4)) { S.p = i.t0; S.pak = k; ch = true; last = [t().aup, hm(i.t0) + "–" + hm(i.t1), k]; }
+        }
+      });
+      if (ch) { save(); render(); if (last) { aToast(last[0], last[1], last[2]); if (typeof buzz === "function") buzz(15); } }
+    } catch (e) { if (window.console) console.warn("auto-overstap", e); }
+  }
+  setInterval(() => { if (!document.hidden) autoTick(); }, 20000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) autoTick(); });
+  const draw0 = draw; draw = function () { draw0(); autoTick(); };
+  window.HSRooster = { load, draw: () => draw(), autoTick };
 })();

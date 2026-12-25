@@ -478,7 +478,7 @@ if(S.on){$("t0").value="";$("c0").value=""}else if(!$("t0").value){const d=new D
 $("t0v").textContent=$("t0").value||"";
 const nOv=S.log.filter(e=>!e.pz).length,nO=$("n").dataset.v;odo("n",nOv);if(nO!=null&&+nO<nOv&&!RM()){const s=$("sto");s.classList.remove("hl");void s.offsetWidth;s.classList.add("hl")}
 odo("str",new Set(S.log.filter(e=>!e.pz&&e.s).map(e=>e.s).concat(S.tr?[S.tr]:[])).size);
-$("lg").innerHTML=(S.log.length?(()=>{let c=0;return S.log.map((e,i)=>e.pz?"<li class='p' data-i='"+i+"'><span class='tm'>"+hm(e.t)+"</span><b>"+t.pz+" · "+Math.max(1,Math.round(e.pz/60000))+" min</b></li>":"<li data-i='"+i+"'><span class='tm'>"+hm(e.t)+"</span><b>"+((++c,e.s)?esc(e.s):t.ovl+" "+c)+"</b><small>"+[e.at?esc(f(t.at,{s:e.at})):"",e.off?esc(f(t.uitk,{s:e.off})):""].filter(Boolean).join(" · ")+"</small></li>").reverse().slice(0,40).join("")})():"")+
+$("lg").innerHTML=(S.log.length?(()=>{let c=0;return S.log.map((e,i)=>e.pz?"<li class='p' data-i='"+i+"'><span class='tm'>"+hm(e.t)+"</span><b>"+t.pz+" · "+Math.max(1,Math.round(e.pz/60000))+" min"+(e.pr?"<span class='apl'>"+esc(lang==="fr"?"selon le planning":lang==="de"?"laut Planung":"volgens planning")+"</span>":"")+"</b></li>":"<li data-i='"+i+"'><span class='tm'>"+hm(e.t)+"</span><b>"+((++c,e.s)?esc(e.s):t.ovl+" "+c)+(e.pr?"<span class='apl'>"+esc(lang==="fr"?"selon le planning":lang==="de"?"laut Planung":"volgens planning")+"</span>":"")+"</b><small>"+[e.at?esc(f(t.at,{s:e.at})):"",e.off?esc(f(t.uitk,{s:e.off})):""].filter(Boolean).join(" · ")+"</small></li>").reverse().slice(0,40).join("")})():"")+
  (S.on?"<li class='s0'><span class='tm'>"+hm(S.t)+"</span><b>"+esc(t.s0e)+"</b><small>"+esc(S.s0)+(S.tr?" · "+esc(f(t.tr0,{s:S.tr})):"")+(S.troff?" · "+esc(f(t.uitk,{s:S.troff})):"")+"</small></li>":"");
 if(S.on)routeDraw();
 tick()}
@@ -703,6 +703,6 @@ psLoad();
 /* wijziging van buiten (app op de homepage, ander tabblad) of terugkomen op de pagina: bijwerken */
 if(window.HSDienst)HSDienst.onChange(()=>{loadD();render()});
 </script>
-<script src="hs-rooster.js?v=20261225a"></script>
+<script src="hs-rooster.js?v=20261225b"></script>
 </body>
 </html>
