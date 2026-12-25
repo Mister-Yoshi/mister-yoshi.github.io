@@ -38,7 +38,12 @@ function worker(u, body) { const q = u.split("?")[1] || "", b = JSON.parse(body 
   await pick(await p.evaluate(() => document.querySelector("#mpd .mpwk [data-d]:nth-child(2)").dataset.d));
   ok(await p.locator("#mpd [data-share]").count() === 1, "knop ‘Dienst delen op sociale media’ bij een dag met dienst");
   await p.click("#mpd [data-share]"); await p.waitForSelector("#ddcv");
-  ok(/na je dienst/.test(await p.locator("#mpd .ddwait").innerText()) && await p.locator('#mpd [data-dd="share"]').count() === 0, "dienst nog niet voorbij: eerst na de dienst delen (standaard)");
+  ok(await p.locator('#mpd [data-dd="share"]').count() === 1, "delen wanneer je wilt: ook vóór de dienst (standaard)");
+  await p.evaluate(() => document.querySelector('#mpd [data-ddc="na"]').click()); await p.waitForTimeout(200);
+  ok(/na je dienst/.test(await p.locator("#mpd .ddwait").innerText()) && await p.locator('#mpd [data-dd="share"]').count() === 0, "met ‘Pas na de dienst delen’ aan: eerst na de dienst");
+  await p.evaluate(() => document.querySelector('#mpd [data-ddc="na"]').click()); await p.waitForTimeout(200);
+  const sw = await p.evaluate(() => [...document.querySelectorAll("#mpd .ddtg input")].map((i) => { const r = i.getBoundingClientRect(); return r.width >= 40 && r.height >= 24 && r.right <= innerWidth && getComputedStyle(i).opacity === "1" && getComputedStyle(i).position !== "absolute"; }));
+  ok(sw.length === 5 && sw.every(Boolean), "schakelaars zichtbaar en binnen het scherm (" + sw.join(",") + ")");
   await p.click('#mpd [data-dd="back"]'); await p.waitForSelector("#mpd .mpwk");
   ok(true, "terug naar Mijn planning");
   // diensten uit het verleden: open de module direct met de dienst uit de lijst (Mijn planning toont vandaag + 6 dagen)
@@ -55,7 +60,7 @@ function worker(u, body) { const q = u.split("?")[1] || "", b = JSON.parse(body 
   await p.evaluate(() => document.querySelector('#mpd [data-ddc="nsl"]').click()); await p.waitForTimeout(200);
   const nb = await show(1, "B", "st"); ok(nb.lit > 500, "alleen NS in stijl B: geen HS-kaart, wel de lijst");
   // privacy: naam nooit; personeelsnummer standaard uit
-  ok(await p.evaluate(() => HSDienstDeel._opt.pn === false && HSDienstDeel._opt.na === true), "standaard: geen personeelsnummer, pas na de dienst delen");
+  ok(await p.evaluate(() => HSDienstDeel._opt.pn === false && HSDienstDeel._opt.na === false), "standaard: geen personeelsnummer, delen wanneer je wilt");
   const blob = await p.evaluate(async () => { const c = document.createElement("canvas"); HSDienstDeel._render(c); return c.toDataURL().length; }); ok(blob > 10000, "PNG te maken");
   await p.click('#mpd [data-dd="lang"][data-v="de"]'); await p.waitForTimeout(300); ok(await p.evaluate(() => HSDienstDeel._opt.lang === "de"), "taal van het plaatje: DE");
   ok(!errs.length, "geen fouten" + (errs.length ? ": " + errs.join(" | ") : ""));
