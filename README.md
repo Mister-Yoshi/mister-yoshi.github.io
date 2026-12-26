@@ -767,6 +767,15 @@ Zesde soort in Storingsbeheer (🔒, oranje `#ff8a3d`): het **hele station** gaa
 - `HS.net.closed(id, t)` geeft de sluiting van een station op tijd t. Borden: oranje melding *Station gesloten tot …* met de pendelbus en daaronder de pendelbussen; dotmatrixbord in de band; informatiescherm als eerste bericht; andere stations: balk en "Stopt niet in …". Reisplanner: melding bij een gesloten vertrek- of aankomststation. Lijnkaart: station grijs met 🔒.
 - Tests: `tests/run.js` (motor), `tests/sluiting.mjs` (Worker), `tests/sluiting-ui.js` (venster, borden, planner).
 
+## Collega's koppelen op een dienst
+
+Collega's die samen rijden (bijv. machinist en conducteur) worden per dag aan elkaar gekoppeld. Drie manieren, één koppeling (HsKern `rskop`: per dag groepen van personeelsnummers, met bron *planning*, *code* of *ploeg*; een collega zit per dag in één groep):
+- **Planning (A)**: bij elke dienst *Gekoppeld met* met het aantal gezamenlijke ritten; voorstel als twee diensten dezelfde trein (nummer en tijd) rijden; *＋ Collega koppelen*; ✕ ontkoppelt. Beheerder altijd, verkeersleiding alleen vandaag (`kop`/`ontkop`).
+- **Code (B)**: in HS In dienst *Code tonen* (4 cijfers, 5 minuten, één keer, alleen vandaag; `kcode`) en *Code invoeren* (`kjoin`, max 10 pogingen per 10 min). Jezelf ontkoppelen kan ook. Alleen wie een dienstfunctie heeft.
+- **Ploegen (C)**: in de Planning → *Ploegen* (alleen beheerder; HsKern `hsploeg`). *Ploeg inplannen*: kies een voorbeelddienst van de dag en de dagen; iedereen krijgt dezelfde ritten (verschoven naar die dag) en wordt gekoppeld. Wie al een dienst of vrij heeft, wordt overgeslagen.
+- Tonen: Mijn planning (*Samen met*, en bij elke rit 👥 wie er ook in zit) en HS In dienst (wie, functie, gezamenlijke ritten, in of uit dienst). Melding (Web Push) aan de anderen bij koppelen, bijsturen of schrappen van de dienst van een gekoppelde collega.
+- Tests: `tests/kop.mjs` (Worker), `tests/kop-ui.js` (planning, HS In dienst, Mijn planning, ploegen).
+
 ## Tekstbord (HS Reisinformatie, `m=tb`)
 
 Apart bord met grote blokletters voor berichten, zoals de berichtenborden op Belgische stations, in HS-stijl: amber op zwart met een smalle HS-kop (logo, driekleur, stationsnaam, klok).

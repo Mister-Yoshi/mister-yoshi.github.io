@@ -52,6 +52,7 @@
       "#mpd .mpcol .tm{font:600 13px 'IBM Plex Mono',monospace;color:#ffc917;text-align:right}#mpd .mpcol.off .tm{color:var(--dm)}#mpd .mpfn{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.08);color:#cfd9ef;margin-left:6px;vertical-align:1px}" +
       "#mpd .mpcolh{display:flex;align-items:center;gap:10px}#mpd .mpcolh b{font-size:17px}#mpd .mpcolh small{display:block;color:var(--dm);font-size:12.5px}" +
       "#mpd .mpsh{min-height:44px;border-radius:12px;font-weight:800;background:rgba(255,65,54,.12);border-color:rgba(255,65,54,.45)}" +
+      "#mpd .mpkop{border:1px solid rgba(77,124,255,.4);background:rgba(77,124,255,.1);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}#mpd .mpkm{display:flex;align-items:center;gap:8px}#mpd .mpkm small{display:block;color:var(--dm);font-size:12px}#mpd .mpka{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:11px;flex:none}#mpd .mpks{color:var(--dm);font-size:11.5px}" +
       "#mpd .mpok{margin:0;border-radius:12px;background:rgba(31,211,138,.12);border:1px solid rgba(31,211,138,.4);color:#7ff0bf;padding:10px 12px;font-weight:700;font-size:14px}#mpd .mpro{color:var(--dm);font-size:12.5px;margin:0}#mpd .mpfree{border:1px dashed var(--ln);border-radius:16px;padding:22px 14px;text-align:center;color:var(--dm)}#mpd .mpfree b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}";
     document.head.appendChild(st);
     var d = document.createElement("dialog"); d.id = "mpd"; d.className = "abx"; d.setAttribute("aria-labelledby", "mptt");
@@ -71,7 +72,7 @@
     var P = pend(v), I = P ? P.items : v.items || [], B = P && "beg" in P ? P.beg : v.beg, E = P && "end" in P ? P.end : v.end, now = Date.now(), h = "<ol>";
     if (B) h += row(null, "be", W("Aanmelden", "Prise de service"), "", F() ? B.anf || B.an : B.an, B.t, B.t < now);
     I.forEach(function (i) {
-      if (i.k === "rit" || i.k === "ps" || i.k === "ns") h += row(i, i.k, (cat(i.c) + " " + i.nr).trim(), i.k === "ps" || i.pg ? W("meerijden", "en voyageur") : i.k === "ns" ? (/^NS\b/.test(i.op || "") ? "NS" : String(i.op || "").split(/\s+/)[0] || "NS") : "", nm(i) + " → " + nm(i, true) + (i.sp ? " · " + W("spoor", "voie") + " " + i.sp : ""), i.t0, i.t1 < now);
+      if (i.k === "rit" || i.k === "ps" || i.k === "ns") h += row(i, i.k, (cat(i.c) + " " + i.nr).trim() + kw(v, i), i.k === "ps" || i.pg ? W("meerijden", "en voyageur") : i.k === "ns" ? (/^NS\b/.test(i.op || "") ? "NS" : String(i.op || "").split(/\s+/)[0] || "NS") : "", nm(i) + " → " + nm(i, true) + (i.sp ? " · " + W("spoor", "voie") + " " + i.sp : ""), i.t0, i.t1 < now);
       else h += row(i, i.k, i.k === "pz" ? W("Pauze", "Pause") : W("Reserve", "Réserve"), /^NS:/.test(i.a || "") ? "NS" : "", (nm(i) ? nm(i) + " · " : "") + (i.k === "pz" ? Math.round((i.t1 - i.t0) / 6e4) + " min" : W("tot", "jusqu’à") + " " + hm(i.t1)), i.t0, i.t1 < now);
     });
     var L1 = I[I.length - 1];
@@ -79,6 +80,17 @@
     else if (L1) h += row(null, "be", W("Einde dienst", "Fin de service"), "", nm(L1, L1.k === "rit" || L1.k === "ps" || L1.k === "ns"), L1.t1, L1.t1 < now);
     return h + "</ol>";
   }
+  /* gekoppelde collega's (planning, code of ploeg): wie zit er in dezelfde trein, en een kaart "Samen met" */
+  function kop(d) { return (RS && RS.kop && RS.kop[d]) || null; }
+  function kw(v, i) { var K = kop(v.d); if (!K) return ""; var n = K.met.filter(function (m) { return m.items.some(function (x) { return x.nr && x.nr === i.nr && Math.abs(x.t0 - i.t0) < 6e4; }); }).map(function (m) { return m.nm; });
+    return n.length ? "  👥 " + n.join(", ") : ""; }
+  function fnL(k) { var x = FNL[k]; return x ? (F() ? x[1] : W(x[0], x[0])) : ""; }
+  function kopCard(v) { var K = kop(v.d); if (!K || !K.met.length) return "";
+    var SRCT = { plan: W("gekoppeld door de planning", "associé par la régulation"), code: W("gekoppeld met een code", "associé par code"), ploeg: W("zelfde ploeg", "même équipe") };
+    return '<div class="mpkop"><b>👥 ' + esc(W("Samen met", "Avec")) + '</b>' + K.met.map(function (m) { var sh = (v.items || []).filter(function (i) { return m.items.some(function (x) { return x.nr && x.nr === i.nr && Math.abs(x.t0 - i.t0) < 6e4; }); }).length;
+      return '<div class="mpkm"><span class="mpka" style="background:' + (FNC[m.fn] || "#4d7cff") + '">' + esc(m.nm.split(" ").map(function (w) { return w.charAt(0); }).join("").slice(0, 2)) + '</span><span><b>' + esc(m.nm) + '</b> · ' + esc(fnL(m.fn)) +
+        '<small>' + esc((sh ? W(sh + " " + (sh === 1 ? "rit" : "ritten") + " samen", sh + " trajet" + (sh === 1 ? "" : "s") + " ensemble") : W("geen gezamenlijke rit", "aucun trajet commun")) + (m.st ? " · " + (m.st.k === "uit" ? W("uit dienst", "hors service") : W("in dienst", "en service")) : "")) + '</small></span></div>'; }).join("") +
+      '<small class="mpks">' + esc(SRCT[K.src] || "") + '</small></div>'; }
   function span(v) { if (v.vrij) return "";
     return span2(v); }
   function span2(v) { var P = pend(v), I = P ? P.items : v.items || [], B = P && "beg" in P ? P.beg : v.beg, E = P && "end" in P ? P.end : v.end; if (!I.length) return ""; return hm(B ? B.t : I[0].t0) + "–" + hm(E ? E.t : I[I.length - 1].t1); }
@@ -127,7 +139,7 @@
       var P = pend(v);
       if (P) h += '<div class="mpn"><b>' + esc(W("Je dienst is bijgestuurd", "Ton service a été régulé")) + '</b>' + esc(P.x || W("Bekijk de nieuwe dienst en geef akkoord.", "Regarde le nouveau service et donne ton accord.")) + '</div>';
       else if (v.req && v.req.st === "open") h += '<div class="mpn"><b>' + esc(W("Je aanvraag voor bijsturing is open", "Ta demande de régulation est ouverte")) + '</b>' + esc(W("De planning kijkt ernaar. Je ziet het antwoord in HS In dienst.", "La régulation s’en occupe. Tu verras la réponse dans CFH En service.")) + '</div>';
-      h += list(v);
+      h += kopCard(v) + list(v);
       if (ERR) h += '<p class="abnote bad">' + esc(ERR) + '</p>';
       var td = SEL === RS.today, okb = P ? '<button type="button" class="r" data-ok="1"' + (BUSY ? " disabled" : "") + '>' + esc(W("Akkoord", "D’accord")) + '</button>'
         : !v.bev ? '<button type="button" class="r" data-bev="1"' + (BUSY ? " disabled" : "") + '>' + esc(W("Akkoord, ik accepteer deze planning", "D’accord, j’accepte ce planning")) + '</button>' : '';

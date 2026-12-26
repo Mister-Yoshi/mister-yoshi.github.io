@@ -5,6 +5,7 @@
    Nodig op de pagina: hs.js (T, esc, HS.logo), $, L, TOK, unl en TRAIN_API. Gebruikt de vormgeving van de andere vensters (ab*). */
 (function () {
   "use strict";
+  var KOP = [], KPICK = "", PLG = null, PLGE = null, PLGP = null;
   var DAY = "", LIST = null, INBOX = [], NOW = 0, PERS = null, VIEW = "ov", ED = null, ADD = null, MSG = "", BAD = false, ARM = 0, OPENLOG = {}, NETP = null, POLL = 0;
   var FN = { mc: ["Machinist", "Conducteur de train"], co: ["Conducteur", "Chef de train"], st: ["Stationsmedewerker", "Employé de gare"], vl: ["Verkeersleiding", "Régulation"], kt: ["Kantoor", "Bureau"], ov: ["Overig", "Autre"] };
   var WHY = { rit: ["haalt de volgende rit niet", "ne peut pas assurer le prochain train"], uitval: ["trein valt uit of rijdt niet verder", "train supprimé ou limité"], mat: ["probleem met het materieel", "problème de matériel"], stop: ["moet eerder stoppen", "doit arrêter plus tôt"], tijd: ["al over de diensttijd", "dépasse déjà son temps de service"], bevoegd: ["niet bevoegd voor dit materieel of deze lijn", "pas habilité pour ce matériel ou cette ligne"], anders: ["anders", "autre"] };
@@ -74,7 +75,13 @@
   function shell() {
     if ($("pld")) return;
     var st = document.createElement("style");
-    st.textContent = "#pld .plm{overflow:auto;padding:18px 22px 26px;display:flex;flex-direction:column;gap:16px;min-height:0}" +
+    st.textContent = "#pld .pk{margin-top:8px;border-top:1px dashed var(--ln);padding-top:8px;display:flex;flex-direction:column;gap:6px}#pld .pkh{font-size:12.5px;color:var(--dm);font-weight:700}" +
+      "#pld .pkp{display:flex;align-items:center;gap:8px;background:rgba(77,124,255,.12);border:1px solid rgba(77,124,255,.38);border-radius:10px;padding:6px 8px;font-size:13.5px}#pld .pkp>span:nth-child(2){flex:1;min-width:0}#pld .pkp small{display:block;color:var(--dm);font-size:12px}" +
+      "#pld .pkp.sg{background:rgba(255,176,32,.08);border-color:rgba(255,176,32,.4)}#pld .pkav{width:26px;height:26px;border-radius:50%;background:#4d7cff;color:#fff;display:grid;place-items:center;font-weight:800;font-size:11px;flex:none}#pld .pkp.sg .pkav{background:#ffb020;color:#331}" +
+      "#pld .pkx{min-height:32px;padding:0 10px}#pld .pkadd{align-self:flex-start}#pld .pkpick{display:flex;gap:6px;flex-wrap:wrap}#pld .pkpick select{flex:1;min-width:150px}" +
+      "#pld .plgl,#pld .plgd{display:flex;flex-wrap:wrap;gap:6px}#pld .plgc{display:flex;align-items:center;gap:6px;background:#0b1530;border:1px solid var(--ln);border-radius:10px;padding:6px 10px;font-size:13.5px;cursor:pointer}#pld .plgc small{display:block;color:var(--dm);font-size:11.5px}" +
+      "#pld .plgc input{position:static!important;opacity:1!important;pointer-events:auto!important;width:16px;height:16px;margin:0}#pld .plgp{display:flex;flex-direction:column;gap:10px;margin-top:10px;border-top:1px dashed var(--ln);padding-top:10px}" +
+      "#pld .plm{overflow:auto;padding:18px 22px 26px;display:flex;flex-direction:column;gap:16px;min-height:0}" +
       "#pld .pldb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#pld .pldb h3{margin:0;font-size:19px;font-weight:800;flex:1;min-width:12ch}#pld .pldb button{min-height:42px}" +
       "#pld .plin{display:flex;flex-direction:column;gap:8px}#pld .plin h4,#pld .plsec h4{margin:0;font-size:13px;color:var(--dm);font-weight:700}" +
       "#pld .plq{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;border-radius:14px;padding:11px 13px;background:#0b1530;border:1px solid var(--ln)}" +
@@ -132,7 +139,7 @@
     if (!LIST) draw();
     return api({ op: "list", d: DAY }).then(function (j) {
       if (!j.ok) { MSG = errTx(j); BAD = true; LIST = LIST || []; draw(); return; }
-      LIST = j.list || []; INBOX = j.inbox || []; NOW = j.now || Date.now(); if (VIEW === "ov" || (VIEW === "ed" && ED && !ED.had)) draw();
+      LIST = j.list || []; INBOX = j.inbox || []; KOP = j.kop || []; NOW = j.now || Date.now(); if (VIEW === "ov" || (VIEW === "ed" && ED && !ED.had)) draw();
       if (window.dzRooster) dzRooster(INBOX);
     }).catch(function () { MSG = W("Geen verbinding met de Worker.", "Pas de connexion avec le Worker."); BAD = true; LIST = LIST || []; draw(); });
   }
@@ -142,7 +149,7 @@
       .then(function (j) { PERS = (j && j.list) || []; draw(); }).catch(function () { PERS = []; });
   }
   function msgH() { return MSG ? '<p class="abmsg' + (BAD ? " bad" : "") + '" role="status">' + esc(MSG) + '</p>' : ''; }
-  function draw() { var E = $("plm"); if (!E) return; E.innerHTML = VIEW === "ed" && ED ? editor() : VIEW === "vr" ? vrForm() : overview(); }
+  function draw() { var E = $("plm"); if (!E) return; E.innerHTML = VIEW === "ed" && ED ? editor() : VIEW === "vr" ? vrForm() : VIEW === "plg" ? ploegen() : overview(); }
   /* B: vrij of verlof voor een reeks dagen */
   var VR = null;
   function vrForm() {
@@ -203,15 +210,78 @@
       (q && q.st === "open" ? '<button type="button" data-keep="' + esc(v.pid) + '">' + esc(W("Geen wijziging", "Pas de changement")) + '</button>' : '') +
       (isMe(v.pid) && po && v.d === today() ? '<button type="button" class="abnew" data-ackme="' + esc(v.pid) + '">' + esc(W("Akkoord voor mezelf", "D’accord pour moi")) + '</button>' : '') +
       (isMe(v.pid) && !v.bev && !po && v.d >= today() ? '<button type="button" class="abnew" data-bev="' + esc(v.pid) + '">' + esc(W("Voor mezelf accepteren", "Accepter pour moi")) + '</button>' : '') +
-      '<button type="button" data-log="' + esc(v.pid) + '" aria-expanded="' + !!OPENLOG[v.pid] + '">' + esc(W("Logboek", "Journal")) + '</button></div>';
+      '<button type="button" data-log="' + esc(v.pid) + '" aria-expanded="' + !!OPENLOG[v.pid] + '">' + esc(W("Logboek", "Journal")) + '</button></div>' + kopBlock(v);
     if (OPENLOG[v.pid]) h += '<div class="plg">' + (v.log || []).slice(0, 12).map(function (l) { return '<div><span>' + hm(l.t) + '</span>' + esc(logTx(l)) + '</div>'; }).join("") + '</div>';
     return h + '</div>';
+  }
+  /* ---------- collega's koppelen (A): gekoppeld met, voorstel bij dezelfde ritten, collega erbij ---------- */
+  function canKop() { return ADM() || (window.PERM && (PERM.can || []).indexOf("plbij") >= 0 && DAY === today()); }
+  function grp(pid) { return KOP.filter(function (g) { return g.p.indexOf(pid) >= 0; })[0] || null; }
+  function pv(pid) { return (LIST || []).filter(function (x) { return x.pid === pid && x.d === DAY; })[0] || null; }
+  function kort(nm) { var w = String(nm || "").trim().split(/\s+/).filter(Boolean); return w.length > 1 ? w[0] + " " + w[w.length - 1].charAt(0).toUpperCase() + "." : w[0] || ""; }
+  function rides(v) { var p = v.pend && v.pend.st === "open" && v.pend.items ? v.pend.items : v.items || []; return p.filter(isRit).map(function (i) { return (i.nr || "") + "@" + Math.round(i.t0 / 6e4); }); }
+  function shared(a, b) { var B = rides(b); return rides(a).filter(function (x) { return B.indexOf(x) >= 0 && !/^@/.test(x); }); }
+  var SRC = { plan: ["planning", "planning"], code: ["met code", "par code"], ploeg: ["ploeg", "équipe"] };
+  function kopBlock(v) {
+    if (v.vrij || DAY < today()) return "";
+    var g = grp(v.pid), ck = canKop(), h = "";
+    if (g) h += g.p.filter(function (x) { return x !== v.pid; }).map(function (x) { var o = pv(x), sh = o ? shared(v, o).length : 0;
+      return '<div class="pkp"><span class="pkav">' + esc(kort(o ? o.nm : x).split(" ").map(function (w) { return w.charAt(0); }).join("").slice(0, 2)) + '</span><span><b>' + esc(kort(o ? o.nm : x)) + '</b> · ' + esc(o ? fnTx(o.fn) : x) +
+        '<small>' + esc((sh ? W(sh + " " + (sh === 1 ? "rit" : "ritten") + " samen", sh + " trajet" + (sh === 1 ? "" : "s") + " ensemble") : W("geen gezamenlijke rit", "aucun trajet commun")) + " · " + W(SRC[g.src][0], SRC[g.src][1])) + '</small></span>' +
+        (ck ? '<button type="button" class="pkx" data-ontkop="' + esc(x) + '" aria-label="' + esc(W("Ontkoppel ", "Dissocier ") + kort(o ? o.nm : x)) + '">✕</button>' : '') + '</div>'; }).join("");
+    if (ck) {
+      var sug = (LIST || []).filter(function (o) { return o.pid !== v.pid && !o.vrij && (!g || g.p.indexOf(o.pid) < 0) && shared(v, o).length; });
+      h += sug.map(function (o) { var r = shared(v, o)[0].split("@")[0]; return '<div class="pkp sg"><span class="pkav">＋</span><span><b>' + esc(kort(o.nm)) + '</b> · ' + esc(fnTx(o.fn)) + '<small>' + esc(W("Voorstel: rijdt " + r + " mee", "Suggestion : fait aussi le " + r)) + '</small></span><button type="button" data-kop="' + esc(v.pid) + '" data-met="' + esc(o.pid) + '">' + esc(W("Koppelen", "Associer")) + '</button></div>'; }).join("");
+      var oth = (LIST || []).filter(function (o) { return o.pid !== v.pid && !o.vrij && (!g || g.p.indexOf(o.pid) < 0); });
+      if (KPICK === v.pid) h += '<div class="pkpick"><select id="pkpsel" aria-label="' + esc(W("Collega", "Collègue")) + '">' + oth.map(function (o) { return '<option value="' + esc(o.pid) + '">' + esc(kort(o.nm) + " · " + fnTx(o.fn)) + '</option>'; }).join("") + '</select><button type="button" class="abnew" data-kop="' + esc(v.pid) + '" data-met="">' + esc(W("Koppel", "Associer")) + '</button><button type="button" data-kpick="">✕</button></div>';
+      else if (oth.length) h += '<button type="button" class="pkadd" data-kpick="' + esc(v.pid) + '">＋ ' + esc(W("Collega koppelen", "Associer un collègue")) + '</button>';
+    }
+    return h ? '<div class="pk"><div class="pkh">👥 ' + esc(g ? W("Gekoppeld met", "Associé à") : W("Samen rijden", "Rouler ensemble")) + '</div>' + h + '</div>' : "";
+  }
+  /* ---------- ploegen (C, alleen beheerder): maken, aanpassen, hele ploeg inplannen met de ritten van een voorbeelddienst ---------- */
+  function plgLoad() { return api({ op: "plg" }).then(function (j) { PLG = j.ok ? j.ploegen || {} : {}; if (VIEW === "plg") draw(); }); }
+  function pnm(pid) { var p = (PERS || []).filter(function (x) { return x.pid === pid; })[0]; return p ? kort(p.nm) : pid; }
+  function ploegen() {
+    var h = '<div class="pldb"><button type="button" data-plgback="1">‹ ' + esc(W("Planning", "Planning")) + '</button><h3>👥 ' + esc(W("Ploegen", "Équipes")) + '</h3><button type="button" class="abnew" data-plgnew="1">+ ' + esc(W("Nieuwe ploeg", "Nouvelle équipe")) + '</button></div>' + msgH();
+    if (PLG === null) return h + '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>';
+    if (PLGE) { var D = (PERS || []).filter(function (p) { return ["mc", "co", "st", "vl"].indexOf(p.fn) >= 0; });
+      return h + '<div class="pc"><label class="abf"><span>' + esc(W("Naam van de ploeg", "Nom de l’équipe")) + '</span><input id="plgnm" maxlength="40" value="' + esc(PLGE.nm) + '"></label><div class="plgl">' +
+        D.map(function (p) { return '<label class="plgc"><input type="checkbox" data-plgm="' + esc(p.pid) + '"' + (PLGE.leden.indexOf(p.pid) >= 0 ? " checked" : "") + '><span>' + esc(kort(p.nm)) + '<small>' + esc(p.pid + " · " + fnTx(p.fn)) + '</small></span></label>'; }).join("") +
+        '</div><div class="pa"><button type="button" class="abnew" data-plgsave="1">' + esc(W("Opslaan", "Enregistrer")) + '</button><button type="button" data-plgcancel="1">' + esc(W("Annuleren", "Annuler")) + '</button>' + (PLGE.id ? '<button type="button" data-plgdel="' + esc(PLGE.id) + '">' + esc(W("Verwijderen", "Supprimer")) + '</button>' : '') + '</div></div>'; }
+    var ids = Object.keys(PLG);
+    if (!ids.length) h += '<p class="abnote">' + esc(W("Nog geen ploegen. Een ploeg is een vaste groep collega's die je samen inplant; ze worden op die dagen aan elkaar gekoppeld.", "Pas encore d’équipe. Une équipe est un groupe fixe de collègues planifiés ensemble ; ils sont associés ces jours-là.")) + '</p>';
+    var tpl = (LIST || []).filter(function (v) { return !v.vrij && (v.items || []).length; });
+    h += '<div class="plc">' + ids.map(function (id) { var p = PLG[id], open = PLGP === id;
+      var x = '<div class="pc"><h5>' + esc(p.nm) + '<small>' + p.leden.length + " " + esc(W("leden", "membres")) + '</small></h5><div class="ps">' + p.leden.map(function (m) { return esc(pnm(m)); }).join(" · ") + '</div><div class="pa"><button type="button" data-plgedit="' + esc(id) + '">' + esc(W("Aanpassen", "Modifier")) + '</button><button type="button" class="' + (open ? "" : "abnew") + '" data-plgp="' + esc(open ? "" : id) + '">' + esc(open ? W("Sluiten", "Fermer") : W("Ploeg inplannen", "Planifier l’équipe")) + '</button></div>';
+      if (open) { var dd = []; for (var k = 0; k < 7; k++) dd.push(addDay(DAY >= today() ? DAY : today(), k));
+        x += '<div class="plgp"><div class="abf"><span>' + esc(W("Ritten van deze dienst (" + dayTx(DAY) + ")", "Trajets de ce service (" + dayTx(DAY) + ")")) + '</span>' + (tpl.length ? '<select id="plgtpl">' + tpl.map(function (v) { return '<option value="' + esc(v.pid) + '">' + esc(v.nm + " · " + hm(v.items[0].t0) + "–" + hm(v.items[v.items.length - 1].t1) + " · " + v.items.filter(isRit).map(function (i) { return i.nr; }).join(", ")) + '</option>'; }).join("") + '</select>' : '<small>' + esc(W("Plan eerst op deze dag één dienst als voorbeeld; de ploeg krijgt dezelfde ritten.", "Planifie d’abord un service ce jour-là comme modèle ; l’équipe reçoit les mêmes trajets.")) + '</small>') + '</div>' +
+          '<div class="abf"><span>' + esc(W("Dagen", "Jours")) + '</span><div class="plgd">' + dd.map(function (d, i) { return '<label class="plgc"><input type="checkbox" data-plgd="' + d + '"' + (i === 0 ? " checked" : "") + '><span>' + esc(dayTx(d)) + '</span></label>'; }).join("") + '</div></div>' +
+          (tpl.length ? '<button type="button" class="abnew" data-plgplan="' + esc(id) + '">' + esc(W("Hele ploeg inplannen", "Planifier toute l’équipe")) + '</button>' : '') + '<p class="abnote">' + esc(W("Wie op een dag al een dienst of vrij heeft, wordt overgeslagen. De ploeg wordt die dagen aan elkaar gekoppeld.", "Ceux qui ont déjà un service ou un repos ce jour-là sont ignorés. L’équipe est associée ces jours-là.")) + '</p></div>'; }
+      return x + '</div>'; }).join("") + '</div>';
+    return h;
+  }
+  function plgClick(ds, b) {
+    if (ds.plgback) { VIEW = "ov"; PLGE = null; MSG = ""; draw(); return true; }
+    if (ds.plgnew) { PLGE = { id: "", nm: "", leden: [] }; draw(); return true; }
+    if (ds.plgedit) { var p = PLG[ds.plgedit]; PLGE = { id: ds.plgedit, nm: p.nm, leden: p.leden.slice() }; draw(); return true; }
+    if (ds.plgcancel) { PLGE = null; draw(); return true; }
+    if (ds.plgp !== undefined) { PLGP = ds.plgp || null; draw(); return true; }
+    if (ds.plgsave) { PLGE.nm = ($("plgnm") || {}).value || ""; PLGE.leden = [].map.call($("plm").querySelectorAll("[data-plgm]:checked"), function (x) { return x.dataset.plgm; }); b.disabled = true;
+      api({ op: "plgsave", id: PLGE.id || undefined, nm: PLGE.nm, leden: PLGE.leden }).then(function (j) { BAD = !j.ok; MSG = j.ok ? W("Ploeg opgeslagen.", "Équipe enregistrée.") : j.error === "leden" ? W("Kies minstens twee collega's.", "Choisis au moins deux collègues.") : j.error === "naam" ? W("Geef de ploeg een naam.", "Donne un nom à l’équipe.") : errTx(j); if (j.ok) PLGE = null; plgLoad(); draw(); }); return true; }
+    if (ds.plgdel) { if (!confirm(W("Ploeg verwijderen? Geplande diensten blijven staan.", "Supprimer l’équipe ? Les services planifiés restent."))) return true;
+      api({ op: "plgdel", id: ds.plgdel }).then(function (j) { BAD = !j.ok; MSG = j.ok ? W("Ploeg verwijderd.", "Équipe supprimée.") : errTx(j); PLGE = null; plgLoad(); }); return true; }
+    if (ds.plgplan) { var v = pv(($("plgtpl") || {}).value), days = [].map.call($("plm").querySelectorAll("[data-plgd]:checked"), function (x) { return x.dataset.plgd; });
+      if (!v || !days.length) { MSG = W("Kies een voorbeelddienst en minstens één dag.", "Choisis un service modèle et au moins un jour."); BAD = true; draw(); return true; } b.disabled = true;
+      api({ op: "plgplan", id: ds.plgplan, d: DAY, days: days, items: v.items, beg: v.beg, end: v.end }).then(function (j) { BAD = !j.ok;
+        MSG = j.ok ? W(j.gepland.length + " diensten gepland en gekoppeld" + (j.bezet.length ? "; " + j.bezet.length + " overgeslagen (al een dienst of vrij)" : "") + ".", j.gepland.length + " services planifiés et associés" + (j.bezet.length ? " ; " + j.bezet.length + " ignorés (déjà un service ou repos)" : "") + ".") : errTx(j);
+        if (j.ok) { PLGP = null; LIST = null; load(); } draw(); }); return true; }
+    return false;
   }
   function logTx(l) { var M = { plan: ["gepland", "planifié"], wijz: ["aangepast", "modifié"], bij: ["bijgestuurd", "régulé"], ok: ["akkoord", "d’accord"], bev: ["planning geaccepteerd", "planning accepté"], vrij: ["vrij / verlof gepland", "repos / congé planifié"], nok: ["niet akkoord", "pas d’accord"], req: ["bijsturing gevraagd", "régulation demandée"], keep: ["geen wijziging", "pas de changement"], uit: ["uit dienst", "fin de service"] }, m = M[l.a]; return (m ? W(m[0], m[1]) : l.a) + (l.x && l.a !== "ok" ? " · " + l.x : ""); }
   function overview() {
     var t = today(), h = '<div class="pldb"><button type="button" data-day="-1" aria-label="' + esc(W("Vorige dag", "Jour précédent")) + '">‹</button><h3>' + esc(dayTx(DAY)) + '</h3>' +
       (DAY !== t ? '<button type="button" data-day="0">' + esc(W("Vandaag", "Aujourd’hui")) + '</button>' : '') + '<button type="button" data-day="1" aria-label="' + esc(W("Volgende dag", "Jour suivant")) + '">›</button>' +
-      (DAY >= t && ADM() ? '<button type="button" class="abnew" data-new="1">+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</button><button type="button" data-vr="1">🌿 ' + esc(W("Vrij / verlof plannen", "Planifier repos / congé")) + '</button>' : '') + '</div>' + msgH() +
+      (DAY >= t && ADM() ? '<button type="button" class="abnew" data-new="1">+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</button><button type="button" data-vr="1">🌿 ' + esc(W("Vrij / verlof plannen", "Planifier repos / congé")) + '</button>' : '') + (ADM() ? '<button type="button" data-ploegen="1">👥 ' + esc(W("Ploegen", "Équipes")) + '</button>' : '') + '</div>' + msgH() +
       (TPD && ADM() ? '<div class="pltpd"><b>' + esc(W("Reisdag klaar: " + TPD.list.length + " echte treinen van " + dayTx(TPD.d), "Journée prête : " + TPD.list.length + " vrais trains du " + dayTx(TPD.d))) + '</b><small>' + esc(tpPast() ? W("Die dag is voorbij. Kies op welke dag dezelfde ritten als dienst komen.", "Ce jour est passé. Choisis le jour où les mêmes trajets deviennent un service.") : W("Kies een collega en maak er een dienst van.", "Choisis un collègue et crées-en un service.")) + '</small><div class="plrow">' + tpPick() + '<button type="button" class="abnew" data-new="1" data-tpd="1">' + esc(W("Dienst maken", "Créer le service")) + '</button><button type="button" data-tpx="1">' + esc(W("Weggooien", "Abandonner")) + '</button></div></div>' : '');
     var IN = INBOX.map(function (v) { var s = state(v); if (!s || s[0] === "g" || s[0] === "b") return ""; var q = v.req && v.req.st === "open";
       return '<div class="plq ' + (s[0] === "y" ? "y" : "r") + '"><span class="ic"><span>' + (q ? "!" : s[0] === "y" ? "?" : "×") + '</span></span><span><b>' + esc(v.nm) + ' · ' + esc(v.pid) + '</b><small>' + esc(s[1]) + (q && v.req.wh && v.req.wh.st ? ' · ' + esc(W("nu: ", "maintenant : ") + v.req.wh.st + (v.req.wh.tr ? " · " + v.req.wh.tr : "")) : '') + '</small></span>' +
@@ -456,6 +526,13 @@
     if (ds.new) { if (ADM()) { if (TPD && ds.tpd) TPD.pick = tpDay(); edit("", TPD && ds.tpd ? TPD.pick : DAY >= today() ? DAY : today()); if (TPD && ds.tpd) { ADD.k = "tp"; draw(); } } return; }
     if (ds.ed) { edit(ds.ed, ds.d); return; }
     if (ds.log) { OPENLOG[ds.log] = !OPENLOG[ds.log]; draw(); return; }
+    if (VIEW === "plg" && plgClick(ds, b)) return;
+    if (ds.ploegen) { VIEW = "plg"; MSG = ""; PLGE = null; PLGP = null; pers(); plgLoad(); draw(); return; }
+    if (ds.kpick !== undefined) { KPICK = ds.kpick; draw(); return; }
+    if (ds.kop) { var met = ds.met || ($("pkpsel") || {}).value; if (!met) return; b.disabled = true;
+      api({ op: "kop", d: DAY, pids: [ds.kop, met] }).then(function (j) { BAD = !j.ok; MSG = j.ok ? W("Gekoppeld. Ze zien elkaar in Mijn planning en HS In dienst.", "Associés. Ils se voient dans Mon planning et CFH En service.") : j.error === "geendienst" ? W("Beide collega's hebben op deze dag een dienst nodig.", "Les deux collègues doivent avoir un service ce jour-là.") : errTx(j); if (j.ok) { KOP = j.kop; KPICK = ""; } draw(); }); return; }
+    if (ds.ontkop) { var vv = (LIST || []).filter(function (x) { return x.pid === ds.ontkop; })[0]; b.disabled = true;
+      api({ op: "ontkop", d: DAY, pid: ds.ontkop }).then(function (j) { BAD = !j.ok; MSG = j.ok ? W((vv ? kort(vv.nm) : ds.ontkop) + " is ontkoppeld.", (vv ? kort(vv.nm) : ds.ontkop) + " est dissocié.") : errTx(j); if (j.ok) KOP = j.kop; draw(); }); return; }
     if (ds.ackme) { var wa = (LIST || []).filter(function (x) { return x.pid === ds.ackme && x.d === DAY; })[0]; if (!wa) return; b.disabled = true;
       api({ op: "ack", ok: true, d: wa.d, pid: wa.pid }).then(function (j) { MSG = j.ok ? W("Je hebt akkoord gegeven op je eigen bijsturing.", "Tu as accepté ta propre régulation.") : errTx(j); BAD = !j.ok; load(); }); return; }
     if (ds.bev) { var w = (LIST || []).filter(function (x) { return x.pid === ds.bev && x.d === DAY; })[0]; if (!w) return; b.disabled = true;

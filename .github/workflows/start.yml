@@ -31,6 +31,7 @@ on:
       - "tests/automaat.js"
       - "hs-tekstbord.js"
       - "tests/tekstbord.js"
+      - "tests/kop-ui.js"
       - "tests/social-melding.js"
       - "tests/reisinfo-dm.js"
       - "tests/net-series.js"
@@ -95,6 +96,8 @@ jobs:
         run: node tests/dienstdeel.js
       - name: Overstappen volgens planning (HS In dienst)
         run: node tests/overstap-auto.js
+      - name: Collega's koppelen (planning, code, ploeg)
+        run: node tests/kop-ui.js
       - name: Tekstbord (HS Reisinformatie)
         run: node tests/tekstbord.js
       - name: Kaartjesautomaat (pc en telefoon)

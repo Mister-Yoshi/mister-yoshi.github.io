@@ -1,0 +1,64 @@
+// Worker-test: collega's koppelen (?hsrooster ops kop/ontkop/kcode/kjoin/plg*): planning (A), code (B), ploegen (C), rechten, Mijn planning.
+// Draaien: cat worker/hs-shim.js hs-net.js hs-abo.js worker/ns-worker.js > /tmp/worker.mjs && node tests/kop.mjs
+const mod = await import(process.env.WORKER || "/tmp/worker.mjs"), W = mod.default;
+const M = new Map();
+const KV = { get: async (k) => (M.has(k) ? M.get(k) : null), put: async (k, v) => { M.set(k, v); }, delete: async (k) => { M.delete(k); },
+  list: async ({ prefix }) => ({ keys: [...M.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) };
+const store = () => { const D = new Map(); return { get: async (k) => (D.has(k) ? structuredClone(D.get(k)) : undefined), put: async (k, v) => { D.set(k, structuredClone(v)); }, delete: async (k) => D.delete(k),
+  list: async ({ prefix }) => new Map([...D].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k, structuredClone(v)])) }; };
+const ns = (Cls, e) => { const O = {}; return { idFromName: (n) => n, get: (id) => { if (!O[id]) { const o = new Cls({ storage: store() }, e); let q = Promise.resolve(); O[id] = { fetch: (u, x) => (q = q.then(() => o.fetch(new Request(u, x)))) }; } return O[id]; } }; };
+const DM = [];
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (u, o) => { u = String(u); if (u.startsWith("https://discord.com/")) { const bd = o && o.body ? JSON.parse(o.body) : null; if (bd && bd.embeds) DM.push(bd); return new Response(JSON.stringify({ id: "x" }), { status: 200 }); } return realFetch(u, o); };
+const env = { HS_KV: KV, DIENSTEN_CODE: "482915", KERN: ns(mod.HsKern, { HS_KV: KV }), DISCORD_BOT_TOKEN: "x", DISCORD_OWNER_ID: "1" }, ctx = { waitUntil() {} };
+const kern = async (b) => (await env.KERN.get(env.KERN.idFromName("kern")).fetch("https://kern/", { method: "POST", body: JSON.stringify(b) })).json();
+const call = async (tok, body) => { const r = await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify(Object.assign({ token: tok }, body)) }), env, ctx); return Object.assign(await r.json(), { _s: r.status }); };
+let fails = 0, n = 0;
+const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
+await kern({ op: "mset", k: "hspers", key: "HS-102", val: { nm: "Jules Martin", fn: "mc", tr: 1 } });
+await kern({ op: "mset", k: "hspers", key: "HS-103", val: { nm: "Sara Vos", fn: "co", tr: 1 } });
+await kern({ op: "mset", k: "hspers", key: "HS-104", val: { nm: "Tom Kees", fn: "co", tr: 1 } });
+await kern({ op: "mset", k: "hspers", key: "HS-105", val: { nm: "Vera Leiding", fn: "vl", tr: 1 } });
+await kern({ op: "mset", k: "hspers", key: "HS-106", val: { nm: "Kim Kantoor", fn: "kt", tr: 1 } });
+const ADM = (await (await W.fetch(new Request("https://x/?unlock=1", { method: "POST", body: "482915" }), env, ctx)).json()).token;
+const T = {}; for (const p of ["HS-102", "HS-103", "HS-104", "HS-105", "HS-106"]) T[p] = (await kern({ op: "sesNew", via: "pin", pid: p, role: "pers" })).token;
+const today = new Date(Date.now() + 36e5).toISOString().slice(0, 10), tomorrow = new Date(Date.parse(today + "T12:00:00Z") + 864e5).toISOString().slice(0, 10), d2 = new Date(Date.parse(today + "T12:00:00Z") + 2 * 864e5).toISOString().slice(0, 10);
+const now = Date.now(), min = 6e4;
+const rit = (nr, a, b, t0, t1) => ({ k: "rit", nr, a: a.toLowerCase(), an: a, anf: a, b: b.toLowerCase(), bn: b, bnf: b, t0, t1, sp: "1" });
+const DI = [rit("2310", "Adlersteen", "Rutledge", now + 60 * min, now + 120 * min), rit("2312", "Rutledge", "Adlersteen", now + 140 * min, now + 200 * min)];
+for (const p of ["HS-102", "HS-103", "HS-104"]) ok((await call(ADM, { op: "save", d: today, pid: p, rev: 0, items: DI })).ok, "dienst vandaag voor " + p);
+
+// A. koppelen in de planning
+let r = await call(T["HS-103"], { op: "kop", d: today, pids: ["HS-102", "HS-103"] }); ok(r._s === 403, "conducteur kan niet koppelen in de planning");
+r = await call(ADM, { op: "kop", d: today, pids: ["HS-102", "HS-999"] }); ok(r.error === "pers", "alleen collega's uit het register");
+r = await call(ADM, { op: "kop", d: tomorrow, pids: ["HS-102", "HS-103"] }); ok(r.error === "geendienst", "alleen collega's met een dienst die dag");
+r = await call(ADM, { op: "kop", d: today, pids: ["HS-102", "HS-103"] }); ok(r.ok && r.kop.length === 1 && r.kop[0].p.join() === "HS-102,HS-103" && r.kop[0].src === "plan", "beheerder koppelt machinist en conducteur");
+r = await call(T["HS-105"], { op: "kop", d: today, pids: ["HS-103", "HS-104"] }); ok(r.ok && r.kop.length === 1 && r.kop[0].p.length === 3, "verkeersleiding koppelt vandaag erbij: groepen samengevoegd");
+r = await call(ADM, { op: "list", d: today }); ok(r.kop && r.kop[0].p.length === 3, "planning (list) geeft de koppelingen mee");
+r = await call(T["HS-102"], { op: "mine" });
+const k0 = r.kop && r.kop[today]; ok(k0 && k0.met.length === 2 && k0.met.some((x) => x.pid === "HS-103" && x.nm === "Sara V." && x.fn === "co" && x.items[0].nr === "2310"), "Mijn planning: samen met Sara V. (conducteur) en haar ritten");
+r = await call(T["HS-103"], { op: "ontkop", d: today, pid: "HS-104" }); ok(r._s === 403, "een ander ontkoppelen mag niet");
+r = await call(T["HS-104"], { op: "ontkop", d: today, pid: "HS-104" }); ok(r.ok && r.kop[0].p.length === 2, "jezelf ontkoppelen mag");
+
+// B. zelf koppelen met een code
+r = await call(T["HS-106"], { op: "kcode" }); ok(r._s === 403, "kantoor heeft geen dienst: geen code");
+const c1 = await call(T["HS-104"], { op: "kcode" }); ok(c1.ok && /^\d{4}$/.test(c1.code) && c1.exp > now, "code van 4 cijfers, 5 minuten geldig");
+r = await call(T["HS-104"], { op: "kjoin", code: c1.code }); ok(r.error === "zelf", "eigen code werkt niet");
+r = await call(T["HS-103"], { op: "kjoin", code: "0000" }); ok(r.error === "code", "foute code");
+r = await call(T["HS-103"], { op: "kjoin", code: c1.code }); ok(r.ok && r.met.pid === "HS-104" && r.met.nm === "Tom K.", "code ingevoerd: gekoppeld met Tom K.");
+r = await call(T["HS-102"], { op: "kjoin", code: c1.code }); ok(r.error === "code", "code werkt maar één keer");
+r = await call(ADM, { op: "list", d: today }); ok(r.kop.length === 1 && r.kop[0].p.length === 3, "via de code in dezelfde groep");
+
+// C. ploegen
+r = await call(T["HS-105"], { op: "plgsave", nm: "Ploeg Noord", leden: ["HS-102", "HS-103"] }); ok(r._s === 403, "ploegen alleen voor de beheerder");
+r = await call(ADM, { op: "plgsave", nm: "Ploeg Noord", leden: ["HS-102", "HS-103", "HS-104", "HS-999"] }); ok(r.ok && r.ploeg.leden.length === 3, "ploeg gemaakt (onbekend nummer weg)");
+const pid0 = r.id; r = await call(ADM, { op: "plg" }); ok(r.ploegen[pid0].nm === "Ploeg Noord", "ploegen lijst");
+await call(ADM, { op: "save", d: d2, pid: "HS-104", rev: 0, items: [rit("9000", "A", "B", now + 2 * 864e5 + 60 * min, now + 2 * 864e5 + 90 * min)] });
+const PI = [rit("2410", "Adlersteen", "Turnhout", now + 864e5 + 60 * min, now + 864e5 + 120 * min)];
+r = await call(ADM, { op: "plgplan", id: pid0, d: tomorrow, days: [tomorrow, d2], items: PI });
+ok(r.ok && r.gepland.length === 5 && r.bezet.length === 1 && r.bezet[0] === d2 + "|HS-104", "ploeg ingepland op 2 dagen; bestaande dienst blijft staan");
+r = await call(ADM, { op: "list", d: d2 }); const v2 = r.list.find((x) => x.pid === "HS-102");
+ok(v2 && v2.items[0].nr === "2410" && Math.abs(v2.items[0].t0 - (PI[0].t0 + 864e5)) < 1000 && v2.ploeg === pid0, "zelfde ritten, verschoven naar de tweede dag");
+ok(r.kop.length === 1 && r.kop[0].p.join() === "HS-102,HS-103" && r.kop[0].src === "ploeg", "ploeg op die dag gekoppeld (zonder wie al een dienst had)");
+r = await call(ADM, { op: "plgdel", id: pid0 }); ok(r.ok && !(await call(ADM, { op: "plg" })).ploegen[pid0], "ploeg verwijderd");
+console.log("\n" + (n - fails) + " van " + n + " tests geslaagd"); process.exit(fails ? 1 : 0);
