@@ -29,6 +29,8 @@ on:
       - "tests/sticker.js"
       - "hs_automaat.html"
       - "tests/automaat.js"
+      - "hs-tekstbord.js"
+      - "tests/tekstbord.js"
       - "tests/social-melding.js"
       - "tests/reisinfo-dm.js"
       - "tests/net-series.js"
@@ -93,6 +95,8 @@ jobs:
         run: node tests/dienstdeel.js
       - name: Overstappen volgens planning (HS In dienst)
         run: node tests/overstap-auto.js
+      - name: Tekstbord (HS Reisinformatie)
+        run: node tests/tekstbord.js
       - name: Kaartjesautomaat (pc en telefoon)
         run: node tests/automaat.js
       - name: Treinstickers (HS-Diensten)

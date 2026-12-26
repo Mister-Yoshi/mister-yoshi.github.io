@@ -767,6 +767,13 @@ Zesde soort in Storingsbeheer (🔒, oranje `#ff8a3d`): het **hele station** gaa
 - `HS.net.closed(id, t)` geeft de sluiting van een station op tijd t. Borden: oranje melding *Station gesloten tot …* met de pendelbus en daaronder de pendelbussen; dotmatrixbord in de band; informatiescherm als eerste bericht; andere stations: balk en "Stopt niet in …". Reisplanner: melding bij een gesloten vertrek- of aankomststation. Lijnkaart: station grijs met 🔒.
 - Tests: `tests/run.js` (motor), `tests/sluiting.mjs` (Worker), `tests/sluiting-ui.js` (venster, borden, planner).
 
+## Tekstbord (HS Reisinformatie, `m=tb`)
+
+Apart bord met grote blokletters voor berichten, zoals de berichtenborden op Belgische stations, in HS-stijl: amber op zwart met een smalle HS-kop (logo, driekleur, stationsnaam, klok).
+- `hs-tekstbord.js` (`HSTekst.mount/set`): eigen 5×7-blokletter, hoofdletters zonder accenten; ongeveer 20 tekens per regel (14 op een smalle telefoon), zoveel regels als passen. Lange berichten gaan over pagina’s, die om de 8 seconden wisselen, zonder animatie.
+- Inhoud: dezelfde berichten als het informatiebord (storingen, stationssluiting met pendelbus, werkzaamheden, bijzondere dagen, eigen tekst `tx`/`txf`), alleen wat nu geldt. Geen berichten: "Goede reis" / "Bon voyage" / "Gute Reise".
+- Eén taal per bord (taal van het gewest of `l=`). Alleen voor HS-stations; keuze *Tekstbord* in het menu. Test: `tests/tekstbord.js`.
+
 ## Kaartjesautomaat (`hs_automaat.html`)
 
 Eén pagina, twee vormen: op de **pc** een schermautomaat (groot aanraakscherm, toetsenbord op het scherm), op de **telefoon** een tik-automaat. Stappen: bestemming → kaartsoort → betalen → kaartje.
