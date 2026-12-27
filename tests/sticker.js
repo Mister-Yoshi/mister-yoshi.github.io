@@ -92,7 +92,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
     await p.click('#skd [data-kind="ks"]'); await p.waitForTimeout(400);
     s = (await p.evaluate(() => HSSticker._svg(false).s)).replace(/<[^>]+>/g, " ").replace(/[ \t\n]+/g, " ");
     ok(/Klantenservice/.test(s) && /Service clientèle/.test(s) && /Kundendienst/.test(s) && /Customer service/.test(s) && /Rechten en plichten/.test(s), "klantenservice: vier talen");
-    ok(/Ministerie van Transport der HSR/.test(s) && /Ministère des Transports de la HSR/.test(s) && /Ministerium für Verkehr der HSR/.test(s) && /Ministry of Transport of the HSR/.test(s), "klantenservice: toezichthouder is het Ministerie van Transport der HSR");
+    ok(/Ministerie van Transport der HSR/.test(s) && /Ministère des Transports de la République socialiste hoggynésienne/.test(s) && /Ministerium für Verkehr der HSR/.test(s) && /Ministry of Transport of the HSR/.test(s), "klantenservice: toezichthouder is het Ministerie van Transport der HSR");
     ok(/\+999\u00a012\u00a0345\u00a067\u00a089/.test(s) && /cfh\.hg/.test(s) && !/N\.V\.\./.test(s), "klantenservice: telefoon niet afgebroken, cfh.hg in het Frans, geen dubbele punt");
     ok(/vous/.test(s) && /Ihre Reise/.test(s), "klantenservice: reizigers met vous en Sie");
     await p.fill("#sko_toe", "Ministerie van Spoor der HSR"); await p.waitForTimeout(300);
