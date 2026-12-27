@@ -101,6 +101,10 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
     ok(RB.old === "0|Geen live data", "NS-station: na 5 minuten zonder update geen oude tijden maar 'Geen live data' (" + RB.old + ")");
     ok(!e2.length, "robuust zonder paginafouten" + (e2.length ? ": " + e2.join(" | ") : ""));
     await ctx.close(); }
+  // eigen stations bestaan niet meer: geen knop, oude link geeft het keuzescherm met uitleg
+  p = await mk(null); await p.goto(base + "hs_reisinformatie.html?own=o123&m=ov&l=nl"); await p.waitForTimeout(1500);
+  ok(await p.evaluate(() => !document.querySelector('#fk [data-v="own"]') && !document.getElementById("oww") && !document.getElementById("ed") && !document.getElementById("setup").classList.contains("hid")), "eigen station: geen knop en editor meer, oude link opent het keuzescherm");
+  ok(/Eigen stations bestaan niet meer/.test(await p.textContent("#fown")) && !p.errs.length, "eigen station: uitleg bij een oude link, zonder fouten" + (p.errs.length ? " (" + p.errs.join(" | ") + ")" : ""));
   // eigen tekst in de link wordt genegeerd (informatiebord en tekstbord)
   p = await mk(null); await p.goto(base + "hs_reisinformatie.html?hs=s4&n=Pullos&m=in&tx=Zelf%20getypt%20bericht&txf=Message%20tap%C3%A9&l=nl"); await p.waitForTimeout(2500);
   ok(!/Zelf getypt bericht|Message tapé/.test(await p.evaluate(() => document.body.innerText)), "informatiebord: tekst uit de link (tx/txf) komt er niet op");
