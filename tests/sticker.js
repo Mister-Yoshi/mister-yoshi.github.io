@@ -71,13 +71,28 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
       const fitA = await p.evaluate(() => { const v = HSSticker._svg(true), d = new DOMParser().parseFromString(v.s, "image/svg+xml").documentElement; document.body.appendChild(d); d.style.cssText = "position:fixed;left:0;top:0;width:" + v.w + "px;height:" + v.h + "px";
         const vb = d.getBoundingClientRect(), bar = vb.left + v.w * (1 - 217 / 1400), bad = [...d.querySelectorAll("text")].filter((t) => { if (t.getAttribute("transform")) return false; const r = t.getBoundingClientRect(); return r.right > bar || r.bottom > vb.bottom; }).map((t) => t.textContent); d.remove(); return { bad, s: v.s }; });
       ok(!fitA.bad.length && { fr: /Visez juste\u00a0:.*vos déchets/, de: /Gut gezielt/, en: /Aim well/ }[lg].test(fitA.s), "afval " + lg + ": juiste tekst en past naast de balk " + fitA.bad.join(" | ")); }
-    ok(/Chemin de Fer|Eisenbahnen|Spoorwegen/i.test(await p.evaluate(() => HSSticker._svg(false).s)), "afval: merknaam in de balk");
+    ok(/Chemin de Fer|Eisenbahnen|Spoorwegen|HS – CFH/i.test(await p.evaluate(() => HSSticker._svg(false).s)), "afval: merknaam in de balk");
     await p.click('#skd [data-afmt="b"]'); await p.waitForTimeout(300);
     const [dl] = await Promise.all([p.waitForEvent("download"), p.click('#skd [data-sk="png"]')]);
     const buf = fs.readFileSync(await dl.path()); ok(dl.suggestedFilename() === "hs-sticker-afval-en-10x5cm.png" && buf.readUInt32BE(16) === 1181 && buf.readUInt32BE(20) === 591, "afval: PNG 10 × 5 cm op 300 dpi (" + buf.readUInt32BE(16) + "×" + buf.readUInt32BE(20) + ")");
     await p.click('#skd [data-kind="cam"]'); await p.waitForTimeout(300);
     ok(/Camerawet/.test(await p.evaluate(() => HSSticker._svg(false).s)), "afval: terug naar camerabewaking werkt");
     ok(!p.errs.length, "afval: geen fouten " + p.errs.join(" | "));
+    /* namen per taal: EN = HS – CFH, FR = CFH S.A., DE = HE AG */
+    const plainS = (x) => x.replace(/<style[\s\S]*?<\/style>/, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    await p.click('#skd [data-kind="afv"]'); await p.waitForTimeout(300); await p.click('#skd [data-al="en"]'); await p.waitForTimeout(300);
+    s = await p.evaluate(() => HSSticker._svg(false).s); ok(/HS – CFH/.test(plainS(s)) && !/HOGGYNESISCHE SPOORWEGEN/.test(plainS(s)), "afval EN: naam HS – CFH");
+    await p.click('#skd [data-kind="cam"]'); await p.waitForTimeout(300);
+    for (const l of ["nl", "de", "en"]) { await p.click('#skd [data-lg="' + l + '"]'); await p.waitForTimeout(150); }
+    s = plainS(await p.evaluate(() => HSSticker._svg(false).s)); ok(/CFH S\.A\./.test(s) && !/HS N\.V\./.test(s), "camera FR: bedrijf CFH S.A.");
+    await p.click('#skd [data-lg="de"]'); await p.click('#skd [data-lg="fr"]'); await p.waitForTimeout(300);
+    s = plainS(await p.evaluate(() => HSSticker._svg(false).s)); ok(/HE AG/.test(s) && !/CFH S\.A\./.test(s), "camera DE: bedrijf HE AG");
+    await p.click('#skd [data-lg="en"]'); await p.click('#skd [data-lg="de"]'); await p.waitForTimeout(300);
+    s = plainS(await p.evaluate(() => HSSticker._svg(false).s)); ok(/HS – CFH/.test(s) && /HS N\.V\./.test(s), "camera EN: kop HS – CFH, bedrijf HS N.V.");
+    ok(await p.locator("#sko_nmf").count() === 1 && await p.locator("#sko_nmd").count() === 1, "bedrijfsgegevens: velden voor de Franse en Duitse naam");
+    await p.click('#skd [data-kind="ks"]'); await p.waitForTimeout(300);
+    s = await p.evaluate(() => HSSticker._svg(false).s);
+    ok(/CFH\u00a0S\.A\./.test(s) && /HE\u00a0AG/.test(s) && /HS\u00a0N\.V\./.test(s) && /votre voyage avec CFH.S\.A\./.test(plainS(s)) && /Reise mit HE.AG/.test(plainS(s)) && /journey with HS.N\.V\./.test(plainS(s)) && /My HS – CFH/.test(s) && /The HS – CFH house rules/.test(s), "klantenservice: CFH S.A., HE AG, HS N.V. en HS – CFH, namen breken niet");
     await p.context().close(); }
   /* huisregels (NL + FR) en klantenservice (NL/FR/DE/EN), stijl C */
   { const p = await mk({ width: 1400, height: 900 }); await p.goto(base + "hs_diensten.html"); await p.waitForTimeout(1500);

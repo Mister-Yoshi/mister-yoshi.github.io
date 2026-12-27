@@ -20,7 +20,7 @@
   function L3(nl, fr, d) { return de() ? d : TX(nl, fr); }
   function tok() { return typeof TOK !== "undefined" ? TOK : ""; }
   function toast(t) { var e = $("skts"); if (!e) return; e.textContent = t; clearTimeout(toast.t); toast.t = setTimeout(function () { e.textContent = ""; }, 2600); }
-  var DEF = { nm: "HS N.V.", str: "Republieksplein 10", pc: "", pl: "Adlersteen", mail: "privacy@hs.hg", web: "hs.hg/privacy", wd: "2019-05-14", tel: "+999 12 345 67 89", site: "hs.hg", sitef: "cfh.hg",
+  var DEF = { nm: "HS N.V.", nmf: "CFH S.A.", nmd: "HE AG", str: "Republieksplein 10", pc: "", pl: "Adlersteen", mail: "privacy@hs.hg", web: "hs.hg/privacy", wd: "2019-05-14", tel: "+999 12 345 67 89", site: "hs.hg", sitef: "cfh.hg",
     toe: "Ministerie van Transport der HSR", toef: "Ministère des Transports de la RSH", toed: "Ministerium für Verkehr der HSR", toee: "Ministry of Transport of the HSR" };
   var OKEYS = Object.keys(DEF);
 
@@ -48,7 +48,7 @@
     return { nl: "Camerabewaking – Camerawet van " + d, fr: "Surveillance par caméra – Loi du " + d, de: "Kameraüberwachung – Gesetz vom " + d, en: "Camera surveillance – Law of " + d }[lg]; }
   var VAL = { nl: "Geldig in Hoggynesië", fr: "Valable en Hoggynésie", de: "Gültig in Hoggynesien", en: "Valid in Hoggynesia" };
   var LAND = { nl: "Hoggynesië", fr: "Hoggynésie", de: "Hoggynesien", en: "Hoggynesia" };
-  var BRAND = { nl: "Hoggynesische Spoorwegen", fr: "Chemin de Fer Hoggynesiéns", de: "Hoggynesische Eisenbahnen", en: "Hoggynesische Spoorwegen" };
+  var BRAND = { nl: "Hoggynesische Spoorwegen", fr: "Chemin de Fer Hoggynesiéns", de: "Hoggynesische Eisenbahnen", en: "HS – CFH" };
 
   /* ---------- het camerapictogram (rode lijn met zwarte rand, grijze vulling), viewBox 0 0 240 240 ---------- */
   function cam() {
@@ -156,11 +156,11 @@
         "Vélos à l’emplacement vélo, avec un billet vélo et s’il y a de la place. Vélos pliants pliés gratuits.", "Trains et gares sont non-fumeurs, cigarettes électroniques comprises."] } };
   var KS = {
     nl: ["Klantenservice", "Tips of vragen? Kijk op {site}, stuur een bericht via Mijn HS of bel {tel}.", "Rechten en plichten", "De huisregels van HS hangen bij de deuren en staan op de schermen. Ze horen bij de Algemene Vervoervoorwaarden van HS (AVV-HS), die gelden voor je reis met {nm}. Vind je dat HS zich niet aan de regels houdt? Dan kun je een klacht indienen bij de toezichthouder: {toe}."],
-    fr: ["Service clientèle", "Des idées ou des questions ? Rendez-vous sur {sitef}, écrivez-nous via Mon CFH ou appelez le {tel}.", "Droits et obligations", "Le règlement de CFH est affiché près des portes et sur les écrans. Il complète les Conditions générales de transport de CFH (CGT-CFH), applicables à votre voyage avec {nm}. Si vous estimez que CFH ne respecte pas les règles, vous pouvez porter plainte auprès de l’autorité de contrôle : {toef}."],
-    de: ["Kundendienst", "Ideen oder Fragen? Besuchen Sie {site}, schreiben Sie uns über Meine HE oder rufen Sie an: {tel}.", "Rechte und Pflichten", "Die Hausordnung der HE hängt an den Türen und steht auf den Bildschirmen. Sie ergänzt die Allgemeinen Beförderungsbedingungen der HE (ABB-HE) für Ihre Reise mit {nm}. Hält sich die HE Ihrer Meinung nach nicht an die Regeln, können Sie sich bei der Aufsichtsbehörde beschweren: {toed}."],
-    en: ["Customer service", "Ideas or questions? Visit {site}, message us in My HS or call {tel}.", "Rights and obligations", "The HS house rules are posted by the doors and shown on the screens. They supplement the HS General Conditions of Carriage (AVV-HS) that apply to your journey with {nm}. If you feel HS has not kept to the rules, you can complain to the supervisory authority: {toee}."] };
+    fr: ["Service clientèle", "Des idées ou des questions ? Rendez-vous sur {sitef}, écrivez-nous via Mon CFH ou appelez le {tel}.", "Droits et obligations", "Le règlement de CFH est affiché près des portes et sur les écrans. Il complète les Conditions générales de transport de CFH (CGT-CFH), applicables à votre voyage avec {nmf}. Si vous estimez que CFH ne respecte pas les règles, vous pouvez porter plainte auprès de l’autorité de contrôle : {toef}."],
+    de: ["Kundendienst", "Ideen oder Fragen? Besuchen Sie {site}, schreiben Sie uns über Meine HE oder rufen Sie an: {tel}.", "Rechte und Pflichten", "Die Hausordnung der HE hängt an den Türen und steht auf den Bildschirmen. Sie ergänzt die Allgemeinen Beförderungsbedingungen der HE (ABB-HE) für Ihre Reise mit {nmd}. Hält sich die HE Ihrer Meinung nach nicht an die Regeln, können Sie sich bei der Aufsichtsbehörde beschweren: {toed}."],
+    en: ["Customer service", "Ideas or questions? Visit {site}, message us in My HS – CFH or call {tel}.", "Rights and obligations", "The HS – CFH house rules are posted by the doors and shown on the screens. They supplement the HS – CFH General Conditions of Carriage that apply to your journey with {nm}. If you feel HS – CFH has not kept to the rules, you can complain to the supervisory authority: {toee}."] };
   function wrapT(t, w, px, wd) { var o = [], l = ""; String(t).split(/[ \t\n]+/).forEach(function (x) { var n = l ? l + " " + x : x; if (l && tw(n, w, px) > wd) { o.push(l); l = x; } else l = n; }); if (l) o.push(l); return o; }
-  function orgF(t, o) { return String(t).replace(/\{(\w+)\}/g, function (m, k) { var v = o[k] || DEF[k] || ""; return k === "tel" ? v.replace(/ /g, "\u00a0") : v; }).replace(/\.\./g, "."); }
+  function orgF(t, o) { return String(t).replace(/\{(\w+)\}/g, function (m, k) { var v = o[k] || DEF[k] || ""; return k === "tel" ? v.replace(/ /g, "\u00a0") : /^nm[fd]?$/.test(k) ? v.replace(/ (?=\S+$)/, "\u00a0") : v; }).replace(/\.\./g, "."); }
   function tri(x, y, w, h) { return '<rect x="' + x + '" y="' + y + '" width="' + w / 3 + '" height="' + h + '" fill="#ff4136"/><rect x="' + (x + w / 3) + '" y="' + y + '" width="' + w / 3 + '" height="' + h + '" fill="#4d7cff"/><rect x="' + (x + 2 * w / 3) + '" y="' + y + '" width="' + w / 3 + '" height="' + h + '" fill="#a5a8ab"/>'; }
   function txt(x, y, s, w, px, fill) { return '<text x="' + x + '" y="' + y.toFixed(1) + '" font-weight="' + w + '" font-size="' + px + '" fill="' + fill + '">' + xe(s) + "</text>"; }
   var INK = "#0c1630", SUB = "#3b4766";
@@ -261,7 +261,7 @@
     g += '<text x="' + bx + '" y="' + (hh / 2 + bp * .36) + '" font-weight="700" font-size="' + bp.toFixed(1) + '" fill="#fff">' + xe(br) + '</text>';
     g += '</g><rect x="' + 1.5 * k + '" y="' + 1.5 * k + '" width="' + (W - 3 * k) + '" height="' + (H - 3 * k) + '" rx="' + (r - 1.5 * k) + '" fill="none" stroke="#c7ccd6" stroke-width="' + 3 * k + '"/>';
     /* onderaan: adres links, "Geldig in" rechts; daarboven de wetregels; daartussen zo groot mogelijk het pictogram */
-    var cw = W - 2 * pad, A = [o.nm, o.str, (o.pc ? o.pc + " " : "") + o.pl + ", " + LAND[L[0]]].concat(o.mail ? [o.mail] : [], o.web ? [o.web] : []), V = L.map(function (x) { return VAL[x]; });
+    var cw = W - 2 * pad, A = [L[0] === "fr" ? (o.nmf || DEF.nmf) : L[0] === "de" ? (o.nmd || DEF.nmd) : o.nm, o.str, (o.pc ? o.pc + " " : "") + o.pl + ", " + LAND[L[0]]].concat(o.mail ? [o.mail] : [], o.web ? [o.web] : []), V = L.map(function (x) { return VAL[x]; });
     var fp = Math.min(fit(A, 500, 27 * k, cw * .54), fit(V, 700, 27 * k, cw * .42)), fl = fp * 1.36, nf = Math.max(A.length, V.length);
     var yF = H - pad * .85 - (nf - 1) * fl;
     A.forEach(function (t, i) { g += '<text x="' + pad + '" y="' + (yF + i * fl).toFixed(1) + '" font-weight="500" font-size="' + fp.toFixed(1) + '" fill="#1a1a1a">' + xe(t) + '</text>'; });
@@ -342,7 +342,7 @@
   function seg(list, on, key) { return '<div class="seg">' + list.map(function (o) { return '<button type="button" data-' + key + '="' + o[0] + '" aria-pressed="' + on(o[0]) + '">' + esc(o[1]) + "</button>"; }).join("") + "</div>"; }
   function win() {
     var A = $("skl"), B = $("skr"); if (!A) return; var o = Object.assign({}, ORG || DEF, DRAFT || {});
-    var fld = function (k, nl, fr, dd, w, ty) { return '<label' + (w ? ' class="w"' : "") + '>' + esc(L3(nl, fr, dd)) + '<input id="sko_' + k + '" type="' + (ty || "text") + '" maxlength="' + (k === "nm" || k === "str" ? 60 : 80) + '" value="' + esc(o[k] || "") + '"' + (BUSY ? " disabled" : "") + "></label>"; };
+    var fld = function (k, nl, fr, dd, w, ty) { return '<label' + (w ? ' class="w"' : "") + '>' + esc(L3(nl, fr, dd)) + '<input id="sko_' + k + '" type="' + (ty || "text") + '" maxlength="' + (/^nm[fd]?$/.test(k) || k === "str" ? 60 : 80) + '" value="' + esc(o[k] || "") + '"' + (BUSY ? " disabled" : "") + "></label>"; };
     var KD = '<div><h4>' + esc(L3("Soort sticker", "Type d’autocollant", "Art des Aufklebers")) + "</h4>" + seg([["cam", L3("Camerabewaking", "Caméra", "Kamera")], ["afv", L3("Afval", "Déchets", "Abfall")], ["hr", L3("Huisregels", "Règlement", "Hausordnung")], ["ks", L3("Klantenservice", "Service clientèle", "Kundendienst")], ["kt", L3("Kaartje oké?", "Billet en règle", "Fahrkarte ok?")], ["sr", L3("Samen reizen", "Voyager ensemble", "Gemeinsam reisen")]], function (x) { return S.kind === x; }, "kind") + "</div>";
     var orgB = function (fs) { return '<div><h4>' + esc(L3("Bedrijfsgegevens (gelden voor alles)", "Coordonnées (valent partout)", "Firmendaten (gelten überall)")) + '</h4><div class="orgf">' + fs + "</div>" +
       '<button type="button" class="orgs" data-sk="save"' + (BUSY ? " disabled" : "") + ">" + esc(BUSY ? L3("Bezig…", "En cours…", "Läuft…") : L3("Opslaan voor alles", "Enregistrer partout", "Für alles speichern")) + "</button>" +
@@ -357,7 +357,7 @@
         orgB(fld("web", "Website privacy", "Site web vie privée", "Website Datenschutz", 1));
     } else if (S.kind === "ks") {
       A.innerHTML = KD + '<p class="orgn">' + esc(L3("Plaat van A4 breed (29,7 cm) in NL, FR, DE en EN.", "Plaque de la largeur d’un A4 (29,7 cm) en NL, FR, DE et EN.", "Schild in A4-Breite (29,7 cm) auf NL, FR, DE und EN.")) + "</p>" +
-        orgB(fld("nm", "Bedrijf", "Société", "Firma", 1) + fld("str", "Straat en nummer", "Rue et numéro", "Straße und Nummer", 1) + fld("pc", "Postcode", "Code postal", "PLZ") + fld("pl", "Plaats", "Localité", "Ort") +
+        orgB(fld("nm", "Bedrijf (NL, EN)", "Société (NL, EN)", "Firma (NL, EN)") + fld("nmf", "Bedrijf in het Frans", "Société en français", "Firma auf Französisch") + fld("nmd", "Bedrijf in het Duits", "Société en allemand", "Firma auf Deutsch") + fld("str", "Straat en nummer", "Rue et numéro", "Straße und Nummer", 1) + fld("pc", "Postcode", "Code postal", "PLZ") + fld("pl", "Plaats", "Localité", "Ort") +
           fld("tel", "Telefoon klantenservice", "Téléphone service clientèle", "Telefon Kundendienst", 1) + fld("site", "Website (NL, DE, EN)", "Site web (NL, DE, EN)", "Website (NL, DE, EN)") + fld("sitef", "Website (FR)", "Site web (FR)", "Website (FR)") +
           fld("toe", "Toezichthouder (NL)", "Autorité de contrôle (NL)", "Aufsichtsbehörde (NL)", 1) + fld("toef", "Toezichthouder (FR)", "Autorité de contrôle (FR)", "Aufsichtsbehörde (FR)", 1) + fld("toed", "Toezichthouder (DE)", "Autorité de contrôle (DE)", "Aufsichtsbehörde (DE)", 1) + fld("toee", "Toezichthouder (EN)", "Autorité de contrôle (EN)", "Aufsichtsbehörde (EN)", 1));
     } else if (S.kind === "afv") {
@@ -368,7 +368,7 @@
     A.innerHTML = KD + '<div><h4>' + esc(L3("Talen op de sticker", "Langues sur l’autocollant", "Sprachen auf dem Aufkleber")) + "</h4>" + seg([["nl", "NL"], ["fr", "FR"], ["de", "DE"], ["en", "EN"]], function (x) { return S.lg.indexOf(x) >= 0; }, "lg") + "</div>" +
       '<div><h4>' + esc(L3("Formaat", "Format", "Format")) + "</h4>" + seg([["a", "10 × 14 cm"], ["b", "7 × 10 cm"]], function (x) { return S.fmt === x; }, "fmt") + "</div>" +
       '<div><h4>' + esc(L3("Bedrijfsgegevens (gelden voor alles)", "Coordonnées (valent partout)", "Firmendaten (gelten überall)")) + '</h4><div class="orgf">' +
-      fld("nm", "Bedrijf", "Société", "Firma", 1) + fld("str", "Straat en nummer", "Rue et numéro", "Straße und Nummer", 1) + fld("pc", "Postcode", "Code postal", "PLZ") + fld("pl", "Plaats", "Localité", "Ort") +
+      fld("nm", "Bedrijf (NL, EN)", "Société (NL, EN)", "Firma (NL, EN)") + fld("nmf", "Bedrijf in het Frans", "Société en français", "Firma auf Französisch") + fld("nmd", "Bedrijf in het Duits", "Société en allemand", "Firma auf Deutsch") + fld("str", "Straat en nummer", "Rue et numéro", "Straße und Nummer", 1) + fld("pc", "Postcode", "Code postal", "PLZ") + fld("pl", "Plaats", "Localité", "Ort") +
       fld("mail", "E-mail", "E-mail", "E-Mail", 1) + fld("web", "Website", "Site web", "Website", 1) + fld("wd", "Datum camerawet", "Date de la loi", "Datum des Gesetzes", 1, "date") + "</div>" +
       '<button type="button" class="orgs" data-sk="save"' + (BUSY ? " disabled" : "") + ">" + esc(BUSY ? L3("Bezig…", "En cours…", "Läuft…") : L3("Opslaan voor alles", "Enregistrer partout", "Für alles speichern")) + "</button>" +
       '<p class="orgn' + (OERR ? " bad" : "") + '">' + esc(OERR || (o.t ? L3("Laatst opgeslagen: ", "Dernier enregistrement : ", "Zuletzt gespeichert: ") + new Date(o.t).toLocaleString(de() ? "de-DE" : TX("nl-NL", "fr-BE"), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : L3("Nog niet aangepast: dit is de standaard.", "Pas encore modifié : valeurs par défaut.", "Noch nicht geändert: Standardwerte."))) + "</p></div>";

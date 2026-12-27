@@ -19,6 +19,8 @@ r = await call("", "hsorg=1", { org: { nm: "X" } }); ok(r._s === 401, "zonder in
 r = await call(ADM, "hsorg=1", { org: { nm: "  HS   N.V. ", str: "Republieksplein 12<script>", pc: "1234", pl: "Adlersteen", mail: "info@hs.hg", web: "hs.hg", wd: "2020-02-30x", zz: "weg" } });
 ok(r.ok && r.org.nm === "HS N.V." && r.org.str === "Republieksplein 12script" && r.org.pc === "1234" && !r.org.zz, "opgeslagen en opgeschoond");
 ok(r.org.wd === "2019-05-14", "foute datum: oude datum blijft");
+ok(r.org.nmf === "CFH S.A." && r.org.nmd === "HE AG", "standaard Franse en Duitse naam: CFH S.A. en HE AG");
+r = await call(ADM, "hsorg=1", { org: { nm: "HS N.V.", nmf: " CFH  S.A. ", nmd: "HE AG<", str: "Republieksplein 12script", pl: "Adlersteen" } }); ok(r.ok && r.org.nmf === "CFH S.A." && r.org.nmd === "HE AG", "Franse en Duitse naam opgeslagen");
 r = await get(); ok(r.org.str === "Republieksplein 12script" && r.org.t > 0, "iedereen leest de opgeslagen gegevens");
 r = await call(ADM, "hsorg=1", { org: { nm: "", str: "a", pl: "b" } }); ok(r._s === 400 && r.error === "leeg", "naam, straat en plaats zijn nodig");
 console.log("\n" + (n - fails) + " van " + n + " tests geslaagd");

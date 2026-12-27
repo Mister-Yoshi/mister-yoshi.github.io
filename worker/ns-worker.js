@@ -796,7 +796,7 @@ async function handle(req, env, ctx) {
       const pm = await perms(env, me); if (!pm || !pm.adm) return out({ ok: false, error: "rol" }, 403);
       const o = b.org && typeof b.org === "object" ? b.org : {}, v = {};
       for (const k of Object.keys(ORG_DEF)) { if (k === "wd") { if (/^\d{4}-\d{2}-\d{2}$/.test(o.wd || "") && !isNaN(Date.parse(o.wd))) v.wd = o.wd; continue; }
-        if (typeof o[k] === "string") v[k] = o[k].replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, k === "nm" || k === "str" ? 60 : 80); }
+        if (typeof o[k] === "string") v[k] = o[k].replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, /^nm[fd]?$/.test(k) || k === "str" ? 60 : 80); }
       if (!v.nm || !v.str || !v.pl) return out({ ok: false, error: "leeg" }, 400);
       v.t = Date.now(); v.by = me.pid || "beheer";
       await kern(env, { op: "mmerge", k: "hsorg", val: v });
@@ -1629,7 +1629,7 @@ async function pushOne(v, s, payload) {
    de vertraging neemt af en rond "norm" is alles weer normaal. Duur: storing 30 min, werkzaamheden 20, staking 60,
    bij vertraging minstens 2× de vertraging. */
 /* bedrijfsgegevens: standaard + wat de beheerder heeft opgeslagen */
-const ORG_DEF = { nm: "HS N.V.", str: "Republieksplein 10", pc: "", pl: "Adlersteen", mail: "privacy@hs.hg", web: "hs.hg/privacy", wd: "2019-05-14", tel: "+999 12 345 67 89", site: "hs.hg", sitef: "cfh.hg",
+const ORG_DEF = { nm: "HS N.V.", nmf: "CFH S.A.", nmd: "HE AG", str: "Republieksplein 10", pc: "", pl: "Adlersteen", mail: "privacy@hs.hg", web: "hs.hg/privacy", wd: "2019-05-14", tel: "+999 12 345 67 89", site: "hs.hg", sitef: "cfh.hg",
   toe: "Ministerie van Transport der HSR", toef: "Ministère des Transports de la RSH", toed: "Ministerium für Verkehr der HSR", toee: "Ministry of Transport of the HSR" };
 function orgPub(v) { const o = Object.assign({}, ORG_DEF); if (v && typeof v === "object") for (const k of Object.keys(ORG_DEF)) if (typeof v[k] === "string" && (v[k] || k === "pc" || k === "mail" || k === "web")) o[k] = v[k]; if (v && v.t) o.t = v.t; return o; }
 function hsRecover(st, end) {
