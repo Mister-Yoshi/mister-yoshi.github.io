@@ -582,7 +582,7 @@ Maakt Instagram-plaatjes van meldingen op het HS-net. Tegel bij Diensten op de s
 - Grafietkast met schroefjes en een glasglans, het HS-logo en de naam (HS / CFH) op de kast; in het scherm alleen lampjes. Stijl A: soort/lijn en spoor als **gevuld vlak met uitgespaarde letters** (soort blauw, treinnummer wit, spoor amber, spoorwijziging wit, vervallen rood); "Vertrek" in amber. Kleuren: bestemming, station en klok wit; vertrektijd, minuten en aftelbalk amber; vertraging ("+5") geel; soort in een HS-blauw kadertje (en "Vertrek" lichtblauw); vervallen en storing rood. Geen schuine vormen in het scherm.
 - Alles punt voor punt: het bord wordt op een klein canvas getekend (1 pixel = 1 lampje). De lampjes zijn ongeveer 2,6 beeldpunten groot; het aantal lampjes past zich aan het scherm aan (op een gewoon scherm ruim 25 lampjes per regel), zodat de letters scherp en leesbaar blijven en daarna lampje voor lampje in de kleur die erop staat.
 - **Perron** (standaard): kopregel met station, "Vertrek" en klok; vier vertrekken met soort in een kadertje (tijdens de tussenstops wisselt het naar het **treinnummer** in wit; zonder nummer blijft de soort staan), bestemming (4 s, daarna **alle tussenstops**; past dat niet, dan schuift de tekst rustig naar links en blijft hij aan het eind staan), vertrektijd, spoor in een kadertje (wit = gewijzigd), aftelbalk van zes vakjes in het laatste kwartier (of "+5" bij vertraging) en minuten ("nu" bij vertrek); onderin een meldingsband (storing/staking rood en lopend, werkzaamheden en reisinformatie amber, anders de datum).
-- **Halte** (`dz=2`): kopregel en twee vertrekken met spoor en minuten.
+- **Halte** (`dz=2`): kopregel en twee vertrekken met spoor en minuten. Ook bij NS-stations.
 - Taal per gewest zoals de andere borden: NL/FR/DE ("vervalt / supprimé / entfällt", "via / über", "14h32" in het Frans, TGV in FR/DE).
 - Test: `tests/reisinfo-dm.js`.
 
@@ -595,8 +595,8 @@ Een derde soort bord naast het vertrekbord en het perronbord. Kies "Informatiebo
   - werkzaamheden die nu bezig zijn;
   - werkzaamheden die binnen 30 dagen beginnen, met "Gepland · over N dagen".
 - De tekst over treinen en bussen komt uit de dienstregeling. Hij staat in `hs-impact.js`, dat de Insta-generator ook gebruikt.
-- Eigen tekst kan erbij, in NL en FR. Een lege regel begint een nieuw bericht.
-  - In de URL: `tx`, `txf`, en `ia=0` om de HS-meldingen uit te zetten.
+- Eigen tekst invoeren kan niet (meer): de berichten komen alleen uit HS Net of van NS. Oude links met `tx`/`txf` worden genegeerd.
+  - In de URL: `ia=0` om de HS-meldingen uit te zetten.
 - Zijn er meerdere berichten, dan wisselt het bord ze elke 12 seconden af, met bolletjes en een teller.
 - Zonder meldingen toont het bord algemene informatie: alles rijdt volgens de dienstregeling, plan je reis, en veiligheid op het perron.
 - Bij een NS-station komen de meldingen van NS zelf (Worker `?disruptions=1`): storingen en werkzaamheden die dit station raken, plus landelijke calamiteiten (maximaal 6). Onderaan staat "Bron: NS · Gebruik de NS-app". HS-gegevens komen hier nooit op.
@@ -783,7 +783,7 @@ Collega's die samen rijden (bijv. machinist en conducteur) worden per dag aan el
 
 Apart bord met grote blokletters voor berichten, zoals de berichtenborden op Belgische stations, in HS-stijl: amber op zwart met een smalle HS-kop (logo, driekleur, stationsnaam, klok).
 - `hs-tekstbord.js` (`HSTekst.mount/set`): eigen 5×7-blokletter, hoofdletters zonder accenten; ongeveer 20 tekens per regel (14 op een smalle telefoon), zoveel regels als passen. Lange berichten gaan over pagina’s, die om de 8 seconden wisselen, zonder animatie.
-- Inhoud: dezelfde berichten als het informatiebord (storingen, stationssluiting met pendelbus, werkzaamheden, bijzondere dagen, eigen tekst `tx`/`txf`), alleen wat nu geldt. Geen berichten: "Goede reis" / "Bon voyage" / "Gute Reise".
+- Inhoud: dezelfde berichten als het informatiebord (storingen, stationssluiting met pendelbus, werkzaamheden, bijzondere dagen), alleen wat nu geldt. Geen berichten: "Goede reis" / "Bon voyage" / "Gute Reise".
 - Eén taal per bord (taal van het gewest of `l=`). Alleen voor HS-stations; keuze *Tekstbord* in het menu. Test: `tests/tekstbord.js`.
 
 ## Kaartjesautomaat (`hs_automaat.html`)

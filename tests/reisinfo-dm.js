@@ -57,6 +57,14 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   await p.waitForTimeout(400);
   ok(await p.evaluate(() => !document.getElementById("fmdm").disabled), "HS-station: dotmatrixbord te kiezen");
   await p.click("#fmdm"); ok(await p.evaluate(() => !document.getElementById("fdzw").classList.contains("hid")), "maatkeuze (perron/halte) verschijnt");
+  const linkUrl = async () => { await p.evaluate(() => { window.__u = ""; Object.defineProperty(navigator, "clipboard", { value: { writeText: (v) => { window.__u = v; return Promise.resolve(); } }, configurable: true }); window.prompt = (m, v) => { window.__u = v; }; });
+    await p.click("#flink"); await p.waitForTimeout(200); return new URL(await p.evaluate(() => window.__u), "http://x/").searchParams; };
+  await p.evaluate(() => { document.getElementById("fh").value = "s4"; }); await p.click('#fdz [data-v="2"]');
+  let lq = await linkUrl(); ok(lq.get("hs") === "s4" && lq.get("m") === "dm" && lq.get("dz") === "2", "HS-station: 2 regels (halte) gaat mee naar het bord");
+  await p.evaluate(() => document.querySelector('#fk [data-v="ns"]').click()); await p.fill("#fs", "Assen"); await p.evaluate(() => document.querySelector('#fm [data-v="dm"]').click()); await p.click('#fdz [data-v="2"]');
+  lq = await linkUrl(); ok(lq.get("s") === "ASN" && lq.get("m") === "dm" && lq.get("dz") === "2", "NS-station: 2 regels (halte) gaat ook mee naar het bord (" + lq.toString() + ")");
+  ok(await p.evaluate(() => !document.getElementById("ftx") && !document.getElementById("ftxf") && ![...document.querySelectorAll("#setup textarea")].length), "geen veld meer om zelf tekst in te voeren");
+  await p.evaluate(() => { document.querySelector('#fk [data-v="hs"]').click(); });
   // startscherm: één taal tegelijk, live voorbeeld, lijst met HS-stations
   await p.click('#ul [data-u="de"]'); ok(await p.evaluate(() => document.querySelector('[data-t="s2"]').textContent === "Art der Anzeige" && !/Soort|Type/.test(document.querySelector("#setup").innerText.slice(0, 400))), "startscherm in het Duits, zonder NL of FR erdoor");
   await p.click('#ul [data-u="nl"]');
@@ -93,6 +101,9 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
     ok(RB.old === "0|Geen live data", "NS-station: na 5 minuten zonder update geen oude tijden maar 'Geen live data' (" + RB.old + ")");
     ok(!e2.length, "robuust zonder paginafouten" + (e2.length ? ": " + e2.join(" | ") : ""));
     await ctx.close(); }
+  // eigen tekst in de link wordt genegeerd (informatiebord en tekstbord)
+  p = await mk(null); await p.goto(base + "hs_reisinformatie.html?hs=s4&n=Pullos&m=in&tx=Zelf%20getypt%20bericht&txf=Message%20tap%C3%A9&l=nl"); await p.waitForTimeout(2500);
+  ok(!/Zelf getypt bericht|Message tapé/.test(await p.evaluate(() => document.body.innerText)), "informatiebord: tekst uit de link (tx/txf) komt er niet op");
   await browser.close(); srv.close();
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
