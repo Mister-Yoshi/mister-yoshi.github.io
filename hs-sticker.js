@@ -12,7 +12,7 @@
   /* kind: cam = camerabewaking (meertalig, staand), afv = afval (één taal, liggend) */
   var S = { kind: "cam", lg: ["nl", "fr", "de", "en"], fmt: "a", al: "nl", afmt: "a" }, ORG = null, OERR = "", BUSY = false;
   try { var o = JSON.parse(localStorage.getItem("hs_sticker") || "{}"); if (o && Array.isArray(o.lg)) S.lg = o.lg.filter(function (x) { return /^(nl|fr|de|en)$/.test(x); }); if (o && FMT[o.fmt]) S.fmt = o.fmt;
-    if (o && /^(cam|afv)$/.test(o.kind)) S.kind = o.kind; if (o && /^(nl|fr|de|en)$/.test(o.al)) S.al = o.al; if (o && FMTA[o.afmt]) S.afmt = o.afmt; } catch (e) {}
+    if (o && /^(cam|afv|hr|ks)$/.test(o.kind)) S.kind = o.kind; if (o && /^(nl|fr|de|en)$/.test(o.al)) S.al = o.al; if (o && FMTA[o.afmt]) S.afmt = o.afmt; } catch (e) {}
   if (!S.lg.length) S.lg = ["nl", "fr", "de", "en"];
   function keep() { try { localStorage.setItem("hs_sticker", JSON.stringify(S)); } catch (e) {} }
   function adm() { return !!(window.PERM && PERM.adm); }
@@ -20,7 +20,9 @@
   function L3(nl, fr, d) { return de() ? d : TX(nl, fr); }
   function tok() { return typeof TOK !== "undefined" ? TOK : ""; }
   function toast(t) { var e = $("skts"); if (!e) return; e.textContent = t; clearTimeout(toast.t); toast.t = setTimeout(function () { e.textContent = ""; }, 2600); }
-  var DEF = { nm: "HS N.V.", str: "Republieksplein 10", pc: "", pl: "Adlersteen", mail: "privacy@hs.hg", web: "hs.hg/privacy", wd: "2019-05-14" };
+  var DEF = { nm: "HS N.V.", str: "Republieksplein 10", pc: "", pl: "Adlersteen", mail: "privacy@hs.hg", web: "hs.hg/privacy", wd: "2019-05-14", tel: "+999 12 345 67 89", site: "hs.hg", sitef: "cfh.hg",
+    toe: "Ministerie van Transport der HSR", toef: "Ministère des Transports de la HSR", toed: "Ministerium für Verkehr der HSR", toee: "Ministry of Transport of the HSR" };
+  var OKEYS = Object.keys(DEF);
 
   /* ---------- letters (Outfit, open licentie), ook als base64 in de SVG ---------- */
   function fonts() {
@@ -66,7 +68,7 @@
   function xe(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   /* grootste lettergrootte (tot max) waarbij elke regel in de breedte past */
   function fit(lines, w, max, wd) { var px = max; lines.forEach(function (t) { var m = tw(t, w, 100); if (m > 0) px = Math.min(px, 100 * wd / m); }); return px; }
-  function svg(embed) { return S.kind === "afv" ? svgAfv(embed) : svgCam(embed); }
+  function svg(embed) { return S.kind === "afv" ? svgAfv(embed) : S.kind === "hr" ? svgHr(embed) : S.kind === "ks" ? svgKs(embed) : svgCam(embed); }
   function fontCss(embed) { return embed && FB.r ? '<style>@font-face{font-family:"HSSticker";font-weight:500;src:url(data:font/woff2;base64,' + FB.r + ') format("woff2")}@font-face{font-family:"HSSticker";font-weight:700;src:url(data:font/woff2;base64,' + FB.b + ') format("woff2")}</style>' : ""; }
 
   /* ---------- sticker afval: turquoise vlak met witte binnenrand, eigen getekend blikje linksonder (loopt van de sticker af),
@@ -128,6 +130,73 @@
     return { w: W, h: H, mm: F, s: '<svg xmlns="http://www.w3.org/2000/svg" width="' + F[0] + 'cm" height="' + F[1] + 'cm" viewBox="0 0 ' + W + " " + H + '" font-family="HSSticker, Outfit, sans-serif">' + fontCss(embed) + g + "</svg>" };
   }
 
+  /* ---------- huisregels (smalle strook naast de deur, NL groot met FR eronder) en klantenservice (A4 liggend, NL/FR/DE/EN); stijl C:
+     witte plaat met donkere kop, schuine pictogrammen, driekleur. Eigen HS-teksten en -pictogrammen. ---------- */
+  var LOGO3 = '<path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/>';
+  var PIC = {
+    tk: function (c) { return '<rect x="14" y="24" width="72" height="50" rx="7" fill="none" stroke="' + c + '" stroke-width="6"/><rect x="14" y="36" width="72" height="9" fill="' + c + '"/><rect x="24" y="54" width="26" height="6" rx="3" fill="' + c + '"/><g transform="translate(56 52) scale(.5)">' + LOGO3.replace(/fill="[^"]+"/g, 'fill="' + c + '"') + "</g>"; },
+    dr: function (c) { return '<rect x="16" y="14" width="68" height="74" rx="4" fill="none" stroke="' + c + '" stroke-width="5"/><line x1="50" y1="14" x2="50" y2="88" stroke="' + c + '" stroke-width="5"/><path d="M22 52h18m-7-7 7 7-7 7M78 52H60m7-7-7 7 7 7" stroke="' + c + '" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="72" cy="26" r="7" fill="' + c + '"/><path d="M60 22h8" stroke="' + c + '" stroke-width="4"/>'; },
+    bg: function (c) { return '<rect x="18" y="32" width="64" height="48" rx="7" fill="' + c + '"/><path d="M38 32v-9h24v9" fill="none" stroke="' + c + '" stroke-width="6"/><path d="M33 36v40M67 36v40" stroke="#0c1630" stroke-opacity=".35" stroke-width="4"/>'; },
+    af: function (c) { return '<path d="M30 40h40l-5 46H35z" fill="' + c + '"/><rect x="26" y="32" width="48" height="7" rx="3" fill="' + c + '"/><path d="M58 10l10 12-12 4z" fill="' + c + '"/><path d="M44 52v26M56 52v26" stroke="#0c1630" stroke-opacity=".3" stroke-width="4"/>'; },
+    st: function (c) { return '<circle cx="40" cy="20" r="9" fill="' + c + '"/><path d="M34 34h12l4 26h22l6 26h-9l-5-18H42q-8 0-9-8z" fill="' + c + '"/><path d="M26 40v32h22" fill="none" stroke="' + c + '" stroke-width="6" stroke-linecap="round"/>'; },
+    sl: function (c) { return '<path d="M18 40h14l18-16v52L32 60H18z" fill="' + c + '"/><path d="M62 38l20 24M82 38 62 62" stroke="' + c + '" stroke-width="7" stroke-linecap="round"/>'; },
+    fi: function (c) { return '<circle cx="26" cy="64" r="15" fill="none" stroke="' + c + '" stroke-width="6"/><circle cx="74" cy="64" r="15" fill="none" stroke="' + c + '" stroke-width="6"/><path d="M26 64l16-26h26l6 26M42 38l14 26 12-26M38 30h12M64 32l8-6" fill="none" stroke="' + c + '" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>'; },
+    rk: function () { return '<circle cx="50" cy="50" r="38" fill="#fff" stroke="#e3262b" stroke-width="8"/><rect x="22" y="47" width="46" height="10" fill="#333"/><rect x="68" y="47" width="10" height="10" fill="#e8a33a"/><path d="M76 40q-6-8 0-16" stroke="#888" stroke-width="3" fill="none"/><path d="M24 24l52 52" stroke="#e3262b" stroke-width="8"/>'; } };
+  var HR = {
+    nl: { t1: "Welkom", t2: "aan boord", s: "Met deze huisregels maken we er samen een fijne reis van.", cam: "Camera’s waken over je veiligheid.", camw: "Alles over je privacy: {web}",
+      r: [["tk", "Reis met een geldig kaartje", "Een HS-kaartje, abonnement of je kaartje in Mijn HS. Zonder kaartje betaal je een toeslag."], ["dr", "Na het fluitsignaal stap je niet meer in", "Zo raakt niemand bekneld en vertrekt de trein op tijd."],
+        ["bg", "Bagage in het rek of onder je stoel", "Gangpaden, deuren en blussers blijven vrij."], ["af", "Afval in de bak, voeten van de bank", "Zo blijft de trein schoon voor iedereen."],
+        ["st", "Geef je plek aan wie hem nodig heeft", "Ouderen, zwangeren en reizigers met een beperking gaan voor."], ["sl", "Stil in de stiltecoupé", "En ook elders: geen geluid uit je speaker, niet luid bellen."],
+        ["fi", "Je fiets op de fietsplek", "Met een fietskaartje en als er plek is. Opgevouwen vouwfietsen mogen gratis mee."], ["rk", "Trein en station zijn rookvrij", "Ook vapen en e-sigaretten."]] },
+    fr: { t1: "Bienvenue à bord", s: "Grâce à ce règlement, voyageons ensemble dans de bonnes conditions.", cam: "Des caméras veillent à votre sécurité.", camw: "Votre vie privée : {web}",
+      r: ["Voyagez avec un titre valable : billet CFH, abonnement ou billet dans Mon CFH. Sans titre, vous payez un supplément.", "Pas de montée après le coup de sifflet : personne ne reste coincé et le train part à l’heure.",
+        "Bagages dans les porte-bagages ou sous votre siège : couloirs, portes et extincteurs restent libres.", "Déchets à la poubelle, pieds hors des sièges.",
+        "Cédez votre place aux personnes âgées, aux femmes enceintes et aux voyageurs handicapés.", "Silence dans la voiture silence ; ailleurs, ni haut-parleur ni appels bruyants.",
+        "Vélos à l’emplacement vélo, avec un billet vélo et s’il y a de la place. Vélos pliants pliés gratuits.", "Trains et gares sont non-fumeurs, cigarettes électroniques comprises."] } };
+  var KS = {
+    nl: ["Klantenservice", "Tips of vragen? Kijk op {site}, stuur een bericht via Mijn HS of bel {tel}.", "Rechten en plichten", "De huisregels van HS hangen bij de deuren en staan op de schermen. Ze horen bij de Algemene Vervoervoorwaarden van HS (AVV-HS), die gelden voor je reis met {nm}. Vind je dat HS zich niet aan de regels houdt? Dan kun je een klacht indienen bij de toezichthouder: {toe}."],
+    fr: ["Service clientèle", "Des idées ou des questions ? Rendez-vous sur {sitef}, écrivez-nous via Mon CFH ou appelez le {tel}.", "Droits et obligations", "Le règlement de CFH est affiché près des portes et sur les écrans. Il complète les Conditions générales de transport de CFH (CGT-CFH), applicables à votre voyage avec {nm}. Si vous estimez que CFH ne respecte pas les règles, vous pouvez porter plainte auprès de l’autorité de contrôle : {toef}."],
+    de: ["Kundendienst", "Ideen oder Fragen? Besuchen Sie {site}, schreiben Sie uns über Meine HE oder rufen Sie an: {tel}.", "Rechte und Pflichten", "Die Hausordnung der HE hängt an den Türen und steht auf den Bildschirmen. Sie ergänzt die Allgemeinen Beförderungsbedingungen der HE (ABB-HE) für Ihre Reise mit {nm}. Hält sich die HE Ihrer Meinung nach nicht an die Regeln, können Sie sich bei der Aufsichtsbehörde beschweren: {toed}."],
+    en: ["Customer service", "Ideas or questions? Visit {site}, message us in My HS or call {tel}.", "Rights and obligations", "The HS house rules are posted by the doors and shown on the screens. They supplement the HS General Conditions of Carriage (AVV-HS) that apply to your journey with {nm}. If you feel HS has not kept to the rules, you can complain to the supervisory authority: {toee}."] };
+  function wrapT(t, w, px, wd) { var o = [], l = ""; String(t).split(/[ \t\n]+/).forEach(function (x) { var n = l ? l + " " + x : x; if (l && tw(n, w, px) > wd) { o.push(l); l = x; } else l = n; }); if (l) o.push(l); return o; }
+  function orgF(t, o) { return String(t).replace(/\{(\w+)\}/g, function (m, k) { var v = o[k] || DEF[k] || ""; return k === "tel" ? v.replace(/ /g, "\u00a0") : v; }).replace(/\.\./g, "."); }
+  function tri(x, y, w, h) { return '<rect x="' + x + '" y="' + y + '" width="' + w / 3 + '" height="' + h + '" fill="#ff4136"/><rect x="' + (x + w / 3) + '" y="' + y + '" width="' + w / 3 + '" height="' + h + '" fill="#4d7cff"/><rect x="' + (x + 2 * w / 3) + '" y="' + y + '" width="' + w / 3 + '" height="' + h + '" fill="#a5a8ab"/>'; }
+  function txt(x, y, s, w, px, fill) { return '<text x="' + x + '" y="' + y.toFixed(1) + '" font-weight="' + w + '" font-size="' + px + '" fill="' + fill + '">' + xe(s) + "</text>"; }
+  var INK = "#0c1630", SUB = "#3b4766";
+  function svgHr(embed) {
+    var o = Object.assign({}, DEF, ORG || {}), N = HR.nl, F = HR.fr, W = 400, g = "", y, tx = 128, twd = W - tx - 22;
+    g += '<rect width="' + W + '" height="200" fill="' + INK + '"/><g transform="translate(300 24) scale(1.5)">' + LOGO3 + "</g>" + txt(28, 98, N.t1, 700, 46, "#fff") + txt(28, 148, N.t2, 700, 46, "#fff") + tri(0, 200, W, 8);
+    y = 238; wrapT(N.s, 500, 18, W - 56).forEach(function (l) { g += txt(28, y, l, 500, 18, INK); y += 22; }); y += 14;
+    g += txt(28, y, F.t1, 700, 21, INK); y += 21; wrapT(F.s, 500, 14.5, W - 56).forEach(function (l) { g += txt(28, y, l, 500, 14.5, SUB); y += 18; }); y += 26;
+    N.r.forEach(function (r, i) { var rk = r[0] === "rk";
+      g += '<g transform="translate(28 ' + y + ') skewX(-8)"><rect width="84" height="84" fill="' + (rk ? "#fff" : INK) + '"' + (rk ? ' stroke="#d6d9df" stroke-width="1.5"' : "") + "/></g>";
+      g += '<g transform="translate(30 ' + (y + 2) + ') scale(.8)">' + PIC[r[0]]("#fff") + "</g>";
+      var ty = y + 19; wrapT(r[1], 700, 19, twd).forEach(function (l) { g += txt(tx, ty, l, 700, 19, INK); ty += 22; });
+      wrapT(r[2], 500, 14.5, twd).forEach(function (l) { g += txt(tx, ty, l, 500, 14.5, INK); ty += 18; }); ty += 3;
+      wrapT(F.r[i], 500, 11.5, twd).forEach(function (l) { g += txt(tx, ty, l, 500, 11.5, SUB); ty += 14; });
+      y = Math.max(y + 102, ty + 20); });
+    g += '<rect x="28" y="' + y + '" width="' + (W - 56) + '" height="3" fill="#ff4136"/>'; y += 22;
+    g += '<g transform="translate(24 ' + (y - 6) + ') scale(.32)">' + cam() + "</g>";
+    var cy = y + 13; g += txt(104, cy, N.cam, 700, 14.5, INK); cy += 18; g += txt(104, cy, orgF(N.camw, o), 500, 13, INK); cy += 17;
+    wrapT(F.cam + " " + orgF(F.camw, o), 500, 11, W - 104 - 22).forEach(function (l) { g += txt(104, cy, l, 500, 11, SUB); cy += 13; });
+    y = Math.max(y + 78, cy + 16); g += tri(0, y, W, 10); var H = y + 10, K = 2.5, Wu = W * K, Hu = Math.round(H * K);
+    return { w: Wu, h: Hu, mm: [10, Math.round(Hu) / 100], s: '<svg xmlns="http://www.w3.org/2000/svg" width="10cm" height="' + (Hu / 100).toFixed(2) + 'cm" viewBox="0 0 ' + Wu + " " + Hu + '" font-family="HSSticker, Outfit, sans-serif">' + fontCss(embed) + '<g transform="scale(' + K + ')"><rect width="' + W + '" height="' + H + '" fill="#fff"/>' + g + "</g></svg>" };
+  }
+  function svgKs(embed) {
+    var o = Object.assign({}, DEF, ORG || {}), W = 900, g = "", y, Q = function (L, i) { return orgF(KS[L][i], o); };
+    g += '<rect width="' + W + '" height="150" fill="' + INK + '"/><g transform="translate(40 34) skewX(-8)"><rect width="84" height="84" fill="#4d7cff"/></g>' +
+      '<circle cx="80" cy="54" r="8" fill="#fff"/><path d="M71 68h16v36h7v8H70v-8h7V76h-6z" fill="#fff"/>' + txt(150, 70, KS.nl[0], 700, 34, "#fff");
+    var hy = 100; wrapT(Q("nl", 1), 500, 19, 600).forEach(function (l) { g += txt(150, hy, l, 500, 19, "#c9d3ea"); hy += 24; });
+    g += '<g transform="translate(790 30) scale(1.6)">' + LOGO3 + "</g>" + tri(0, 150, W, 8); y = 196;
+    ["fr", "de", "en"].forEach(function (L) { g += txt(150, y, KS[L][0], 700, 16, INK); y += 20; wrapT(Q(L, 1), 500, 14, 680).forEach(function (l) { g += txt(150, y, l, 500, 14, SUB); y += 18; }); y += 8; });
+    y += 18; var col = function (L, x, yy) { g += txt(x, yy, KS[L][2], 700, 17, INK); yy += 22; wrapT(Q(L, 3), 500, 14.5, 390).forEach(function (l) { g += txt(x, yy, l, 500, 14.5, INK); yy += 19; }); return yy; };
+    var y1 = Math.max(col("nl", 40, y), col("fr", 470, y)) + 24, y2 = Math.max(col("de", 40, y1), col("en", 470, y1)) + 26;
+    g += txt(40, y2, [o.nm, o.str, ((o.pc ? o.pc + " " : "") + o.pl).trim(), "Hoggynesië"].filter(Boolean).join(" · "), 500, 12, SUB);
+    var H = y2 + 30; g += tri(0, H - 12, W, 12);
+    var K = 3.3, Wu = W * K, Hu = Math.round(H * K);
+    return { w: Wu, h: Hu, mm: [Wu / 100, Hu / 100], s: '<svg xmlns="http://www.w3.org/2000/svg" width="' + (Wu / 100).toFixed(1) + 'cm" height="' + (Hu / 100).toFixed(2) + 'cm" viewBox="0 0 ' + Wu + " " + Hu + '" font-family="HSSticker, Outfit, sans-serif">' + fontCss(embed) + '<g transform="scale(' + K + ')"><rect width="' + W + '" height="' + H + '" fill="#fff"/>' + g + "</g></svg>" };
+  }
+
   function svgCam(embed) {
     var o = ORG || DEF, F = FMT[S.fmt], W = F[0] * 100, H = F[1] * 100, k = W / 1000, L = S.lg.length ? S.lg : ["nl"];
     var r = 60 * k, pad = 70 * k, hh = 150 * k, sh = 18 * k, g = "";
@@ -159,7 +228,7 @@
       im.onerror = function () { URL.revokeObjectURL(u); rej(); }; im.src = u;
     });
   }
-  function fname(ext) { return S.kind === "afv" ? "hs-sticker-afval-" + S.al + "-" + FMTA[S.afmt].join("x") + "cm." + ext : "hs-sticker-camerabewaking-" + FMT[S.fmt].join("x") + "cm." + ext; }
+  function fname(ext) { if (S.kind === "hr") return "hs-sticker-huisregels-nl-fr-10cm." + ext; if (S.kind === "ks") return "hs-sticker-klantenservice-a4." + ext; return S.kind === "afv" ? "hs-sticker-afval-" + S.al + "-" + FMTA[S.afmt].join("x") + "cm." + ext : "hs-sticker-camerabewaking-" + FMT[S.fmt].join("x") + "cm." + ext; }
   function dl(b, n) { var a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
 
   /* ---------- bedrijfsgegevens (Worker) ---------- */
@@ -168,7 +237,7 @@
       .then(function (j) { if (!j || !j.ok) throw new Error(); ORG = j.org; OERR = ""; DRAFT = null; }, function () { OERR = L3("Bedrijfsgegevens niet geladen; de standaard wordt getoond.", "Coordonnées non chargées ; valeurs par défaut affichées.", "Firmendaten nicht geladen; Standardwerte werden gezeigt."); });
   }
   function saveOrg() {
-    var v = {}; ["nm", "str", "pc", "pl", "mail", "web", "wd"].forEach(function (k) { var e = $("sko_" + k); v[k] = e ? e.value : ""; });
+    var v = Object.assign({}, DEF, ORG || {}, DRAFT || {}); delete v.t; delete v.by; OKEYS.forEach(function (k) { var e = $("sko_" + k); if (e) v[k] = e.value; });
     if (!v.nm.trim() || !v.str.trim() || !v.pl.trim()) { toast(L3("Naam, straat en plaats zijn nodig.", "Nom, rue et localité sont requis.", "Name, Straße und Ort sind nötig.")); return; }
     BUSY = true; win();
     fetch(TRAIN_API + "?hsorg=1", { method: "POST", body: JSON.stringify({ token: tok(), org: v }) }).then(function (r) { return r.json(); }).then(function (j) {
@@ -186,7 +255,7 @@
       "#skd .seg{display:flex;gap:4px;flex-wrap:wrap}#skd .seg button{flex:1;padding:8px 10px;font-size:14px;font-weight:700}#skd .seg button[aria-pressed=true]{background:rgba(77,124,255,.2);border-color:#4d7cff}" +
       "#skd .orgf{display:grid;grid-template-columns:1fr 1fr;gap:8px}#skd .orgf label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dm)}#skd .orgf label.w{grid-column:1/-1}#skd .orgf input{width:100%;max-width:none;box-sizing:border-box}" +
       "#skd button.orgs{background:#1f4e8c!important;border-color:#4d7cff!important;font-weight:800;width:100%;margin-top:4px}#skd .orgn{font-size:12.5px;color:var(--dm)}#skd .orgn.bad{color:#ff8a80}" +
-      "#skd .pv{width:min(380px,100%);height:auto;display:block;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}#skd .pv[data-kind=afv]{width:min(600px,100%)}#skd .bdb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}" +
+      "#skd .pv{width:min(380px,100%);height:auto;display:block;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}#skd .pv[data-kind=afv]{width:min(600px,100%)}#skd .pv[data-kind=hr]{width:min(300px,100%)}#skd .pv[data-kind=ks]{width:min(680px,100%)}#skd .bdb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}" +
       "#skd .bdgo{background:#ff4136!important;border-color:#ff4136!important;color:#fff!important;font-weight:800}#skd .bdts{min-height:18px;color:#1fd38a;font-size:13px;font-weight:600}" +
       "@media(max-width:760px){#skd .bdg{grid-template-columns:1fr}#skd .bdl{border-right:0;border-bottom:1px solid var(--ln)}}";
     document.head.appendChild(st);
@@ -210,7 +279,7 @@
       keep(); win();
     });
     /* tijdens het typen meteen het voorbeeld bijwerken (opslaan pas met de knop) */
-    d.addEventListener("input", function (e) { if (!/^sko_/.test(e.target.id || "")) return; var v = {}; ["nm", "str", "pc", "pl", "mail", "web", "wd"].forEach(function (k) { var el = $("sko_" + k); v[k] = el ? el.value : ""; });
+    d.addEventListener("input", function (e) { if (!/^sko_/.test(e.target.id || "")) return; var v = Object.assign({}, DEF, ORG || {}, DRAFT || {}); OKEYS.forEach(function (k) { var el = $("sko_" + k); if (el) v[k] = el.value; });
       if (!/^\d{4}-\d{2}-\d{2}$/.test(v.wd)) v.wd = (ORG || DEF).wd; DRAFT = v; preview(); });
   }
   var DRAFT = null;
@@ -218,8 +287,19 @@
   function win() {
     var A = $("skl"), B = $("skr"); if (!A) return; var o = Object.assign({}, ORG || DEF, DRAFT || {});
     var fld = function (k, nl, fr, dd, w, ty) { return '<label' + (w ? ' class="w"' : "") + '>' + esc(L3(nl, fr, dd)) + '<input id="sko_' + k + '" type="' + (ty || "text") + '" maxlength="' + (k === "nm" || k === "str" ? 60 : 80) + '" value="' + esc(o[k] || "") + '"' + (BUSY ? " disabled" : "") + "></label>"; };
-    var KD = '<div><h4>' + esc(L3("Soort sticker", "Type d’autocollant", "Art des Aufklebers")) + "</h4>" + seg([["cam", L3("Camerabewaking", "Caméra", "Kamera")], ["afv", L3("Afval", "Déchets", "Abfall")]], function (x) { return S.kind === x; }, "kind") + "</div>";
-    if (S.kind === "afv") {
+    var KD = '<div><h4>' + esc(L3("Soort sticker", "Type d’autocollant", "Art des Aufklebers")) + "</h4>" + seg([["cam", L3("Camerabewaking", "Caméra", "Kamera")], ["afv", L3("Afval", "Déchets", "Abfall")], ["hr", L3("Huisregels", "Règlement", "Hausordnung")], ["ks", L3("Klantenservice", "Service clientèle", "Kundendienst")]], function (x) { return S.kind === x; }, "kind") + "</div>";
+    var orgB = function (fs) { return '<div><h4>' + esc(L3("Bedrijfsgegevens (gelden voor alles)", "Coordonnées (valent partout)", "Firmendaten (gelten überall)")) + '</h4><div class="orgf">' + fs + "</div>" +
+      '<button type="button" class="orgs" data-sk="save"' + (BUSY ? " disabled" : "") + ">" + esc(BUSY ? L3("Bezig…", "En cours…", "Läuft…") : L3("Opslaan voor alles", "Enregistrer partout", "Für alles speichern")) + "</button>" +
+      '<p class="orgn' + (OERR ? " bad" : "") + '">' + esc(OERR || (o.t ? L3("Laatst opgeslagen: ", "Dernier enregistrement : ", "Zuletzt gespeichert: ") + new Date(o.t).toLocaleString(de() ? "de-DE" : TX("nl-NL", "fr-BE"), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : L3("Nog niet aangepast: dit is de standaard.", "Pas encore modifié : valeurs par défaut.", "Noch nicht geändert: Standardwerte."))) + "</p></div>"; };
+    if (S.kind === "hr") {
+      A.innerHTML = KD + '<p class="orgn">' + esc(L3("Smalle strook van 10 cm breed voor naast de deur. Nederlands groot, Frans eronder. Eigen HS-teksten en pictogrammen.", "Bande de 10 cm de large à coller près de la porte. Néerlandais en grand, français en dessous.", "Schmaler Streifen, 10 cm breit, neben der Tür. Niederländisch groß, Französisch darunter.")) + "</p>" +
+        orgB(fld("web", "Website privacy", "Site web vie privée", "Website Datenschutz", 1));
+    } else if (S.kind === "ks") {
+      A.innerHTML = KD + '<p class="orgn">' + esc(L3("Plaat van A4 breed (29,7 cm) in NL, FR, DE en EN.", "Plaque de la largeur d’un A4 (29,7 cm) en NL, FR, DE et EN.", "Schild in A4-Breite (29,7 cm) auf NL, FR, DE und EN.")) + "</p>" +
+        orgB(fld("nm", "Bedrijf", "Société", "Firma", 1) + fld("str", "Straat en nummer", "Rue et numéro", "Straße und Nummer", 1) + fld("pc", "Postcode", "Code postal", "PLZ") + fld("pl", "Plaats", "Localité", "Ort") +
+          fld("tel", "Telefoon klantenservice", "Téléphone service clientèle", "Telefon Kundendienst", 1) + fld("site", "Website (NL, DE, EN)", "Site web (NL, DE, EN)", "Website (NL, DE, EN)") + fld("sitef", "Website (FR)", "Site web (FR)", "Website (FR)") +
+          fld("toe", "Toezichthouder (NL)", "Autorité de contrôle (NL)", "Aufsichtsbehörde (NL)", 1) + fld("toef", "Toezichthouder (FR)", "Autorité de contrôle (FR)", "Aufsichtsbehörde (FR)", 1) + fld("toed", "Toezichthouder (DE)", "Autorité de contrôle (DE)", "Aufsichtsbehörde (DE)", 1) + fld("toee", "Toezichthouder (EN)", "Autorité de contrôle (EN)", "Aufsichtsbehörde (EN)", 1));
+    } else if (S.kind === "afv") {
       A.innerHTML = KD + '<div><h4>' + esc(L3("Taal (één per sticker)", "Langue (une par autocollant)", "Sprache (eine pro Aufkleber)")) + "</h4>" + seg([["nl", "NL"], ["fr", "FR"], ["de", "DE"], ["en", "EN"]], function (x) { return S.al === x; }, "al") + "</div>" +
         '<div><h4>' + esc(L3("Formaat", "Format", "Format")) + "</h4>" + seg([["a", "14 × 7 cm"], ["b", "10 × 5 cm"]], function (x) { return S.afmt === x; }, "afmt") + "</div>" +
         '<p class="orgn">' + esc(L3("Eigen HS-tekening en -tekst. Hang hem bij de afvalbak.", "Dessin et texte propres à CFH. À coller près de la poubelle.", "Eigene HE-Zeichnung und -Text. Neben den Abfalleimer kleben.")) + "</p>";
@@ -239,7 +319,7 @@
   function preview() {
     var im = $("skpv"); if (!im) return;
     var go = function () { var keepO = ORG; if (DRAFT) ORG = Object.assign({}, ORG || DEF, DRAFT); var v = svg(true); ORG = keepO;
-      if (PU) URL.revokeObjectURL(PU); PU = URL.createObjectURL(new Blob([v.s], { type: "image/svg+xml" })); im.src = PU; im.alt = S.kind === "afv" ? L3("Sticker afval", "Autocollant déchets", "Aufkleber Abfall") : L3("Sticker camerabewaking", "Autocollant surveillance par caméra", "Aufkleber Kameraüberwachung"); im.dataset.kind = S.kind; im.dataset.lg = S.lg.join(","); im.dataset.fmt = S.fmt; };
+      if (PU) URL.revokeObjectURL(PU); PU = URL.createObjectURL(new Blob([v.s], { type: "image/svg+xml" })); im.src = PU; im.alt = S.kind === "hr" ? L3("Sticker huisregels", "Autocollant règlement", "Aufkleber Hausordnung") : S.kind === "ks" ? L3("Sticker klantenservice", "Autocollant service clientèle", "Aufkleber Kundendienst") : S.kind === "afv" ? L3("Sticker afval", "Autocollant déchets", "Aufkleber Abfall") : L3("Sticker camerabewaking", "Autocollant surveillance par caméra", "Aufkleber Kameraüberwachung"); im.dataset.kind = S.kind; im.dataset.lg = S.lg.join(","); im.dataset.fmt = S.fmt; };
     if (FB.r) go(); else (fonts() || Promise.reject()).then(go, go);
   }
   function open() {

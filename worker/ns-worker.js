@@ -1629,7 +1629,8 @@ async function pushOne(v, s, payload) {
    de vertraging neemt af en rond "norm" is alles weer normaal. Duur: storing 30 min, werkzaamheden 20, staking 60,
    bij vertraging minstens 2× de vertraging. */
 /* bedrijfsgegevens: standaard + wat de beheerder heeft opgeslagen */
-const ORG_DEF = { nm: "HS N.V.", str: "Republieksplein 10", pc: "", pl: "Adlersteen", mail: "privacy@hs.hg", web: "hs.hg/privacy", wd: "2019-05-14" };
+const ORG_DEF = { nm: "HS N.V.", str: "Republieksplein 10", pc: "", pl: "Adlersteen", mail: "privacy@hs.hg", web: "hs.hg/privacy", wd: "2019-05-14", tel: "+999 12 345 67 89", site: "hs.hg", sitef: "cfh.hg",
+  toe: "Ministerie van Transport der HSR", toef: "Ministère des Transports de la HSR", toed: "Ministerium für Verkehr der HSR", toee: "Ministry of Transport of the HSR" };
 function orgPub(v) { const o = Object.assign({}, ORG_DEF); if (v && typeof v === "object") for (const k of Object.keys(ORG_DEF)) if (typeof v[k] === "string" && (v[k] || k === "pc" || k === "mail" || k === "web")) o[k] = v[k]; if (v && v.t) o.t = v.t; return o; }
 function hsRecover(st, end) {
   if (st && st.type === "stationssluiting") return { type: "operationeel", nl: "", fr: "" }; // station weer open: geen afbouw, treinen stoppen meteen weer

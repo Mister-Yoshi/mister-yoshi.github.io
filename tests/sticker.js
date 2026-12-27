@@ -77,6 +77,31 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
     ok(/Camerawet/.test(await p.evaluate(() => HSSticker._svg(false).s)), "afval: terug naar camerabewaking werkt");
     ok(!p.errs.length, "afval: geen fouten " + p.errs.join(" | "));
     await p.context().close(); }
+  /* huisregels (NL + FR) en klantenservice (NL/FR/DE/EN), stijl C */
+  { const p = await mk({ width: 1400, height: 900 }); await p.goto(base + "hs_diensten.html"); await p.waitForTimeout(1500);
+    await p.evaluate(() => HSSticker.open()); await p.waitForSelector("#skpv[src]", { timeout: 8000 });
+    await p.click('#skd [data-kind="hr"]'); await p.waitForTimeout(400);
+    let s = await p.evaluate(() => HSSticker._svg(false).s);
+    ok(/width="10cm"/.test(s) && /Welkom/.test(s) && /Bienvenue à bord/.test(s) && /Reis met een geldig kaartje/.test(s) && /Trains et gares sont non-fumeurs/.test(s), "huisregels: 10 cm breed, Nederlands groot, Frans eronder");
+    ok(!/Welcome|Willkommen|Hausordnung/.test(s), "huisregels: alleen NL en FR");
+    ok(/hs\.hg\/privacy/.test(s) && /Camera’s waken/.test(s), "huisregels: camera’s en privacy-website uit de bedrijfsgegevens");
+    ok(!/NS|ns\.nl/.test(s.replace(/HSSticker|font-family|NS:/g, "")), "huisregels: niets van NS");
+    ok((await p.getAttribute("#skpv", "data-kind")) === "hr", "huisregels: voorbeeld");
+    let [dl] = await Promise.all([p.waitForEvent("download"), p.click('#skd [data-sk="png"]')]); let buf = fs.readFileSync(await dl.path());
+    ok(dl.suggestedFilename() === "hs-sticker-huisregels-nl-fr-10cm.png" && buf.readUInt32BE(16) === 1181 && buf.readUInt32BE(20) > 4000, "huisregels: PNG 10 cm breed op 300 dpi (" + buf.readUInt32BE(16) + "×" + buf.readUInt32BE(20) + ")");
+    await p.click('#skd [data-kind="ks"]'); await p.waitForTimeout(400);
+    s = (await p.evaluate(() => HSSticker._svg(false).s)).replace(/<[^>]+>/g, " ").replace(/[ \t\n]+/g, " ");
+    ok(/Klantenservice/.test(s) && /Service clientèle/.test(s) && /Kundendienst/.test(s) && /Customer service/.test(s) && /Rechten en plichten/.test(s), "klantenservice: vier talen");
+    ok(/Ministerie van Transport der HSR/.test(s) && /Ministère des Transports de la HSR/.test(s) && /Ministerium für Verkehr der HSR/.test(s) && /Ministry of Transport of the HSR/.test(s), "klantenservice: toezichthouder is het Ministerie van Transport der HSR");
+    ok(/\+999\u00a012\u00a0345\u00a067\u00a089/.test(s) && /cfh\.hg/.test(s) && !/N\.V\.\./.test(s), "klantenservice: telefoon niet afgebroken, cfh.hg in het Frans, geen dubbele punt");
+    ok(/vous/.test(s) && /Ihre Reise/.test(s), "klantenservice: reizigers met vous en Sie");
+    await p.fill("#sko_toe", "Ministerie van Spoor der HSR"); await p.waitForTimeout(300);
+    const pvs = await p.evaluate(() => fetch(document.getElementById("skpv").src).then((r) => r.text()));
+    ok(/Ministerie van Spoor der HSR/.test(pvs.replace(/<[^>]+>/g, " ").replace(/[ \t\n]+/g, " ")), "klantenservice: toezichthouder aanpassen werkt meteen in het voorbeeld");
+    [dl] = await Promise.all([p.waitForEvent("download"), p.click('#skd [data-sk="png"]')]); buf = fs.readFileSync(await dl.path());
+    ok(dl.suggestedFilename() === "hs-sticker-klantenservice-a4.png" && buf.readUInt32BE(16) === 3508, "klantenservice: PNG A4 breed op 300 dpi (" + buf.readUInt32BE(16) + "×" + buf.readUInt32BE(20) + ")");
+    ok(!p.errs.length, "huisregels/klantenservice: geen fouten " + p.errs.join(" | "));
+    await p.context().close(); }
   ROLE = "pers"; const q = await mk({ width: 1200, height: 800 }); await q.goto(base + "hs_diensten.html"); await q.waitForTimeout(1500);
   ok(await q.locator('[data-act="sk"]').count() === 0, "personeel ziet de tegel niet");
   await q.evaluate(() => HSSticker.open()); ok(!(await q.locator("#skd[open]").count()), "personeel kan het venster niet openen");
