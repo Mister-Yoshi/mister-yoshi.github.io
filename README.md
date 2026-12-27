@@ -795,7 +795,7 @@ Eén pagina, twee vormen: op de **pc** een schermautomaat (groot aanraakscherm, 
 
 ## Treinstickers (HS-Diensten, alleen beheerder)
 
-Tegel **Treinstickers** (`hs-sticker.js`, venster `#skd`, link `#treinstickers`). Eerste sticker: **camerabewaking** in HS-stijl (donkere kop met logo en driekleur, wit vlak) met het camerapictogram zoals op de stickers in de trein (rode lijn met zwarte rand, grijze vulling).
+Tegel **Treinstickers** (`hs-sticker.js`, venster `#skd`, link `#treinstickers`). Soorten: **afval** (liggend 14 × 7 of 10 × 5 cm, één taal NL/FR/DE/EN: turquoise vlak met witte binnenrand, een eigen getekend rood blikje met de HS-blokjes dat van de sticker afloopt, een worp-boogje, slogan "Mik raak: afval hoort in de bak." en rechts een donkere merkbalk met driekleur, HS-logo en de naam; opbouw naar een NMBS-sticker, maar met eigen tekening en tekst) en **camerabewaking** in HS-stijl (donkere kop met logo en driekleur, wit vlak) met het camerapictogram zoals op de stickers in de trein (rode lijn met zwarte rand, grijze vulling).
 - Meertalig op één sticker: NL, FR, DE en/of EN aan of uit. Formaat 10 × 14 of 7 × 10 cm. PNG op 300 dpi, SVG (met de letter Outfit erin, `fonts/bord/outfit-500.woff2` en `-700`), of kopiëren.
 - **Bedrijfsgegevens** (bedrijf, straat, postcode, plaats, e-mail, website, datum camerawet) staan op één plek in de Worker: `?hsorg` (GET voor iedereen, POST alleen beheerder, HsKern `hsorg`). *Opslaan voor alles* = geldt voor elke sticker en alles wat later de gegevens gebruikt. Standaard: HS N.V., Republieksplein 10, Adlersteen, Hoggynesië.
 - Tests: `tests/sticker.js` (venster), `tests/hsorg.mjs` (Worker).

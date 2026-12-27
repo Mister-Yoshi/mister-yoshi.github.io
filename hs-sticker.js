@@ -1,4 +1,5 @@
 /* HS-Diensten – Treinstickers (alleen beheerder).
+   Soorten: "Afval" (liggend, één taal, eigen getekend blikje) en "Camerabewaking".
    Maakt de sticker "Camerabewaking" voor in de trein als PNG of SVG, in HS-stijl (donkere kop met logo en driekleur, wit vlak,
    het officiële camerapictogram: rode lijn met zwarte rand en grijze vulling). Meertalig op één sticker: NL, FR, DE en/of EN.
    Bedrijfsgegevens (naam, adres, contact, datum van de camerawet) komen uit de Worker (?hsorg) en gelden voor alles:
@@ -7,9 +8,11 @@
 (function () {
   "use strict";
   var FONTS = { r: ["fonts/bord/outfit-500.woff2", 500], b: ["fonts/bord/outfit-700.woff2", 700] }, FB = {}, FL = null;
-  var FMT = { a: [10, 14], b: [7, 10] };
-  var S = { lg: ["nl", "fr", "de", "en"], fmt: "a" }, ORG = null, OERR = "", BUSY = false;
-  try { var o = JSON.parse(localStorage.getItem("hs_sticker") || "{}"); if (o && Array.isArray(o.lg)) S.lg = o.lg.filter(function (x) { return /^(nl|fr|de|en)$/.test(x); }); if (o && FMT[o.fmt]) S.fmt = o.fmt; } catch (e) {}
+  var FMT = { a: [10, 14], b: [7, 10] }, FMTA = { a: [14, 7], b: [10, 5] };
+  /* kind: cam = camerabewaking (meertalig, staand), afv = afval (één taal, liggend) */
+  var S = { kind: "cam", lg: ["nl", "fr", "de", "en"], fmt: "a", al: "nl", afmt: "a" }, ORG = null, OERR = "", BUSY = false;
+  try { var o = JSON.parse(localStorage.getItem("hs_sticker") || "{}"); if (o && Array.isArray(o.lg)) S.lg = o.lg.filter(function (x) { return /^(nl|fr|de|en)$/.test(x); }); if (o && FMT[o.fmt]) S.fmt = o.fmt;
+    if (o && /^(cam|afv)$/.test(o.kind)) S.kind = o.kind; if (o && /^(nl|fr|de|en)$/.test(o.al)) S.al = o.al; if (o && FMTA[o.afmt]) S.afmt = o.afmt; } catch (e) {}
   if (!S.lg.length) S.lg = ["nl", "fr", "de", "en"];
   function keep() { try { localStorage.setItem("hs_sticker", JSON.stringify(S)); } catch (e) {} }
   function adm() { return !!(window.PERM && PERM.adm); }
@@ -63,7 +66,69 @@
   function xe(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   /* grootste lettergrootte (tot max) waarbij elke regel in de breedte past */
   function fit(lines, w, max, wd) { var px = max; lines.forEach(function (t) { var m = tw(t, w, 100); if (m > 0) px = Math.min(px, 100 * wd / m); }); return px; }
-  function svg(embed) {
+  function svg(embed) { return S.kind === "afv" ? svgAfv(embed) : svgCam(embed); }
+  function fontCss(embed) { return embed && FB.r ? '<style>@font-face{font-family:"HSSticker";font-weight:500;src:url(data:font/woff2;base64,' + FB.r + ') format("woff2")}@font-face{font-family:"HSSticker";font-weight:700;src:url(data:font/woff2;base64,' + FB.b + ') format("woff2")}</style>' : ""; }
+
+  /* ---------- sticker afval: turquoise vlak met witte binnenrand, eigen getekend blikje linksonder (loopt van de sticker af),
+     slogan groot in wit, kleine regel in donkerblauw, rechts een donkere merkbalk met driekleur, HS-logo en de naam. Eén taal. ---------- */
+  var AFV = {
+    nl: { t: ["Mik raak:", "afval hoort", "in de bak."], s: ["Samen houden we", "de trein schoon."] },
+    fr: { t: ["Vise juste\u00a0:", "tes déchets", "à la poubelle."], s: ["Ensemble, gardons", "le train propre."] },
+    de: { t: ["Gut gezielt:", "Müll gehört", "in den Eimer."], s: ["Gemeinsam halten wir", "den Zug sauber."] },
+    en: { t: ["Aim well:", "rubbish goes", "in the bin."], s: ["Together we keep", "the train clean."] } };
+  /* het blikje, rechtop getekend in 0..230 × 0..340 (bovenkant = open deksel), in het midden ingedeukt */
+  function can() {
+    var s = '<defs><linearGradient id="skcg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#a81c15"/><stop offset=".35" stop-color="#ff4136"/><stop offset=".62" stop-color="#ff7b71"/><stop offset=".8" stop-color="#ff4136"/><stop offset="1" stop-color="#b8211a"/></linearGradient>' +
+      '<linearGradient id="skcl" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#cfd3d6"/><stop offset=".55" stop-color="#ffffff"/><stop offset="1" stop-color="#c4c8cc"/></linearGradient></defs>';
+    /* onderste helft (iets scheef) */
+    s += '<g transform="rotate(9 115 205)"><path d="M28 196 L202 196 L202 312 Q202 330 115 332 Q28 330 28 312 Z" fill="url(#skcg)"/>' +
+      '<path d="M28 300 Q115 318 202 300" fill="none" stroke="#8f1812" stroke-width="5" opacity=".55"/></g>';
+    /* bovenste helft */
+    s += '<path d="M24 46 L206 46 L206 170 L24 170 Z" fill="url(#skcg)"/>';
+    /* deuk: gekreukte band met plooien */
+    s += '<path d="M24 166 L206 166 L214 182 L196 194 L206 206 L30 208 L16 196 L34 186 Z" fill="#8f1812"/>' +
+      '<path d="M34 186 L70 176 L104 190 L142 174 L178 188 L196 194 L178 200 L140 186 L104 200 L68 186 Z" fill="#ff7b71" opacity=".9"/>' +
+      '<path d="M70 176 L80 168 M142 174 L150 166 M104 200 L110 208" stroke="#5e0f0b" stroke-width="4" stroke-linecap="round"/>';
+    /* etiket met de drie HS-blokjes */
+    s += '<rect x="24" y="84" width="182" height="58" fill="url(#skcl)"/><g transform="translate(78 92) scale(1.45)"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></g>';
+    /* glans en deksel */
+    s += '<rect x="150" y="52" width="12" height="108" rx="6" fill="#fff" opacity=".35"/>';
+    s += '<ellipse cx="115" cy="46" rx="91" ry="24" fill="#b9bec2"/><ellipse cx="115" cy="44" rx="76" ry="17" fill="#7d8388"/><ellipse cx="115" cy="47" rx="66" ry="12" fill="#9aa0a5"/>' +
+      '<path d="M96 34 Q115 22 134 34 L128 44 Q115 38 102 44 Z" fill="#dfe2e4"/><ellipse cx="110" cy="52" rx="14" ry="5" fill="#2b2f33"/>';
+    return s;
+  }
+  function svgAfv(embed) {
+    var F = FMTA[S.afmt], W = F[0] * 100, H = F[1] * 100, k = W / 1400, X = AFV[S.al] || AFV.nl, g = "";
+    var r = 48 * k, bw = 190 * k, bx = W - bw, ins = 24 * k, sw = 5 * k;
+    g += '<clipPath id="skc"><rect width="' + W + '" height="' + H + '" rx="' + r + '"/></clipPath><g clip-path="url(#skc)">';
+    g += '<rect width="' + W + '" height="' + H + '" fill="#2fb3a4"/>';
+    /* zacht schuin vlak achter de tekst (het HS-motief) */
+    g += '<path d="M' + (520 * k) + ' 0 H' + (1010 * k) + ' L' + (830 * k) + ' ' + H + ' H' + (340 * k) + ' Z" fill="#ffffff" opacity=".07"/>';
+    /* merkbalk met driekleur aan de linkerkant */
+    var st = 9 * k; g += '<rect x="' + bx + '" width="' + bw + '" height="' + H + '" fill="#0c1630"/>' +
+      '<rect x="' + (bx - 3 * st) + '" width="' + st + '" height="' + H + '" fill="#ff4136"/><rect x="' + (bx - 2 * st) + '" width="' + st + '" height="' + H + '" fill="#4d7cff"/><rect x="' + (bx - st) + '" width="' + st + '" height="' + H + '" fill="#a5a8ab"/>';
+    /* blikje linksonder, loopt van de rand af */
+    var cs = H / 700 * 1.62; g += '<g transform="translate(' + (-14 * k) + ' ' + (335 * k) + ') rotate(-24) scale(' + cs.toFixed(4) + ')">' + can() + "</g>";
+    /* worp-boogje boven het blikje */
+    g += '<path d="M' + (205 * k) + ' ' + (250 * k) + ' Q' + (260 * k) + ' ' + (95 * k) + ' ' + (395 * k) + ' ' + (120 * k) + '" fill="none" stroke="#fff" stroke-width="' + (7 * k) + '" stroke-linecap="round" stroke-dasharray="' + (2 * k) + ' ' + (20 * k) + '" opacity=".9"/>' +
+      '<path d="M' + (382 * k) + ' ' + (78 * k) + ' L' + (412 * k) + ' ' + (101 * k) + ' L' + (378 * k) + ' ' + (120 * k) + '" fill="none" stroke="#fff" stroke-width="' + (7 * k) + '" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>';
+    g += "</g>";
+    /* witte binnenrand over de hele sticker */
+    g += '<rect x="' + ins + '" y="' + ins + '" width="' + (W - 2 * ins) + '" height="' + (H - 2 * ins) + '" rx="' + (r - ins * .6) + '" fill="none" stroke="#fff" stroke-width="' + sw + '"/>';
+    /* logo en merknaam in de balk */
+    var ls = (bw - 70 * k) / 48, cx = bx + bw / 2; g += '<g transform="translate(' + (cx - 24 * ls) + ' ' + (H - ins - 40 * k - 30 * ls) + ') scale(' + ls.toFixed(4) + ')"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></g>';
+    var bn = BRAND[S.al] || BRAND.nl, bl = H - 2 * ins - 120 * k - 30 * ls, bp = fit([bn], 700, 30 * k, bl);
+    g += '<text transform="translate(' + (cx + bp * .36) + ' ' + (H - ins - 80 * k - 30 * ls) + ') rotate(-90)" font-weight="700" font-size="' + bp.toFixed(1) + '" fill="#c9d3ea" letter-spacing="' + (1.5 * k) + '">' + xe(bn) + "</text>";
+    /* tekst: zo groot mogelijk in het vak tussen blikje en balk */
+    var tx = 505 * k, tw2 = bx - 3 * st - tx - 50 * k, tp = fit(X.t, 700, 118 * k, tw2), sp = Math.min(fit(X.s, 500, 50 * k, tw2), tp * .46);
+    var tl = tp * 1.08, sl = sp * 1.25, hTot = tl * (X.t.length - 1) + tp * .74 + 36 * k + sl * (X.s.length - 1) + sp * .74, y0 = (H - hTot) / 2 + tp * .74;
+    X.t.forEach(function (t, i) { g += '<text x="' + tx + '" y="' + (y0 + i * tl).toFixed(1) + '" font-weight="700" font-size="' + tp.toFixed(1) + '" fill="#fff" letter-spacing="' + (-1.2 * k) + '">' + xe(t) + "</text>"; });
+    var ys = y0 + (X.t.length - 1) * tl + 36 * k + sp * .74 + tp * .1;
+    X.s.forEach(function (t, i) { g += '<text x="' + tx + '" y="' + (ys + i * sl).toFixed(1) + '" font-weight="500" font-size="' + sp.toFixed(1) + '" fill="#0c1630">' + xe(t) + "</text>"; });
+    return { w: W, h: H, mm: F, s: '<svg xmlns="http://www.w3.org/2000/svg" width="' + F[0] + 'cm" height="' + F[1] + 'cm" viewBox="0 0 ' + W + " " + H + '" font-family="HSSticker, Outfit, sans-serif">' + fontCss(embed) + g + "</svg>" };
+  }
+
+  function svgCam(embed) {
     var o = ORG || DEF, F = FMT[S.fmt], W = F[0] * 100, H = F[1] * 100, k = W / 1000, L = S.lg.length ? S.lg : ["nl"];
     var r = 60 * k, pad = 70 * k, hh = 150 * k, sh = 18 * k, g = "";
     g += '<clipPath id="skc"><rect width="' + W + '" height="' + H + '" rx="' + r + '"/></clipPath><g clip-path="url(#skc)">';
@@ -83,8 +148,7 @@
     Lw.forEach(function (t, i) { g += '<text x="' + pad + '" y="' + (yL + i * ll).toFixed(1) + '" font-weight="500" font-size="' + lp.toFixed(1) + '" fill="#1a1a1a">' + xe(t) + '</text>'; });
     var top = hh + sh + 40 * k, bot = yL - lp - 40 * k, cs = Math.min(bot - top, cw * .82);
     g += '<g transform="translate(' + ((W - cs) / 2).toFixed(1) + ' ' + (top + (bot - top - cs) / 2).toFixed(1) + ') scale(' + (cs / 240).toFixed(4) + ')">' + cam() + '</g>';
-    var st = embed && FB.r ? '<style>@font-face{font-family:"HSSticker";font-weight:500;src:url(data:font/woff2;base64,' + FB.r + ') format("woff2")}@font-face{font-family:"HSSticker";font-weight:700;src:url(data:font/woff2;base64,' + FB.b + ') format("woff2")}</style>' : "";
-    return { w: W, h: H, mm: F, s: '<svg xmlns="http://www.w3.org/2000/svg" width="' + F[0] + 'cm" height="' + F[1] + 'cm" viewBox="0 0 ' + W + " " + H + '" font-family="HSSticker, Outfit, sans-serif">' + st + g + "</svg>" };
+    return { w: W, h: H, mm: F, s: '<svg xmlns="http://www.w3.org/2000/svg" width="' + F[0] + 'cm" height="' + F[1] + 'cm" viewBox="0 0 ' + W + " " + H + '" font-family="HSSticker, Outfit, sans-serif">' + fontCss(embed) + g + "</svg>" };
   }
   /* PNG op 300 dpi */
   function png() {
@@ -95,7 +159,7 @@
       im.onerror = function () { URL.revokeObjectURL(u); rej(); }; im.src = u;
     });
   }
-  function fname(ext) { return "hs-sticker-camerabewaking-" + FMT[S.fmt].join("x") + "cm." + ext; }
+  function fname(ext) { return S.kind === "afv" ? "hs-sticker-afval-" + S.al + "-" + FMTA[S.afmt].join("x") + "cm." + ext : "hs-sticker-camerabewaking-" + FMT[S.fmt].join("x") + "cm." + ext; }
   function dl(b, n) { var a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
 
   /* ---------- bedrijfsgegevens (Worker) ---------- */
@@ -122,12 +186,12 @@
       "#skd .seg{display:flex;gap:4px;flex-wrap:wrap}#skd .seg button{flex:1;padding:8px 10px;font-size:14px;font-weight:700}#skd .seg button[aria-pressed=true]{background:rgba(77,124,255,.2);border-color:#4d7cff}" +
       "#skd .orgf{display:grid;grid-template-columns:1fr 1fr;gap:8px}#skd .orgf label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dm)}#skd .orgf label.w{grid-column:1/-1}#skd .orgf input{width:100%;max-width:none;box-sizing:border-box}" +
       "#skd button.orgs{background:#1f4e8c!important;border-color:#4d7cff!important;font-weight:800;width:100%;margin-top:4px}#skd .orgn{font-size:12.5px;color:var(--dm)}#skd .orgn.bad{color:#ff8a80}" +
-      "#skd .pv{width:min(380px,100%);height:auto;display:block;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}#skd .bdb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}" +
+      "#skd .pv{width:min(380px,100%);height:auto;display:block;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}#skd .pv[data-kind=afv]{width:min(600px,100%)}#skd .bdb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}" +
       "#skd .bdgo{background:#ff4136!important;border-color:#ff4136!important;color:#fff!important;font-weight:800}#skd .bdts{min-height:18px;color:#1fd38a;font-size:13px;font-weight:600}" +
       "@media(max-width:760px){#skd .bdg{grid-template-columns:1fr}#skd .bdl{border-right:0;border-bottom:1px solid var(--ln)}}";
     document.head.appendChild(st);
     var d = document.createElement("dialog"); d.id = "skd"; d.className = "abx"; d.setAttribute("aria-labelledby", "skdt");
-    d.innerHTML = '<header class="abh"><div class="sblg">' + HS.logo(24) + '</div><div class="abhd"><h2 id="skdt">' + esc(L3("Treinstickers", "Autocollants de train", "Zugaufkleber")) + '</h2><p>' + esc(L3("Camerabewaking, voor in de trein", "Surveillance par caméra, pour le train", "Kameraüberwachung, für den Zug")) + '</p></div>' +
+    d.innerHTML = '<header class="abh"><div class="sblg">' + HS.logo(24) + '</div><div class="abhd"><h2 id="skdt">' + esc(L3("Treinstickers", "Autocollants de train", "Zugaufkleber")) + '</h2><p>' + esc(L3("Stickers voor in de trein", "Autocollants pour le train", "Aufkleber für den Zug")) + '</p></div>' +
       '<button type="button" class="abclose" id="skdx" aria-label="Sluiten / Fermer">✕</button></header><div class="bdbd"><div class="bdg"><div class="bdl" id="skl"></div><div class="bdr" id="skr"></div></div></div>';
     document.body.appendChild(d);
     $("skdx").onclick = function () { d.close(); };
@@ -135,6 +199,9 @@
       var b = e.target.closest("button"); if (!b || !d.contains(b)) return; var x = b.dataset;
       if (x.lg) { var i = S.lg.indexOf(x.lg); if (i >= 0) { if (S.lg.length > 1) S.lg.splice(i, 1); } else S.lg = ["nl", "fr", "de", "en"].filter(function (y) { return y === x.lg || S.lg.indexOf(y) >= 0; }); }
       else if (x.fmt) S.fmt = x.fmt;
+      else if (x.kind) S.kind = x.kind;
+      else if (x.al) S.al = x.al;
+      else if (x.afmt) S.afmt = x.afmt;
       else if (x.sk === "save") { saveOrg(); return; }
       else if (x.sk === "png") { png().then(function (bl) { dl(bl, fname("png")); toast(L3("PNG gedownload", "PNG téléchargé", "PNG heruntergeladen")); }, function () { toast(L3("Lukt niet", "Impossible", "Geht nicht")); }); return; }
       else if (x.sk === "svg") { dl(new Blob([svg(true).s], { type: "image/svg+xml" }), fname("svg")); toast(L3("SVG gedownload", "SVG téléchargé", "SVG heruntergeladen")); return; }
@@ -151,7 +218,13 @@
   function win() {
     var A = $("skl"), B = $("skr"); if (!A) return; var o = Object.assign({}, ORG || DEF, DRAFT || {});
     var fld = function (k, nl, fr, dd, w, ty) { return '<label' + (w ? ' class="w"' : "") + '>' + esc(L3(nl, fr, dd)) + '<input id="sko_' + k + '" type="' + (ty || "text") + '" maxlength="' + (k === "nm" || k === "str" ? 60 : 80) + '" value="' + esc(o[k] || "") + '"' + (BUSY ? " disabled" : "") + "></label>"; };
-    A.innerHTML = '<div><h4>' + esc(L3("Talen op de sticker", "Langues sur l’autocollant", "Sprachen auf dem Aufkleber")) + "</h4>" + seg([["nl", "NL"], ["fr", "FR"], ["de", "DE"], ["en", "EN"]], function (x) { return S.lg.indexOf(x) >= 0; }, "lg") + "</div>" +
+    var KD = '<div><h4>' + esc(L3("Soort sticker", "Type d’autocollant", "Art des Aufklebers")) + "</h4>" + seg([["cam", L3("Camerabewaking", "Caméra", "Kamera")], ["afv", L3("Afval", "Déchets", "Abfall")]], function (x) { return S.kind === x; }, "kind") + "</div>";
+    if (S.kind === "afv") {
+      A.innerHTML = KD + '<div><h4>' + esc(L3("Taal (één per sticker)", "Langue (une par autocollant)", "Sprache (eine pro Aufkleber)")) + "</h4>" + seg([["nl", "NL"], ["fr", "FR"], ["de", "DE"], ["en", "EN"]], function (x) { return S.al === x; }, "al") + "</div>" +
+        '<div><h4>' + esc(L3("Formaat", "Format", "Format")) + "</h4>" + seg([["a", "14 × 7 cm"], ["b", "10 × 5 cm"]], function (x) { return S.afmt === x; }, "afmt") + "</div>" +
+        '<p class="orgn">' + esc(L3("Eigen HS-tekening en -tekst. Hang hem bij de afvalbak.", "Dessin et texte propres à CFH. À coller près de la poubelle.", "Eigene HE-Zeichnung und -Text. Neben den Abfalleimer kleben.")) + "</p>";
+    } else
+    A.innerHTML = KD + '<div><h4>' + esc(L3("Talen op de sticker", "Langues sur l’autocollant", "Sprachen auf dem Aufkleber")) + "</h4>" + seg([["nl", "NL"], ["fr", "FR"], ["de", "DE"], ["en", "EN"]], function (x) { return S.lg.indexOf(x) >= 0; }, "lg") + "</div>" +
       '<div><h4>' + esc(L3("Formaat", "Format", "Format")) + "</h4>" + seg([["a", "10 × 14 cm"], ["b", "7 × 10 cm"]], function (x) { return S.fmt === x; }, "fmt") + "</div>" +
       '<div><h4>' + esc(L3("Bedrijfsgegevens (gelden voor alles)", "Coordonnées (valent partout)", "Firmendaten (gelten überall)")) + '</h4><div class="orgf">' +
       fld("nm", "Bedrijf", "Société", "Firma", 1) + fld("str", "Straat en nummer", "Rue et numéro", "Straße und Nummer", 1) + fld("pc", "Postcode", "Code postal", "PLZ") + fld("pl", "Plaats", "Localité", "Ort") +
@@ -166,7 +239,7 @@
   function preview() {
     var im = $("skpv"); if (!im) return;
     var go = function () { var keepO = ORG; if (DRAFT) ORG = Object.assign({}, ORG || DEF, DRAFT); var v = svg(true); ORG = keepO;
-      if (PU) URL.revokeObjectURL(PU); PU = URL.createObjectURL(new Blob([v.s], { type: "image/svg+xml" })); im.src = PU; im.alt = L3("Sticker camerabewaking", "Autocollant surveillance par caméra", "Aufkleber Kameraüberwachung"); im.dataset.lg = S.lg.join(","); im.dataset.fmt = S.fmt; };
+      if (PU) URL.revokeObjectURL(PU); PU = URL.createObjectURL(new Blob([v.s], { type: "image/svg+xml" })); im.src = PU; im.alt = S.kind === "afv" ? L3("Sticker afval", "Autocollant déchets", "Aufkleber Abfall") : L3("Sticker camerabewaking", "Autocollant surveillance par caméra", "Aufkleber Kameraüberwachung"); im.dataset.kind = S.kind; im.dataset.lg = S.lg.join(","); im.dataset.fmt = S.fmt; };
     if (FB.r) go(); else (fonts() || Promise.reject()).then(go, go);
   }
   function open() {
