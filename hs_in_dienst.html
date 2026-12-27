@@ -17,7 +17,7 @@
 <meta property="og:locale" content="nl_NL"><meta property="og:locale:alternate" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <!-- og:end -->
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-dienst.js?v=20261219a"></script><script src="hs-kaart.js?v=20261220a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-dienst.js?v=20261219a"></script><script src="hs-kaart.js?v=20261220a"></script><script src="hs-reisdag.js?v=20261227a"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -304,6 +304,7 @@ html.bg *,html.bg *::before,html.bg *::after{animation-play-state:paused!importa
 <div class="err" id="er" role="alert"></div>
 <button type="button" class="lever" id="bin"><span class="fill"></span><span class="txt" id="bint"></span><span class="knob" aria-hidden="true">›</span></button>
 <details class="more" id="t0w"><summary><span id="t0s"></span> <span id="t0v"></span> · <b id="t0a"></b></summary><div class="r2"><div><label id="l6" for="t0"></label><input id="t0" type="time"></div><div><label id="l7" for="c0"></label><input id="c0" type="number" min="0" inputmode="numeric" placeholder="0"></div></div></details>
+<button type="button" class="lnk" id="rdb"></button>
 </section>
 
 <!-- ===== in dienst ===== -->
@@ -356,6 +357,15 @@ html.bg *,html.bg *::before,html.bg *::after{animation-play-state:paused!importa
  <button type="button" class="opt" id="dlk"><span class="ic" aria-hidden="true">🔗</span><span><b id="dlkt"></b><small id="dlks"></small></span></button>
  <div id="dlw" class="fld hid" style="gap:10px"><div class="lnkb notr" id="dlu"></div><div class="mu" id="dli" role="status"></div><div class="edr"><button type="button" class="pbtn" id="dlc"></button><button type="button" class="pbtn blue" id="dls"></button></div><button type="button" class="lnk" id="dlx"></button></div>
  <button type="button" class="opt" id="dim"><span class="ic" aria-hidden="true">🖼️</span><span><b id="dimt"></b><small id="dims"></small></span></button>
+</div></div>
+<div class="sh" id="rdsh"><div class="bd" data-rdx></div><div class="pn" role="dialog" aria-modal="true" aria-labelledby="rdt">
+ <div class="grab"></div><div class="shh"><h3 id="rdt"></h3><button type="button" class="shx" data-rdx>✕</button></div>
+ <p class="mu" id="rdhow" style="margin:-6px 0 0"></p>
+ <details class="more" id="rdbw"><summary id="rdbh"></summary><div class="fld" style="gap:8px;margin-top:8px"><p class="mu" id="rdbt" style="margin:0;font-size:13px"></p>
+  <div class="edr"><a class="pbtn" id="rdbm" draggable="true" style="text-align:center;text-decoration:none"></a><button type="button" class="pbtn" id="rdbc"></button></div></div></details>
+ <textarea id="rdin" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" style="width:100%;box-sizing:border-box;font:500 13px var(--mono);border-radius:14px;padding:10px 12px;resize:vertical"></textarea>
+ <div class="edr"><button type="button" class="pbtn" id="rdp"></button><button type="button" class="pbtn blue" id="rdr"></button></div>
+ <div id="rdo" class="fld" style="gap:10px" aria-live="polite"></div>
 </div></div>
 <datalist id="stl"></datalist>
 <div class="fx" id="fx" aria-hidden="true"><i class="sw"></i><i class="sw"></i><i class="sw"></i><div class="msg"><div><svg viewBox="0 0 90 90"><circle cx="45" cy="45" r="38"/><path class="ok" d="M28 46l12 12 22-26"/><path class="go" d="M24 45h38M48 29l16 16-16 16"/></svg><b id="fxt"></b><span id="fxs"></span></div></div></div>
@@ -698,6 +708,51 @@ $("dim").onclick=()=>{if(DS){shareCard(DS);shClose("dsh")}};
 
 /* rimpel op knoppen */
 document.addEventListener("pointerdown",e=>{const b=e.target.closest(".pbtn,.db,.chip,.gb,.dep");if(!b||b.disabled||RM())return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),s=document.createElement("span");s.className="rp";s.style.cssText="width:"+d+"px;height:"+d+"px;left:"+(e.clientX-r.left-d/2)+"px;top:"+(e.clientY-r.top-d/2)+"px";if(getComputedStyle(b).position==="static")b.style.position="relative";b.style.overflow="hidden";b.appendChild(s);setTimeout(()=>s.remove(),600)},{passive:true});
+
+/* ---------- reisdag van treinposities.nl inladen (plakveld): de bladwijzer kopieert een code (HSRD1.…) op de "ritten van"-pagina;
+   hier wordt die een afgeronde dienst in je dienstgeschiedenis (eerste trein = begin, de rest overstappen), met de dienstkaart om te delen.
+   Alleen op dit toestel; treinposities.nl zelf wordt nooit opgehaald (de site laat HS niet toe). ---------- */
+const RDX={nl:{open:"📥 Reisdag van treinposities.nl inladen",ttl:"Reisdag inladen",how:"Open je deellink (“ritten van” een dag) op treinposities.nl en tik daar op de bladwijzer “HS In dienst-code”. Die kopieert de code; plak hem hieronder.",
+  bmh:"Bladwijzer instellen",bmt:"Sleep de knop naar je bladwijzerbalk. Op een telefoon: kopieer de code, maak een bladwijzer met die code als adres en kies hem op de treinposities-pagina via de adresbalk.",bmn:"📋 HS In dienst-code",bmc:"Code kopiëren",
+  ph:"Plak hier de code (HSRD1.…)",paste:"Plakken",read:"Lezen",elink:"Dit is de link zelf. treinposities.nl laat HS niet binnen: open de link en tik daar op de bladwijzer, die kopieert de code.",ecode:"Deze code klopt niet of bevat geen ritten.",eleeg:"Plak eerst de code.",epaste:"Plakken lukt hier niet; houd het veld ingedrukt en kies Plakken.",
+  got:"{n} treinen op {d}",got1:"1 trein op {d}",nm:"Je naam op de dienstkaart",add:"In mijn dienstgeschiedenis zetten",repl:"Vervangt de reisdag die er voor deze dag al stond.",done:"Reisdag staat in je dienstgeschiedenis",copied:"Gekopieerd",onn:"Je bent in dienst: de reisdag komt in je geschiedenis, je dienst nu loopt gewoon door."},
+ fr:{open:"📥 Importer une journée de treinposities.nl",ttl:"Importer une journée",how:"Ouvre ton lien (« ritten van » d’une journée) sur treinposities.nl et touche le favori « Code CFH En service ». Il copie le code ; colle-le ci-dessous.",
+  bmh:"Installer le favori",bmt:"Glisse le bouton dans ta barre de favoris. Sur téléphone : copie le code, crée un favori avec ce code comme adresse et choisis-le sur la page treinposities via la barre d’adresse.",bmn:"📋 Code CFH En service",bmc:"Copier le code",
+  ph:"Colle ici le code (HSRD1.…)",paste:"Coller",read:"Lire",elink:"C’est le lien lui-même. treinposities.nl n’accepte pas CFH : ouvre le lien et touche le favori, il copie le code.",ecode:"Ce code est invalide ou ne contient aucun trajet.",eleeg:"Colle d’abord le code.",epaste:"Impossible de coller ici ; appuie longuement sur le champ et choisis Coller.",
+  got:"{n} trains le {d}",got1:"1 train le {d}",nm:"Ton nom sur la carte de service",add:"Ajouter à mon historique",repl:"Remplace la journée déjà importée pour ce jour.",done:"Journée ajoutée à ton historique",copied:"Copié",onn:"Tu es en service : la journée va dans ton historique, ton service actuel continue."}};
+if(window.HSDE)Object.assign(HSDE.x,{"📥 Reisdag van treinposities.nl inladen":"📥 Reisetag von treinposities.nl laden","Reisdag inladen":"Reisetag laden","Open je deellink (“ritten van” een dag) op treinposities.nl en tik daar op de bladwijzer “HS In dienst-code”. Die kopieert de code; plak hem hieronder.":"Öffne deinen Teillink („ritten van“ eines Tages) auf treinposities.nl und tippe dort auf das Lesezeichen „HS In dienst-code“. Es kopiert den Code; füge ihn unten ein.",
+ "Bladwijzer instellen":"Lesezeichen einrichten","Sleep de knop naar je bladwijzerbalk. Op een telefoon: kopieer de code, maak een bladwijzer met die code als adres en kies hem op de treinposities-pagina via de adresbalk.":"Zieh den Knopf in deine Lesezeichenleiste. Auf dem Handy: Kopiere den Code, lege ein Lesezeichen mit diesem Code als Adresse an und wähle es auf der treinposities-Seite über die Adressleiste.",
+ "Code kopiëren":"Code kopieren","Plak hier de code (HSRD1.…)":"Code hier einfügen (HSRD1.…)","Plakken":"Einfügen","Lezen":"Lesen","Dit is de link zelf. treinposities.nl laat HS niet binnen: open de link en tik daar op de bladwijzer, die kopieert de code.":"Das ist der Link selbst. treinposities.nl lässt HE nicht herein: Öffne den Link und tippe dort auf das Lesezeichen, es kopiert den Code.",
+ "Deze code klopt niet of bevat geen ritten.":"Dieser Code stimmt nicht oder enthält keine Fahrten.","Plak eerst de code.":"Füge zuerst den Code ein.","Plakken lukt hier niet; houd het veld ingedrukt en kies Plakken.":"Einfügen geht hier nicht; halte das Feld gedrückt und wähle Einfügen.","Je naam op de dienstkaart":"Dein Name auf der Dienstkarte","In mijn dienstgeschiedenis zetten":"In meinen Dienstverlauf übernehmen",
+ "Vervangt de reisdag die er voor deze dag al stond.":"Ersetzt den Reisetag, der für diesen Tag schon da war.","Reisdag staat in je dienstgeschiedenis":"Reisetag ist in deinem Dienstverlauf","Gekopieerd":"Kopiert","Je bent in dienst: de reisdag komt in je geschiedenis, je dienst nu loopt gewoon door.":"Du bist im Dienst: Der Reisetag kommt in deinen Verlauf, dein Dienst läuft einfach weiter."});
+if(window.HSDE&&HSDE.p)HSDE.p.unshift([/^(\d+) treinen op (.+)$/,"$1 Züge am $2"],[/^1 trein op (.+)$/,"1 Zug am $1"]);
+let RD=null;
+const rdT=()=>RDX[lang==="fr"?"fr":"nl"];
+function rdLast(){return[S].concat(HIST.slice().sort((a,b)=>b.t-a.t)).find(h=>h&&h.nm)||{}}
+function rdDay(ms){const d=new Date(ms);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()}
+function rdTx(){const x=rdT();$("rdb").textContent=x.open;$("rdb").classList.toggle("hid",!window.HSReisdag||S.on)}
+function rdOpen(){const x=rdT();$("rdt").textContent=x.ttl;$("rdhow").textContent=x.how;$("rdbh").textContent=x.bmh;$("rdbt").textContent=x.bmt;$("rdbm").textContent=x.bmn;$("rdbm").href=HSReisdag.bm("copy");$("rdbc").textContent=x.bmc;
+ $("rdin").placeholder=x.ph;$("rdp").textContent="📋 "+x.paste;$("rdr").textContent=x.read;RD=null;$("rdo").innerHTML="";shOpen("rdsh");setTimeout(()=>{try{$("rdin").focus()}catch(e){}},60)}
+function rdErr(m){$("rdo").innerHTML="<div class='err' role='alert'>"+esc(m)+"</div>";buzz([20,40,20])}
+function rdRead(){const x=rdT(),r=HSReisdag.parse($("rdin").value);if(r.err){RD=null;rdErr(r.err==="link"?x.elink:r.err==="leeg"?x.eleeg:x.ecode);return}
+ RD=HSReisdag.times(r).map(e=>Object.assign(e,{lb:HSReisdag.label(e)}));RD.d=r.d;
+ const L=rdLast(),day=new Date(RD[0].ms0).toLocaleDateString(LOC(),{weekday:"long",day:"numeric",month:"long"}),dup=HIST.some(h=>h.tp&&rdDay(h.t)===rdDay(RD[0].ms0));
+ $("rdo").innerHTML="<b>"+esc(f(RD.length===1?x.got1:x.got,{n:RD.length,d:day}))+"</b><ul class='rsl' style='margin:0'>"+RD.map(e=>"<li><b>"+esc(e.lb)+(e.op?" <small>"+esc(e.op)+"</small>":"")+"</b><small>"+esc(e.an+" → "+e.bn)+(e.sp?" · "+esc((lang==="fr"?"voie ":"spoor ")+e.sp):"")+(e.mat?" · "+esc(e.mat):"")+"</small><span class='tm'>"+esc(e.t0)+"–"+esc(e.t1)+"</span></li>").join("")+"</ul>"+
+  "<div><label for='rdnm'>"+esc(x.nm)+"</label><input id='rdnm' autocomplete='name' maxlength='60' value='"+esc(L.nm||"")+"'></div>"+(dup?"<p class='mu' style='margin:0'>"+esc(x.repl)+"</p>":"")+(S.on?"<p class='mu' style='margin:0'>"+esc(x.onn)+"</p>":"")+
+  "<button type='button' class='pbtn blue w' id='rdadd'>"+esc(x.add)+"</button>";buzz(15)}
+function rdAdd(){if(!RD||!RD.length)return;const x=rdT(),nm=($("rdnm")||{}).value.trim();if(!nm){$("rdnm").focus();return}
+ const L=rdLast(),a=RD[0],z=RD[RD.length-1],E={nm,nr:L.nr||"",fn:+L.fn||0,s0:a.an,tr:a.lb,troff:a.bn,t:a.ms0,end:z.ms1,pt:0,tp:1,log:RD.slice(1).map(e=>({t:e.ms0,s:e.lb,at:e.an,off:e.bn}))};
+ for(let i=HIST.length-1;i>=0;i--)if(HIST[i].tp&&rdDay(HIST[i].t)===rdDay(E.t)){if(LAST&&LAST.t===HIST[i].t)LAST=null;HIST.splice(i,1)}
+ HIST.push(E);save();shClose("rdsh");RD=null;$("rdin").value="";render();toast(x.done);buzz(30);setTimeout(()=>dsOpen(E),RM()?0:350)}
+$("rdb").onclick=()=>{if(window.HSReisdag)rdOpen()};
+$("rdr").onclick=rdRead;
+$("rdin").addEventListener("paste",()=>setTimeout(rdRead,0));
+$("rdp").onclick=()=>{const x=rdT();if(!navigator.clipboard||!navigator.clipboard.readText){rdErr(x.epaste);return}navigator.clipboard.readText().then(v=>{$("rdin").value=v;rdRead()},()=>rdErr(x.epaste))};
+$("rdbc").onclick=()=>{const c=HSReisdag.bm("copy");(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast(rdT().copied),()=>{$("rdin").value=c;$("rdin").select()})};
+$("rdbm").onclick=e=>e.preventDefault();
+$("rdsh").addEventListener("click",e=>{if(e.target.closest("[data-rdx]"))shClose("rdsh");else if(e.target.closest("#rdadd"))rdAdd()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&SHO==="rdsh")shClose("rdsh")});
+{const rr0=render;render=function(){rr0.apply(this,arguments);try{rdTx()}catch(e){}}}
 render();
 psLoad();
 /* wijziging van buiten (app op de homepage, ander tabblad) of terugkomen op de pagina: bijwerken */

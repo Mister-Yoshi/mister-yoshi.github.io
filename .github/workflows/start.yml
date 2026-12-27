@@ -31,6 +31,8 @@ on:
       - "tests/automaat.js"
       - "hs-tekstbord.js"
       - "tests/tekstbord.js"
+      - "tests/reisdag-dienst.js"
+      - "hs-reisdag.js"
       - "tests/kop-ui.js"
       - "tests/social-melding.js"
       - "tests/reisinfo-dm.js"
@@ -100,6 +102,8 @@ jobs:
         run: node tests/kop-ui.js
       - name: Tekstbord (HS Reisinformatie)
         run: node tests/tekstbord.js
+      - name: HS In dienst – reisdag van treinposities.nl inladen
+        run: node tests/reisdag-dienst.js
       - name: Kaartjesautomaat (pc en telefoon)
         run: node tests/automaat.js
       - name: Treinstickers (HS-Diensten)
