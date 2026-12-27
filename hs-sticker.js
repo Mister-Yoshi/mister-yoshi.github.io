@@ -10,9 +10,9 @@
   var FONTS = { r: ["fonts/bord/outfit-500.woff2", 500], b: ["fonts/bord/outfit-700.woff2", 700] }, FB = {}, FL = null;
   var FMT = { a: [10, 14], b: [7, 10] }, FMTA = { a: [14, 7], b: [10, 5] };
   /* kind: cam = camerabewaking (meertalig, staand), afv = afval (één taal, liggend) */
-  var S = { kind: "cam", lg: ["nl", "fr", "de", "en"], fmt: "a", al: "nl", afmt: "a" }, ORG = null, OERR = "", BUSY = false;
+  var S = { kind: "cam", lg: ["nl", "fr", "de", "en"], fmt: "a", al: "nl", afmt: "a", nik: 0, nis: 0, nlg: "nl", nfmt: "a" }, ORG = null, OERR = "", BUSY = false;
   try { var o = JSON.parse(localStorage.getItem("hs_sticker") || "{}"); if (o && Array.isArray(o.lg)) S.lg = o.lg.filter(function (x) { return /^(nl|fr|de|en)$/.test(x); }); if (o && FMT[o.fmt]) S.fmt = o.fmt;
-    if (o && /^(cam|afv|hr|ks)$/.test(o.kind)) S.kind = o.kind; if (o && /^(nl|fr|de|en)$/.test(o.al)) S.al = o.al; if (o && FMTA[o.afmt]) S.afmt = o.afmt; } catch (e) {}
+    if (o && /^(cam|afv|hr|ks|kt|sr)$/.test(o.kind)) S.kind = o.kind; if (o && o.nik >= 0 && o.nik < 4) S.nik = o.nik | 0; if (o && o.nis >= 0 && o.nis < 6) S.nis = o.nis | 0; if (o && /^(nl|fr)$/.test(o.nlg)) S.nlg = o.nlg; if (o && FMTA[o.nfmt]) S.nfmt = o.nfmt; if (o && /^(nl|fr|de|en)$/.test(o.al)) S.al = o.al; if (o && FMTA[o.afmt]) S.afmt = o.afmt; } catch (e) {}
   if (!S.lg.length) S.lg = ["nl", "fr", "de", "en"];
   function keep() { try { localStorage.setItem("hs_sticker", JSON.stringify(S)); } catch (e) {} }
   function adm() { return !!(window.PERM && PERM.adm); }
@@ -68,7 +68,7 @@
   function xe(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   /* grootste lettergrootte (tot max) waarbij elke regel in de breedte past */
   function fit(lines, w, max, wd) { var px = max; lines.forEach(function (t) { var m = tw(t, w, 100); if (m > 0) px = Math.min(px, 100 * wd / m); }); return px; }
-  function svg(embed) { return S.kind === "afv" ? svgAfv(embed) : S.kind === "hr" ? svgHr(embed) : S.kind === "ks" ? svgKs(embed) : svgCam(embed); }
+  function svg(embed) { return S.kind === "kt" || S.kind === "sr" ? svgNm(embed) : S.kind === "afv" ? svgAfv(embed) : S.kind === "hr" ? svgHr(embed) : S.kind === "ks" ? svgKs(embed) : svgCam(embed); }
   function fontCss(embed) { return embed && FB.r ? '<style>@font-face{font-family:"HSSticker";font-weight:500;src:url(data:font/woff2;base64,' + FB.r + ') format("woff2")}@font-face{font-family:"HSSticker";font-weight:700;src:url(data:font/woff2;base64,' + FB.b + ') format("woff2")}</style>' : ""; }
 
   /* ---------- sticker afval: turquoise vlak met witte binnenrand, eigen getekend blikje linksonder (loopt van de sticker af),
@@ -197,6 +197,58 @@
     return { w: Wu, h: Hu, mm: [Wu / 100, Hu / 100], s: '<svg xmlns="http://www.w3.org/2000/svg" width="' + (Wu / 100).toFixed(1) + 'cm" height="' + (Hu / 100).toFixed(2) + 'cm" viewBox="0 0 ' + Wu + " " + Hu + '" font-family="HSSticker, Outfit, sans-serif">' + fontCss(embed) + '<g transform="scale(' + K + ')"><rect width="' + W + '" height="' + H + '" fill="#fff"/>' + g + "</g></svg>" };
   }
 
+  /* ---------- reeksen in NMBS-stijl: "Kaartje oké? Dan mag je mee." (kt, 4) en "Samen reizen" (sr, 6). Opbouw als de afvalsticker: gekleurd vlak met
+     witte binnenrand, grote eigen tekening (met schaduw) die van de rand afloopt, schuin reekslabel, slogan met rijm, uitleg, rechts de donkere balk
+     met driekleur, de naam en onderaan het transparante HS-logo precies in het midden. Eén taal per sticker (NL of FR). ---------- */
+  var NM = {
+    kt: { tag: ["Geldig kaartje", "Billet valable"], ac: "#1fd38a", r: [
+      ["kaart", "#ff7a5c", ["Kaartje oké?", "Dan mag je mee."], "Zonder kaartje geen ritje.", ["Billet validé,", "voyage assuré."], "Pas de billet, pas de trajet."],
+      ["kassa", "#f2a33a", ["Koop vooraf,", "dan is het af."], "In de trein betaal je een toeslag.", ["Acheté avant,", "voyage content."], "À bord, un supplément s’applique."],
+      ["tel", "#e8566b", ["Een code die danst,", "geen foto die kans."], "De code in Mijn HS wisselt: een schermafdruk telt niet.", ["Le code qui danse,", "pas de photo, pas de chance."], "Le code de Mon CFH change : une capture ne compte pas."],
+      ["fiets", "#ff8f6b", ["Fiets mee?", "Kaartje erbij,", "iedereen blij."], "Zonder fietskaartje blijft je fiets op het perron.", ["Vélo à bord ?", "Billet vélo d’abord."], "Sans billet vélo, il reste sur le quai."]] },
+    sr: { tag: ["Samen reizen", "Voyager ensemble"], ac: "#ffc917", r: [
+      ["deur", "#2fb3a4", ["Eerst eruit,", "dan erin."], "Zo is iedereen sneller binnen.", ["On descend d’abord,", "on monte ensuite."], "Tout le monde monte plus vite."],
+      ["rug", "#4fa3e0", ["Rugzak af,", "ruimte zat."], "In een volle trein heeft dan iedereen wat meer plek.", ["Sac au pied,", "place gagnée."], "Dans un train bondé, chacun a plus de place."],
+      ["stoel", "#7b7fe8", ["Je tas zit niet,", "jij wel."], "Een stoel is voor reizigers, niet voor bagage.", ["Votre sac ne s’assoit pas,", "vous si."], "Un siège, c’est pour les voyageurs."],
+      ["oor", "#3cb38a", ["Oortjes in,", "rust erin."], "Muziek en filmpjes zijn voor jou alleen.", ["Écouteurs mis,", "voisins ravis."], "Musique et vidéos, c’est pour vous seul."],
+      ["deur", "#4a8fd8", ["Deur vrij,", "iedereen blij."], "Niet tegenhouden en niet ervoor blijven staan.", ["Portes libres,", "train à l’heure."], "Ne les retenez pas, ne restez pas devant."],
+      ["groet", "#2a9d9a", ["Een groet kost niks", "en doet goed."], "Onze conducteur groet graag terug.", ["Un bonjour, ça ne coûte rien", "et ça fait du bien."], "Notre contrôleur vous le rend volontiers."]] } };
+  /* tekeningen in 2 tinten (d donker, l licht, a accent), eigen HS-werk */
+  var ILL = {
+    kaart: function (d, l, a) { return '<rect width="300" height="190" rx="22" fill="' + l + '"/><rect y="40" width="300" height="34" fill="' + d + '"/><rect x="28" y="110" width="110" height="18" rx="9" fill="' + d + '" opacity=".5"/><rect x="28" y="140" width="70" height="14" rx="7" fill="' + d + '" opacity=".35"/><g transform="translate(196 106) scale(1.9)">' + LOGO3 + '</g><circle cx="282" cy="186" r="62" fill="' + a + '"/><path d="M252 186l22 22 38-42" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'; },
+    kassa: function (d, l, a) { return '<rect x="20" width="230" height="330" rx="20" fill="' + l + '"/><rect x="50" y="34" width="170" height="110" rx="8" fill="' + d + '"/><g transform="translate(91 66) scale(1.85)">' + LOGO3 + '</g><rect x="60" y="172" width="150" height="16" rx="8" fill="' + d + '" opacity=".45"/><rect x="88" y="214" width="94" height="70" rx="6" fill="' + d + '"/><g transform="rotate(-6 135 285)"><rect x="104" y="250" width="62" height="70" rx="4" fill="#fff"/><rect x="114" y="268" width="42" height="8" fill="' + a + '"/></g>'; },
+    tel: function (d, l, a) { return '<rect width="190" height="360" rx="30" fill="' + d + '"/><rect x="14" y="30" width="162" height="290" rx="12" fill="' + l + '"/><rect x="40" y="70" width="110" height="110" fill="' + d + '"/><rect x="52" y="82" width="30" height="30" fill="' + l + '"/><rect x="108" y="82" width="30" height="30" fill="' + l + '"/><rect x="52" y="138" width="30" height="30" fill="' + l + '"/><rect x="100" y="132" width="14" height="14" fill="' + l + '"/><rect x="122" y="150" width="20" height="20" fill="' + l + '"/><path d="M40 210h110M40 236h80" stroke="' + d + '" stroke-width="12" stroke-linecap="round" opacity=".5"/><path d="M220 120a70 70 0 0 1 0 110M250 96a104 104 0 0 1 0 158" stroke="' + a + '" stroke-width="14" fill="none" stroke-linecap="round"/>'; },
+    fiets: function (d, l, a) { return '<circle cx="70" cy="200" r="66" fill="none" stroke="' + d + '" stroke-width="20"/><circle cx="290" cy="200" r="66" fill="none" stroke="' + d + '" stroke-width="20"/><path d="M70 200l70-110h110l40 110M140 90l60 110 50-110M120 60h50M240 74l30-26" fill="none" stroke="' + l + '" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/><rect x="250" width="120" height="76" rx="10" fill="' + a + '"/><g transform="translate(286 22) scale(1.1)">' + LOGO3.replace(/fill="[^"]+"/g, 'fill="#fff"') + "</g>"; },
+    deur: function (d, l, a) { return '<rect x="40" width="240" height="380" rx="14" fill="' + d + '"/><rect x="58" y="18" width="98" height="344" fill="' + l + '"/><rect x="164" y="18" width="98" height="344" fill="' + l + '"/><path d="M50 150h-80m28-28-28 28 28 28" stroke="' + a + '" stroke-width="20" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M320 250h-80m28-28-28 28 28 28" stroke="#fff" stroke-width="20" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-6" cy="90" r="26" fill="' + a + '"/><text x="-6" y="100" text-anchor="middle" font-size="30" font-weight="700" fill="#fff">1</text><circle cx="326" cy="196" r="26" fill="#fff"/><text x="326" y="206" text-anchor="middle" font-size="30" font-weight="700" fill="' + d + '">2</text>'; },
+    rug: function (d, l, a) { return '<rect x="40" y="40" width="210" height="280" rx="60" fill="' + l + '"/><rect x="70" y="160" width="150" height="120" rx="26" fill="' + d + '" opacity=".55"/><path d="M100 40q45-60 90 0" stroke="' + d + '" stroke-width="18" fill="none"/><rect x="88" y="196" width="114" height="14" rx="7" fill="' + a + '"/><path d="M40 120h-40M250 120h40" stroke="' + d + '" stroke-width="16" stroke-linecap="round"/>'; },
+    stoel: function (d, l, a) { return '<path d="M30 0h70v220H30zM30 200h230v60H30zM40 260h30v110H40zM220 260h30v110h-30z" fill="' + d + '"/><rect x="110" y="110" width="140" height="92" rx="18" fill="' + l + '"/><path d="M140 110q40-50 80 0" stroke="' + l + '" stroke-width="14" fill="none"/><circle cx="270" cy="70" r="48" fill="' + a + '"/><path d="M248 48l44 44M292 48l-44 44" stroke="#fff" stroke-width="14" stroke-linecap="round"/>'; },
+    oor: function (d, l, a) { return '<path d="M40 210a140 140 0 0 1 280 0" stroke="' + d + '" stroke-width="30" fill="none"/><rect x="10" y="190" width="80" height="140" rx="30" fill="' + l + '"/><rect x="270" y="190" width="80" height="140" rx="30" fill="' + l + '"/><path d="M140 250q20-30 40 0t40 0" stroke="' + a + '" stroke-width="12" fill="none" stroke-linecap="round"/><circle cx="180" cy="120" r="34" fill="' + a + '"/><path d="M168 120l10 10 18-20" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'; },
+    groet: function (d, l, a) { return '<path d="M120 380V180q0-40 40-40h40q40 0 40 40v200z" fill="' + d + '"/><circle cx="180" cy="90" r="46" fill="' + l + '"/><path d="M240 200l80-110" stroke="' + d + '" stroke-width="40" stroke-linecap="round"/><circle cx="326" cy="80" r="30" fill="' + l + '"/><path d="M350 30q22-8 30 12M362 60q20 0 22 18" stroke="' + a + '" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M40 120l12-26 12 26 28 3-21 18 6 28-25-14-25 14 6-28-21-18z" fill="' + a + '"/>'; } };
+  var ILLP = { kaart: [-10, 370, -16, 1.35], kassa: [40, 250, -8, 1.3], tel: [90, 250, -12, 1.3], fiets: [-40, 350, -8, 1.35], deur: [50, 230, -6, 1.25], rug: [40, 250, -8, 1.4], stoel: [40, 260, -4, 1.3], oor: [10, 260, -6, 1.3], groet: [30, 250, -4, 1.3] };
+  function shd(p) { return '<g transform="translate(14 16)" opacity=".22">' + p.replace(/fill="(?!none)[^"]+"/g, 'fill="#0c1630"').replace(/stroke="[^"]+"/g, 'stroke="#0c1630"') + "</g>" + p; }
+  function nmItem() { var R = NM[S.kind] || NM.kt, i = Math.max(0, Math.min(R.r.length - 1, S.kind === "sr" ? S.nis : S.nik)); return { R: R, it: R.r[i], i: i }; }
+  function svgNm(embed) {
+    var F = FMTA[S.nfmt] || FMTA.a, W = F[0] * 100, H = F[1] * 100, k = W / 1400, X = nmItem(), it = X.it, fr = S.nlg === "fr", g = "";
+    var Wd = 1400, Hd = 700, bw = 170, bx = Wd - bw, st = 8, ill = it[0], kl = it[1], TL = fr ? it[4] : it[2], sub = fr ? it[5] : it[3], tag = X.R.tag[fr ? 1 : 0];
+    g += '<defs><linearGradient id="nmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></linearGradient><clipPath id="nmc"><rect width="' + Wd + '" height="' + Hd + '" rx="48"/></clipPath></defs>';
+    g += '<g clip-path="url(#nmc)"><rect width="' + Wd + '" height="' + Hd + '" fill="' + kl + '"/><rect width="' + Wd + '" height="' + Hd + '" fill="url(#nmg)"/>';
+    g += '<path d="M560 0H980L800 ' + Hd + 'H380Z" fill="#fff" opacity=".07"/><circle cx="220" cy="470" r="300" fill="#fff" opacity=".13"/><circle cx="220" cy="470" r="200" fill="#fff" opacity=".1"/>';
+    g += '<rect x="' + bx + '" width="' + bw + '" height="' + Hd + '" fill="' + INK + '"/><rect x="' + (bx - 3 * st) + '" width="' + st + '" height="' + Hd + '" fill="#ff4136"/><rect x="' + (bx - 2 * st) + '" width="' + st + '" height="' + Hd + '" fill="#4d7cff"/><rect x="' + (bx - st) + '" width="' + st + '" height="' + Hd + '" fill="#a5a8ab"/>';
+    var P = ILLP[ill]; g += '<g transform="translate(' + P[0] + " " + P[1] + ") rotate(" + P[2] + ") scale(" + P[3] + ')">' + shd(ILL[ill](INK, "#ffffff", X.R.ac)) + "</g></g>";
+    g += '<rect x="22" y="22" width="' + (Wd - 44) + '" height="' + (Hd - 44) + '" rx="34" fill="none" stroke="#fff" stroke-width="6"/>';
+    /* merkbalk: transparant logo onderaan, precies in het midden van het zichtbare deel van de balk, de naam erboven */
+    var cx = (bx + Wd - 22) / 2, nm = (fr ? BRAND.fr : BRAND.nl).toUpperCase(), lg = 2.3, ly = Hd - 22 - 40 - 30 * lg, np = Math.min(21, fit([nm], 700, 21, ly - 34 - 60));
+    g += '<g transform="translate(' + (cx - 24 * lg) + " " + ly + ") scale(" + lg + ')">' + LOGO3 + "</g>";
+    g += '<text transform="translate(' + (cx + np * .38) + " " + (ly - 34) + ') rotate(-90)" font-size="' + np.toFixed(1) + '" font-weight="700" fill="#c9d3ea" letter-spacing="2">' + xe(nm) + "</text>";
+    /* tekst */
+    var tx = 590, mw = bx - 3 * st - tx - 50, big = fit(TL, 700, 104, mw), SL = wrapT(sub, 500, 40, mw), tagH = 64;
+    var hT = tagH + 34 + TL.length * big * 1.02 + 28 + SL.length * 50, y = (Hd - hT) / 2, tgw = tw(tag, 700, 33) + 60;
+    g += '<g transform="translate(' + tx + " " + y.toFixed(1) + ') skewX(-14)"><rect width="' + tgw.toFixed(1) + '" height="' + tagH + '" fill="' + INK + '"/></g>' + txt(tx + 30, y + 44, tag, 700, 33, "#fff"); y += tagH + 34 + big * .8;
+    TL.forEach(function (l) { g += '<text x="' + tx + '" y="' + y.toFixed(1) + '" font-size="' + big.toFixed(1) + '" font-weight="700" fill="#fff" letter-spacing="-1.5">' + xe(l) + "</text>"; y += big * 1.02; });
+    y += 28 - big * .25 + 40; SL.forEach(function (l) { g += txt(tx, y, l, 500, 40, INK); y += 50; });
+    return { w: W, h: H, mm: F, s: '<svg xmlns="http://www.w3.org/2000/svg" width="' + F[0] + 'cm" height="' + F[1] + 'cm" viewBox="0 0 ' + W + " " + H + '" font-family="HSSticker, Outfit, sans-serif">' + fontCss(embed) + '<g transform="scale(' + k + ')">' + g + "</g></svg>" };
+  }
+
   function svgCam(embed) {
     var o = ORG || DEF, F = FMT[S.fmt], W = F[0] * 100, H = F[1] * 100, k = W / 1000, L = S.lg.length ? S.lg : ["nl"];
     var r = 60 * k, pad = 70 * k, hh = 150 * k, sh = 18 * k, g = "";
@@ -228,7 +280,7 @@
       im.onerror = function () { URL.revokeObjectURL(u); rej(); }; im.src = u;
     });
   }
-  function fname(ext) { if (S.kind === "hr") return "hs-sticker-huisregels-nl-fr-10cm." + ext; if (S.kind === "ks") return "hs-sticker-klantenservice-a4." + ext; return S.kind === "afv" ? "hs-sticker-afval-" + S.al + "-" + FMTA[S.afmt].join("x") + "cm." + ext : "hs-sticker-camerabewaking-" + FMT[S.fmt].join("x") + "cm." + ext; }
+  function fname(ext) { if (S.kind === "kt" || S.kind === "sr") return "hs-sticker-" + (S.kind === "kt" ? "kaartje" : "samen-reizen") + "-" + (nmItem().i + 1) + "-" + S.nlg + "-" + (FMTA[S.nfmt] || FMTA.a).join("x") + "cm." + ext; if (S.kind === "hr") return "hs-sticker-huisregels-nl-fr-10cm." + ext; if (S.kind === "ks") return "hs-sticker-klantenservice-a4." + ext; return S.kind === "afv" ? "hs-sticker-afval-" + S.al + "-" + FMTA[S.afmt].join("x") + "cm." + ext : "hs-sticker-camerabewaking-" + FMT[S.fmt].join("x") + "cm." + ext; }
   function dl(b, n) { var a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
 
   /* ---------- bedrijfsgegevens (Worker) ---------- */
@@ -255,7 +307,7 @@
       "#skd .seg{display:flex;gap:4px;flex-wrap:wrap}#skd .seg button{flex:1;padding:8px 10px;font-size:14px;font-weight:700}#skd .seg button[aria-pressed=true]{background:rgba(77,124,255,.2);border-color:#4d7cff}" +
       "#skd .orgf{display:grid;grid-template-columns:1fr 1fr;gap:8px}#skd .orgf label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dm)}#skd .orgf label.w{grid-column:1/-1}#skd .orgf input{width:100%;max-width:none;box-sizing:border-box}" +
       "#skd button.orgs{background:#1f4e8c!important;border-color:#4d7cff!important;font-weight:800;width:100%;margin-top:4px}#skd .orgn{font-size:12.5px;color:var(--dm)}#skd .orgn.bad{color:#ff8a80}" +
-      "#skd .pv{width:min(380px,100%);height:auto;display:block;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}#skd .pv[data-kind=afv]{width:min(600px,100%)}#skd .pv[data-kind=hr]{width:min(300px,100%)}#skd .pv[data-kind=ks]{width:min(680px,100%)}#skd .bdb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}" +
+      "#skd .pv{width:min(380px,100%);height:auto;display:block;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}#skd .pv[data-kind=afv],#skd .pv[data-kind=kt],#skd .pv[data-kind=sr]{width:min(600px,100%)}#skd .pv[data-kind=hr]{width:min(300px,100%)}#skd .pv[data-kind=ks]{width:min(680px,100%)}#skd .bdb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}" +
       "#skd .bdgo{background:#ff4136!important;border-color:#ff4136!important;color:#fff!important;font-weight:800}#skd .bdts{min-height:18px;color:#1fd38a;font-size:13px;font-weight:600}" +
       "@media(max-width:760px){#skd .bdg{grid-template-columns:1fr}#skd .bdl{border-right:0;border-bottom:1px solid var(--ln)}}";
     document.head.appendChild(st);
@@ -271,6 +323,9 @@
       else if (x.kind) S.kind = x.kind;
       else if (x.al) S.al = x.al;
       else if (x.afmt) S.afmt = x.afmt;
+      else if (x.ni != null) { if (S.kind === "sr") S.nis = +x.ni; else S.nik = +x.ni; }
+      else if (x.nlg) S.nlg = x.nlg;
+      else if (x.nfmt) S.nfmt = x.nfmt;
       else if (x.sk === "save") { saveOrg(); return; }
       else if (x.sk === "png") { png().then(function (bl) { dl(bl, fname("png")); toast(L3("PNG gedownload", "PNG téléchargé", "PNG heruntergeladen")); }, function () { toast(L3("Lukt niet", "Impossible", "Geht nicht")); }); return; }
       else if (x.sk === "svg") { dl(new Blob([svg(true).s], { type: "image/svg+xml" }), fname("svg")); toast(L3("SVG gedownload", "SVG téléchargé", "SVG heruntergeladen")); return; }
@@ -287,11 +342,16 @@
   function win() {
     var A = $("skl"), B = $("skr"); if (!A) return; var o = Object.assign({}, ORG || DEF, DRAFT || {});
     var fld = function (k, nl, fr, dd, w, ty) { return '<label' + (w ? ' class="w"' : "") + '>' + esc(L3(nl, fr, dd)) + '<input id="sko_' + k + '" type="' + (ty || "text") + '" maxlength="' + (k === "nm" || k === "str" ? 60 : 80) + '" value="' + esc(o[k] || "") + '"' + (BUSY ? " disabled" : "") + "></label>"; };
-    var KD = '<div><h4>' + esc(L3("Soort sticker", "Type d’autocollant", "Art des Aufklebers")) + "</h4>" + seg([["cam", L3("Camerabewaking", "Caméra", "Kamera")], ["afv", L3("Afval", "Déchets", "Abfall")], ["hr", L3("Huisregels", "Règlement", "Hausordnung")], ["ks", L3("Klantenservice", "Service clientèle", "Kundendienst")]], function (x) { return S.kind === x; }, "kind") + "</div>";
+    var KD = '<div><h4>' + esc(L3("Soort sticker", "Type d’autocollant", "Art des Aufklebers")) + "</h4>" + seg([["cam", L3("Camerabewaking", "Caméra", "Kamera")], ["afv", L3("Afval", "Déchets", "Abfall")], ["hr", L3("Huisregels", "Règlement", "Hausordnung")], ["ks", L3("Klantenservice", "Service clientèle", "Kundendienst")], ["kt", L3("Kaartje oké?", "Billet en règle", "Fahrkarte ok?")], ["sr", L3("Samen reizen", "Voyager ensemble", "Gemeinsam reisen")]], function (x) { return S.kind === x; }, "kind") + "</div>";
     var orgB = function (fs) { return '<div><h4>' + esc(L3("Bedrijfsgegevens (gelden voor alles)", "Coordonnées (valent partout)", "Firmendaten (gelten überall)")) + '</h4><div class="orgf">' + fs + "</div>" +
       '<button type="button" class="orgs" data-sk="save"' + (BUSY ? " disabled" : "") + ">" + esc(BUSY ? L3("Bezig…", "En cours…", "Läuft…") : L3("Opslaan voor alles", "Enregistrer partout", "Für alles speichern")) + "</button>" +
       '<p class="orgn' + (OERR ? " bad" : "") + '">' + esc(OERR || (o.t ? L3("Laatst opgeslagen: ", "Dernier enregistrement : ", "Zuletzt gespeichert: ") + new Date(o.t).toLocaleString(de() ? "de-DE" : TX("nl-NL", "fr-BE"), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : L3("Nog niet aangepast: dit is de standaard.", "Pas encore modifié : valeurs par défaut.", "Noch nicht geändert: Standardwerte."))) + "</p></div>"; };
-    if (S.kind === "hr") {
+    if (S.kind === "kt" || S.kind === "sr") { var NR = NM[S.kind], cur = S.kind === "sr" ? S.nis : S.nik;
+      A.innerHTML = KD + '<div><h4>' + esc(L3("Sticker", "Autocollant", "Aufkleber")) + "</h4>" + seg(NR.r.map(function (r, i) { return [String(i), (S.nlg === "fr" ? r[4] : r[2]).join(" ")]; }), function (x) { return +x === cur; }, "ni") + "</div>" +
+        '<div><h4>' + esc(L3("Taal (één per sticker)", "Langue (une par autocollant)", "Sprache (eine pro Aufkleber)")) + "</h4>" + seg([["nl", "NL"], ["fr", "FR"]], function (x) { return S.nlg === x; }, "nlg") + "</div>" +
+        '<div><h4>' + esc(L3("Formaat", "Format", "Format")) + "</h4>" + seg([["a", "14 × 7 cm"], ["b", "10 × 5 cm"]], function (x) { return S.nfmt === x; }, "nfmt") + "</div>" +
+        '<p class="orgn">' + esc(L3("Stijl zoals de NMBS-stickers, met eigen HS-tekeningen en -rijmpjes.", "Style des autocollants SNCB, avec dessins et rimes propres à CFH.", "Im Stil der SNCB-Aufkleber, mit eigenen HE-Zeichnungen und Reimen.")) + "</p>";
+    } else if (S.kind === "hr") {
       A.innerHTML = KD + '<p class="orgn">' + esc(L3("Smalle strook van 10 cm breed voor naast de deur. Nederlands groot, Frans eronder. Eigen HS-teksten en pictogrammen.", "Bande de 10 cm de large à coller près de la porte. Néerlandais en grand, français en dessous.", "Schmaler Streifen, 10 cm breit, neben der Tür. Niederländisch groß, Französisch darunter.")) + "</p>" +
         orgB(fld("web", "Website privacy", "Site web vie privée", "Website Datenschutz", 1));
     } else if (S.kind === "ks") {
@@ -319,7 +379,7 @@
   function preview() {
     var im = $("skpv"); if (!im) return;
     var go = function () { var keepO = ORG; if (DRAFT) ORG = Object.assign({}, ORG || DEF, DRAFT); var v = svg(true); ORG = keepO;
-      if (PU) URL.revokeObjectURL(PU); PU = URL.createObjectURL(new Blob([v.s], { type: "image/svg+xml" })); im.src = PU; im.alt = S.kind === "hr" ? L3("Sticker huisregels", "Autocollant règlement", "Aufkleber Hausordnung") : S.kind === "ks" ? L3("Sticker klantenservice", "Autocollant service clientèle", "Aufkleber Kundendienst") : S.kind === "afv" ? L3("Sticker afval", "Autocollant déchets", "Aufkleber Abfall") : L3("Sticker camerabewaking", "Autocollant surveillance par caméra", "Aufkleber Kameraüberwachung"); im.dataset.kind = S.kind; im.dataset.lg = S.lg.join(","); im.dataset.fmt = S.fmt; };
+      if (PU) URL.revokeObjectURL(PU); PU = URL.createObjectURL(new Blob([v.s], { type: "image/svg+xml" })); im.src = PU; im.alt = S.kind === "kt" || S.kind === "sr" ? (S.nlg === "fr" ? nmItem().it[4] : nmItem().it[2]).join(" ") : S.kind === "hr" ? L3("Sticker huisregels", "Autocollant règlement", "Aufkleber Hausordnung") : S.kind === "ks" ? L3("Sticker klantenservice", "Autocollant service clientèle", "Aufkleber Kundendienst") : S.kind === "afv" ? L3("Sticker afval", "Autocollant déchets", "Aufkleber Abfall") : L3("Sticker camerabewaking", "Autocollant surveillance par caméra", "Aufkleber Kameraüberwachung"); im.dataset.kind = S.kind; im.dataset.lg = S.lg.join(","); im.dataset.fmt = S.fmt; };
     if (FB.r) go(); else (fonts() || Promise.reject()).then(go, go);
   }
   function open() {

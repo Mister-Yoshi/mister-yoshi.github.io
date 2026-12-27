@@ -102,6 +102,34 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
     ok(dl.suggestedFilename() === "hs-sticker-klantenservice-a4.png" && buf.readUInt32BE(16) === 3508, "klantenservice: PNG A4 breed op 300 dpi (" + buf.readUInt32BE(16) + "×" + buf.readUInt32BE(20) + ")");
     ok(!p.errs.length, "huisregels/klantenservice: geen fouten " + p.errs.join(" | "));
     await p.context().close(); }
+  /* reeksen in NMBS-stijl: Kaartje oké? (4) en Samen reizen (6), NL of FR, transparant logo onderaan in de balk */
+  { const p = await mk({ width: 1400, height: 900 }); await p.goto(base + "hs_diensten.html"); await p.waitForTimeout(1500);
+    await p.evaluate(() => HSSticker.open()); await p.waitForSelector("#skpv[src]", { timeout: 8000 });
+    const plain = (x) => x.replace(/<[^>]+>/g, " ").replace(/[ \t\n]+/g, " ");
+    await p.click('#skd [data-kind="kt"]'); await p.waitForTimeout(300);
+    ok((await p.locator("#skd [data-ni]").count()) === 4, "kaartje: 4 stickers om uit te kiezen");
+    let s = await p.evaluate(() => HSSticker._svg(false).s);
+    ok(/width="14cm" height="7cm"/.test(s) && /Kaartje oké\?/.test(plain(s)) && /Dan mag je mee\./.test(plain(s)) && /Geldig kaartje/.test(plain(s)) && /HOGGYNESISCHE SPOORWEGEN/.test(s), "kaartje 1: slogan, label en naam in de balk");
+    ok(!/<rect[^>]*fill="#fff"[^>]*\/><g transform="translate\([\d.]+ 5/.test(s) && /M10 2h12L14 28H2z/.test(s), "logo staat er, zonder wit vlak eronder");
+    ok(!/NMBS|SNCB|viseras/.test(s), "kaartje: niets van de NMBS");
+    await p.click('#skd [data-ni="2"]'); await p.waitForTimeout(200); s = plain(await p.evaluate(() => HSSticker._svg(false).s));
+    ok(/Een code die danst,/.test(s) && /schermafdruk telt niet/.test(s), "kaartje 3: code die danst");
+    await p.click('#skd [data-nlg="fr"]'); await p.waitForTimeout(200); s = await p.evaluate(() => HSSticker._svg(false).s);
+    ok(/Le code qui danse,/.test(plain(s)) && /Billet valable/.test(plain(s)) && /CHEMIN DE FER HOGGYNESIÉNS/.test(s) && !/Een code die danst|Geldig kaartje/.test(plain(s)), "kaartje 3 in het Frans, alleen Frans");
+    let [dl] = await Promise.all([p.waitForEvent("download"), p.click('#skd [data-sk="png"]')]); let buf = fs.readFileSync(await dl.path());
+    ok(dl.suggestedFilename() === "hs-sticker-kaartje-3-fr-14x7cm.png" && buf.readUInt32BE(16) === 1654 && buf.readUInt32BE(20) === 827, "kaartje: PNG 14 × 7 cm op 300 dpi (" + dl.suggestedFilename() + ")");
+    await p.click('#skd [data-kind="sr"]'); await p.waitForTimeout(300);
+    ok((await p.locator("#skd [data-ni]").count()) === 6, "samen reizen: 6 stickers om uit te kiezen");
+    await p.click('#skd [data-ni="5"]'); await p.click('#skd [data-nlg="nl"]'); await p.click('#skd [data-nfmt="b"]'); await p.waitForTimeout(200);
+    s = await p.evaluate(() => HSSticker._svg(false).s);
+    ok(/width="10cm" height="5cm"/.test(s) && /Een groet kost niks/.test(plain(s)) && /Samen reizen/.test(plain(s)), "samen reizen 6: groet, 10 × 5 cm");
+    const fitR = await p.evaluate(() => { const out = []; ["kt", "sr"].forEach((k) => { document.querySelector('#skd [data-kind="' + k + '"]').click(); ["nl", "fr"].forEach((l) => { document.querySelector('#skd [data-nlg="' + l + '"]').click();
+      document.querySelectorAll("#skd [data-ni]").forEach((b) => { b.click(); const v = HSSticker._svg(true), d = new DOMParser().parseFromString(v.s, "image/svg+xml").documentElement; document.body.appendChild(d); d.style.cssText = "position:fixed;left:0;top:0;width:1400px;height:" + (1400 * v.h / v.w) + "px";
+        const r = d.getBoundingClientRect(); [...d.querySelectorAll("text")].forEach((t) => { if (/^\d$/.test(t.textContent)) return; const q = t.getBoundingClientRect(), rot = /rotate/.test(t.getAttribute("transform") || "");
+          if (rot ? (q.top < r.top + 24 || q.bottom > r.bottom - 24) : (q.right > r.left + 1206 || q.bottom > r.bottom - 22 || q.top < r.top + 22)) out.push(k + "/" + l + ": " + t.textContent); }); d.remove(); }); }); }); return out; });
+    ok(!fitR.length, "alle 20 stickers: tekst past (" + fitR.join(" | ") + ")");
+    ok(!p.errs.length, "reeksen: geen fouten " + p.errs.join(" | "));
+    await p.context().close(); }
   ROLE = "pers"; const q = await mk({ width: 1200, height: 800 }); await q.goto(base + "hs_diensten.html"); await q.waitForTimeout(1500);
   ok(await q.locator('[data-act="sk"]').count() === 0, "personeel ziet de tegel niet");
   await q.evaluate(() => HSSticker.open()); ok(!(await q.locator("#skd[open]").count()), "personeel kan het venster niet openen");
