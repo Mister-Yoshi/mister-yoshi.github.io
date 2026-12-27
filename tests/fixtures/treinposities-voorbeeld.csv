@@ -1,0 +1,248 @@
+Datum;Treinnummer;Vervoerder;Treinsoort;Van;Naar;Vertrek;Vertrekvertraging;Aankomst;Aankomstvertraging;Materieelsoort;Materieel;Afstand;Reisklasse;Drukte;Conducteur
+2026-01-02;602;NS;Intercity;Assen;Zwolle;07:38;0;08:25;0;ICNG;ICNG 3114;75;2;2;Geen controle
+2026-01-02;610;NS;Intercity;Assen;Groningen;17:53;35;18:56;36;ICMm;ICMm 4002;29;2;2;Geen controle
+2026-01-03;610;NS;Intercity;Assen;Groningen;15:23;8;15:59;9;ICMm;ICMm 4038;29;2;3;Geen controle
+2026-01-04;506;NS;Intercity;Groningen;Assen;19:08;0;19:35;0;ICMm;ICMm 4035;29;2;3;Geen controle
+2026-01-07;514;NS;Intercity;Assen;Groningen;16:38;0;17:05;0;VIRM;VIRM 9404;29;2;2;Geen controle
+2026-01-08;542;Arriva;Stoptrein;Groningen;Leeuwarden;12:31;0;13:23;0;GTW;GTW 355;0;2;3;Geen controle
+2026-01-12;614;NS;Intercity;Assen;Zwolle;07:53;0;08:40;0;ICNG;ICNG 3111;75;2;1;Controle
+2026-01-12;564;NS;Intercity;Assen;Groningen;00:00;0;00:00;1;VIRM;VIRM 9403;29;2;2;Geen controle
+2026-01-14;538;NS;Intercity;Groningen;Assen;08:53;0;09:20;0;ICNG;ICNG 3104;29;2;2;Controle
+2026-01-15;588;NS;Intercity;Zwolle;Assen;06:23;0;07:10;0;ICMm;ICMm 4000;75;2;3;Geen controle
+2026-01-16;536;NS;Intercity;Amsterdam Centraal;Zwolle;12:01;0;13:11;0;ICNG;ICNG 3127;107;2;3;Controle
+2026-01-16;614;NS;Intercity;Zwolle;Kampen;18:23;0;18:50;0;ICNG;ICNG 3117;;2;2;Controle
+2026-01-26;592;NS;Intercity;Groningen;Assen;16:16;0;16:43;0;ICNG;ICNG 3116;29;2;2;Geen controle
+2026-02-04;612;NS;Intercity;Groningen;Assen;06:23;2;06:53;3;ICMm;ICMm 4030;29;2;3;Geen controle
+2026-02-04;610;NS;Intercity;Assen;Groningen;08:23;0;08:51;1;ICNG;ICNG 3123;29;2;2;Geen controle
+2026-02-07;542;NS;Intercity;Groningen;Assen;11:16;0;11:43;0;ICMm;ICMm 4005;29;2;1;Geen controle
+2026-02-09;614;NS;Intercity;Assen;Groningen;08:01;0;08:29;1;ICMm;ICMm 4037;29;2;2;Controle
+2026-02-09;548;NS;Intercity;Assen;Groningen;08:23;0;08:50;0;VIRM;VIRM 9431;29;2;1;Geen controle
+2026-02-10;554;NS;Intercity;Assen;Groningen;17:38;0;18:05;0;VIRM;VIRM 9418;29;2;1;Geen controle
+2026-02-14;666;NS;Intercity;Groningen;Assen;11:46;4;12:18;5;ICMm;ICMm 4029;29;2;1;Geen controle
+2026-02-16;556;NS;Intercity;Amsterdam Centraal;Zwolle;08:53;0;10:03;0;ICNG;ICNG 3121;107;2;1;Geen controle
+2026-02-18;548;NS;Intercity;Groningen;Assen;08:23;0;08:50;0;ICMm;ICMm 4012;29;2;1;Geen controle
+2026-02-18;666;NS;Sprinter;Assen;Beilen;16:38;0;16:50;0;SNG;SNG 2331;17;2;2;Geen controle
+2026-02-18;552;NS;Intercity;Groningen;Assen;22:46;4;23:18;5;ICNG;ICNG 3103;29;2;2;Geen controle
+2026-02-21;582;NS;Intercity;Assen;Zwolle;11:31;0;12:19;1;ICNG;ICNG 3136;75;2;2;Geen controle
+2026-02-25;510;NS;Intercity;Zwolle;Assen;06:31;0;07:18;0;ICNG;ICNG 3136;75;2;3;Controle
+2026-02-28;606;NS;Intercity;Assen;Groningen;10:38;0;11:05;0;ICMm;ICMm 4005;29;2;3;Geen controle
+2026-03-01;552;Arriva;Stoptrein;Groningen;Leeuwarden;11:53;0;12:45;0;GTW;GTW 366;54;2;2;Geen controle
+2026-03-02;514;NS;Intercity;Groningen;Assen;16:38;1;17:07;2;ICNG;ICNG 3125;29;2;2;Geen controle
+2026-03-02;602;NS;Intercity;Zwolle;Assen;18:08;0;18:55;0;ICMm;ICMm 4020;75;2;2;Controle
+2026-03-03;670;NS;Intercity;Assen;Groningen;07:01;0;07:28;0;ICMm;ICMm 4007;29;2;1;Geen controle
+2026-03-03;640;NS;Intercity;Assen;Zwolle;12:01;0;12:48;0;ICMm;ICMm 4017;75;2;2;Geen controle
+2026-03-06;616;NS;Intercity;Groningen;Assen;16:08;0;16:35;0;ICNG;ICNG 3122;29;2;3;Controle
+2026-03-07;656;NS;Intercity;Assen;Groningen;09:53;12;10:33;13;ICMm;ICMm 4005;29;2;2;Geen controle
+2026-03-09;654;NS;Intercity;Assen;Groningen;06:23;0;06:50;0;ICNG;ICNG 3107;29;2;2;Geen controle
+2026-03-10;638;NS;Intercity;Zwolle;Assen;17:53;0;18:40;0;ICMm;ICMm 4028;75;2;2;Controle
+2026-03-11;660;NS;Intercity;Assen;Zwolle;18:46;0;19:33;0;ICNG;ICNG 3112;75;2;3;Controle
+2026-03-12;606;NS International;Eurocity Direct;Amsterdam Centraal;Brussel-Zuid;07:08;0;09:58;0;ICNG;ICNG 3133;210;2;1;Geen controle
+2026-03-12;652;NS;Intercity;Assen;Groningen;17:38;0;18:05;0;VIRM;VIRM 9421;29;1;2;Geen controle
+2026-03-14;638;NS;Intercity;Groningen;Assen;10:31;0;10:58;0;ICNG;ICNG 3122;29;2;3;Geen controle
+2026-03-14;534;NS;Intercity;Groningen;Assen;11:53;0;12:20;0;ICMm;ICMm 4020;29;2;2;Controle
+2026-03-14;528;NS;Intercity;Assen;Zwolle;13:46;0;14:34;1;ICNG;ICNG 3126;75;2;2;Geen controle
+2026-03-16;594;NS;Intercity;Assen;Groningen;16:01;0;16:28;0;VIRM;VIRM 9406;0;2;2;Controle
+2026-03-18;536;NS;Intercity;Assen;Groningen;07:38;0;08:05;0;ICMm;ICMm 4028;29;2;1;Geen controle
+2026-03-18;636;NS;Intercity;Groningen;Assen;08:08;0;08:35;0;ICNG;ICNG 3121;29;2;2;Geen controle
+2026-03-18;596;NS;Intercity;Assen;Zwolle;17:08;0;17:55;0;ICMm;ICMm 4023;75;2;3;Controle
+2026-03-20;632;NS;Intercity;Assen;Groningen;17:31;0;17:58;0;VIRM;VIRM 9402;29;2;1;Controle
+2026-03-26;640;NS;Intercity;Groningen;Assen;17:16;1;17:45;2;ICMm;ICMm 4002;29;2;3;Geen controle
+2026-03-27;560;NS;Intercity;Assen;Zwolle;22:31;2;23:21;3;ICNG;ICNG 3127;75;2;2;Geen controle
+2026-03-28;626;NS;Intercity;Assen;Zwolle;19:31;0;20:18;0;ICNG;ICNG 3111;75;2;1;Geen controle
+2026-04-02;652;NS;Intercity;Assen;Groningen;08:38;0;09:05;0;ICMm;ICMm 4001;29;2;3;Geen controle
+2026-04-04;510;NS;Intercity;Assen;Groningen;11:38;2;12:08;3;ICMm;ICMm 4001;29;2;2;Controle
+2026-04-06;600;NS;Intercity;Assen;Groningen;07:23;1;07:52;2;VIRM;VIRM 9403;29;2;1;Controle
+2026-04-07;616;NS;Intercity;Assen;Groningen;08:38;5;09:11;6;ICNG;ICNG 3103;29;2;1;Geen controle
+2026-04-07;600;NS;Intercity;Groningen;Assen;17:31;0;17:58;0;ICMm;ICMm 4026;29;2;1;Controle
+2026-04-08;588;NS;Sprinter;Assen;Beilen;18:31;24;19:08;25;SNG;SNG 2308;17;2;2;Geen controle
+2026-04-09;520;NS;Intercity;Groningen;Assen;12:53;0;13:20;0;ICMm;ICMm 4019;29;2;2;Geen controle
+2026-04-10;532;NS;Intercity;Groningen;Assen;08:31;0;08:58;0;ICMm;ICMm 4036;29;2;2;Geen controle
+2026-04-11;634;NS;Intercity;Assen;Groningen;15:08;0;15:35;0;VIRM;VIRM 9427;29;2;1;Controle
+2026-04-11;584;NS;Intercity;Zwolle;Amsterdam Centraal;15:38;0;16:48;0;DDZ;DDZ 7536;107;2;1;Geen controle
+2026-04-12;652;NS;Intercity;Assen;Zwolle;00:00;2;00:00;3;ICMm;ICMm 4024;75;2;1;Controle
+2026-04-12;564;NS;Intercity;Assen;Groningen;19:46;0;20:13;0;ICNG;ICNG 3113;29;2;2;Geen controle
+2026-04-13;622;NS;Intercity;Assen;Groningen;17:46;0;18:13;0;VIRM;VIRM 9414;29;2;3;Geen controle
+2026-04-16;592;NS;Intercity;Zwolle;Amsterdam Centraal;12:23;0;13:33;0;DDZ;DDZ 7515;107;2;1;Geen controle
+2026-04-17;656;NS;Intercity;Assen;Zwolle;08:16;0;09:03;0;ICMm;ICMm 4004;75;2;1;Geen controle
+2026-04-17;540;NS;Intercity;Assen;Groningen;17:46;0;18:14;1;ICNG;ICNG 3136;29;2;1;Geen controle
+2026-04-18;600;NS;Intercity;Groningen;Assen;09:16;0;09:43;0;ICNG;ICNG 3137;29;1;3;Controle
+2026-04-19;672;NS;Intercity;Groningen;Assen;15:31;0;15:58;0;ICMm;ICMm 4008;29;2;3;Geen controle
+2026-04-22;602;NS;Intercity;Assen;Zwolle;17:08;0;17:55;0;ICMm;ICMm 4037;75;2;1;Geen controle
+2026-04-25;664;NS;Intercity;Assen;Zwolle;10:16;1;11:05;2;ICNG;ICNG 3125;75;2;1;Geen controle
+2026-04-26;592;NS;Intercity;Assen;Zwolle;13:46;0;14:33;0;ICMm;ICMm 4020;75;2;3;Geen controle
+2026-04-27;628;NS;Intercity;Assen;Groningen;08:01;0;08:28;0;ICNG;ICNG 3110;29;1;2;Geen controle
+2026-05-01;666;NS;Intercity;Groningen;Assen;06:23;0;06:50;0;ICNG;ICNG 3131;29;2;2;Geen controle
+2026-05-01;596;NS;Intercity;Groningen;Assen;12:16;0;12:43;0;ICMm;ICMm 4035;29;2;1;Geen controle
+2026-05-02;500;NS;Intercity;Zwolle;Assen;17:16;0;18:03;0;ICNG;ICNG 3111;75;2;2;Controle
+2026-05-03;508;NS;Intercity;Assen;Groningen;11:01;0;11:28;0;ICNG;ICNG 3130;29;2;3;Geen controle
+2026-05-08;602;NS;Intercity;Zwolle;Assen;16:31;0;17:19;1;ICMm;ICMm 4025;75;2;1;Controle
+2026-05-10;500;NS;Intercity;Assen;Groningen;10:38;0;11:05;0;ICNG;ICNG 3133;29;2;1;Geen controle
+2026-05-12;560;NS;Intercity;Assen;Zwolle;16:46;0;17:33;0;ICMm;ICMm 4013;75;2;1;Geen controle
+2026-05-14;572;NS;Intercity;Groningen;Assen;08:46;0;09:13;0;ICNG;ICNG 3106;0;2;1;Geen controle
+2026-05-14;616;NS;Intercity;Assen;Groningen;18:31;7;19:06;8;ICMm;ICMm 4006;29;2;2;Controle
+2026-05-15;570;NS;Intercity;Assen;Groningen;17:31;0;17:58;0;ICNG;ICNG 3113;29;2;1;Geen controle
+2026-05-17;672;NS;Intercity;Zwolle;Assen;10:16;1;11:05;2;ICNG;ICNG 3114;75;2;2;Geen controle
+2026-05-18;570;NS;Intercity;Assen;Groningen;18:38;0;19:05;0;ICMm;ICMm 4005;29;2;1;Geen controle
+2026-05-19;550;NS;Intercity;Groningen;Assen;22:31;0;22:58;0;ICNG;ICNG 3114;29;2;1;Geen controle
+2026-05-21;678;NS;Intercity;Zwolle;Assen;08:08;0;08:55;0;ICMm;ICMm 4025;75;2;3;Controle
+2026-05-21;542;NS International;Eurocity Direct;Amsterdam Centraal;Brussel-Zuid;22:31;0;01:21;0;ICNG;ICNG 3117;210;2;1;Geen controle
+2026-05-24;650;NS;Intercity;Groningen;Assen;15:46;0;16:13;0;ICNG;ICNG 3131;29;2;2;Geen controle
+2026-05-26;548;NS International;Eurocity Direct;Amsterdam Centraal;Brussel-Zuid;08:23;0;11:13;0;ICNG;ICNG 3128;210;2;2;Controle
+2026-05-27;540;NS;Intercity;Zwolle;Amsterdam Centraal;08:01;0;09:12;1;DDZ;DDZ 7519;107;2;1;Controle
+2026-06-01;558;NS;Intercity;Assen;Groningen;22:53;0;23:20;0;ICNG;ICNG 3116;29;2;1;Geen controle
+2026-06-02;518;NS;Intercity;Assen;Groningen;07:16;4;07:48;5;VIRM;VIRM 9405;29;2;1;Geen controle
+2026-06-02;652;NS;Intercity;Groningen;Assen;12:46;0;13:13;0;ICMm;ICMm 4013;29;2;2;Geen controle
+2026-06-02;570;NS;Intercity;Assen;Groningen;17:53;1;18:22;2;ICMm;ICMm 4008;29;2;2;Geen controle
+2026-06-06;638;NS;Intercity;Groningen;Assen;17:01;0;17:28;0;ICMm;ICMm 4028;29;2;1;Controle
+2026-06-07;572;NS;Intercity;Zwolle;Assen;17:53;0;18:40;0;ICNG;ICNG 3135;75;2;2;Geen controle
+2026-06-09;672;NS;Intercity;Groningen;Assen;08:38;0;09:05;0;ICNG;ICNG 3131;29;2;3;Geen controle
+2026-06-09;518;NS;Intercity;Amsterdam Centraal;Zwolle;17:23;0;18:33;0;VIRM;VIRM 9410;107;1;2;Geen controle
+2026-06-12;570;NS;Intercity;Assen;Zwolle;16:53;1;17:42;2;ICMm;ICMm 4031;75;2;3;Geen controle
+2026-06-15;668;NS;Intercity;Assen;Groningen;07:46;0;08:13;0;ICMm;ICMm 4035;29;2;3;Geen controle
+2026-06-16;514;NS International;Eurocity Direct;Amsterdam Centraal;Brussel-Zuid;17:01;0;19:51;0;ICNG;ICNG 3101;210;2;1;Geen controle
+2026-06-17;632;NS;Intercity;Groningen;Assen;08:31;5;09:04;6;ICMm;ICMm 4037;29;2;3;Geen controle
+2026-06-19;624;NS;Intercity;Groningen;Assen;07:31;0;07:58;0;ICMm;ICMm 4032;29;2;1;Geen controle
+2026-06-20;566;NS;Intercity;Zwolle;Assen;09:23;0;10:10;0;ICNG;ICNG 3112;75;2;1;Geen controle
+2026-06-20;608;NS;Intercity;Assen;Zwolle;11:16;0;12:03;0;ICMm;ICMm 4017;75;2;2;Geen controle
+2026-06-20;536;NS;Intercity;Assen;Zwolle;17:16;35;18:39;36;ICNG;ICNG 3136;75;2;1;Geen controle
+2026-06-22;630;NS;Intercity;Zwolle;Assen;06:16;0;07:03;0;ICNG;ICNG 3111;75;2;2;Geen controle
+2026-06-23;590;NS;Intercity;Assen;Zwolle;17:46;0;18:33;0;ICMm;ICMm 4032;75;2;3;Geen controle
+2026-06-24;644;NS;Intercity;Assen;Zwolle;08:01;0;08:48;0;ICNG;ICNG 3135;75;2;1;Geen controle
+2026-06-26;504;NS;Intercity;Assen;Groningen;17:01;1;17:30;2;ICMm;ICMm 4006;29;2;2;Controle
+2026-06-28;612;NS;Intercity;Amsterdam Centraal;Zwolle;10:01;1;11:13;2;ICNG;ICNG 3128;107;2;2;Geen controle
+2026-07-02;588;NS;Intercity;Groningen;Assen;07:31;7;08:06;8;ICMm;ICMm 4039;29;2;2;Geen controle
+2026-07-02;512;NS;Intercity;Zwolle;Utrecht Centraal;12:53;0;13:51;0;VIRM;VIRM 9424;89;2;1;Controle
+2026-07-03;650;NS;Intercity;Assen;Groningen;00:00;0;00:00;0;VIRM;VIRM 9408;29;1;2;Controle
+2026-07-03;548;NS;Intercity;Assen;Zwolle;07:23;0;08:10;0;ICNG;ICNG 3135;75;1;2;Controle
+2026-07-03;512;NS;Intercity;Zwolle;Assen;17:38;9;18:35;10;ICMm;ICMm 4008;75;2;1;Geen controle
+2026-07-04;662;NS;Intercity;Assen;Groningen;09:53;0;10:20;0;ICMm;ICMm 4025;0;2;2;Geen controle
+2026-07-04;508;NS;Intercity;Amsterdam Centraal;Zwolle;10:08;0;11:18;0;ICNG;ICNG 3100;107;2;1;Controle
+2026-07-08;530;NS;Intercity;Groningen;Assen;18:23;0;18:51;1;ICNG;ICNG 3105;29;2;2;Geen controle
+2026-07-09;524;NS;Intercity;Groningen;Assen;06:16;0;06:43;0;ICMm;ICMm 4019;29;2;1;Controle
+2026-07-11;590;NS;Intercity;Assen;Zwolle;11:53;0;12:40;0;ICNG;ICNG 3100;75;2;1;Geen controle
+2026-07-12;540;NS;Intercity;Groningen;Assen;15:53;20;16:41;21;ICMm;ICMm 4014;29;2;2;Geen controle
+2026-07-13;548;NS;Intercity;Groningen;Assen;12:01;0;12:28;0;ICMm;ICMm 4007;29;2;2;Controle
+2026-07-16;628;NS;Intercity;Assen;Groningen;18:08;0;18:35;0;ICNG;ICNG 3115;29;2;2;Geen controle
+2026-07-18;668;NS;Intercity;Assen;Groningen;09:53;0;10:20;0;VIRM;VIRM 9427;29;2;2;Geen controle
+2026-07-19;530;NS;Intercity;Groningen;Assen;13:53;0;14:20;0;ICMm;ICMm 4033;29;2;3;Geen controle
+2026-07-20;552;NS;Intercity;Amsterdam Centraal;Zwolle;12:31;0;13:41;0;ICNG;ICNG 3106;107;2;2;Controle
+2026-07-23;676;Arriva;Stoptrein;Groningen;Leeuwarden;07:31;0;08:24;1;GTW;GTW 354;54;2;3;Geen controle
+2026-07-25;578;NS;Intercity;Groningen;Assen;13:46;0;14:13;0;ICMm;ICMm 4015;29;2;2;Controle
+2026-07-26;588;NS;Intercity;Assen;Zwolle;09:38;0;10:25;0;ICMm;ICMm 4035;75;2;1;Geen controle
+2026-07-28;540;NS;Intercity;Assen;Groningen;08:38;1;09:07;2;ICNG;ICNG 3132;29;2;1;Geen controle
+2026-08-01;644;NS;Intercity;Groningen;Assen;15:31;0;15:58;0;ICMm;ICMm 4011;29;2;2;Controle
+2026-08-01;522;NS;Intercity;Assen;Groningen;17:53;8;18:29;9;ICMm;ICMm 4019;29;2;2;Controle
+2026-08-03;636;NS;Intercity;Assen;Groningen;17:16;1;17:45;2;ICMm;ICMm 4036;29;2;1;Geen controle
+2026-08-07;504;NS;Intercity;Assen;Groningen;07:53;0;08:20;0;VIRM;VIRM 9429;29;2;2;Controle
+2026-08-07;612;NS;Intercity;Assen;Groningen;16:16;0;16:43;0;ICMm;ICMm 4032;29;2;3;Controle
+2026-08-09;566;NS;Intercity;Groningen;Assen;10:08;8;10:44;9;ICMm;ICMm 4008;29;2;2;Geen controle
+2026-08-09;602;NS;Intercity;Assen;Groningen;17:38;0;18:05;0;ICNG;ICNG 3118;29;2;1;Geen controle
+2026-08-10;516;NS;Intercity;Assen;Groningen;08:38;1;09:07;2;ICMm;ICMm 4007;29;2;1;Controle
+2026-08-12;572;NS;Intercity;Assen;Groningen;17:31;0;17:58;0;ICNG;ICNG 3119;29;2;1;Geen controle
+2026-08-13;616;NS;Intercity;Groningen;Assen;16:53;2;17:23;3;ICMm;ICMm 4016;29;2;1;Controle
+2026-08-15;668;NS;Intercity;Groningen;Assen;15:46;0;16:13;0;ICMm;ICMm 4028;29;2;2;Geen controle
+2026-08-17;622;NS;Intercity;Assen;Groningen;17:46;0;18:13;0;VIRM;VIRM 9404;29;2;2;Geen controle
+2026-08-18;502;NS;Intercity;Groningen;Assen;12:38;0;13:05;0;ICMm;ICMm 4001;29;2;3;Controle
+2026-08-18;678;NS;Intercity;Groningen;Assen;22:16;0;22:43;0;ICNG;ICNG 3112;29;1;1;Controle
+2026-08-19;560;NS;Intercity;Groningen;Assen;07:08;0;07:35;0;ICMm;ICMm 4039;29;2;1;Geen controle
+2026-08-19;638;NS;Intercity;Assen;Zwolle;18:08;0;18:55;0;ICNG;ICNG 3129;75;2;2;Controle
+2026-08-20;630;NS;Intercity;Assen;Groningen;07:08;4;07:40;5;ICNG;ICNG 3139;29;2;2;Geen controle
+2026-08-21;590;NS;Intercity;Zwolle;Utrecht Centraal;18:01;0;18:59;0;ICMm;ICMm 4016;89;2;3;Controle
+2026-08-23;502;NS;Intercity;Groningen;Assen;13:01;1;13:30;2;ICNG;ICNG 3132;29;2;1;Geen controle
+2026-08-24;636;Arriva;Stoptrein;Groningen;Leeuwarden;07:53;0;08:46;1;GTW;GTW 353;54;2;1;Geen controle
+2026-08-28;556;NS;Intercity;Zwolle;Assen;06:46;0;07:33;0;ICMm;ICMm 4016;75;2;3;Geen controle
+2026-08-28;550;NS;Intercity;Groningen;Assen;12:53;0;13:20;0;ICMm;ICMm 4003;29;2;1;Geen controle
+2026-08-28;668;NS;Intercity;Groningen;Assen;22:53;0;23:20;0;ICNG;ICNG 3115;0;2;1;Geen controle
+2026-09-02;602;NS;Intercity;Assen;Zwolle;17:53;4;18:45;5;ICMm;ICMm 4017;75;1;3;Geen controle
+2026-09-04;500;NS;Intercity;Groningen;Assen;17:01;0;17:28;0;ICNG;ICNG 3133;29;2;1;Geen controle
+2026-09-06;610;NS;Intercity;Assen;Groningen;19:53;0;20:20;0;VIRM;VIRM 9400;29;2;1;Geen controle
+2026-09-09;534;NS;Intercity;Groningen;Assen;17:38;0;18:05;0;ICMm;ICMm 4007;29;2;2;Controle
+2026-09-15;606;NS;Intercity;Groningen;Assen;16:23;0;16:50;0;ICMm;ICMm 4022;29;2;3;Geen controle
+2026-09-19;644;NS;Intercity;Zwolle;Utrecht Centraal;11:16;0;12:14;0;VIRM;VIRM 9436;89;2;2;Geen controle
+2026-09-19;558;NS;Intercity;Zwolle;Utrecht Centraal;15:53;1;16:53;2;ICMm;ICMm 4006;89;2;2;Controle
+2026-09-21;572;NS;Intercity;Assen;Zwolle;06:08;0;06:55;0;ICNG;ICNG 3111;75;1;2;Controle
+2026-09-22;664;NS;Intercity;Assen;Groningen;06:31;0;06:58;0;VIRM;VIRM 9419;29;2;2;Geen controle
+2026-09-22;672;NS;Intercity;Groningen;Assen;07:23;0;07:50;0;ICNG;ICNG 3115;29;2;1;Geen controle
+2026-09-22;538;NS;Intercity;Assen;Groningen;08:31;0;08:58;0;VIRM;VIRM 9406;29;2;2;Geen controle
+2026-09-23;514;NS;Intercity;Amsterdam Centraal;Zwolle;06:01;0;07:11;0;ICNG;ICNG 3111;107;2;2;Geen controle
+2026-09-23;502;NS;Intercity;Assen;Groningen;00:00;0;00:00;0;ICNG;ICNG 3109;29;2;3;Geen controle
+2026-09-23;530;NS;Intercity;Zwolle;Assen;17:08;0;17:55;0;ICNG;ICNG 3133;75;2;3;Geen controle
+2026-09-25;590;NS;Intercity;Groningen;Assen;08:53;0;09:20;0;ICMm;ICMm 4011;29;2;2;Geen controle
+2026-10-03;532;NS;Intercity;Groningen;Assen;11:16;4;11:48;5;ICNG;ICNG 3119;29;2;1;Controle
+2026-10-04;550;NS;Intercity;Groningen;Assen;10:53;2;11:23;3;ICNG;ICNG 3122;29;2;2;Geen controle
+2026-10-05;598;NS;Intercity;Groningen;Assen;06:38;0;07:05;0;ICNG;ICNG 3115;29;2;1;Controle
+2026-10-06;646;NS;Intercity;Groningen;Assen;16:23;17;17:08;18;ICMm;ICMm 4002;29;2;3;Geen controle
+2026-10-06;554;NS;Intercity;Groningen;Assen;17:38;0;18:05;0;ICMm;ICMm 4001;29;2;2;Geen controle
+2026-10-06;644;NS;Intercity;Assen;Groningen;18:23;0;18:50;0;VIRM;VIRM 9427;29;2;2;Geen controle
+2026-10-06;544;NS;Intercity;Groningen;Assen;22:23;0;22:51;1;ICNG;ICNG 3131;29;2;1;Geen controle
+2026-10-08;572;NS;Sprinter;Assen;Beilen;12:38;11;13:02;12;SLT;SLT 2618;17;1;3;Controle
+2026-10-13;652;NS;Intercity;Zwolle;Assen;22:46;0;23:33;0;ICNG;ICNG 3135;75;2;1;Geen controle
+2026-10-14;648;NS;Intercity;Assen;Zwolle;06:31;0;07:18;0;ICNG;ICNG 3115;75;2;1;Controle
+2026-10-14;536;NS;Intercity;Groningen;Assen;22:08;0;22:35;0;ICNG;ICNG 3125;29;2;1;Geen controle
+2026-10-16;598;NS;Intercity;Assen;Groningen;06:31;2;07:01;3;VIRM;VIRM 9434;29;2;3;Controle
+2026-10-16;544;NS;Intercity;Groningen;Assen;17:16;0;17:43;0;ICMm;ICMm 4018;29;2;3;Geen controle
+2026-10-18;604;NS;Intercity;Assen;Groningen;10:38;0;11:05;0;ICNG;ICNG 3133;29;2;1;Controle
+2026-10-18;664;NS;Intercity;Assen;Zwolle;17:31;5;18:24;6;ICMm;ICMm 4000;75;2;1;Geen controle
+2026-10-19;ICE 126;NS International;ICE;Utrecht Centraal;Köln Hbf;16:16;0;18:51;0;ICE 3neo;ICE 3neo 8022;232;2;2;Geen controle
+2026-10-20;654;NS;Intercity;Zwolle;Amsterdam Centraal;16:53;0;18:03;0;ICNG;ICNG 3128;107;2;2;Geen controle
+2026-10-23;524;NS;Intercity;Groningen;Assen;06:23;0;06:50;0;ICMm;ICMm 4004;29;2;1;Controle
+2026-10-23;612;NS;Intercity;Zwolle;Utrecht Centraal;08:53;0;09:51;0;VIRM;VIRM 9403;89;2;1;Geen controle
+2026-10-24;602;NS;Intercity;Groningen;Assen;09:08;0;09:35;0;ICNG;ICNG 3132;29;2;3;Geen controle
+2026-10-24;558;NS;Intercity;Assen;Groningen;11:16;41;12:25;42;VIRM;VIRM 9416;29;2;2;Controle
+2026-10-24;502;NS;Intercity;Assen;Zwolle;11:46;0;12:33;0;ICMm;ICMm 4022;0;1;2;Geen controle
+2026-10-24;504;NS;Intercity;Assen;Groningen;19:53;0;20:20;0;VIRM;VIRM 9430;29;2;2;Geen controle
+2026-10-25;500;Arriva;Stoptrein;Groningen;Leeuwarden;15:38;2;16:33;3;WINK;WINK 4;54;2;1;Geen controle
+2026-10-27;510;NS;Intercity;Zwolle;Amsterdam Centraal;08:38;0;09:48;0;DDZ;DDZ 7531;107;2;2;Geen controle
+2026-10-27;518;NS;Intercity;Assen;Zwolle;17:08;0;17:55;0;ICMm;ICMm 4036;75;2;2;Geen controle
+2026-10-28;514;NS;Intercity;Assen;Zwolle;12:08;0;12:55;0;ICNG;ICNG 3119;75;2;1;Geen controle
+2026-10-28;654;NS;Intercity;Zwolle;Amsterdam Centraal;17:16;0;18:26;0;VIRM;VIRM 9406;107;2;2;Geen controle
+2026-10-28;654;NS;Intercity;Groningen;Assen;22:46;0;23:13;0;ICMm;ICMm 4012;29;2;3;Controle
+2026-11-03;552;NS;Intercity;Zwolle;Assen;08:31;0;09:18;0;ICNG;ICNG 3102;75;2;2;Geen controle
+2026-11-03;620;NS;Intercity;Groningen;Assen;18:23;0;18:51;1;ICNG;ICNG 3120;29;2;1;Geen controle
+2026-11-04;672;NS;Intercity;Groningen;Assen;06:53;0;07:20;0;ICNG;ICNG 3135;29;2;2;Controle
+2026-11-04;524;NS;Intercity;Assen;Groningen;07:38;0;08:05;0;ICNG;ICNG 3130;29;2;2;Geen controle
+2026-11-05;520;NS;Intercity;Assen;Zwolle;07:53;0;08:40;0;ICNG;ICNG 3125;75;1;2;Geen controle
+2026-11-05;596;NS;Intercity;Assen;Zwolle;22:01;0;22:49;1;ICMm;ICMm 4028;75;2;3;Geen controle
+2026-11-06;548;NS;Sprinter;Assen;Beilen;22:23;0;22:35;0;SLT;SLT 2639;17;2;1;Controle
+2026-11-09;656;NS;Intercity;Amsterdam Centraal;Zwolle;12:16;0;13:26;0;ICNG;ICNG 3127;107;2;3;Geen controle
+2026-11-10;664;Arriva;Stoptrein;Groningen;Leeuwarden;17:53;0;18:45;0;WINK;WINK 0;54;2;2;Controle
+2026-11-11;514;NS;Intercity;Zwolle;Assen;18:16;0;19:03;0;ICNG;ICNG 3103;75;1;2;Geen controle
+2026-11-12;610;NS;Intercity;Zwolle;Amsterdam Centraal;08:46;0;09:56;0;DDZ;DDZ 7513;107;2;2;Geen controle
+2026-11-16;678;Arriva;Stoptrein;Groningen;Leeuwarden;22:53;2;23:48;3;GTW;GTW 350;54;2;1;Geen controle
+2026-11-17;678;NS;Intercity;Assen;Groningen;08:31;0;08:58;0;ICNG;ICNG 3127;29;2;1;Controle
+2026-11-17;640;NS;Intercity;Assen;Groningen;16:01;2;16:31;3;ICNG;ICNG 3120;29;2;1;Geen controle
+2026-11-20;600;NS;Intercity;Groningen;Assen;08:46;0;09:13;0;ICNG;ICNG 3116;29;2;3;Geen controle
+2026-11-21;538;NS;Intercity;Assen;Groningen;10:16;0;10:43;0;VIRM;VIRM 9414;29;2;2;Geen controle
+2026-11-22;660;NS;Intercity;Assen;Groningen;17:31;2;18:01;3;ICNG;ICNG 3110;29;2;3;Geen controle
+2026-11-24;588;NS;Intercity;Zwolle;Utrecht Centraal;17:23;0;18:21;0;VIRM;VIRM 9436;89;1;2;Geen controle
+2026-11-24;674;NS;Intercity;Zwolle;Assen;22:23;0;23:10;0;ICMm;ICMm 4014;75;1;2;Geen controle
+2026-11-26;506;NS;Intercity;Assen;Groningen;17:53;0;18:20;0;ICNG;ICNG 3139;29;2;1;Geen controle
+2026-11-27;646;NS;Intercity;Assen;Zwolle;08:01;5;08:54;6;ICNG;ICNG 3115;75;2;1;Geen controle
+2026-11-27;600;NS;Intercity;Zwolle;Utrecht Centraal;00:00;0;00:00;0;VIRM;VIRM 9405;89;2;2;Controle
+2026-11-27;586;NS;Intercity;Groningen;Assen;12:01;0;12:28;0;ICNG;ICNG 3120;29;2;2;Controle
+2026-11-28;544;NS;Intercity;Zwolle;Utrecht Centraal;11:08;0;12:06;0;VIRM;VIRM 9426;89;2;1;Controle
+2026-12-01;646;NS;Intercity;Zwolle;Utrecht Centraal;22:01;0;23:00;1;VIRM;VIRM 9403;89;1;1;Geen controle
+2026-12-02;536;NS;Intercity;Groningen;Assen;07:08;0;07:35;0;ICNG;ICNG 3101;29;2;2;Geen controle
+2026-12-02;632;NS;Intercity;Assen;Zwolle;07:46;7;08:41;8;ICNG;ICNG 3125;75;2;1;Controle
+2026-12-06;594;NS;Intercity;Groningen;Assen;13:01;0;13:28;0;ICNG;ICNG 3113;29;2;2;Geen controle
+2026-12-06;592;NS;Intercity;Assen;Groningen;17:31;0;17:58;0;ICMm;ICMm 4005;29;2;2;Controle
+2026-12-09;634;NS;Intercity;Assen;Groningen;07:38;0;08:05;0;ICNG;ICNG 3130;0;2;2;Geen controle
+2026-12-09;654;NS;Intercity;Groningen;Assen;22:01;0;22:28;0;ICNG;ICNG 3135;29;2;2;Controle
+2026-12-10;ICE 122;NS International;ICE;Utrecht Centraal;Köln Hbf;17:23;0;19:58;0;ICE 3neo;ICE 3neo 8007;232;2;2;Controle
+2026-12-11;506;NS;Intercity;Assen;Groningen;17:38;0;18:05;0;VIRM;VIRM 9433;29;2;3;Geen controle
+2026-12-11;632;NS;Intercity;Zwolle;Assen;22:53;0;23:40;0;ICMm;ICMm 4006;75;2;3;Controle
+2026-12-12;500;NS;Intercity;Assen;Groningen;15:31;0;15:58;0;ICMm;ICMm 4017;29;2;2;Geen controle
+2026-12-13;592;NS;Intercity;Assen;Groningen;13:08;5;13:41;6;VIRM;VIRM 9437;29;2;3;Geen controle
+2026-12-14;512;NS;Intercity;Groningen;Assen;08:38;0;09:05;0;ICNG;ICNG 3121;29;2;1;Controle
+2026-12-15;538;NS;Intercity;Assen;Groningen;22:23;0;22:50;0;ICNG;ICNG 3112;29;2;2;Geen controle
+2026-12-16;600;NS;Intercity;Assen;Groningen;17:16;0;17:43;0;ICNG;ICNG 3102;29;2;2;Geen controle
+2026-12-19;630;NS;Intercity;Groningen;Assen;17:53;8;18:29;9;ICMm;ICMm 4020;29;2;2;Geen controle
+2026-12-20;556;NS;Intercity;Assen;Groningen;19:16;0;19:43;0;VIRM;VIRM 9425;29;2;2;Geen controle
+2026-12-22;500;Arriva;Stoptrein;Groningen;Leeuwarden;08:01;0;08:53;0;WINK;WINK 24;54;2;2;Geen controle
+2026-12-22;556;NS;Intercity;Groningen;Assen;16:46;0;17:13;0;ICMm;ICMm 4022;29;2;2;Geen controle
+2026-12-23;588;NS;Intercity;Groningen;Assen;12:53;10;13:31;11;ICNG;ICNG 3132;29;2;3;Controle
+2026-12-24;ICE 126;NS International;ICE;Utrecht Centraal;Köln Hbf;17:38;0;20:13;0;ICE 3neo;ICE 3neo 8034;232;2;1;Controle
+2026-12-24;606;NS;Intercity;Assen;Groningen;18:53;0;19:20;0;ICMm;ICMm 4032;29;2;1;Geen controle
+2026-12-25;670;NS;Intercity;Zwolle;Assen;07:38;0;08:25;0;ICNG;ICNG 3138;75;1;1;Controle
+2026-12-27;634;Arriva;Stoptrein;Groningen;Leeuwarden;11:23;0;12:15;0;GTW;GTW 358;54;2;1;Geen controle
+2099-01-01;123;NS;Intercity;Assen;Groningen;10:00;0;10:27;0;ICNG;ICNG 3101;29;2;1;Geen controle

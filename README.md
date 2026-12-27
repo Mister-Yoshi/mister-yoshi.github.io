@@ -339,14 +339,17 @@ Op de vertrekborden (HS Reisinformatie, startpagina → Vertrek → HS) en het g
 
 ## Treinstatistieken (`hs_treinstats.html`, tegel in HS Diensten)
 
-- Sleep de export ‘Mijn ritten’ van treinposities.nl (CSV) erin. Het bestand blijft in de browser; alleen je keuzes worden onthouden (`hs_tstats`), de ritten niet.
+- Sleep de export ‘Mijn ritten’ van treinposities.nl (CSV) erin. Het bestand blijft in de browser; alleen je keuzes worden onthouden (`hs_tstats`: stijl, km, blokken, formaat, taal), de ritten niet.
 - Leest UTF-8 en Windows-1252, met puntkomma of komma en aanhalingstekens. Kolommen op naam: datum, treinnummer, vervoerder, treinsoort, van, naar, vertrek, vertrekvertraging, aankomst, aankomstvertraging, materieelsoort, materieel, afstand, reisklasse, drukte, conducteur.
-- Alleen ritten met een datum na vandaag tellen als gepland en vallen weg. Ritten zonder tijden (00:00) tellen mee voor ritten en km, niet voor uren en op tijd. Bussen ("Bus" in treinnummer of soort) kun je aan- of uitzetten.
-- Ontbrekende km (0 of leeg): eerst overgenomen van een andere rit op hetzelfde traject (ook omgekeerd), anders geschat uit de ligging van de stations (NS-stationslijst via de Worker, hemelsbreed × 1,25). Geschatte km krijgen "≈" op het plaatje; de pagina zegt hoeveel ritten zijn aangevuld of geschat.
+- Alleen ritten met een datum na vandaag tellen als gepland en vallen weg. Ritten zonder tijden (00:00) tellen mee voor ritten en km, niet voor uren, vertrektijden en op tijd. Bussen ("Bus" in treinnummer of soort) kun je aan- of uitzetten.
+- **Kilometers** (keuze in stap 2): *Zoals treinposities.nl* (standaard) telt alleen de afstand uit de CSV, een rit zonder km telt als 0, zodat het getal klopt met de site; de pagina zegt hoeveel ritten geen km hebben en hoeveel *Aangevuld* erbij zou doen. *Aangevuld*: eerst km van een andere rit op hetzelfde traject (ook omgekeerd), anders geschat uit de ligging van de stations (NS-stationslijst via de Worker, hemelsbreed × 1,25); geschatte km krijgen "≈" en het plaatje zegt "km aangevuld".
 - Periode: alles, per jaar, per maand of een eigen datumbereik.
-- Blokken naar keuze: ritten/km/uren, top trajecten, top materieel (soort), top treinstellen (alleen met nummer), vervoerders, op tijd (aankomst minder dan 3 min te laat, en gemiddelde vertraging), top stations, langste rit, drukste maand, klasse en controle.
-- Lijsten worden top 5, 4 of 3, afhankelijk van wat past. Past iets niet, dan staat er een melding.
+- **Stijl** (stap 3):
+  - *Dashboard*: ritten, km, uren, reisdagen en stations; kalender met elke reisdag (jaar, maand, anders de laatste 12 maanden) en de langste reeks dagen op rij; vertrektijden per uur (spits 7–9 en 16–19 in rood) en per weekdag; aankomst in vier delen (op tijd = minder dan 3 min, 3–5, 6–15, 16+) met gemiddelde; records (langste rit, vroegste vertrek, laatste aankomst, meeste vertraging, vaakst gezien materieel met aantal treinstellen, gecontroleerd); top trajecten alleen als er ruimte over is.
+  - *Vertrekbord*: zoals het HS-overzichtsbord van HS Reisinformatie (kopbalk met logo en km, schuine driekleur, kolommen Keer/Trein/Traject/Plek). Per traject: aantal, treinsoort-label (IC blauw, ICE/ICD/ECD e.d. rood, rest grijs), meest gereden materieel, gemiddelde vertraging in rood, km per rit en samen, plek in een geel spoorvak. Daaronder op tijd/uren/reisdagen, records, materieel als labels en de gele balk met de langste rit.
+  - Blokken per stijl aan of uit. Past iets niet, dan valt het weg met een melding (vertrekbord: eerst minder regels, tot 3).
 - Formaat post 4:5, story 9:16 of vierkant, tekst NL of FR. Opslaan als PNG of delen (op de telefoon via het deelmenu).
+- Test: `tests/treinstats.js` met `tests/fixtures/treinposities-voorbeeld.csv` (verzonnen ritten).
 
 ## Startpagina: mijn trajecten, treinnummer opzoeken, snelkoppelingen
 
