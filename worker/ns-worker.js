@@ -3050,6 +3050,27 @@ async function kopOp(env, ctx, me, adm, b, X) {
     }
     return [{ ok: true, ...res }];
   }
+  if (op === "plghaak") { // aanhaken: een lid van de ploeg heeft die dag al dienst (of is al in dienst); de anderen krijgen vanaf een rit dezelfde ritten en hetzelfde einde
+    const pl = PL[b.id]; if (!pl) return [{ ok: false, error: "geen" }, 404];
+    const d = RS_DAY.test(b.d || "") ? b.d : ""; if (!d || d < today) return [{ ok: false, error: "dag" }, 400];
+    const bron = okPid(b.bron); if (!bron || !pl.leden.includes(bron)) return [{ ok: false, error: "bron" }, 400];
+    const A = await all(), src = A[d + "|" + bron]; if (!src || src.vrij || !(src.items || []).length) return [{ ok: false, error: "geendienst" }, 400];
+    const I = src.items, van = Math.floor(+b.van); if (!(van >= 0 && van < I.length)) return [{ ok: false, error: "van" }, 400];
+    if (d === today && I[van].t0 < now - 2 * 6e4) return [{ ok: false, error: "voorbij" }, 400];
+    const items = I.slice(van).map((i) => ({ ...i })), f = items[0], b0 = f.k === "pz" && src.beg && van === 0 ? src.beg : { a: f.a || "", an: f.an || "", anf: f.anf || f.an || "" };
+    const beg = b0.an ? { a: b0.a || "", an: b0.an, anf: b0.anf || b0.an, t: Math.max(f.t0 - 15 * 6e4, d === today ? Math.ceil(now / 6e4) * 6e4 : 0) } : null, end = src.end ? { ...src.end } : null;
+    const want = Array.isArray(b.pids) && b.pids.length ? b.pids.map(okPid) : pl.leden, doel = [...new Set(want)].filter((x) => x && x !== bron && pl.leden.includes(x) && P[x]);
+    const res = { gepland: [], bezet: [] }, ok = [], bnm = kopKort((P[bron] || {}).nm) || bron;
+    for (const x of doel) { const key = d + "|" + x, cur = (await all())[key];
+      if (cur && ((cur.items || []).length || cur.vrij)) { res.bezet.push(key); continue; }
+      const v = { d, pid: x, nm: P[x].nm, fn: P[x].fn || "", t: now, by: me.pid || "beheer", items, beg: beg && beg.t ? beg : null, end, pend: null, bev: null, ploeg: b.id, haak: { pid: bron, van, nr: f.nr || "" }, log: [] };
+      rsLog(v, "plan", "aangehaakt bij " + bnm + (f.nr ? " vanaf " + f.nr : "") + " (ploeg " + pl.nm + ")");
+      const r = await kern(env, { op: "mcas", k: "hsrooster", key, rev: cur ? cur.rev || 0 : 0, val: v, prune: rsDay(-14) });
+      if (r.ok) { ok.push(x); res.gepland.push(key); rsPush(env, ctx, "plan", r.val); } else res.bezet.push(key); }
+    if (ok.length) { const G = kopMerge((await kopAll(env))[d] || [], [bron].concat(ok), "ploeg", me.pid || "beheer", now); await kopSave(env, d, G, today); kopPush(env, ctx, "kop", src); }
+    await audit(env, { pid: me.pid || "", a: "ploeg.haak", id: b.id, bron, n: ok.length });
+    return [{ ok: true, ...res }];
+  }
   return [{ ok: false, error: "op" }, 400];
 }
 async function rooster(env, ctx, me, b) {
@@ -3147,7 +3168,7 @@ async function rooster(env, ctx, me, b) {
     return r;
   }
   /* ---------- collega's koppelen: in de planning (A), zelf met een code (B), ploegen (C) ---------- */
-  if (/^(kop|ontkop|kcode|kjoin|plg|plgsave|plgdel|plgplan)$/.test(op)) return kopOp(env, ctx, me, adm, b, { all, today, now, okPid });
+  if (/^(kop|ontkop|kcode|kjoin|plg|plgsave|plgdel|plgplan|plghaak)$/.test(op)) return kopOp(env, ctx, me, adm, b, { all, today, now, okPid });
   const pm = adm ? null : await perms(env, me);
   if (!adm && !(op === "list" && can(pm, "plview")) && !((op === "save" || op === "keep") && can(pm, "plbij"))) return [{ ok: false, error: "rol" }, 403];
   if (op === "list") {

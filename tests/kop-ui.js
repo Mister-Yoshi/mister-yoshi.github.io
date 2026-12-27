@@ -36,6 +36,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
 
   await kern({ op: "mset", k: "hspers", key: "HS-103", val: { nm: "Sara Vos", fn: "co", tr: 1 } });
   await kern({ op: "mset", k: "hspers", key: "HS-104", val: { nm: "Tom Kees", fn: "co", tr: 1 } });
+  await kern({ op: "mset", k: "hspers", key: "HS-105", val: { nm: "Noor Haak", fn: "co", tr: 1 } });
   const P103 = (await kern({ op: "sesNew", via: "pin", pid: "HS-103", role: "pers" })).token, P104 = (await kern({ op: "sesNew", via: "pin", pid: "HS-104", role: "pers" })).token;
   const api = async (tok, b) => (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify(Object.assign({ token: tok }, b)) }), env, wctx)).json();
   const td = new Date(), today = td.getFullYear() + "-" + String(td.getMonth() + 1).padStart(2, "0") + "-" + String(td.getDate()).padStart(2, "0"), now = Date.now(), min = 6e4;
@@ -43,6 +44,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   const DI = [rit("2310", "Adlersteen", "Rutledge", now + 60 * min, now + 120 * min), rit("2312", "Rutledge", "Adlersteen", now + 140 * min, now + 200 * min)];
   for (const p of ["HS-102", "HS-103"]) await api(ADM, { op: "save", d: today, pid: p, rev: 0, items: DI });
   await api(ADM, { op: "save", d: today, pid: "HS-104", rev: 0, items: [rit("2510", "Turnhout", "Diest", now + 30 * min, now + 90 * min)] });
+  await kern({ op: "mset", k: "rsstand", key: today + "|HS-102", pk: today, val: { t: now, k: "rit", st: "Adlersteen", tr: "2310", off: "" } });
   await new Promise((res) => srv.listen(0, res));
   const base = "http://127.0.0.1:" + srv.address().port + "/";
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -94,6 +96,17 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await A.uncheck("#pld [data-plgd] >> nth=0"); await A.check("#pld [data-plgd] >> nth=1");
   await A.click("#pld [data-plgplan]"); await A.waitForTimeout(600);
   ok(/3 diensten gepland en gekoppeld/.test(await A.textContent("#pld .abmsg")), "hele ploeg ingepland voor morgen (" + (await A.textContent("#pld .abmsg")).slice(0, 60) + ")");
+  // C2. aanhaken: Jules is al in dienst, Noor haakt aan vanaf zijn tweede rit
+  const ph = (await api(ADM, { op: "plgsave", nm: "Ploeg Haak", leden: ["HS-102", "HS-105"] })).id;
+  await A.click('#pld [data-plgback]'); await A.waitForTimeout(300); await A.click('#pld [data-ploegen]'); await A.waitForSelector('#pld [data-plgp="' + ph + '"]');
+  await A.click('#pld [data-plgp="' + ph + '"]'); await A.waitForSelector("#plhb", { timeout: 8000 });
+  ok(/Jules M\. · al in dienst/.test(await A.textContent("#plhb")) && (await A.locator("#plhv option").count()) === 2 && (await A.locator('#pld [data-plhm="HS-105"]').count()) === 1, "aanhaken: Jules M. is al in dienst, 2 ritten om in te stappen, Noor kan aanhaken");
+  if (process.env.SHOT) { await A.locator(".plgh").scrollIntoViewIfNeeded(); await A.screenshot({ path: "/tmp/kop-haak0.png" }); }
+  await A.selectOption("#plhv", "1"); await A.click("#pld [data-plhaak]"); await A.waitForTimeout(700);
+  ok(/1 aangehaakt bij Jules M\. en gekoppeld/.test(await A.textContent("#pld .abmsg")), "aangehaakt (" + (await A.textContent("#pld .abmsg")).slice(0, 60) + ")");
+  const lh = await api(ADM, { op: "list", d: today }), vh = lh.list.find((v) => v.pid === "HS-105");
+  ok(vh && vh.items.length === 1 && vh.items[0].nr === "2312" && vh.beg.an === "Rutledge" && lh.kop.some((g) => g.p.includes("HS-102") && g.p.includes("HS-105")), "Noor rijdt vanaf 2312 mee, aanmelden in Rutledge, gekoppeld met Jules");
+  if (process.env.SHOT) await A.screenshot({ path: "/tmp/kop-haak.png" });
   ok(!errs.length, "geen fouten " + errs.join(" | "));
   await browser.close(); srv.close();
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);

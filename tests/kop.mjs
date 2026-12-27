@@ -20,8 +20,9 @@ await kern({ op: "mset", k: "hspers", key: "HS-103", val: { nm: "Sara Vos", fn: 
 await kern({ op: "mset", k: "hspers", key: "HS-104", val: { nm: "Tom Kees", fn: "co", tr: 1 } });
 await kern({ op: "mset", k: "hspers", key: "HS-105", val: { nm: "Vera Leiding", fn: "vl", tr: 1 } });
 await kern({ op: "mset", k: "hspers", key: "HS-106", val: { nm: "Kim Kantoor", fn: "kt", tr: 1 } });
+await kern({ op: "mset", k: "hspers", key: "HS-107", val: { nm: "Noor Haak", fn: "co", tr: 1 } });
 const ADM = (await (await W.fetch(new Request("https://x/?unlock=1", { method: "POST", body: "482915" }), env, ctx)).json()).token;
-const T = {}; for (const p of ["HS-102", "HS-103", "HS-104", "HS-105", "HS-106"]) T[p] = (await kern({ op: "sesNew", via: "pin", pid: p, role: "pers" })).token;
+const T = {}; for (const p of ["HS-102", "HS-103", "HS-104", "HS-105", "HS-106", "HS-107"]) T[p] = (await kern({ op: "sesNew", via: "pin", pid: p, role: "pers" })).token;
 const today = new Date(Date.now() + 36e5).toISOString().slice(0, 10), tomorrow = new Date(Date.parse(today + "T12:00:00Z") + 864e5).toISOString().slice(0, 10), d2 = new Date(Date.parse(today + "T12:00:00Z") + 2 * 864e5).toISOString().slice(0, 10);
 const now = Date.now(), min = 6e4;
 const rit = (nr, a, b, t0, t1) => ({ k: "rit", nr, a: a.toLowerCase(), an: a, anf: a, b: b.toLowerCase(), bn: b, bnf: b, t0, t1, sp: "1" });
@@ -60,5 +61,21 @@ ok(r.ok && r.gepland.length === 5 && r.bezet.length === 1 && r.bezet[0] === d2 +
 r = await call(ADM, { op: "list", d: d2 }); const v2 = r.list.find((x) => x.pid === "HS-102");
 ok(v2 && v2.items[0].nr === "2410" && Math.abs(v2.items[0].t0 - (PI[0].t0 + 864e5)) < 1000 && v2.ploeg === pid0, "zelfde ritten, verschoven naar de tweede dag");
 ok(r.kop.length === 1 && r.kop[0].p.join() === "HS-102,HS-103" && r.kop[0].src === "ploeg", "ploeg op die dag gekoppeld (zonder wie al een dienst had)");
+// C2. aanhaken: een lid heeft al dienst, de ander haakt aan vanaf een rit
+const ph = (await call(ADM, { op: "plgsave", nm: "Ploeg Haak", leden: ["HS-102", "HS-107"] })).id;
+r = await call(T["HS-105"], { op: "plghaak", id: ph, d: today, bron: "HS-102", van: 1 }); ok(r._s === 403, "aanhaken alleen voor de beheerder");
+r = await call(ADM, { op: "plghaak", id: ph, d: today, bron: "HS-107", van: 0 }); ok(r.error === "geendienst", "aanhaken bij iemand zonder dienst kan niet");
+r = await call(ADM, { op: "plghaak", id: ph, d: today, bron: "HS-102", van: 9 }); ok(r.error === "van", "rit die niet bestaat");
+r = await call(ADM, { op: "plghaak", id: ph, d: today, bron: "HS-102", van: 1 });
+ok(r.ok && r.gepland.join() === today + "|HS-107" && !r.bezet.length, "HS-107 haakt aan bij HS-102 vanaf de tweede rit");
+r = await call(ADM, { op: "list", d: today }); const vh = r.list.find((x) => x.pid === "HS-107");
+ok(vh && vh.items.length === 1 && vh.items[0].nr === "2312" && vh.beg && vh.beg.an === "Rutledge" && vh.beg.t === DI[1].t0 - 15 * min && vh.haak.pid === "HS-102" && vh.ploeg === ph, "zelfde ritten vanaf 2312, aanmelden in Rutledge 15 min ervoor");
+ok(r.kop.some((g) => g.p.includes("HS-102") && g.p.includes("HS-107")), "aangehaakt = gekoppeld met de collega");
+r = await call(T["HS-107"], { op: "mine" }); ok(r.list.some((v) => v.d === today && v.haak && v.items[0].nr === "2312") && r.kop[today] && r.kop[today].met.some((m) => m.pid === "HS-102"), "HS In dienst ziet de dienst en met wie");
+r = await call(ADM, { op: "plghaak", id: ph, d: today, bron: "HS-102", van: 0 }); ok(r.ok && !r.gepland.length && r.bezet.join() === today + "|HS-107", "nog eens: wie al dienst heeft blijft staan");
+{ const c2 = (await call(ADM, { op: "list", d: today })).list.find((x) => x.pid === "HS-102"); await kern({ op: "mset", k: "hsrooster", key: today + "|HS-102", val: Object.assign({}, c2, { items: [rit("2300", "Assen", "Zwolle", now - 30 * min, now - 5 * min), DI[1]] }) }); }
+const del7 = await call(ADM, { op: "del", d: today, pid: "HS-107", rev: (await call(ADM, { op: "list", d: today })).list.find((x) => x.pid === "HS-107").rev }); ok(del7.ok, "aangehaakte dienst weer verwijderd");
+r = await call(ADM, { op: "plghaak", id: ph, d: today, bron: "HS-102", van: 0 }); ok(r.error === "voorbij", "aanhaken bij een rit die al weg is kan niet");
+await call(ADM, { op: "plgdel", id: ph });
 r = await call(ADM, { op: "plgdel", id: pid0 }); ok(r.ok && !(await call(ADM, { op: "plg" })).ploegen[pid0], "ploeg verwijderd");
 console.log("\n" + (n - fails) + " van " + n + " tests geslaagd"); process.exit(fails ? 1 : 0);

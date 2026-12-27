@@ -5,7 +5,7 @@
    Nodig op de pagina: hs.js (T, esc, HS.logo), $, L, TOK, unl en TRAIN_API. Gebruikt de vormgeving van de andere vensters (ab*). */
 (function () {
   "use strict";
-  var KOP = [], KPICK = "", PLG = null, PLGE = null, PLGP = null;
+  var KOP = [], KPICK = "", PLG = null, PLGE = null, PLGP = null, PLH = { bron: "", van: -1 };
   var DAY = "", LIST = null, INBOX = [], NOW = 0, PERS = null, VIEW = "ov", ED = null, ADD = null, MSG = "", BAD = false, ARM = 0, OPENLOG = {}, NETP = null, POLL = 0;
   var FN = { mc: ["Machinist", "Conducteur de train"], co: ["Conducteur", "Chef de train"], st: ["Stationsmedewerker", "Employé de gare"], vl: ["Verkeersleiding", "Régulation"], kt: ["Kantoor", "Bureau"], ov: ["Overig", "Autre"] };
   var WHY = { rit: ["haalt de volgende rit niet", "ne peut pas assurer le prochain train"], uitval: ["trein valt uit of rijdt niet verder", "train supprimé ou limité"], mat: ["probleem met het materieel", "problème de matériel"], stop: ["moet eerder stoppen", "doit arrêter plus tôt"], tijd: ["al over de diensttijd", "dépasse déjà son temps de service"], bevoegd: ["niet bevoegd voor dit materieel of deze lijn", "pas habilité pour ce matériel ou cette ligne"], anders: ["anders", "autre"] };
@@ -80,7 +80,7 @@
       "#pld .pkp.sg{background:rgba(255,176,32,.08);border-color:rgba(255,176,32,.4)}#pld .pkav{width:26px;height:26px;border-radius:50%;background:#4d7cff;color:#fff;display:grid;place-items:center;font-weight:800;font-size:11px;flex:none}#pld .pkp.sg .pkav{background:#ffb020;color:#331}" +
       "#pld .pkx{min-height:32px;padding:0 10px}#pld .pkadd{align-self:flex-start}#pld .pkpick{display:flex;gap:6px;flex-wrap:wrap}#pld .pkpick select{flex:1;min-width:150px}" +
       "#pld .plgl,#pld .plgd{display:flex;flex-wrap:wrap;gap:6px}#pld .plgc{display:flex;align-items:center;gap:6px;background:#0b1530;border:1px solid var(--ln);border-radius:10px;padding:6px 10px;font-size:13.5px;cursor:pointer}#pld .plgc small{display:block;color:var(--dm);font-size:11.5px}" +
-      "#pld .plgc input{position:static!important;opacity:1!important;pointer-events:auto!important;width:16px;height:16px;margin:0}#pld .plgp{display:flex;flex-direction:column;gap:10px;margin-top:10px;border-top:1px dashed var(--ln);padding-top:10px}" +
+      "#pld .plgc input{position:static!important;opacity:1!important;pointer-events:auto!important;width:16px;height:16px;margin:0}#pld .plgp{display:flex;flex-direction:column;gap:10px;margin-top:10px;border-top:1px dashed var(--ln);padding-top:10px}#pld .plgh{border-top-color:rgba(77,130,224,.5)}#pld .plghh{font-size:14px;color:#cfe0ff}" +
       "#pld .plm{overflow:auto;padding:18px 22px 26px;display:flex;flex-direction:column;gap:16px;min-height:0}" +
       "#pld .pldb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#pld .pldb h3{margin:0;font-size:19px;font-weight:800;flex:1;min-width:12ch}#pld .pldb button{min-height:42px}" +
       "#pld .plin{display:flex;flex-direction:column;gap:8px}#pld .plin h4,#pld .plsec h4{margin:0;font-size:13px;color:var(--dm);font-weight:700}" +
@@ -241,6 +241,24 @@
   /* ---------- ploegen (C, alleen beheerder): maken, aanpassen, hele ploeg inplannen met de ritten van een voorbeelddienst ---------- */
   function plgLoad() { return api({ op: "plg" }).then(function (j) { PLG = j.ok ? j.ploegen || {} : {}; if (VIEW === "plg") draw(); }); }
   function pnm(pid) { var p = (PERS || []).filter(function (x) { return x.pid === pid; })[0]; return p ? kort(p.nm) : pid; }
+  /* aanhaken: iemand van de ploeg heeft die dag al dienst (of is al in dienst); de anderen krijgen vanaf een rit dezelfde ritten en hetzelfde einde */
+  function haakH(id, p) {
+    if (DAY < today() || !LIST) return "";
+    var dv = function (m) { return LIST.filter(function (v) { return v.pid === m; })[0] || null; };
+    var met = p.leden.filter(function (m) { var v = dv(m); return v && !v.vrij && (v.items || []).length; }), zonder = p.leden.filter(function (m) { return !dv(m); });
+    if (!met.length || !zonder.length) return "";
+    var bron = met.indexOf(PLH.bron) >= 0 ? PLH.bron : met[0], v = dv(bron), live = DAY === today(), now = Date.now();
+    var R = v.items.map(function (i, k) { return { i: i, k: k }; }).filter(function (o) { return isRit(o.i) && (!live || o.i.t0 >= now - 2 * 6e4); });
+    var van = R.some(function (o) { return o.k === PLH.van; }) ? PLH.van : R.length ? R[0].k : -1;
+    var st = function (m) { var w = dv(m); return live && w.stand && w.stand.k && w.stand.k !== "uit" ? W("al in dienst", "déjà en service") : W("dienst", "service") + " " + hm(w.beg ? w.beg.t : w.items[0].t0) + "–" + hm(w.end ? w.end.t : w.items[w.items.length - 1].t1); };
+    return '<div class="plgp plgh"><b class="plghh">🔗 ' + esc(W("Aanhaken bij een collega die al dienst heeft", "Rejoindre un collègue déjà en service")) + '</b>' +
+      '<label class="abf"><span>' + esc(W("Collega met dienst", "Collègue en service")) + '</span><select id="plhb">' + met.map(function (m) { return '<option value="' + esc(m) + '"' + (m === bron ? " selected" : "") + '>' + esc(pnm(m) + " · " + st(m)) + '</option>'; }).join("") + '</select></label>' +
+      (R.length ? '<label class="abf"><span>' + esc(W("Instappen vanaf", "Monter à partir de")) + '</span><select id="plhv">' + R.map(function (o) { var i = o.i; return '<option value="' + o.k + '"' + (o.k === van ? " selected" : "") + '>' + esc(hm(i.t0) + " · " + (i.c && i.k === "ns" ? i.c + " " : "") + i.nr + " · " + (F() ? i.anf || i.an : i.an) + " → " + (F() ? i.bnf || i.bn : i.bn)) + '</option>'; }).join("") + '</select></label>'
+        : '<p class="abnote bad">' + esc(W("Geen rit meer om bij aan te haken.", "Plus aucun train à rejoindre.")) + '</p>') +
+      '<div class="abf"><span>' + esc(W("Wie haakt aan", "Qui rejoint")) + '</span><div class="plgd">' + zonder.map(function (m) { return '<label class="plgc"><input type="checkbox" data-plhm="' + esc(m) + '" checked><span>' + esc(pnm(m)) + '</span></label>'; }).join("") + '</div></div>' +
+      (R.length ? '<button type="button" class="abnew" data-plhaak="' + esc(id) + '" data-bron="' + esc(bron) + '">' + esc(W("Laten aanhaken bij " + pnm(bron), "Faire rejoindre " + pnm(bron))) + '</button>' : '') +
+      '<p class="abnote">' + esc(W("Ze krijgen vanaf die rit dezelfde ritten en hetzelfde einde, melden zich 15 minuten ervoor aan op het opstapstation en worden aan elkaar gekoppeld.", "Ils reçoivent les mêmes trajets et la même fin à partir de ce train, prennent leur service 15 minutes avant à la gare de départ et sont associés.")) + '</p></div>';
+  }
   function ploegen() {
     var h = '<div class="pldb"><button type="button" data-plgback="1">‹ ' + esc(W("Planning", "Planning")) + '</button><h3>👥 ' + esc(W("Ploegen", "Équipes")) + '</h3><button type="button" class="abnew" data-plgnew="1">+ ' + esc(W("Nieuwe ploeg", "Nouvelle équipe")) + '</button></div>' + msgH();
     if (PLG === null) return h + '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>';
@@ -256,7 +274,7 @@
       if (open) { var dd = []; for (var k = 0; k < 7; k++) dd.push(addDay(DAY >= today() ? DAY : today(), k));
         x += '<div class="plgp"><div class="abf"><span>' + esc(W("Ritten van deze dienst (" + dayTx(DAY) + ")", "Trajets de ce service (" + dayTx(DAY) + ")")) + '</span>' + (tpl.length ? '<select id="plgtpl">' + tpl.map(function (v) { return '<option value="' + esc(v.pid) + '">' + esc(v.nm + " · " + hm(v.items[0].t0) + "–" + hm(v.items[v.items.length - 1].t1) + " · " + v.items.filter(isRit).map(function (i) { return i.nr; }).join(", ")) + '</option>'; }).join("") + '</select>' : '<small>' + esc(W("Plan eerst op deze dag één dienst als voorbeeld; de ploeg krijgt dezelfde ritten.", "Planifie d’abord un service ce jour-là comme modèle ; l’équipe reçoit les mêmes trajets.")) + '</small>') + '</div>' +
           '<div class="abf"><span>' + esc(W("Dagen", "Jours")) + '</span><div class="plgd">' + dd.map(function (d, i) { return '<label class="plgc"><input type="checkbox" data-plgd="' + d + '"' + (i === 0 ? " checked" : "") + '><span>' + esc(dayTx(d)) + '</span></label>'; }).join("") + '</div></div>' +
-          (tpl.length ? '<button type="button" class="abnew" data-plgplan="' + esc(id) + '">' + esc(W("Hele ploeg inplannen", "Planifier toute l’équipe")) + '</button>' : '') + '<p class="abnote">' + esc(W("Wie op een dag al een dienst of vrij heeft, wordt overgeslagen. De ploeg wordt die dagen aan elkaar gekoppeld.", "Ceux qui ont déjà un service ou un repos ce jour-là sont ignorés. L’équipe est associée ces jours-là.")) + '</p></div>'; }
+          (tpl.length ? '<button type="button" class="abnew" data-plgplan="' + esc(id) + '">' + esc(W("Hele ploeg inplannen", "Planifier toute l’équipe")) + '</button>' : '') + '<p class="abnote">' + esc(W("Wie op een dag al een dienst of vrij heeft, wordt overgeslagen. De ploeg wordt die dagen aan elkaar gekoppeld.", "Ceux qui ont déjà un service ou un repos ce jour-là sont ignorés. L’équipe est associée ces jours-là.")) + '</p></div>' + haakH(id, p); }
       return x + '</div>'; }).join("") + '</div>';
     return h;
   }
@@ -270,6 +288,12 @@
       api({ op: "plgsave", id: PLGE.id || undefined, nm: PLGE.nm, leden: PLGE.leden }).then(function (j) { BAD = !j.ok; MSG = j.ok ? W("Ploeg opgeslagen.", "Équipe enregistrée.") : j.error === "leden" ? W("Kies minstens twee collega's.", "Choisis au moins deux collègues.") : j.error === "naam" ? W("Geef de ploeg een naam.", "Donne un nom à l’équipe.") : errTx(j); if (j.ok) PLGE = null; plgLoad(); draw(); }); return true; }
     if (ds.plgdel) { if (!confirm(W("Ploeg verwijderen? Geplande diensten blijven staan.", "Supprimer l’équipe ? Les services planifiés restent."))) return true;
       api({ op: "plgdel", id: ds.plgdel }).then(function (j) { BAD = !j.ok; MSG = j.ok ? W("Ploeg verwijderd.", "Équipe supprimée.") : errTx(j); PLGE = null; plgLoad(); }); return true; }
+    if (ds.plhaak) { var hv = +(($("plhv") || {}).value), hp = [].map.call($("plm").querySelectorAll("[data-plhm]:checked"), function (x) { return x.dataset.plhm; });
+      if (!hp.length || !(hv >= 0)) { MSG = W("Kies een rit en minstens één collega.", "Choisis un train et au moins un collègue."); BAD = true; draw(); return true; } b.disabled = true;
+      api({ op: "plghaak", id: ds.plhaak, d: DAY, bron: ds.bron, van: hv, pids: hp }).then(function (j) { BAD = !j.ok;
+        MSG = j.ok ? W(j.gepland.length + " aangehaakt bij " + pnm(ds.bron) + " en gekoppeld" + (j.bezet.length ? "; " + j.bezet.length + " overgeslagen (al een dienst of vrij)" : "") + ".", j.gepland.length + " ont rejoint " + pnm(ds.bron) + " et sont associés" + (j.bezet.length ? " ; " + j.bezet.length + " ignorés (déjà un service ou repos)" : "") + ".")
+          : j.error === "voorbij" ? W("Die rit is al vertrokken. Kies een latere.", "Ce train est déjà parti. Choisis-en un plus tard.") : j.error === "geendienst" ? W("Die collega heeft geen dienst meer op deze dag.", "Ce collègue n’a plus de service ce jour-là.") : errTx(j);
+        if (j.ok) { PLGP = null; PLH = { bron: "", van: -1 }; LIST = null; load(); } draw(); }); return true; }
     if (ds.plgplan) { var v = pv(($("plgtpl") || {}).value), days = [].map.call($("plm").querySelectorAll("[data-plgd]:checked"), function (x) { return x.dataset.plgd; });
       if (!v || !days.length) { MSG = W("Kies een voorbeelddienst en minstens één dag.", "Choisis un service modèle et au moins un jour."); BAD = true; draw(); return true; } b.disabled = true;
       api({ op: "plgplan", id: ds.plgplan, d: DAY, days: days, items: v.items, beg: v.beg, end: v.end }).then(function (j) { BAD = !j.ok;
@@ -570,6 +594,8 @@
       api({ op: "del", d: DAY, pid: ED.pid, rev: ED.rev }).then(function (j) { MSG = j.ok ? W("Dienst verwijderd.", "Service supprimé.") : errTx(j); BAD = !j.ok; if (j.ok) { VIEW = "ov"; ED = null; } load(); draw(); }); return; }
   }
   function change(e) {
+    if (e.target.id === "plhb") { PLH = { bron: e.target.value, van: -1 }; draw(); return; }
+    if (e.target.id === "plhv") { PLH.van = +e.target.value; return; }
     if (!ED || !ADD) return; var id = e.target.id;
     if (/^pl[be][st]$/.test(id)) { var k = id[2], key = k === "b" ? "beg" : "end", cur = ED[key] || {}; if (id[3] === "s") { var o = stObj(e.target.value, ED[k + "Net"] || (cur.a && isNs(cur.a) ? "ns" : "hs")); if (o) ED[key] = Object.assign(o, { t: cur.t || (k === "b" ? ED.items[0].t0 - 15 * 6e4 : last().t1 + 10 * 6e4) }); }
       else if (e.target.value) ED[key] = Object.assign({}, cur, { t: at(e.target.value) }); ED[k === "b" ? "bAuto" : "eAuto"] = false; draw(); return; }
