@@ -75,7 +75,7 @@
      slogan groot in wit, kleine regel in donkerblauw, rechts een donkere merkbalk met driekleur, HS-logo en de naam. Eén taal. ---------- */
   var AFV = {
     nl: { t: ["Mik raak:", "afval hoort", "in de bak."], s: ["Samen houden we", "de trein schoon."] },
-    fr: { t: ["Vise juste\u00a0:", "tes déchets", "à la poubelle."], s: ["Ensemble, gardons", "le train propre."] },
+    fr: { t: ["Visez juste\u00a0:", "vos déchets", "à la poubelle."], s: ["Ensemble, gardons", "le train propre."] },
     de: { t: ["Gut gezielt:", "Müll gehört", "in den Eimer."], s: ["Gemeinsam halten wir", "den Zug sauber."] },
     en: { t: ["Aim well:", "rubbish goes", "in the bin."], s: ["Together we keep", "the train clean."] } };
   /* het blikje, rechtop getekend in 0..230 × 0..340 (bovenkant = open deksel), in het midden ingedeukt */
@@ -118,9 +118,10 @@
     /* witte binnenrand over de hele sticker */
     g += '<rect x="' + ins + '" y="' + ins + '" width="' + (W - 2 * ins) + '" height="' + (H - 2 * ins) + '" rx="' + (r - ins * .6) + '" fill="none" stroke="#fff" stroke-width="' + sw + '"/>';
     /* logo en merknaam in de balk */
-    var ls = (bw - 70 * k) / 48, cx = bx + bw / 2; g += '<g transform="translate(' + (cx - 24 * ls) + ' ' + (H - ins - 40 * k - 30 * ls) + ') scale(' + ls.toFixed(4) + ')"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></g>';
-    var bn = BRAND[S.al] || BRAND.nl, bl = H - 2 * ins - 120 * k - 30 * ls, bp = fit([bn], 700, 30 * k, bl);
-    g += '<text transform="translate(' + (cx + bp * .36) + ' ' + (H - ins - 80 * k - 30 * ls) + ') rotate(-90)" font-weight="700" font-size="' + bp.toFixed(1) + '" fill="#c9d3ea" letter-spacing="' + (1.5 * k) + '">' + xe(bn) + "</text>";
+    /* zoals de reeksen (versie A): transparant logo onderaan, precies in het midden van het zichtbare deel van de balk; naam in hoofdletters erboven */
+    var ls = 2.3 * k, cx = (bx + W - ins) / 2, ly = H - ins - 40 * k - 30 * ls; g += '<g transform="translate(' + (cx - 24 * ls).toFixed(1) + ' ' + ly.toFixed(1) + ') scale(' + ls.toFixed(4) + ')">' + LOGO3 + '</g>';
+    var bn = (BRAND[S.al] || BRAND.nl).toUpperCase(), bp = Math.min(21 * k, fit([bn], 700, 21 * k, ly - 34 * k - ins - 36 * k));
+    g += '<text transform="translate(' + (cx + bp * .38).toFixed(1) + ' ' + (ly - 34 * k).toFixed(1) + ') rotate(-90)" font-weight="700" font-size="' + bp.toFixed(1) + '" fill="#c9d3ea" letter-spacing="' + (2 * k).toFixed(2) + '">' + xe(bn) + "</text>";
     /* tekst: zo groot mogelijk in het vak tussen blikje en balk */
     var tx = 505 * k, tw2 = bx - 3 * st - tx - 50 * k, tp = fit(X.t, 700, 118 * k, tw2), sp = Math.min(fit(X.s, 500, 50 * k, tw2), tp * .46);
     var tl = tp * 1.08, sl = sp * 1.25, hTot = tl * (X.t.length - 1) + tp * .74 + 36 * k + sl * (X.s.length - 1) + sp * .74, y0 = (H - hTot) / 2 + tp * .74;

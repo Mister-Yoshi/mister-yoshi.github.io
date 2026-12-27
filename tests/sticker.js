@@ -60,16 +60,18 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
     await p.evaluate(() => HSSticker.open()); await p.waitForSelector("#skpv[src]", { timeout: 8000 });
     await p.click('#skd [data-kind="afv"]'); await p.waitForTimeout(400);
     let s = await p.evaluate(() => HSSticker._svg(false).s);
-    ok(/width="14cm" height="7cm"/.test(s) && /Mik raak:/.test(s) && /in de bak\./.test(s) && /Hoggynesische Spoorwegen/.test(s), "afval: liggend 14 × 7 cm, Nederlands");
-    ok(!/Vise juste|Gut gezielt|Aim well|Camerawet/.test(s), "afval: één taal per sticker");
+    ok(/width="14cm" height="7cm"/.test(s) && /Mik raak:/.test(s) && /in de bak\./.test(s) && /Hoggynesische Spoorwegen/i.test(s), "afval: liggend 14 × 7 cm, Nederlands");
+    ok(!/Visez juste|Gut gezielt|Aim well|Camerawet/.test(s), "afval: één taal per sticker");
+    ok((() => { const all = [...s.matchAll(/<g transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)"><path d="M10 2h12L14 28H2z"/g)], m = all[all.length - 1]; if (!m) return false; const cx = +m[1] + 24 * +m[3], W = 1400, k = 1, ins = 24, bx = W - 190; return Math.abs(cx - (bx + W - ins) / 2) < 2 && +m[2] > 500; })(), "afval: logo onderaan, precies in het midden van de balk (zoals de reeksen)");
+    ok(/HOGGYNESISCHE SPOORWEGEN/.test(s) && !/<rect[^>]*fill="#fff"[^>]*rx="22"/.test(s), "afval: naam in hoofdletters, logo transparant");
     ok(/#2fb3a4/.test(s) && /#0c1630/.test(s) && /skcg/.test(s), "afval: turquoise vlak, merkbalk en het blikje");
     ok(!/NMBS|SNCB|viseras/.test(s), "afval: niets van NMBS");
     ok((await p.getAttribute("#skpv", "data-kind")) === "afv", "afval: voorbeeld toont de afvalsticker");
     for (const lg of ["fr", "de", "en"]) { await p.click('#skd [data-al="' + lg + '"]'); await p.waitForTimeout(250);
       const fitA = await p.evaluate(() => { const v = HSSticker._svg(true), d = new DOMParser().parseFromString(v.s, "image/svg+xml").documentElement; document.body.appendChild(d); d.style.cssText = "position:fixed;left:0;top:0;width:" + v.w + "px;height:" + v.h + "px";
         const vb = d.getBoundingClientRect(), bar = vb.left + v.w * (1 - 217 / 1400), bad = [...d.querySelectorAll("text")].filter((t) => { if (t.getAttribute("transform")) return false; const r = t.getBoundingClientRect(); return r.right > bar || r.bottom > vb.bottom; }).map((t) => t.textContent); d.remove(); return { bad, s: v.s }; });
-      ok(!fitA.bad.length && { fr: /Vise juste/, de: /Gut gezielt/, en: /Aim well/ }[lg].test(fitA.s), "afval " + lg + ": juiste tekst en past naast de balk " + fitA.bad.join(" | ")); }
-    ok(/Chemin de Fer|Eisenbahnen|Spoorwegen/.test(await p.evaluate(() => HSSticker._svg(false).s)), "afval: merknaam in de balk");
+      ok(!fitA.bad.length && { fr: /Visez juste\u00a0:.*vos déchets/, de: /Gut gezielt/, en: /Aim well/ }[lg].test(fitA.s), "afval " + lg + ": juiste tekst en past naast de balk " + fitA.bad.join(" | ")); }
+    ok(/Chemin de Fer|Eisenbahnen|Spoorwegen/i.test(await p.evaluate(() => HSSticker._svg(false).s)), "afval: merknaam in de balk");
     await p.click('#skd [data-afmt="b"]'); await p.waitForTimeout(300);
     const [dl] = await Promise.all([p.waitForEvent("download"), p.click('#skd [data-sk="png"]')]);
     const buf = fs.readFileSync(await dl.path()); ok(dl.suggestedFilename() === "hs-sticker-afval-en-10x5cm.png" && buf.readUInt32BE(16) === 1181 && buf.readUInt32BE(20) === 591, "afval: PNG 10 × 5 cm op 300 dpi (" + buf.readUInt32BE(16) + "×" + buf.readUInt32BE(20) + ")");
