@@ -1,5 +1,5 @@
 {
- "gemaakt": "2026-12-26",
+ "gemaakt": "2026-12-27",
  "net": {
   "cal": [
    {
@@ -18907,16 +18907,16 @@
    "qmxhhn0y1",
    "qmxotj61z"
   ],
-  "de": "Der Bahnhof Hoogezand ist geschlossen wegen eines Polizeieinsatzes. Die Züge fahren ohne Halt durch. Ein Pendelbus fährt zwischen Hoogezand und Beleen, mit Anschluss an jeden Zug. Dauer unbekannt.",
-  "fr": "La gare de Hoogezand est fermée en raison d’une intervention de police. Les trains passent sans s’arrêter. Une navette circule entre Hoogezand et Beleen, en correspondance avec chaque train. Durée inconnue.",
+  "de": "Der Bahnhof Hoogezand und Kamelenep ist geschlossen wegen eines Streiks des Bahnhofspersonals. Die Züge fahren ohne Halt durch. Ein Pendelbus fährt zwischen Hoogezand und Beleen und zwischen Kamelenep und Biergem, mit Anschluss an jeden Zug. Dauer unbekannt.",
+  "fr": "La gare de Hoogezand et Kamelenep est fermée en raison d’une grève du personnel de gare. Les trains passent sans s’arrêter. Une navette circule entre Hoogezand et Beleen et entre Kamelenep et Biergem, en correspondance avec chaque train. Durée inconnue.",
   "mode": "ds",
-  "nl": "Station Hoogezand is gesloten door een politie-inzet. Treinen rijden door zonder te stoppen. Er rijdt een pendelbus tussen Hoogezand en Beleen, aansluitend op elke trein. Duur onbekend.",
+  "nl": "Station Hoogezand en Kamelenep is gesloten door een staking van het stationspersoneel. Treinen rijden door zonder te stoppen. Er rijdt een pendelbus tussen Hoogezand en Beleen en tussen Kamelenep en Biergem, aansluitend op elke trein. Duur onbekend.",
   "pb": {
    "qmxhhn0y1": "qmxhhqv24",
    "qmxotj61z": "qmxhhsnnv"
   },
-  "r": "pol",
-  "t": 1798186983044,
+  "r": "staking",
+  "t": 1798312551759,
   "type": "stationssluiting"
  }
 }
