@@ -21,8 +21,9 @@ await kern({ op: "mset", k: "hspers", key: "HS-104", val: { nm: "Tom Kees", fn: 
 await kern({ op: "mset", k: "hspers", key: "HS-105", val: { nm: "Vera Leiding", fn: "vl", tr: 1 } });
 await kern({ op: "mset", k: "hspers", key: "HS-106", val: { nm: "Kim Kantoor", fn: "kt", tr: 1 } });
 await kern({ op: "mset", k: "hspers", key: "HS-107", val: { nm: "Noor Haak", fn: "co", tr: 1 } });
+await kern({ op: "mset", k: "hspers", key: "HS-108", val: { nm: "Ali Vraag", fn: "co", tr: 1 } });
 const ADM = (await (await W.fetch(new Request("https://x/?unlock=1", { method: "POST", body: "482915" }), env, ctx)).json()).token;
-const T = {}; for (const p of ["HS-102", "HS-103", "HS-104", "HS-105", "HS-106", "HS-107"]) T[p] = (await kern({ op: "sesNew", via: "pin", pid: p, role: "pers" })).token;
+const T = {}; for (const p of ["HS-102", "HS-103", "HS-104", "HS-105", "HS-106", "HS-107", "HS-108"]) T[p] = (await kern({ op: "sesNew", via: "pin", pid: p, role: "pers" })).token;
 const today = new Date(Date.now() + 36e5).toISOString().slice(0, 10), tomorrow = new Date(Date.parse(today + "T12:00:00Z") + 864e5).toISOString().slice(0, 10), d2 = new Date(Date.parse(today + "T12:00:00Z") + 2 * 864e5).toISOString().slice(0, 10);
 const now = Date.now(), min = 6e4;
 const rit = (nr, a, b, t0, t1) => ({ k: "rit", nr, a: a.toLowerCase(), an: a, anf: a, b: b.toLowerCase(), bn: b, bnf: b, t0, t1, sp: "1" });
@@ -77,5 +78,30 @@ r = await call(ADM, { op: "plghaak", id: ph, d: today, bron: "HS-102", van: 0 })
 const del7 = await call(ADM, { op: "del", d: today, pid: "HS-107", rev: (await call(ADM, { op: "list", d: today })).list.find((x) => x.pid === "HS-107").rev }); ok(del7.ok, "aangehaakte dienst weer verwijderd");
 r = await call(ADM, { op: "plghaak", id: ph, d: today, bron: "HS-102", van: 0 }); ok(r.error === "voorbij", "aanhaken bij een rit die al weg is kan niet");
 await call(ADM, { op: "plgdel", id: ph });
+// D. zelf aanhaken: aanvraag bij de bijsturing
+r = await call(T["HS-108"], { op: "haak" }); ok(r.ok && !r.opties.length && !r.vraag, "zonder koppeling: niemand om bij aan te haken");
+r = await call(T["HS-108"], { op: "haak", bron: "HS-102", van: 1 }); ok(r.error === "bron", "aanhaken bij iemand waar je niet aan gekoppeld bent kan niet");
+let kc = (await call(T["HS-102"], { op: "kcode" })).code; r = await call(T["HS-108"], { op: "kjoin", code: kc }); ok(r.ok, "Ali koppelt met de code van Jules (zelf geen dienst)");
+r = await call(T["HS-108"], { op: "haak" }); const oj = r.opties && r.opties.find((o) => o.pid === "HS-102");
+ok(oj && oj.ritten.length === 1 && oj.ritten[0].van === 1 && oj.ritten[0].nr === "2312", "opties: alleen de rit die nog niet weg is (2312)");
+r = await call(T["HS-108"], { op: "haak", bron: "HS-102", van: 0 }); ok(r.error === "van", "vertrokken rit kiezen kan niet");
+r = await call(T["HS-108"], { op: "haak", bron: "HS-102", van: 1 }); ok(r.ok && r.vraag.st === "open" && r.vraag.nr === "2312" && r.vraag.an === "Rutledge", "aanvraag verstuurd");
+r = await call(ADM, { op: "list", d: today }); ok(r.haak.some((q) => q.pid === "HS-108" && q.bron === "HS-102"), "aanvraag staat bij de bijsturing");
+ok(!r.list.some((v) => v.pid === "HS-108"), "nog geen dienst zolang de aanvraag open is");
+r = await call(T["HS-108"], { op: "mine" }); ok(r.haak && r.haak.st === "open", "HS In dienst ziet de open aanvraag");
+r = await call(T["HS-106"], { op: "haakok", pid: "HS-108", ok: true }); ok(r._s === 403, "kantoor mag niet goedkeuren");
+r = await call(T["HS-108"], { op: "haakok", pid: "HS-108", ok: true }); ok(r._s === 403, "zelf goedkeuren kan niet");
+r = await call(T["HS-105"], { op: "haakok", pid: "HS-108", ok: true }); ok(r.ok && r.st === "ok" && r.dienst.items.length === 1 && r.dienst.items[0].nr === "2312" && r.dienst.beg.an === "Rutledge" && r.dienst.haak.pid === "HS-102", "verkeersleiding keurt goed: dienst vanaf 2312");
+r = await call(T["HS-105"], { op: "haakok", pid: "HS-108", ok: true }); ok(r.error === "al", "twee keer goedkeuren kan niet");
+r = await call(T["HS-108"], { op: "mine" }); ok(r.haak.st === "ok" && r.list.some((v) => v.d === today && v.items[0].nr === "2312") && r.kop[today].met.some((m) => m.pid === "HS-102"), "Ali heeft de dienst en rijdt samen met Jules");
+r = await call(T["HS-108"], { op: "haak", bron: "HS-102", van: 1 }); ok(r.error === "heb", "met een dienst kun je niet meer aanhaken (dan bijsturing vragen)");
+// intrekken en afwijzen
+kc = (await call(T["HS-102"], { op: "kcode" })).code; await call(T["HS-107"], { op: "kjoin", code: kc });
+r = await call(T["HS-107"], { op: "haak", bron: "HS-102", van: 1 }); ok(r.ok, "Noor vraagt ook aan");
+r = await call(T["HS-107"], { op: "haakweg" }); ok(r.ok && !(await call(ADM, { op: "list", d: today })).haak.some((q) => q.pid === "HS-107"), "aanvraag ingetrokken");
+await call(T["HS-107"], { op: "haak", bron: "HS-102", van: 1 });
+r = await call(ADM, { op: "haakok", pid: "HS-107", ok: false }); ok(r.ok && r.st === "nee", "beheerder wijst af");
+r = await call(T["HS-107"], { op: "mine" }); ok(r.haak.st === "nee" && !r.list.some((v) => v.d === today && (v.items || []).length), "Noor ziet: afgewezen, geen dienst");
+r = await call(T["HS-107"], { op: "haakweg" }); ok(r.error === "al", "afgehandeld: niet meer in te trekken");
 r = await call(ADM, { op: "plgdel", id: pid0 }); ok(r.ok && !(await call(ADM, { op: "plg" })).ploegen[pid0], "ploeg verwijderd");
 console.log("\n" + (n - fails) + " van " + n + " tests geslaagd"); process.exit(fails ? 1 : 0);

@@ -18,6 +18,8 @@
       ue: "Je dienst eindigt in {s}", ues: "Volgens je laatste overstap ben je in {h}. Je dienst eindigt om {t} in {s}.", ue1: "Eerst naar {s}", ue1s: "{nr} om {t}, spoor {sp}", ue1n: "de dienst gaat daar verder", ue2: "Toch hier uit dienst ({h})", ue2s: "de bijsturing ziet dat je in {h} stopte", ue3s: "bijvoorbeeld als je trein niet rijdt", endc: "Uit dienst: {a} → {b}",
       pu: "Meldingen over je dienst", puon: "aan", puoff: "uit", puy: "Meldingen staan aan", pun: "Meldingen staan uit", publ: "Meldingen zijn geblokkeerd. Sta ze toe in de instellingen van je browser.",
       kop: "Samen met", kopc: "Koppel een collega", kcs: "Code tonen", kji: "Code invoeren", kjn: "Koppelen", kont: "Ontkoppelen", kgeld: "Geldig 5 minuten, alleen voor vandaag. Laat je collega deze code invoeren in HS In dienst.", kfout: "Die code klopt niet of is verlopen.", kzelf: "Dat is je eigen code.", kveel: "Te vaak geprobeerd. Wacht even.", kok: "Gekoppeld met {n}", ind: "in dienst", uitd2: "uit dienst", kgeen: "geen gezamenlijke rit", ksam: "{n} ritten samen", ksam1: "1 rit samen", kcode: "Code van je collega", kontd: "Ontkoppeld",
+      hk: "Aanhaken bij een collega", hks: "Nog geen dienst vandaag? Laat een collega met dienst een code tonen, koppel en vraag de bijsturing om aan te haken.", hka: "Aanhaken aanvragen", hkv: "Instappen vanaf", hksend: "Aanvraag sturen", hkgeen: "Je gekoppelde collega’s hebben vandaag geen rit meer om bij aan te haken.", hkkop: "Koppel eerst met de code van een collega die dienst heeft.",
+      hkopen: "Aanvraag verstuurd: aanhaken bij {n} vanaf {nr} om {t} in {s}. De bijsturing beslist.", hkw: "Intrekken", hknee: "De bijsturing heeft je aanvraag om aan te haken afgewezen.", hkok: "Aanvraag verstuurd", hkweg: "Aanvraag ingetrokken", hkheb: "Je hebt al een dienst. Vraag de bijsturing om bij te sturen.", hkld: "Laden…",
       puno: "Deze browser kan geen meldingen ontvangen.", puios: "Op iPhone: zet HS In dienst eerst op je beginscherm en open het vanaf daar.", puerr: "Aanzetten lukte niet. Probeer het straks opnieuw.", none: "Nog geen dienst ingepland.",
       R: { rit: ["Ik haal mijn volgende rit niet", "vertraging of te krappe overstap"], uitval: ["Mijn trein valt uit", "of rijdt niet verder"], mat: ["Probleem met het materieel", "defect, schade, niet rijklaar"], stop: ["Ik moet eerder stoppen", "onwel of iets thuis"], anders: ["Anders", "kort typen wat er is"] },
       N: { rit: ["Haal ik niet", "te weinig overstaptijd"], bevoegd: ["Niet bevoegd", "voor dit materieel of deze lijn"], tijd: ["Over mijn diensttijd", "de wijziging duurt te lang"], anders: ["Anders", "kort typen wat er is"] } },
@@ -30,6 +32,8 @@
       ue: "Ton service se termine à {s}", ues: "D’après ta dernière correspondance, tu es à {h}. Ton service se termine à {t} à {s}.", ue1: "D’abord vers {s}", ue1s: "{nr} à {t}, voie {sp}", ue1n: "le service continue là-bas", ue2: "Terminer ici quand même ({h})", ue2s: "la régulation verra que tu t’es arrêté à {h}", ue3s: "par exemple si ton train ne circule pas", endc: "Fin de service : {a} → {b}",
       pu: "Notifications de service", puon: "activées", puoff: "désactivées", puy: "Notifications activées", pun: "Notifications désactivées", publ: "Les notifications sont bloquées. Autorise-les dans les réglages du navigateur.",
       kop: "Avec", kopc: "Associer un collègue", kcs: "Afficher un code", kji: "Saisir un code", kjn: "Associer", kont: "Dissocier", kgeld: "Valable 5 minutes, seulement aujourd’hui. Fais saisir ce code par ton collègue dans CFH En service.", kfout: "Ce code est faux ou expiré.", kzelf: "C’est ton propre code.", kveel: "Trop d’essais. Patiente un peu.", kok: "Associé à {n}", ind: "en service", uitd2: "hors service", kgeen: "aucun trajet commun", ksam: "{n} trajets ensemble", ksam1: "1 trajet ensemble", kcode: "Code de ton collègue", kontd: "Dissocié",
+      hk: "Rejoindre un collègue", hks: "Pas encore de service aujourd’hui ? Fais afficher un code par un collègue en service, associe-toi et demande à la régulation de le rejoindre.", hka: "Demander à rejoindre", hkv: "Monter à partir de", hksend: "Envoyer la demande", hkgeen: "Tes collègues associés n’ont plus de train à rejoindre aujourd’hui.", hkkop: "Associe-toi d’abord avec le code d’un collègue en service.",
+      hkopen: "Demande envoyée : rejoindre {n} à partir du {nr} à {t} à {s}. La régulation décide.", hkw: "Annuler", hknee: "La régulation a refusé ta demande pour rejoindre un collègue.", hkok: "Demande envoyée", hkweg: "Demande annulée", hkheb: "Tu as déjà un service. Demande une régulation.", hkld: "Chargement…",
       puno: "Ce navigateur ne peut pas recevoir de notifications.", puios: "Sur iPhone : ajoute d’abord CFH En service à l’écran d’accueil et ouvre-le depuis là.", puerr: "Échec de l’activation. Réessaie plus tard.", none: "Aucun service planifié pour l’instant.",
       R: { rit: ["Je ne peux pas assurer mon prochain train", "retard ou correspondance trop courte"], uitval: ["Mon train est supprimé", "ou ne va pas plus loin"], mat: ["Problème de matériel", "panne, dégât, pas prêt"], stop: ["Je dois arrêter plus tôt", "malaise ou souci à la maison"], anders: ["Autre", "écris brièvement ce qui se passe"] },
       N: { rit: ["Impossible", "correspondance trop courte"], bevoegd: ["Pas habilité", "pour ce matériel ou cette ligne"], tijd: ["Temps de service dépassé", "la modification est trop longue"], anders: ["Autre", "écris brièvement ce qui se passe"] } } };
@@ -51,13 +55,16 @@
     "Nog geen dienst ingepland.": "Noch kein Dienst eingeplant.", "Samen met": "Zusammen mit", "Koppel een collega": "Kollegen koppeln", "Code tonen": "Code zeigen", "Code invoeren": "Code eingeben", "Koppelen": "Koppeln", "Ontkoppelen": "Entkoppeln",
     "Geldig 5 minuten, alleen voor vandaag. Laat je collega deze code invoeren in HS In dienst.": "Gültig 5 Minuten, nur für heute. Lass deinen Kollegen diesen Code in HE Im Dienst eingeben.", "Die code klopt niet of is verlopen.": "Der Code stimmt nicht oder ist abgelaufen.",
     "Dat is je eigen code.": "Das ist dein eigener Code.", "Te vaak geprobeerd. Wacht even.": "Zu oft versucht. Warte kurz.", "in dienst": "im Dienst", "uit dienst": "außer Dienst", "geen gezamenlijke rit": "keine gemeinsame Fahrt", "1 rit samen": "1 Fahrt zusammen", "Code van je collega": "Code deines Kollegen", "Ontkoppeld": "Entkoppelt", "Aanmelden": "Dienstbeginn", "Uit dienst": "Dienstende", "Akkoord, ik accepteer deze planning": "Einverstanden, ich nehme diesen Dienstplan an", "Vandaag ben je vrij": "Heute hast du frei", "Vandaag heb je verlof": "Heute hast du Urlaub", "Morgen ben je vrij": "Morgen hast du frei", "Morgen heb je verlof": "Morgen hast du Urlaub", "Geaccepteerd": "Angenommen", "meerijden": "Mitfahrt", "geen dienst in deze trein": "kein Dienst in diesem Zug",
-    "Uit dienst volgens je dienst": "Dienstende laut deinem Dienst", "de dienst gaat daar verder": "der Dienst geht dort weiter", "bijvoorbeeld als je trein niet rijdt": "zum Beispiel, wenn dein Zug nicht fährt" });
+    "Uit dienst volgens je dienst": "Dienstende laut deinem Dienst", "Aanhaken bij een collega": "Bei einem Kollegen einsteigen", "Nog geen dienst vandaag? Laat een collega met dienst een code tonen, koppel en vraag de bijsturing om aan te haken.": "Heute noch kein Dienst? Lass dir von einem Kollegen im Dienst einen Code zeigen, koppel dich und bitte die Disposition, einsteigen zu dürfen.",
+    "Aanhaken aanvragen": "Einsteigen anfragen", "Instappen vanaf": "Einsteigen ab", "Aanvraag sturen": "Anfrage senden", "Je gekoppelde collega’s hebben vandaag geen rit meer om bij aan te haken.": "Deine gekoppelten Kollegen haben heute keine Fahrt mehr zum Einsteigen.", "Koppel eerst met de code van een collega die dienst heeft.": "Koppel dich zuerst mit dem Code eines Kollegen im Dienst.",
+    "Intrekken": "Zurückziehen", "De bijsturing heeft je aanvraag om aan te haken afgewezen.": "Die Disposition hat deine Anfrage zum Einsteigen abgelehnt.", "Aanvraag verstuurd": "Anfrage gesendet", "Aanvraag ingetrokken": "Anfrage zurückgezogen", "Je hebt al een dienst. Vraag de bijsturing om bij te sturen.": "Du hast schon einen Dienst. Bitte die Disposition um eine Änderung.", "Laden…": "Laden…", "de dienst gaat daar verder": "der Dienst geht dort weiter", "bijvoorbeeld als je trein niet rijdt": "zum Beispiel, wenn dein Zug nicht fährt" });
   if (window.HSDE && HSDE.p) HSDE.p.unshift([/^Je dienst morgen: (\d\d:\d\d) in (.+)\.$/, "Dein Dienst morgen: $1 in $2."], [/^Je dienst eindigt in (.+)$/, "Dein Dienst endet in $1"], [/^Eerst naar (.+)$/, "Erst nach $1"], [/^Toch hier uit dienst \((.+)\)$/, "Trotzdem hier Dienstende ($1)"], [/^de bijsturing ziet dat je in (.+) stopte$/, "die Disposition sieht, dass du in $1 aufgehört hast"],
     [/^Volgens je laatste overstap ben je in (.+)\. Je dienst eindigt om (\d\d:\d\d) in (.+)\.$/, "Laut deinem letzten Umstieg bist du in $1. Dein Dienst endet um $2 in $3."], [/^(.+) om (\d\d:\d\d), spoor (.+)$/, "$1 um $2, Gleis $3"], [/^Uit dienst: (.+) → (.+)$/, "Dienstende: $1 → $2"]);
+  if (window.HSDE && HSDE.p) HSDE.p.unshift([/^Aanvraag verstuurd: aanhaken bij (.+) vanaf (.+) om (\d\d:\d\d) in (.+)\. De bijsturing beslist\.$/, "Anfrage gesendet: bei $1 ab $2 um $3 in $4 einsteigen. Die Disposition entscheidet."]);
   if (window.HSDE && HSDE.p) HSDE.p.unshift([/^Gekoppeld met (.+)$/, "Gekoppelt mit $1"], [/^(\d+) ritten samen$/, "$1 Fahrten zusammen"]);
   if (window.HSDE && HSDE.p) HSDE.p.unshift([/^tot de terugval om (\d\d:\d\d)$/, "bis zum Rückfall um $1"], [/^begint om (\d\d:\d\d) in (.+)$/, "beginnt um $1 in $2"], [/^spoor (.+)$/, "Gleis $1"], [/^tot (\d\d:\d\d)$/, "bis $1"]);
 
-  let KC = null, KJE = "";
+  let KC = null, KJE = "", HKO = null;
   let RS = null, BUSY = false, SHM = "", WHYK = "", PU = null, PUSUB = null, PUMSG = "";
   const t = () => X[lang === "fr" ? "fr" : "nl"];
   const f = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k]);
@@ -93,6 +100,7 @@
       ".rsacc{margin-top:4px;background:#e8213f;border-color:#e8213f;color:#fff}.rsacd{margin:4px 0 0;padding:10px 14px;border-radius:14px;background:rgba(62,224,161,.12);border:1px solid rgba(62,224,161,.4);color:#7ff0bf;font-weight:700}" +
       ".board.rsb{grid-template-columns:auto minmax(0,1fr) auto}.board.rsb small{grid-column:1/-1;font:600 11px Outfit,sans-serif;color:#8fa6d6;margin-bottom:-4px}" +
       ".rsr{display:flex;align-items:center;gap:14px}.rsr svg{width:72px;height:72px;transform:rotate(-90deg);flex:none}.rsr circle{fill:none;stroke-width:8}.rsr .bg{stroke:#1e3263}.rsr .fg{stroke:var(--blue);stroke-linecap:round;stroke-dasharray:201;transition:stroke-dashoffset 1s linear}" +
+      ".rshkp{margin:0;font-size:13px;line-height:1.4;color:var(--mu,#9fb0cf)}.rshkp.bad{color:#ff8a80}.rshko{display:flex;flex-direction:column;gap:8px;padding:4px 0 12px;border-bottom:1px dashed rgba(160,182,235,.2)}.rshko b{font-size:16px}.rshko select{font:600 15px inherit;padding:11px 12px;border-radius:12px;background:#0c1630;color:#eef3fc;border:1px solid rgba(160,182,235,.3)}" +
       ".rskop{margin-top:12px;border:1px solid rgba(77,130,224,.45);background:rgba(77,130,224,.1);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}.rskh{font-size:14px}.rskm{display:flex;gap:10px;align-items:center}.rskm small{display:block;opacity:.75;font-size:12.5px}.rskm .ok{color:#3ee0a1;font-weight:700}" +
       ".rska{width:30px;height:30px;border-radius:50%;background:#4d82e0;color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}.rskb{display:flex;gap:8px;flex-wrap:wrap}.rskb .pbtn{flex:1;min-width:120px}" +
       ".rskc{font:700 44px 'IBM Plex Mono',monospace;letter-spacing:.15em;text-align:center;color:#ffc917;padding:14px 0}.rskl{display:flex;flex-direction:column;gap:6px}.rskl input{font:700 30px 'IBM Plex Mono',monospace;letter-spacing:.3em;text-align:center;padding:10px;border-radius:12px}.rske{color:#ff8a80;min-height:18px;margin:6px 0}" +
@@ -174,6 +182,14 @@
       (K && K.met.length ? "<button type='button' class='pbtn' data-rk='ko'><span>" + esc(x.kont) + "</span></button>" : "") + "</div></div>";
     return h;
   }
+  /* zelf aanhaken (geen dienst vandaag): koppelen met een code, dan een aanvraag bij de bijsturing */
+  function haakH() {
+    const x = t(), q = RS && RS.haak, K = RS && RS.kop && RS.kop[today()];
+    if (q && q.d === today() && q.st === "open") return "<div class='rskop rshk'><b class='rskh'>⏳ <span>" + esc(x.hk) + "</span></b><p class='rshkp'>" + esc(f(x.hkopen, { n: q.bnm, nr: ((q.c && !String(q.nr).startsWith(q.c) ? q.c + " " : "") + q.nr).trim(), t: hm(q.t0), s: lang === "fr" ? q.anf || q.an : q.an })) + "</p><div class='rskb'><button type='button' class='pbtn' data-rk='hw'>" + esc(x.hkw) + "</button></div></div>";
+    return "<div class='rskop rshk'><b class='rskh'>🔗 <span>" + esc(x.hk) + "</span></b>" + (q && q.d === today() && q.st === "nee" ? "<p class='rshkp bad'>" + esc(x.hknee) + "</p>" : "") + "<p class='rshkp'>" + esc(x.hks) + "</p>" +
+      "<div class='rskb'><button type='button' class='pbtn' data-rk='kj'>⌨️ <span>" + esc(x.kji) + "</span></button>" + (K && K.met.length ? "<button type='button' class='pbtn blue' data-rk='kh'>🔗 <span>" + esc(x.hka) + "</span></button>" : "") + "</div></div>";
+  }
+  function haakLoad() { HKO = null; sheetDraw(); api({ op: "haak" }).then((j) => { if (SHM !== "kh") return; HKO = j && j.ok ? j : { opties: [], err: 1 }; if (j && j.error === "heb") { shClose("rsh"); SHM = ""; toast(t().hkheb); return; } sheetDraw(); }).catch(() => { HKO = { opties: [], err: 1 }; sheetDraw(); }); }
   function acc(v) {
     if (!v || hasPend(v)) return "";
     if (v.bev) return "<p class='rsacd'>✓ <span>" + esc(t().accd) + "</span> · " + hm(v.bev.t) + "</p>";
@@ -194,7 +210,7 @@
       N.classList.add("hid"); B.classList.add("hid");
       const main = document.querySelector("main");
       if (m && !S.on) { const i0 = m.items[0]; R.innerHTML = "<div class='lh'><h2>" + esc(x.jdm) + "</h2><small>" + hm(i0.t0) + " – " + hm(m.items[m.items.length - 1].t1) + "</small></div>" + list(m) + acc(m) + bell(); R.classList.remove("hid"); main.insertBefore(R, $("fm")); }
-      else if (RS) { R.innerHTML = "<div class='lh'><h2>" + esc(x.jd) + "</h2><small>" + esc(x.none) + "</small></div>" + bell(); R.classList.remove("hid"); main.insertBefore(R, S.on ? $("ov") : $("fm")); }
+      else if (RS) { R.innerHTML = "<div class='lh'><h2>" + esc(x.jd) + "</h2><small>" + esc(x.none) + "</small></div>" + haakH() + bell(); R.classList.remove("hid"); main.insertBefore(R, S.on ? $("ov") : $("fm")); }
       else { R.innerHTML = ""; R.classList.add("hid"); }
       return;
     }
@@ -219,6 +235,8 @@
     const b = e.target.closest("[data-rk]"); if (!b || BUSY) return; const k = b.dataset.rk, v = cur();
     if (k === "push") { pushToggle(b); return; }
     if (k === "kc") { BUSY = true; b.disabled = true; api({ op: "kcode" }).then((j) => { BUSY = false; b.disabled = false; if (!j.ok) { toast(t().err); return; } KC = j; SHM = "kc"; sheetDraw(); shOpen("rsh"); }).catch(() => { BUSY = false; b.disabled = false; toast(t().err); }); return; }
+    if (k === "kh") { SHM = "kh"; shOpen("rsh"); haakLoad(); return; }
+    if (k === "hw") { BUSY = true; b.disabled = true; api({ op: "haakweg" }).then((j) => { BUSY = false; toast(j.ok ? t().hkweg : t().err); load(); }).catch(() => { BUSY = false; toast(t().err); draw(); }); return; }
     if (k === "kj") { SHM = "kj"; KJE = ""; sheetDraw(); shOpen("rsh"); setTimeout(() => { const i = $("rskji"); if (i) i.focus(); }, 60); return; }
     if (k === "ko") { BUSY = true; b.disabled = true; api({ op: "ontkop", d: today() }).then((j) => { BUSY = false; if (j.ok) { toast(t().kontd); load(); } else { toast(t().err); draw(); } }).catch(() => { BUSY = false; toast(t().err); draw(); }); return; }
     if (k === "bev") { BUSY = true; b.disabled = true; api({ op: "bev", d: b.dataset.d }).then((j) => { BUSY = false; if (j.ok) { RS.list = RS.list.map((d) => (d.d === j.dienst.d ? j.dienst : d)); if (typeof buzz === "function") buzz(30); draw(); } else { toast(t().err); load(); } }).catch(() => { BUSY = false; toast(t().err); draw(); }); return; }
@@ -229,7 +247,13 @@
   }
   function where(v) { const L = typeof curLeg === "function" ? curLeg() : null, nx = nextRit(v.items); return { st: (L && (L.off || L.at)) || S.troff || S.s0 || "", tr: (L && L.s) || S.tr || "", nx: nx ? nx.nr + " " + hm(nx.t0) : "" }; }
   function sheetDraw() {
-    const x = t(), v = cur(), H = $("rshb"); if (!H || !v) return;
+    const x = t(), v = cur(), H = $("rshb"); if (!H || (!v && !/^(kj|kc|kh)$/.test(SHM))) return;
+    if (SHM === "kh") { $("rsht").textContent = x.hk;
+      if (!HKO) { H.innerHTML = "<p class='mu'>" + esc(x.hkld) + "</p>"; return; }
+      const O = HKO.opties || [], fr = lang === "fr";
+      H.innerHTML = (O.length ? O.map((o) => "<div class='rshko'><b>" + esc(o.nm) + "</b><label class='rskl'><span>" + esc(x.hkv) + "</span><select data-hkv='" + esc(o.pid) + "'>" + o.ritten.map((r) => "<option value='" + r.van + "'>" + esc(hm(r.t0) + " · " + ((r.c && !String(r.nr).startsWith(r.c) ? r.c + " " : "") + r.nr).trim() + " · " + (fr ? r.anf || r.an : r.an) + " → " + (fr ? r.bnf || r.bn : r.bn)) + "</option>").join("") + "</select></label>" +
+        "<button type='button' class='pbtn blue w' data-khs='" + esc(o.pid) + "'>" + esc(x.hksend) + "</button></div>").join("") : "<p class='mu'>" + esc(RS && RS.kop && RS.kop[today()] && RS.kop[today()].met.length ? x.hkgeen : x.hkkop) + "</p>") +
+        "<p class='rske' id='rske' role='alert'></p><button type='button' class='pbtn w' data-rx>" + esc(x.close) + "</button>"; return; }
     const opt = (k, a) => "<button type='button' class='opt' data-rw='" + k + "'" + (WHYK === k ? " style='border-color:var(--ok)'" : "") + "><span class='ic' aria-hidden='true'>" + IC[k] + "</span><span><b>" + esc(a[0]) + "</b><small>" + esc(a[1]) + "</small></span></button>";
     if (SHM === "kc") { $("rsht").textContent = x.kcs; const left = KC ? Math.max(0, KC.exp - Date.now()) : 0;
       H.innerHTML = "<div class='rskc' aria-live='polite'>" + esc(KC && left ? KC.code.split("").join(" ") : "– – – –") + "</div><div class='lnkb'><span>" + esc(x.kgeld) + "</span></div><button type='button' class='pbtn w' data-rx>" + esc(x.close) + "</button>"; return; }
@@ -264,8 +288,13 @@
       else if (k === "here") { shClose("rsh"); SHM = ""; UEOK = true; endDienst(); }
       else { SHM = "ask"; WHYK = ""; sheetDraw(); } return; }
     if (e.target.closest("[data-kj]")) { const i = $("rskji"), c = i ? i.value.replace(/\D/g, "") : "", E = $("rske"); if (c.length !== 4) { if (E) E.textContent = t().kfout; return; }
-      api({ op: "kjoin", code: c }).then((j) => { if (j.ok) { shClose("rsh"); SHM = ""; toast(f(t().kok, { n: j.met.nm })); if (typeof buzz === "function") buzz(30); load(); return; }
+      api({ op: "kjoin", code: c }).then((j) => { if (j.ok) { toast(f(t().kok, { n: j.met.nm })); if (typeof buzz === "function") buzz(30); load();
+          if (!cur()) { SHM = "kh"; haakLoad(); } else { shClose("rsh"); SHM = ""; } return; }
         if (E) E.textContent = j.error === "zelf" ? t().kzelf : j.error === "veel" ? t().kveel : t().kfout; }).catch(() => { if (E) E.textContent = t().err; }); return; }
+    const hs = e.target.closest("[data-khs]");
+    if (hs) { const bron = hs.dataset.khs, sel = $("rshb").querySelector("[data-hkv='" + bron + "']"), E = $("rske"); hs.disabled = true;
+      api({ op: "haak", bron, van: +(sel ? sel.value : -1) }).then((j) => { hs.disabled = false; if (j.ok) { shClose("rsh"); SHM = ""; toast(t().hkok); if (typeof buzz === "function") buzz(30); load(); return; }
+        if (j.error === "heb") { shClose("rsh"); SHM = ""; toast(t().hkheb); load(); return; } if (E) E.textContent = t().err; haakLoad(); }).catch(() => { hs.disabled = false; if (E) E.textContent = t().err; }); return; }
     const b = e.target.closest("[data-rw],[data-rs]"); if (!b) return;
     if (b.dataset.rs) { send(); return; }
     WHYK = b.dataset.rw; if (WHYK === "anders") { sheetDraw(); return; } send();

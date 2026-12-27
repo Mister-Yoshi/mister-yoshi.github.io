@@ -5,6 +5,8 @@
 window.HSDE = {
 x: {
   /* Planning: ploeg laten aanhaken */
+  "Goedkeuren": "Genehmigen", "Afwijzen": "Ablehnen", "Aanvraag afgewezen.": "Anfrage abgelehnt.", "Die collega heeft intussen al een dienst.": "Dieser Kollege hat inzwischen schon einen Dienst.", "Deze aanvraag is al afgehandeld.": "Diese Anfrage ist schon erledigt.",
+  "Die rit is al vertrokken of de dienst van de collega is veranderd. Plan het zelf of wijs af.": "Diese Fahrt ist schon abgefahren oder der Dienst des Kollegen hat sich geändert. Plane selbst oder lehne ab.",
   "Aanhaken bij een collega die al dienst heeft": "Bei einem Kollegen einsteigen, der schon Dienst hat", "Collega met dienst": "Kollege mit Dienst", "Instappen vanaf": "Einsteigen ab", "Wie haakt aan": "Wer steigt ein",
   "Geen rit meer om bij aan te haken.": "Keine Fahrt mehr zum Einsteigen.", "al in dienst": "schon im Dienst", "Kies een rit en minstens één collega.": "Wähle eine Fahrt und mindestens einen Kollegen.",
   "Die rit is al vertrokken. Kies een latere.": "Diese Fahrt ist schon abgefahren. Wähle eine spätere.", "Die collega heeft geen dienst meer op deze dag.": "Dieser Kollege hat an diesem Tag keinen Dienst mehr.",
@@ -1058,6 +1060,7 @@ x: {
 "Stationssluiting":"Bahnhofsschließung","Kaartjesautomaat":"Fahrkartenautomat","Automaat":"Automat","Pendelbus":"Pendelbus","Station gesloten":"Bahnhof geschlossen","station gesloten":"Bahnhof geschlossen","Rijdt niet":"Fährt nicht","Vertraging":"Verspätung","Op tijd":"Pünktlich","Overstappen":"Umsteigen","overstap":"Umstieg","overstappen":"Umstiege","Rechtstreeks":"Direkt","Geldig":"Gültig","Ongeldig":"Ungültig","Verlopen":"Abgelaufen","Volwassene":"Erwachsener","Kind":"Kind","Senior":"Senior","Enkele reis":"Einfache Fahrt","Retour":"Hin und zurück","Dagkaart":"Tageskarte"
 },
 p: [
+[/^Wil aanhaken bij (.+) vanaf (.+) om (\d\d:\d\d) in (.+) \(gekoppeld met een code, heeft vandaag geen dienst\)$/,"Will bei $1 ab $2 um $3 in $4 einsteigen (per Code gekoppelt, heute kein Dienst)"],[/^(.+) haakt aan bij (.+) en is gekoppeld\. De dienst staat in HS In dienst\.$/,"$1 steigt bei $2 ein und ist gekoppelt. Der Dienst steht in HE Im Dienst."],
 [/^Laten aanhaken bij (.+)$/,"Bei $1 einsteigen lassen"],[/^dienst (\d\d:\d\d)–(\d\d:\d\d)$/,"Dienst $1–$2"],[/^(\d+) aangehaakt bij (.+) en gekoppeld(.*)\.$/,"$1 bei $2 eingestiegen und gekoppelt$3."],
   [/^🔒 (.+) is gesloten\. Treinen stoppen er niet; de pendelbus naar (.+) sluit aan op elke trein\.$/, "🔒 $1 ist geschlossen. Die Züge halten dort nicht; der Pendelbus nach $2 hat Anschluss an jeden Zug."], [/^🔒 (.+) is gesloten\. Treinen stoppen er niet; reis via een ander station\.$/, "🔒 $1 ist geschlossen. Die Züge halten dort nicht; reisen Sie über einen anderen Bahnhof."],
   [/^Opslag (\d+)% van de daglimiet · minuutklok (\d\d:\d\d) · bijgewerkt (\d\d:\d\d)$/, "Speicher $1 % des Tageslimits · Minutentakt $2 · aktualisiert $3"], [/^Daglimieten \(gratis plan, nieuwe dag om (\d\d:\d\d)\)$/, "Tageslimits (Gratis-Tarif, neuer Tag um $1)"],

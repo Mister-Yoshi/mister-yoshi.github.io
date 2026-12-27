@@ -37,6 +37,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await kern({ op: "mset", k: "hspers", key: "HS-103", val: { nm: "Sara Vos", fn: "co", tr: 1 } });
   await kern({ op: "mset", k: "hspers", key: "HS-104", val: { nm: "Tom Kees", fn: "co", tr: 1 } });
   await kern({ op: "mset", k: "hspers", key: "HS-105", val: { nm: "Noor Haak", fn: "co", tr: 1 } });
+  await kern({ op: "mset", k: "hspers", key: "HS-109", val: { nm: "Ali Vraag", fn: "co", tr: 1 } });
   const P103 = (await kern({ op: "sesNew", via: "pin", pid: "HS-103", role: "pers" })).token, P104 = (await kern({ op: "sesNew", via: "pin", pid: "HS-104", role: "pers" })).token;
   const api = async (tok, b) => (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify(Object.assign({ token: tok }, b)) }), env, wctx)).json();
   const td = new Date(), today = td.getFullYear() + "-" + String(td.getMonth() + 1).padStart(2, "0") + "-" + String(td.getDate()).padStart(2, "0"), now = Date.now(), min = 6e4;
@@ -107,6 +108,25 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   const lh = await api(ADM, { op: "list", d: today }), vh = lh.list.find((v) => v.pid === "HS-105");
   ok(vh && vh.items.length === 1 && vh.items[0].nr === "2312" && vh.beg.an === "Rutledge" && lh.kop.some((g) => g.p.includes("HS-102") && g.p.includes("HS-105")), "Noor rijdt vanaf 2312 mee, aanmelden in Rutledge, gekoppeld met Jules");
   if (process.env.SHOT) await A.screenshot({ path: "/tmp/kop-haak.png" });
+  // D. zelf aanhaken: Ali (geen dienst) koppelt met de code van Jules en vraagt de bijsturing; de beheerder keurt goed
+  const P109 = (await kern({ op: "sesNew", via: "pin", pid: "HS-109", role: "pers" })).token;
+  const lsAli = JSON.stringify({ S: { on: false, nr: "HS-109", nm: "Ali Vraag", fn: 1, log: [] }, lang: "nl", rev: 1 });
+  const AL = await page(P109, "pers", { width: 390, height: 844 }, lsAli); await AL.goto(base + "hs_in_dienst.html"); await AL.waitForSelector("#rs .rshk", { timeout: 8000 });
+  ok(/Aanhaken bij een collega/.test(await AL.textContent("#rs .rshk")) && (await AL.locator("#rs .rshk [data-rk=kh]").count()) === 0, "zonder dienst: blok Aanhaken met Code invoeren");
+  const jc = (await api(P102, { op: "kcode" })).code;
+  await AL.click("#rs .rshk [data-rk=kj]"); await AL.fill("#rskji", jc); await AL.click("[data-kj]"); await AL.waitForSelector("[data-khs]", { timeout: 8000 });
+  ok((await AL.locator("[data-hkv='HS-102'] option").count()) === 2 && /2310/.test(await AL.textContent("[data-hkv='HS-102']")) && /2312/.test(await AL.textContent("[data-hkv='HS-102']")), "na de code: kies bij welke rit van Jules je instapt (2310 of 2312)");
+  if (process.env.SHOT) await AL.screenshot({ path: "/tmp/haak-vraag.png" });
+  await AL.selectOption("[data-hkv='HS-102']", "1"); await AL.click("[data-khs='HS-102']"); await AL.waitForTimeout(900);
+  ok(/Aanvraag verstuurd: aanhaken bij Jules M\. vanaf 2312/.test(await AL.textContent("#rs")), "HS In dienst: aanvraag verstuurd, wacht op de bijsturing");
+  if (process.env.SHOT) await AL.screenshot({ path: "/tmp/haak-wacht.png", fullPage: true });
+  await A.reload(); await A.waitForTimeout(1200); await A.evaluate(() => HSPlanning.open()); await A.waitForSelector("#pld .plhq", { timeout: 8000 });
+  ok(/Ali V|Ali Vraag/.test(await A.textContent("#pld .plhq")) && /Wil aanhaken bij Jules M\. vanaf 2312/.test(await A.textContent("#pld .plhq")), "Planning: aanvraag in Wacht op jou");
+  if (process.env.SHOT) await A.screenshot({ path: "/tmp/haak-planning.png" });
+  await A.click("#pld [data-hok='HS-109']"); await A.waitForTimeout(800);
+  ok(/haakt aan bij Jules M\./.test(await A.textContent("#pld .abmsg")) && (await A.locator("#pld .plhq").count()) === 0, "goedgekeurd, uit de postbak");
+  await AL.reload(); await AL.waitForSelector("#rs .rskop", { timeout: 8000 });
+  ok(/2312/.test(await AL.textContent("#rs")) && /Jules M\./.test(await AL.textContent("#rs .rskop")) && (await AL.locator("#rs .rshk").count()) === 0, "HS In dienst: Ali heeft nu de dienst vanaf 2312, samen met Jules");
   ok(!errs.length, "geen fouten " + errs.join(" | "));
   await browser.close(); srv.close();
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);

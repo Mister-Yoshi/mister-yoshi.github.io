@@ -5,7 +5,7 @@
    Nodig op de pagina: hs.js (T, esc, HS.logo), $, L, TOK, unl en TRAIN_API. Gebruikt de vormgeving van de andere vensters (ab*). */
 (function () {
   "use strict";
-  var KOP = [], KPICK = "", PLG = null, PLGE = null, PLGP = null, PLH = { bron: "", van: -1 };
+  var HAAK = [], KOP = [], KPICK = "", PLG = null, PLGE = null, PLGP = null, PLH = { bron: "", van: -1 };
   var DAY = "", LIST = null, INBOX = [], NOW = 0, PERS = null, VIEW = "ov", ED = null, ADD = null, MSG = "", BAD = false, ARM = 0, OPENLOG = {}, NETP = null, POLL = 0;
   var FN = { mc: ["Machinist", "Conducteur de train"], co: ["Conducteur", "Chef de train"], st: ["Stationsmedewerker", "Employé de gare"], vl: ["Verkeersleiding", "Régulation"], kt: ["Kantoor", "Bureau"], ov: ["Overig", "Autre"] };
   var WHY = { rit: ["haalt de volgende rit niet", "ne peut pas assurer le prochain train"], uitval: ["trein valt uit of rijdt niet verder", "train supprimé ou limité"], mat: ["probleem met het materieel", "problème de matériel"], stop: ["moet eerder stoppen", "doit arrêter plus tôt"], tijd: ["al over de diensttijd", "dépasse déjà son temps de service"], bevoegd: ["niet bevoegd voor dit materieel of deze lijn", "pas habilité pour ce matériel ou cette ligne"], anders: ["anders", "autre"] };
@@ -139,8 +139,8 @@
     if (!LIST) draw();
     return api({ op: "list", d: DAY }).then(function (j) {
       if (!j.ok) { MSG = errTx(j); BAD = true; LIST = LIST || []; draw(); return; }
-      LIST = j.list || []; INBOX = j.inbox || []; KOP = j.kop || []; NOW = j.now || Date.now(); if (VIEW === "ov" || (VIEW === "ed" && ED && !ED.had)) draw();
-      if (window.dzRooster) dzRooster(INBOX);
+      LIST = j.list || []; INBOX = j.inbox || []; HAAK = j.haak || []; KOP = j.kop || []; NOW = j.now || Date.now(); if (VIEW === "ov" || (VIEW === "ed" && ED && !ED.had)) draw();
+      if (window.dzRooster) dzRooster(INBOX.concat(HAAK.map(function (q) { return { pid: q.pid, d: q.d, nm: q.nm, req: { st: "open" }, haakq: 1 }; })));
     }).catch(function () { MSG = W("Geen verbinding met de Worker.", "Pas de connexion avec le Worker."); BAD = true; LIST = LIST || []; draw(); });
   }
   function pers() {
@@ -278,6 +278,14 @@
       return x + '</div>'; }).join("") + '</div>';
     return h;
   }
+  function haakClick(ds, b) {
+    if (ds.hok || ds.hnee) { var hpid = ds.hok || ds.hnee, hq = HAAK.filter(function (q) { return q.pid === hpid; })[0]; b.disabled = true;
+      api({ op: "haakok", pid: hpid, ok: !!ds.hok }).then(function (j) { BAD = !j.ok;
+        MSG = j.ok ? (j.st === "ok" ? W((hq ? hq.nm : hpid) + " haakt aan bij " + (hq ? hq.bnm : "") + " en is gekoppeld. De dienst staat in HS In dienst.", (hq ? hq.nm : hpid) + " rejoint " + (hq ? hq.bnm : "") + " et est associé. Le service est dans CFH En service.") : W("Aanvraag afgewezen.", "Demande refusée."))
+          : j.error === "voorbij" ? W("Die rit is al vertrokken of de dienst van de collega is veranderd. Plan het zelf of wijs af.", "Ce train est parti ou le service du collègue a changé. Planifie-le toi-même ou refuse.") : j.error === "heb" ? W("Die collega heeft intussen al een dienst.", "Ce collègue a déjà un service entre-temps.") : j.error === "al" ? W("Deze aanvraag is al afgehandeld.", "Cette demande a déjà été traitée.") : errTx(j);
+        LIST = null; load(); draw(); }); return true; }
+    return false;
+  }
   function plgClick(ds, b) {
     if (ds.plgback) { VIEW = "ov"; PLGE = null; MSG = ""; draw(); return true; }
     if (ds.plgnew) { PLGE = { id: "", nm: "", leden: [] }; draw(); return true; }
@@ -310,6 +318,9 @@
     var IN = INBOX.map(function (v) { var s = state(v); if (!s || s[0] === "g" || s[0] === "b") return ""; var q = v.req && v.req.st === "open";
       return '<div class="plq ' + (s[0] === "y" ? "y" : "r") + '"><span class="ic"><span>' + (q ? "!" : s[0] === "y" ? "?" : "×") + '</span></span><span><b>' + esc(v.nm) + ' · ' + esc(v.pid) + '</b><small>' + esc(s[1]) + (q && v.req.wh && v.req.wh.st ? ' · ' + esc(W("nu: ", "maintenant : ") + v.req.wh.st + (v.req.wh.tr ? " · " + v.req.wh.tr : "")) : '') + '</small></span>' +
         '<span class="qa"><button type="button" class="' + (q ? "abnew" : "") + '" data-ed="' + esc(v.pid) + '" data-d="' + esc(v.d) + '">' + esc(W("Bijsturen", "Réguler")) + '</button>' + (q ? '<button type="button" data-keep="' + esc(v.pid) + '" data-d="' + esc(v.d) + '">' + esc(W("Geen wijziging", "Pas de changement")) + '</button>' : '') + '</span></div>'; }).join("");
+    IN += HAAK.map(function (q) { var nr = ((q.c && String(q.nr).indexOf(q.c) !== 0 ? q.c + " " : "") + q.nr).trim();
+      return '<div class="plq y plhq"><span class="ic"><span>🔗</span></span><span><b>' + esc(q.nm) + ' · ' + esc(q.pid) + '</b><small>' + esc(W("Wil aanhaken bij " + q.bnm + " vanaf " + nr + " om " + hm(q.t0) + " in " + q.an + " (gekoppeld met een code, heeft vandaag geen dienst)", "Veut rejoindre " + q.bnm + " à partir du " + nr + " à " + hm(q.t0) + " à " + (q.anf || q.an) + " (associé par code, pas de service aujourd’hui)")) + '</small></span>' +
+        '<span class="qa"><button type="button" class="abnew" data-hok="' + esc(q.pid) + '">' + esc(W("Goedkeuren", "Accepter")) + '</button><button type="button" data-hnee="' + esc(q.pid) + '">' + esc(W("Afwijzen", "Refuser")) + '</button></span></div>'; }).join("");
     if (IN) h += '<section class="plin" aria-label="' + esc(W("Postbak", "À traiter")) + '"><h4>' + esc(W("Wacht op jou (vandaag)", "En attente (aujourd’hui)")) + '</h4>' + IN + '</section>';
     if (LIST === null) return h + '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>';
     var L = LIST.slice().sort(function (a, b) { return (a.vrij ? 1 : 0) - (b.vrij ? 1 : 0) || ((a.items[0] || {}).t0 || 0) - ((b.items[0] || {}).t0 || 0); });
@@ -550,6 +561,7 @@
     if (ds.new) { if (ADM()) { if (TPD && ds.tpd) TPD.pick = tpDay(); edit("", TPD && ds.tpd ? TPD.pick : DAY >= today() ? DAY : today()); if (TPD && ds.tpd) { ADD.k = "tp"; draw(); } } return; }
     if (ds.ed) { edit(ds.ed, ds.d); return; }
     if (ds.log) { OPENLOG[ds.log] = !OPENLOG[ds.log]; draw(); return; }
+    if ((ds.hok || ds.hnee) && haakClick(ds, b)) return;
     if (VIEW === "plg" && plgClick(ds, b)) return;
     if (ds.ploegen) { VIEW = "plg"; MSG = ""; PLGE = null; PLGP = null; pers(); plgLoad(); draw(); return; }
     if (ds.kpick !== undefined) { KPICK = ds.kpick; draw(); return; }
