@@ -16,7 +16,7 @@ const NJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url(), J = (x) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(x) });
     if (/fonts\.(googleapis|gstatic)/.test(u)) return r.fulfill({ status: 200, contentType: "text/css", body: "" });
     if (!/workers\.dev/.test(u)) return r.fulfill({ status: 200, contentType: "text/plain", body: "" });
-    if (/stations=1/.test(u)) return J({ stations: [{ c: "ASN", n: "Assen", l: "NL" }, { c: "ASD", n: "Amsterdam Centraal", l: "NL" }, { c: "ZL", n: "Zwolle", l: "NL" }, { c: "ANTW", n: "Antwerpen-Centraal", l: "B" }] });
+    if (/stations=1/.test(u)) return J({ stations: [{ c: "ASN", n: "Assen", l: "NL" }, { c: "ASD", n: "Amsterdam Centraal", l: "NL" }, { c: "ZL", n: "Zwolle", l: "NL" }, { c: "ANTW", n: "Antwerpen-Centraal", l: "B" }].concat(Array.from({ length: 24 }, (_, i) => ({ c: "B" + i, n: "Beekdorp " + String(i + 1).padStart(2, "0"), l: "NL" }))) });
     if (/hsnet=/.test(u)) return J({ ok: true, net: NET }); if (/hsstatus/.test(u)) return J({ ok: true, status: { type: "operationeel", nl: "", fr: "" } }); return J({ ok: true }); });
   const p = await ctx.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message));
   await p.goto(base + "hs_tv.html?app=1"); await p.waitForSelector("[data-st]");
@@ -49,6 +49,16 @@ const NJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json
   ok(await foc() === "go", "kiesscherm opent met de focus op Start");
   /* opstarten met de tv: meteen het laatste bord */
   await p.goto(base + "hs_tv.html?app=1&boot=1"); await p.waitForURL(/hs_reisinformatie\.html/); ok(/tv=1/.test(p.url()) && /m=pq/.test(p.url()), "boot=1 met automatisch starten: meteen het laatste bord");
+  /* lange lijst: de lijst schuift mee met de markering */
+  { await p.goto(base + "hs_tv.html?app=1"); await p.waitForSelector("[data-k]"); await p.click('[data-k="ns"]'); await p.waitForSelector('[data-ab="B"]');
+    const big = { best: "B", n: 24 };
+    await p.click('[data-ab="' + big.best + '"]'); await p.waitForTimeout(100);
+    for (let i = 0; i < big.n - 1; i++) await k("ArrowDown"); await p.waitForTimeout(300);
+    const v = await p.evaluate(() => { const f = document.querySelector("[data-st].f"), box = document.querySelector(".sts"), r = f.getBoundingClientRect(), b = box.getBoundingClientRect(); return { inside: r.top >= b.top - 1 && r.bottom <= b.bottom + 1, last: f === [...document.querySelectorAll("[data-st]")].pop(), up: box.classList.contains("mu") }; });
+    ok(big.n > 6 && v.last && v.inside && v.up, "lange lijst (" + big.best + ", " + big.n + " stations): ▼ tot het laatste station, het blijft in beeld en ▲ geeft aan dat er meer boven staat");
+    for (let i = 0; i < big.n - 1; i++) await k("ArrowUp"); await p.waitForTimeout(300);
+    const v2 = await p.evaluate(() => { const box = document.querySelector(".sts"); return { mu: box.classList.contains("mu"), mo: box.classList.contains("mo"), t: document.getElementById("st").style.transform }; });
+    ok(!v2.mu && v2.mo, "terug bovenaan: ▼ geeft aan dat er meer onder staat"); }
   /* NS-stations: echte NS-borden */
   await p.goto(base + "hs_tv.html?app=1"); await p.waitForSelector("[data-k]");
   await p.click('[data-k="ns"]'); await p.waitForSelector('[data-ab="A"]');

@@ -19,8 +19,8 @@ body{background:radial-gradient(120% 90% at 30% 0%,#14234a,var(--bg) 70%);color:
 .cols{display:grid;grid-template-columns:28rem 1fr;gap:2.6rem;height:calc(100vh - 8.6rem)}
 .lab{font-size:1.15rem;color:var(--mu);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:.8rem}
 .nt{margin:0 0 .8rem}.nt .ch{font-size:1.25rem;padding:.45rem 1.3rem}.abc{display:grid;grid-template-columns:repeat(7,1fr);gap:.4rem;margin-bottom:1rem}.ab{font:800 1.45rem Outfit,sans-serif;height:2.9rem;border-radius:.6rem;background:rgba(255,255,255,.06);color:var(--ink);border:.15rem solid transparent}.ab[aria-pressed=true]{background:var(--blue)}.ab.f{background:var(--yel);color:var(--bg);outline:none}
-.sts{overflow:hidden;height:calc(100% - 2.2rem - var(--abh,0px));position:relative}.sts ul{list-style:none;padding:0;transition:transform .15s}
-.st{font-size:1.75rem;font-weight:700;padding:.75rem 1.2rem;border-radius:.8rem;margin-bottom:.45rem;background:rgba(255,255,255,.04);border:.15rem solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cols>.lc{display:flex;flex-direction:column;min-height:0}.sts{overflow:hidden;flex:1;min-height:0;position:relative}.sts.mo::after{content:"▼";position:absolute;left:0;right:0;bottom:0;height:3.2rem;display:flex;align-items:flex-end;justify-content:center;padding-bottom:.2rem;font-size:1.2rem;color:var(--mu);background:linear-gradient(transparent,var(--bg) 85%);pointer-events:none}.sts.mu::before{content:"▲";position:absolute;left:0;right:0;top:0;height:2.6rem;z-index:1;display:flex;justify-content:center;font-size:1.2rem;color:var(--mu);background:linear-gradient(var(--bg) 15%,transparent);pointer-events:none}.sts ul{list-style:none;padding:0;transition:transform .15s}
+.st{font-size:1.55rem;font-weight:700;padding:.55rem 1.2rem;border-radius:.8rem;margin-bottom:.35rem;background:rgba(255,255,255,.04);border:.15rem solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st small{display:block;font-size:1.05rem;font-weight:600;opacity:.7}
 .st[aria-pressed=true]{background:rgba(255,201,23,.16);border-color:rgba(255,201,23,.5)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
@@ -45,7 +45,7 @@ body{background:radial-gradient(120% 90% at 30% 0%,#14234a,var(--bg) 70%);color:
 <body>
 <div class="hd"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg><h1 id="tt">Reisinformatie op tv</h1><span class="clk" id="clk"></span></div>
 <div class="cols">
-  <div><div class="lab" id="ls">Station</div><div class="row nt" id="nt"></div><div class="abc" id="abc"></div><div class="sts"><ul id="st"><li class="msg" id="ld">Laden…</li></ul></div></div>
+  <div class="lc"><div class="lab" id="ls">Station</div><div class="row nt" id="nt"></div><div class="abc" id="abc"></div><div class="sts"><ul id="st"><li class="msg" id="ld">Laden…</li></ul></div></div>
   <div>
     <div class="lab" id="lb">Bord</div>
     <div class="tiles" id="bd"></div>
@@ -90,9 +90,9 @@ function draw(){
   var LS={};LL.forEach(function(s){LS[ltr(s)]=1});var LK=Object.keys(LS).sort();
   if(!AB||!LS[AB]){var cs=SID&&LL.find(function(s){return s.id===SID});AB=cs?ltr(cs):(LK[0]||"")}
   $("abc").innerHTML=LK.map(function(l){return '<button type="button" class="ab" data-nav data-ab="'+esc(l)+'" aria-pressed="'+(l===AB)+'">'+esc(l)+'</button>'}).join("");
-  document.documentElement.style.setProperty("--abh",($("abc").offsetHeight+$("nt").offsetHeight+22)+"px");
   var SL=LL.filter(function(s){return ltr(s)===AB}).sort(function(a,b){return stName(a).localeCompare(stName(b))});
   if(LL.length)$("st").innerHTML=SL.map(function(s){return '<li class="st" data-nav data-st="'+esc(s.id)+'" aria-pressed="'+(s.id===SID)+'">'+esc(stName(s))+(s.nf&&s.nf!==s.n?'<small>'+esc(ul()==="fr"?s.n:s.nf)+'</small>':'')+'</li>'}).join("");
+  if(LL.length&&$("st").dataset.ab!==AB+C.k){$("st").dataset.ab=AB+C.k;$("st").style.transform=""}setTimeout(function(){stScroll(document.querySelector("[data-st].f"))},0);
   var M=[["ov",'<div class="mini"><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i></div>'],["pq",'<div class="mini pq"><span class="c"></span><span class="b"></span></div>'],["in",'<div class="mini in"><i></i></div>'],["dm",'<div class="mini dm">20:00 ▸</div>']];
   $("bd").innerHTML=M.map(function(m){return '<button type="button" class="tile" data-nav data-m="'+m[0]+'" aria-pressed="'+(C.m===m[0])+'">'+m[1]+esc(x[m[0]][0])+'<small>'+esc(x[m[0]][1])+'</small></button>'}).join("");
   /* perronbord: welk spoor (zoals het station in HS Net heeft) */
@@ -108,8 +108,11 @@ function draw(){
 }
 function sel(e){if(e.hasAttribute("data-tm"))return "[data-tm]";if(e.hasAttribute("data-tp"))return "[data-tp]";var a=["st","ab","k","m","t","l"];for(var i=0;i<a.length;i++)if(e.dataset[a[i]]!=null)return "[data-"+a[i]+'="'+e.dataset[a[i]]+'"]';return e.hasAttribute("data-au")?"[data-au]":e.hasAttribute("data-go")?"[data-go]":null}
 function focus(e,quiet){document.querySelectorAll(".f").forEach(function(o){o.classList.remove("f")});e.classList.add("f");FOC=sel(e);
-  if(e.dataset.st){var ul0=$("st"),box=ul0.parentNode,y=e.offsetTop,h=box.clientHeight,cur=-(parseFloat((ul0.style.transform||"").replace(/[^-\d.]/g,""))||0);
-    if(y<cur)cur=y;else if(y+e.offsetHeight>cur+h)cur=y+e.offsetHeight-h;ul0.style.transform="translateY("+(-cur)+"px)"}}
+  if(e.dataset.st)stScroll(e)}
+/* de stationslijst schuift mee met de markering (één station marge), met ▲ ▼ als er meer is */
+function stScroll(e){var ul0=$("st"),box=ul0.parentNode,h=box.clientHeight,H=ul0.scrollHeight,cur=-(parseFloat((ul0.style.transform||"").replace(/[^-\d.]/g,""))||0);
+  if(e){var y=e.offsetTop,eh=e.offsetHeight,m=eh+6;if(y-m<cur)cur=Math.max(0,y-m);else if(y+eh+m>cur+h)cur=y+eh+m-h}
+  cur=Math.max(0,Math.min(cur,Math.max(0,H-h)));ul0.style.transform="translateY("+(-cur)+"px)";box.classList.toggle("mu",cur>2);box.classList.toggle("mo",cur+h<H-2)}
 /* ruimtelijk navigeren met de pijltjes: het dichtstbijzijnde knopje in die richting */
 function move(dir){
   var cur=document.querySelector(".f");if(!cur){var g=document.querySelector("[data-nav]");if(g)focus(g);return}
