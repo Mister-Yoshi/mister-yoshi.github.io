@@ -48,4 +48,8 @@
     <string name="sync_ok">⇅ gelijk met telefoon</string>
     <string name="sync_wait">⏳ %1$d acties wachten</string>
     <string name="sync_none">⇅ nog niet gelijk</string>
+    <string name="nx">Volgende</string>
+    <string name="nx_x">rijdt niet</string>
+    <string name="nx_bus">🚌 Vervangende bus %1$s</string>
+    <string name="nx_sp">spoor %1$s</string>
 </resources>

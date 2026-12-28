@@ -23,6 +23,9 @@ data class LogItem(
     val w: String = "",
 )
 
+/** Volgende rit met zijn stand, gezet door de telefoon (HS Net of NS live): k = ok, dl (vertraging d min), x (rijdt niet), nd (geen live data). */
+data class Next(val t: Long = 0L, val l: String = "", val to: String = "", val k: String = "", val d: Int = 0, val sp: String = "", val bus: String = "")
+
 /** De dienst, zoals de webapp: S = {on, t, s0, log, p, pt, nr, nm, fn, tr, troff, x, e, c, del}. Log: nieuwste eerst. */
 data class Dienst(
     val on: Boolean = false,
@@ -42,6 +45,7 @@ data class Dienst(
     val e: Long = 0L,
     val c: Map<String, Long> = emptyMap(),
     val del: List<String> = emptyList(),
+    val nx: Next? = null,
 ) {
     fun worked(now: Long): Long {
         if (!on) return 0L
@@ -87,6 +91,7 @@ object DienstJson {
             .put("on", d.on).put("t", d.start).put("s0", d.station).put("p", d.pauseStart).put("pt", d.pausedTotal)
             .put("nr", d.nr).put("nm", d.nm).put("fn", d.fn).put("tr", d.tr).put("troff", d.troff).put("x", d.x).put("e", d.e)
             .put("c", c).put("del", del).put("log", arr)
+            .put("nx", d.nx?.let { JSONObject().put("t", it.t).put("l", it.l).put("to", it.to).put("k", it.k).put("d", it.d).put("sp", it.sp).put("bus", it.bus) } ?: JSONObject.NULL)
     }
 
     fun fromJson(o: JSONObject, lastSummary: String = ""): Dienst {
@@ -109,6 +114,7 @@ object DienstJson {
             pausedTotal = log.sumOf { it.pause }, log = log, lastSummary = lastSummary,
             nr = o.optString("nr"), nm = o.optString("nm"), fn = o.optInt("fn"), tr = o.optString("tr"), troff = o.optString("troff"),
             x = o.optLong("x"), e = o.optLong("e"), c = c, del = del,
+            nx = o.optJSONObject("nx")?.let { Next(it.optLong("t"), it.optString("l"), it.optString("to"), it.optString("k"), it.optInt("d"), it.optString("sp"), it.optString("bus")) },
         )
     }
 }
@@ -158,6 +164,8 @@ class Store(private val ctx: Context) {
     fun unpair() { prefs.edit().remove("tok").remove("pid").remove("pnm").putInt("pend", 0).putLong("ok", 0L).apply() }
     fun pending(): Int = prefs.getInt("pend", 0)
     fun lastOk(): Long = prefs.getLong("ok", 0L)
+    fun buzzed(): String = prefs.getString("nxv", "") ?: ""
+    fun setBuzzed(k: String) { prefs.edit().putString("nxv", k).apply() }
     fun synced(at: Long) { prefs.edit().putInt("pend", 0).putLong("ok", at).apply() }
 
     fun recentStations(): List<String> =

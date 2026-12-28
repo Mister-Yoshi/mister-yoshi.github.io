@@ -136,7 +136,7 @@
   function li(i, cls, tag) {
     const x = t(), sub = isRit(i) ? esc(nm(i) + " → " + nm(i, true)) + (i.sp ? " · <span>" + esc((i.bt ? (lang === "fr" ? "quai" : "perron") : x.sp) + " " + i.sp) + "</span>" : "") + (i.k === "ps" || i.pg ? " · <span>" + esc(i.bt ? (lang === "fr" ? "en voyageur" : "als reiziger") : x.meers) + "</span>" : "") + (i.k === "ns" && i.mat ? " · " + esc(i.mat) : "") : i.k === "pz" ? esc((nm(i) ? nm(i) + " · " : "") + Math.round((i.t1 - i.t0) / 6e4) + " min") : esc(nm(i)) + " · <span>" + esc(x.tot + " " + hm(i.t1)) + "</span>";
     const ti = isRit(i) ? i.bt ? ritLab(i) : (i.c && i.c !== "HST" ? i.c + " " : i.c === "HST" ? (lang === "fr" ? "TGV " : "HST ") : "") + i.nr : i.k === "pz" ? x.pz : x.res;
-    return "<li class='" + cls + (i.k === "ps" ? " ps" : i.bt ? " nsr btr" : i.k === "ns" ? " nsr" : "") + "'><b>" + esc(ti) + (i.k === "ps" || i.pg ? "<span class='pt'>" + esc(x.meer) + "</span>" : "") + (i.k === "ns" ? "<span class='pt nst' title='" + esc(i.op || "") + "'>" + esc(opTag(i)) + "</span>" : "") + (tag ? "<span class='nk'>" + esc(tag) + "</span>" : "") + "</b><small>" + sub + "</small><span class='tm'>" + hm(i.t0) + "</span></li>";
+    return "<li class='" + cls + (i.k === "ps" ? " ps" : i.bt ? " nsr btr" : i.k === "ns" ? " nsr" : "") + "'><b>" + esc(ti) + (i.k === "ps" || i.pg ? "<span class='pt'>" + esc(x.meer) + "</span>" : "") + (i.k === "ns" ? "<span class='pt nst' title='" + esc(i.op || "") + "'>" + esc(opTag(i)) + "</span>" : "") + (tag ? "<span class='nk'>" + esc(tag) + "</span>" : "") + (window.HSRitStatus && cls.indexOf("old") < 0 ? HSRitStatus.lab(i) : "") + "</b><small>" + sub + (window.HSRitStatus && cls.indexOf("old") < 0 && HSRitStatus.why(i) ? "<span class='rsw'>" + esc(HSRitStatus.why(i)) + "</span>" : "") + "</small><span class='tm'>" + hm(i.t0) + "</span></li>";
   }
   function list(v) {
     const now = Date.now(), J = JSON.stringify, chg = hasPend(v), cur = v.items, nw = chg ? v.pend.items : cur, oldS = cur.map(J), nwS = nw.map(J), nx = nextRit(cur);
@@ -220,7 +220,7 @@
     }
     const nh = note(v); N.innerHTML = nh; N.classList.toggle("hid", !nh);
     const I = v.items, nx = nextRit(I), qo = v.req && v.req.st === "open";
-    R.innerHTML = "<div class='lh'><h2>" + esc(x.jd) + "</h2><small>" + hm(v.beg ? v.beg.t : I[0].t0) + " – " + hm(v.end ? v.end.t : I[I.length - 1].t1) + " · <span>" + esc(x.by) + "</span></small></div>" + list(v) + acc(v) + kopH(v) +
+    R.innerHTML = (window.HSRitStatus && !(qo && Date.now() <= v.req.fb) ? HSRitStatus.alert(nx) : "") + "<div class='lh'><h2>" + esc(x.jd) + "</h2><small>" + hm(v.beg ? v.beg.t : I[0].t0) + " – " + hm(v.end ? v.end.t : I[I.length - 1].t1) + " · <span>" + esc(x.by) + "</span></small></div>" + list(v) + acc(v) + kopH(v) +
       (qo && Date.now() <= v.req.fb ? "" : "<button type='button' class='pbtn w' data-rk='ask'><span aria-hidden='true'>🔁</span> <span>" + esc(x.ask) + "</span></button>") + bell();
     R.classList.remove("hid");
     // dienst nog niet begonnen: hij staat dan bovenaan, anders onder de dienstkaart
@@ -232,6 +232,7 @@
     else B.classList.add("hid");
     if (!S.on && I[0] && $("s0") && !$("s0").value && document.activeElement !== $("s0")) { const i0 = I.find((i) => i.k === "rit") || I[0]; $("s0").value = v.beg ? bn(v.beg) : nm(i0); }
     if (SHM === "sent") sheetDraw();
+    if (window.HSRitStatus && S.on) { const b = HSRitStatus.brief(nx), o = JSON.stringify(S.nx || null), n = JSON.stringify(b); if (o !== n) { S.nx = b; try { save(); } catch (e) {} } }
   }
 
   /* ---------- acties ---------- */

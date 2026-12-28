@@ -1797,12 +1797,13 @@ async function dcPost(env, msg) {
    c = per veld de tijd van de laatste wijziging (zet hs-dienst.js / het horloge), log-regels hebben een id i en wijzigtijd m, del = weggehaalde ids.
    Een dienst heet K = t (in dienst) of x (afgelopen dienst, met eindtijd e). Een nieuwere dienst wint; bij dezelfde dienst wint per veld de
    jongste wijziging en worden de logs samengevoegd (niets dubbel, weggehaalde regels blijven weg). Geen verzonnen gegevens: alleen wat de toestellen sturen. */
-const DS_F = ["on", "t", "nr", "nm", "fn", "s0", "p", "tr", "troff", "x", "e"];
+const DS_F = ["on", "t", "nr", "nm", "fn", "s0", "p", "tr", "troff", "x", "e", "nx"]; /* nx = volgende rit met zijn stand (alleen de telefoon schrijft hem, voor het horloge) */
 const dsK = (S) => (S && (S.on ? +S.t : +S.x)) || 0;
 function dsClean(S, src) {
   if (!S || typeof S !== "object") return null;
   const tx = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n), num = (v) => (Number.isFinite(+v) && +v > 0 ? Math.round(+v) : 0);
   const o = { on: !!S.on, t: num(S.t), nr: tx(S.nr, 12), nm: tx(S.nm, 60), fn: Math.max(0, Math.min(9, +S.fn || 0)), s0: tx(S.s0, 60), p: num(S.p), tr: tx(S.tr, 40), troff: tx(S.troff, 60), x: num(S.x), e: num(S.e), c: {}, del: [], log: [] };
+  if (S.nx && typeof S.nx === "object") o.nx = { t: num(S.nx.t), l: tx(S.nx.l, 30), to: tx(S.nx.to, 60), k: /^(ok|dl|x|nd)$/.test(S.nx.k) ? S.nx.k : "", d: Math.max(0, Math.min(999, Math.round(+S.nx.d || 0))), sp: tx(S.nx.sp, 8), bus: tx(S.nx.bus, 5) }; else o.nx = null;
   const C = S.c && typeof S.c === "object" ? S.c : {}; for (const f of DS_F) if (num(C[f])) o.c[f] = num(C[f]);
   if (Array.isArray(S.del)) o.del = [...new Set(S.del.map((x) => tx(x, 16)).filter(Boolean))].slice(-300);
   if (Array.isArray(S.log)) for (const x of S.log.slice(-300)) { if (!x || typeof x !== "object" || !num(x.t)) continue;

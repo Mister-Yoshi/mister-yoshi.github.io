@@ -45,6 +45,14 @@ object Sync {
         if (tok.isNotEmpty()) Thread { try { post(JSONObject().put("op", "los").put("token", tok)) } catch (_: Exception) {} }.start()
     }
 
+    private fun buzz(ctx: Context) {
+        try {
+            val v = if (android.os.Build.VERSION.SDK_INT >= 31) (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager).defaultVibrator
+            else @Suppress("DEPRECATION") (ctx.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator)
+            v.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 220, 120, 220), -1))
+        } catch (_: Exception) {}
+    }
+
     fun kick(ctx: Context) { val app = ctx.applicationContext; Thread { run(app) }.start() }
 
     @Synchronized
@@ -70,6 +78,9 @@ object Sync {
             /* uit dienst: het logboek van de afgelopen dienst hoeft hier niet te blijven */
             if (!merged.on) merged = merged.copy(log = emptyList(), transfers = 0, pausedTotal = 0L, pauseStart = 0L)
             s.save(merged, local = false); s.synced(System.currentTimeMillis())
+            /* volgende rit rijdt niet: één keer trillen (per rit) */
+            val nx = merged.nx
+            if (merged.on && nx != null && nx.k == "x" && nx.t > System.currentTimeMillis() - 60_000L && s.buzzed() != "${nx.t}:${nx.l}") { s.setBuzzed("${nx.t}:${nx.l}"); buzz(ctx) }
             Res.OK
         } catch (_: Exception) { Res.NONET }
     }

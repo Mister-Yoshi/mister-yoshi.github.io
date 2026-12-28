@@ -14,7 +14,7 @@
   }
   /* voor het gelijk lopen met een gekoppeld horloge (hs-dsync.js, Worker ?hsdsync): per veld de tijd van de laatste wijziging (S.c),
      per logregel een id (i) en wijzigtijd (m), weggehaalde regels in S.del, en bij uit dienst x = begin en e = eind van de afgelopen dienst */
-  var F = ["on", "t", "nr", "nm", "fn", "s0", "p", "tr", "troff", "x", "e"];
+  var F = ["on", "t", "nr", "nm", "fn", "s0", "p", "tr", "troff", "x", "e", "nx"];
   function rid() { var a = "", c = "abcdefghijkmnpqrstuvwxyz23456789"; for (var i = 0; i < 8; i++) a += c[Math.floor(Math.random() * c.length)]; return a; }
   function js(v) { return JSON.stringify(v === undefined ? null : v); }
   function stamp(S, P) {

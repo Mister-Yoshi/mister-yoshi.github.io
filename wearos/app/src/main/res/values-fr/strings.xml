@@ -48,4 +48,8 @@
     <string name="sync_ok">⇅ synchronisé</string>
     <string name="sync_wait">⏳ %1$d actions en attente</string>
     <string name="sync_none">⇅ pas encore synchronisé</string>
+    <string name="nx">Prochain</string>
+    <string name="nx_x">supprimé</string>
+    <string name="nx_bus">🚌 Bus de remplacement %1$s</string>
+    <string name="nx_sp">voie %1$s</string>
 </resources>

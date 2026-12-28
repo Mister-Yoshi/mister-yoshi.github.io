@@ -331,6 +331,22 @@ fun DutyScreen(d: Dienst, now: Long, store: Store, set: (Dienst) -> Unit) {
             }
         }
         item { Text(hms(d.worked(now)), fontSize = 34.sp, fontWeight = FontWeight.Bold) }
+        d.nx?.takeIf { it.t > now - 120_000L && store.paired() }?.let { n ->
+            item {
+                val tf = DateFormat.getTimeInstance(DateFormat.SHORT)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (n.k == "x") {
+                        Text("⛔ " + n.l + " " + stringResource(R.string.nx_x), fontWeight = FontWeight.Bold, color = HsRed, textAlign = TextAlign.Center)
+                        Text(tf.format(Date(n.t)) + " → " + n.to, style = MaterialTheme.typography.caption2, color = HsGrey, textAlign = TextAlign.Center)
+                        if (n.bus.isNotEmpty()) Text(stringResource(R.string.nx_bus, n.bus), style = MaterialTheme.typography.caption2, color = Color(0xFFFFB3BD))
+                    } else {
+                        Text(stringResource(R.string.nx), style = MaterialTheme.typography.caption3, color = HsGrey)
+                        Text(tf.format(Date(n.t)) + " " + n.l + (if (n.k == "dl" && n.d > 0) " +" + n.d else ""), fontWeight = FontWeight.Bold, color = if (n.k == "dl") Color(0xFFFFB020) else Color.White, textAlign = TextAlign.Center)
+                        Text(n.to + (if (n.sp.isNotEmpty()) " · " + stringResource(R.string.nx_sp, n.sp) else ""), style = MaterialTheme.typography.caption3, color = HsGrey, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        }
         if (store.paired()) {
             item {
                 val pend = store.pending()

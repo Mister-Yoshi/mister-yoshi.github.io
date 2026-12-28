@@ -5,13 +5,11 @@ Haal een punt weg als het af is. Zet nieuwe losse eindjes en ideeën erbij.
 ## Open
 - **HST 5004**: wat er precies mis was, is niet meer bekend. In een oude kopie van HS-net (12 december) staat de frequentie als tekst (`"120"`) in plaats van een getal, en bij Gendtricht en Turnhout kun je niet in- of uitstappen. Nakijken in het huidige net.
 - **Oude Mijn HS-kaartjes zonder sleutel** (van vóór 17 december): ze tonen een vaste code in plaats van de wisselende code. Nagaan wat de scanner dan zegt en een duidelijke melding of omzetting maken.
-- **HS In dienst weet niets van storingen**: tonen als je trein door een storing niet rijdt of omrijdt.
 - **OBIS-storing** komt nog uit een vinkje met tekstvak; nagaan of een live HS-rit de storing uit het net overneemt.
 
 ## Ideeën
 - **Treinontwerp, vervolg**: kiezen waar ontwerpen verschijnen (HS Materieel, bij het stel op de lijnkaart, sociale media) en ontwerpen koppelen aan treinstellen; vooraanzicht (kop).
 - **Planning, vervolg**: vaste dienstbladen en een weekpatroon ("elke maandag dienst 101"); een dienst voorstellen uit de omloop van een stel; storingen koppelen ("3 collega's rijden een getroffen rit"); de Wear OS-app laten meelezen (ook aanmelden/uit dienst en meerijdritten); passagieren via een overstap (twee treinen) voorstellen als er geen directe trein is.
-- **Wear OS-app** laten inloggen met personeelsnummer en pincode.
 - **Seinhuis- of verkeersleidingscherm** voor één knooppunt (bijv. Adlersbrunn Centraal): sporen, wissels, binnenkomende treinen volgens de dienstregeling.
 - **Kerstdienstregeling**: kerstnachttreinen, verlichte treinen op de borden, feestelijke omroep in NL, FR en DE.
 - **Nieuwssite of krant** voor Hoggynesië (bijv. "Adlersteen Courant").

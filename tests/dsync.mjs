@@ -71,6 +71,12 @@ ok(!r.S.on, "oude ‘in dienst’ van de telefoon maakt het niet ongedaan");
 const t1 = Date.now() + 1000;
 r = await ds({ token: WT, op: "put", S: { on: true, t: t1, s0: "Assen", log: [], c: { on: t1, t: t1 } } });
 ok(r.S.on && r.S.t === t1 && r.S.log.length === 0 && r.S.s0 === "Assen", "nieuwe dienst op het horloge vervangt de afgelopen");
+/* volgende rit (alleen de telefoon schrijft hem) gaat mee naar het horloge */
+const tn = Date.now();
+r = await ds({ token: P102, op: "put", S: Object.assign({}, r.S, { nx: { t: tn + 6e5, l: "HST 5004", to: "Turnhout", k: "x", bus: "14:20", evil: "<b>" }, c: Object.assign({}, r.S.c, { nx: tn }) }) });
+let rw = await ds({ token: WT, op: "get" }); ok(rw.S.nx && rw.S.nx.k === "x" && rw.S.nx.l === "HST 5004" && !("evil" in rw.S.nx), "volgende rit (rijdt niet) staat bij het horloge, opgeschoond");
+rw = await ds({ token: WT, op: "put", S: Object.assign({}, rw.S, { log: rw.S.log.concat([{ t: tn, i: "w7", m: tn }]) }) });
+ok(rw.S.nx && rw.S.nx.k === "x" && rw.S.log.some((e) => e.i === "w7"), "horloge-actie laat de volgende rit staan");
 /* gescheiden per personeelsnummer */
 r = await ds({ token: P103, op: "get" }); ok(r.S === null && r.nw === 0, "collega ziet niets van HS-102");
 ok((await ds({ token: P102, op: "put", S: "x" })).st === 400, "onzin wordt geweigerd");

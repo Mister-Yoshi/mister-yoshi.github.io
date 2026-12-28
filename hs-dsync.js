@@ -36,7 +36,7 @@
     return fetch(API + "?hsdsync=1", { method: "POST", body: JSON.stringify(o), cache: "no-store" }).then(function (r) { return r.json(); }); }
 
   /* ---------- gelijk lopen ---------- */
-  var KEEP = ["on", "t", "nr", "nm", "fn", "s0", "log", "p", "pt", "tr", "troff", "x", "e", "c", "del"];
+  var KEEP = ["on", "t", "nr", "nm", "fn", "s0", "log", "p", "pt", "tr", "troff", "x", "e", "c", "del", "nx"];
   function pick(o) { var r = {}; KEEP.forEach(function (k) { if (o && o[k] !== undefined) r[k] = o[k]; }); return r; }
   function same(a, b) { var A = pick(a), B = pick(b); if (!A.on && !B.on) return (+A.x || 0) === (+B.x || 0) || !(+B.x); return JSON.stringify(A.log || []) === JSON.stringify(B.log || []) && ["on", "t", "p", "tr", "troff", "s0", "nr", "nm", "fn", "x", "e"].every(function (k) { return JSON.stringify(A[k] == null ? null : A[k]) === JSON.stringify(B[k] == null ? null : B[k]); }); }
   function adopt(M) {
