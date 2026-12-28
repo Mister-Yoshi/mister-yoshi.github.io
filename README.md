@@ -356,7 +356,7 @@ Op de vertrekborden (HS Reisinformatie, startpagina → Vertrek → HS) en het g
 
 ## Achtergronden (HS-Diensten, tegel, voor iedereen met een login)
 
-- Achtergrond voor telefoon (1080×2400, iPhone 1179×2556) of pc (1920×1080, 2560×1440, 4K) in stijl A "Perron": groot HS-logo met de driekleurige streep, 1 tot 3 treinen op de rails onderaan (de eerste vooraan), bedrijfsnaam naar keuze (HS, CFH, HE of geen).
+- Achtergrond voor dit scherm (echte pixels van het apparaat, bv. een Mac met Retina), telefoon (1080×2400, iPhone 1179×2556) of pc (1920×1080, 2560×1440, 4K) in stijl A "Perron": groot HS-logo met de driekleurige streep, 1 tot 3 treinen op de rails onderaan (de eerste vooraan), bedrijfsnaam naar keuze (HS, CFH, HE of geen).
 - Treinen: de standaardkleurstelling per treinsoort of een eigen ontwerp uit Treinontwerp (`?hsontwerp`, alleen lezen). Getekend met `HSOntwerp._svg(d, ty, embed, id, true)`: kale trein zonder lucht en perron, extra lang zodat hij links het beeld uit rijdt.
 - Kleuren: nacht, HS-rood, HS-blauw, licht. Bij de telefoon blijft boven ruimte voor de klok.
 - Alles in de browser (SVG → canvas → PNG); er gaat niets naar de Worker. Laatste keuze per apparaat in `localStorage` `hs_achtergrond`.

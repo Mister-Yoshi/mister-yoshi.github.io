@@ -54,6 +54,11 @@ const LIST = [{ id: "o1", nm: "Rutledge Express", ty: "icng", L: [{ k: "bak", v:
     ok(/#d7dde9/.test(await p.evaluate(() => HSAchtergrond._build(1080, 2400))), tag + ": kleur Licht");
     await p.click('#agx [data-tx="fr"]'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => HSAchtergrond._state().tx) === "fr", tag + ": tekst CFH gekozen");
+    /* Dit scherm: echte pixels van het apparaat (schermpunten × devicePixelRatio) */
+    const scr = await p.evaluate(() => [Math.round(screen.width * devicePixelRatio), Math.round(screen.height * devicePixelRatio)]);
+    ok(new RegExp("Dit scherm " + scr[0] + "×" + scr[1]).test(await p.textContent('#agf [data-f="scr"]')), tag + ": formaat ‘Dit scherm’ " + scr.join("×"));
+    await p.click('#agf [data-f="scr"]'); await p.waitForTimeout(500);
+    ok(new RegExp(scr[0] + " × " + scr[1]).test(await p.textContent("#agsz")), tag + ": Dit scherm gekozen");
     /* pc-formaat: liggend voorbeeld */
     await p.click('#agf [data-f="fhd"]'); await p.waitForTimeout(800);
     const pv2 = await p.evaluate(() => { const c = document.getElementById("agpv"); return { w: c.width, h: c.height }; });

@@ -15,6 +15,9 @@
     { k: "fhd", w: 1920, h: 1080, n: ["PC 1920×1080", "PC 1920×1080", "PC 1920×1080"] },
     { k: "qhd", w: 2560, h: 1440, n: ["PC 2560×1440", "PC 2560×1440", "PC 2560×1440"] },
     { k: "uhd", w: 3840, h: 2160, n: ["4K 3840×2160", "4K 3840×2160", "4K 3840×2160"] }];
+  /* "Dit scherm": het echte aantal pixels van dit apparaat (bv. een MacBook met Retina: schermpunten × devicePixelRatio) */
+  (function () { try { var r = window.devicePixelRatio || 1, w = Math.round(screen.width * r), h = Math.round(screen.height * r);
+    if (w >= 320 && h >= 320 && w <= 8192 && h <= 8192) FMT.unshift({ k: "scr", w: w, h: h, n: ["Dit scherm " + w + "×" + h, "Cet écran " + w + "×" + h, "Dieser Bildschirm " + w + "×" + h] }); } catch (e) { /* geen schermgegevens */ } })();
   /* kleur: achtergrond (midden, rand), streepkleur rails, tekstkleur */
   var KLR = {
     nacht: { n: ["Nacht", "Nuit", "Nacht"], a: "#14234a", b: "#060b18", r: "#3a4766", t: "#93a3c2", w: "#5a6aa0" },
