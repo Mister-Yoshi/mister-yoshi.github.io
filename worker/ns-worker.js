@@ -786,6 +786,17 @@ async function handle(req, env, ctx) {
     }
 
     // Kaartjes van andere vervoerders: publieke sleutel uit het UIC-sleutelregister (?uickey=RICS:sleutel)
+    /* Uitslag van de rooktest op GitHub (?cimeld, POST): alleen met de geheime CI_MELD_CODE (Cloudflare-secret én GitHub-secret).
+       HS Systeem stuurt de eigenaar (DISCORD_OWNER_ID) een persoonlijk bericht; lukt dat niet, dan in het systeemkanaal. */
+    if (q.has("cimeld")) {
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      if (!env.CI_MELD_CODE) return out({ ok: false, error: "uit" }, 503);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      if (!(await ciCodeOk(env.CI_MELD_CODE, b && b.code))) return out({ ok: false, error: "code" }, 403);
+      const r = await ciMeld(env, b);
+      return out({ ok: r.ok, via: r.via }, r.ok ? 200 : 502);
+    }
+
     /* Bedrijfsgegevens van HS (naam, adres, contact, camerawet): één plek, gebruikt door o.a. Treinstickers.
        GET = voor iedereen (staat op stickers); POST = alleen beheerder slaat op (HsKern "hsorg"). */
     if (q.has("hsorg")) {
@@ -1724,6 +1735,37 @@ async function dcPost(env, msg) {
   if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_CHANNEL_ID) return false;
   const r = await xf(DC_API + "/channels/" + String(env.DISCORD_CHANNEL_ID).trim() + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, ...msg }) });
   return r.ok;
+}
+/* rooktest-melding: code vergelijken zonder tijdsverschil (beide gehasht) */
+async function ciCodeOk(want, got) {
+  if (typeof got !== "string" || !got || got.length > 200) return false;
+  const h = async (x) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("hs-ci:" + x.trim())));
+  const [a, b] = await Promise.all([h(String(want)), h(got)]); let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0;
+}
+const ciTxt = (x, n) => String(x == null ? "" : x).replace(/[\u0000-\u001f]/g, " ").replace(/@/g, "@\u200b").trim().slice(0, n);
+function ciEmbed(b) {
+  const ok = b.ok === true, sha = ciTxt(b.sha, 40).replace(/[^0-9a-f]/gi, "").slice(0, 7), run = String(b.run || "").replace(/\D/g, "").slice(0, 20);
+  const url = run ? "https://github.com/Mister-Yoshi/mister-yoshi.github.io/actions/runs/" + run : undefined;
+  const fails = (Array.isArray(b.fails) ? b.fails : []).slice(0, 8).map((x) => "• " + ciTxt(x, 120)).join("\n");
+  const f = [];
+  if (b.msg) f.push({ name: "Commit", value: (sha ? "`" + sha + "` " : "") + ciTxt(b.msg, 200) });
+  if (!ok && fails) f.push({ name: "Mislukt", value: fails.slice(0, 1000) });
+  if (b.dur) f.push({ name: "Duur", value: ciTxt(b.dur, 20), inline: true });
+  return { title: (ok ? "✅ Rooktest geslaagd" : "❌ Rooktest mislukt") + (b.wf ? " · " + ciTxt(b.wf, 60) : ""), url, color: ok ? 0x1fd38a : 0xff4136, fields: f, timestamp: new Date().toISOString(), footer: { text: "HS Systeem · GitHub" } };
+}
+async function ciMeld(env, b) {
+  if (!env.DISCORD_BOT_TOKEN) return { ok: false, via: "geen bot" };
+  const msg = { allowed_mentions: { parse: [] }, embeds: [ciEmbed(b || {})] };
+  const own = String(env.DISCORD_OWNER_ID || "").trim();
+  if (/^\d{5,25}$/.test(own)) {
+    try {
+      const dm = await xf(DC_API + "/users/@me/channels", { method: "POST", headers: dcBot(env), body: JSON.stringify({ recipient_id: own }) });
+      const j = dm.ok ? await dm.json() : null;
+      if (j && j.id) { const r = await xf(DC_API + "/channels/" + j.id + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify(msg) }); if (r.ok) return { ok: true, via: "dm" }; }
+    } catch (e) { /* dan het kanaal */ }
+  }
+  try { if (await dcPost(env, msg)) return { ok: true, via: "kanaal" }; } catch (e) { /* geen Discord */ }
+  return { ok: false, via: "mislukt" };
 }
 async function dcRegister(env, force) {
   if (!env.DISCORD_APP_ID || !env.DISCORD_BOT_TOKEN || !env.HS_KV) return "ontbreekt";

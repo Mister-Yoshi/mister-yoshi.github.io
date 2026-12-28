@@ -900,3 +900,9 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 - Nooit dubbel: je begintrein (vertrok rond het in dienst melden) telt niet als overstap; een overstap die je zelf binnen 10 minuten van de vertrektijd logde telt als gedaan; Ongedaan gemaakt komt niet terug (`S.apx`). Zonder begintrein wordt de eerste rit je trein (geen overstap).
 - Bijsturing telt pas na je akkoord (tot dan geldt de oude dienst).
 - Schakelaar **Overstappen volgens planning** onder "Volgende rit volgens je dienst" (standaard aan, per dienst; `S.aoff`). Niet in de Wear OS-app. Test: `tests/overstap-auto.js`.
+
+## Rooktest-melding (HS Systeem op Discord)
+
+- De laatste stap van de rooktest (`.github/workflows/start.yml`) stuurt altijd de uitslag naar de Worker (`?cimeld`, POST): geslaagd of mislukt, commit, duur en welke stappen mislukten.
+- Beveiligd met het geheim `CI_MELD_CODE`: dezelfde waarde als Cloudflare-secret van `hs-trein` én als GitHub Actions-secret. Zonder het geheim slaat de stap zichzelf over.
+- HS Systeem stuurt de eigenaar (`DISCORD_OWNER_ID`) een persoonlijk bericht (groen ✅ of rood ❌, met link naar de run); lukt dat niet, dan in het systeemkanaal. Test: `tests/cimeld.mjs`.

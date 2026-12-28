@@ -87,6 +87,9 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -146,3 +149,27 @@ jobs:
         run: node tests/social-ui.js
       - name: Sneeuw op de borden (ingepland in HS Net)
         run: node tests/sneeuw.js
+      # Altijd als laatste: uitslag naar HS Systeem (persoonlijk Discord-bericht). Alleen met het geheim CI_MELD_CODE
+      # (zelfde waarde als het Cloudflare-secret van de Worker); ontbreekt het, dan slaat deze stap zichzelf over.
+      - name: Uitslag melden aan HS Systeem
+        if: always() && github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          CODE: ${{ secrets.CI_MELD_CODE }}
+          GH_TOKEN: ${{ github.token }}
+          OK: ${{ job.status == 'success' }}
+          RUN: ${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          MSG: ${{ github.event.head_commit.message }}
+          WF: ${{ github.workflow }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$CODE" ]; then echo "CI_MELD_CODE ontbreekt in GitHub: geen melding"; exit 0; fi
+          echo "CI_MELD_CODE aanwezig: ja"
+          FAILS=$(gh api "repos/$REPO/actions/runs/$RUN/jobs" --jq '[.jobs[].steps[] | select(.conclusion=="failure") | .name]' 2>/dev/null || echo '[]')
+          START=$(gh api "repos/$REPO/actions/runs/$RUN" --jq .run_started_at 2>/dev/null || echo "")
+          DUR=""; if [ -n "$START" ]; then DUR="$(( ( $(date +%s) - $(date -d "$START" +%s) ) / 60 )) min"; fi
+          BODY=$(jq -n --arg code "$CODE" --argjson ok "$OK" --arg run "$RUN" --arg sha "$SHA" --arg msg "$(printf '%s' "$MSG" | head -n1)" --arg wf "$WF" --arg dur "$DUR" --argjson fails "${FAILS:-[]}" \
+            '{code:$code, ok:$ok, run:$run, sha:$sha, msg:$msg, wf:$wf, dur:$dur, fails:$fails}')
+          curl -sS -m 20 -X POST "https://hs-trein.mitchell-middelbosch.workers.dev/?cimeld=1" -H "content-type: application/json" --data-binary "$BODY" -o /tmp/cimeld.json -w "HTTP %{http_code}\n" || true
+          cat /tmp/cimeld.json 2>/dev/null; echo
