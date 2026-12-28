@@ -245,4 +245,32 @@ Datum;Treinnummer;Vervoerder;Treinsoort;Van;Naar;Vertrek;Vertrekvertraging;Aanko
 2026-12-24;606;NS;Intercity;Assen;Groningen;18:53;0;19:20;0;ICMm;ICMm 4032;29;2;1;Geen controle
 2026-12-25;670;NS;Intercity;Zwolle;Assen;07:38;0;08:25;0;ICNG;ICNG 3138;75;1;1;Controle
 2026-12-27;634;Arriva;Stoptrein;Groningen;Leeuwarden;11:23;0;12:15;0;GTW;GTW 358;54;2;1;Geen controle
+2026-01-01;100;DB;ICE;Köln Hbf;München Hbf;06:00;0;10:52;12;ICE 4;ICE 4;590;2;2;Geen controle
+2026-01-02;101;DB;Intercity;Amsterdam Centraal;Berlin Ostbahnhof;11:13;0;17:40;7;Vectron + IC;Vectron + IC;650;2;2;Geen controle
+2026-01-19;102;NS International;Eurocity Direct;Brussel-Zuid;Amsterdam Centraal;16:26;0;19:27;11;ICNG;ICNG;210;2;2;Geen controle
+2026-01-21;103;NS International;Eurocity Direct;Amsterdam Centraal;Brussel-Zuid;06:39;0;10:04;35;ICNG;ICNG;210;2;2;Geen controle
+2026-01-27;104;NS International;Eurocity Direct;Amsterdam Centraal;Brussel-Zuid;11:52;0;14:55;13;ICNG;ICNG;210;2;2;Geen controle
+2026-02-05;9305;Eurostar;Eurostar;Paris Nord;Rotterdam Centraal;16:05;0;19:20;35;Eurostar e320;Eurostar e320;460;2;2;Geen controle
+2026-02-28;106;DB;Intercity;Berlin Ostbahnhof;Amsterdam Centraal;06:18;0;13:32;54;Vectron + IC;Vectron + IC;650;2;2;Geen controle
+2026-03-03;9307;Eurostar;Eurostar;London St Pancras;Brussel-Zuid;11:31;0;14:04;33;Eurostar e320;Eurostar e320;373;2;2;Geen controle
+2026-03-09;108;NS;Intercity;Rotterdam Centraal;Antwerpen-Centraal;16:44;0;18:33;54;ICNG;ICNG;85;2;2;Geen controle
+2026-03-19;109;NS International;ICE;Utrecht Centraal;Frankfurt (Main) Hbf;06:57;0;10:47;0;ICE 3neo;ICE 3neo;450;2;2;Geen controle
+2026-03-23;110;NS International;Eurocity Direct;Amsterdam Centraal;Brussel-Zuid;11:10;0;15:24;84;ICNG;ICNG;210;2;2;Geen controle
+2026-04-14;111;NS International;ICE;Utrecht Centraal;Frankfurt (Main) Hbf;16:23;0;20:19;6;ICE 3neo;ICE 3neo;450;2;2;Geen controle
+2026-04-18;112;DB;ICE;Frankfurt (Main) Hbf;Basel SBB;06:36;0;09:38;12;ICE 4;ICE 4;330;2;2;Geen controle
+2026-05-03;113;VIAS;Regionalexpress;Arnhem Centraal;Düsseldorf Hbf;11:49;0;13:14;5;FLIRT;FLIRT;105;2;2;Geen controle
+2026-05-05;114;DB;Intercity;Berlin Ostbahnhof;Amsterdam Centraal;16:02;0;22:36;14;Vectron + IC;Vectron + IC;650;2;2;Geen controle
+2026-05-25;9315;Eurostar;Eurostar;Rotterdam Centraal;Paris Nord;06:15;0;09:01;6;Eurostar e320;Eurostar e320;460;2;2;Geen controle
+2026-06-15;116;eurobahn;Regionalexpress;Venlo;Hamm (Westf) Hbf;11:28;0;13:19;1;FLIRT;FLIRT;140;2;2;Geen controle
+2026-06-15;117;NS;Intercity;Rotterdam Centraal;Antwerpen-Centraal;16:41;0;17:38;2;ICNG;ICNG;85;2;2;Geen controle
+2026-07-08;9318;Eurostar;Eurostar;Rotterdam Centraal;Paris Nord;06:54;0;09:47;13;Eurostar e320;Eurostar e320;460;2;2;Geen controle
+2026-07-11;119;DB;Intercity;Amsterdam Centraal;Berlin Ostbahnhof;11:07;0;17:27;0;Vectron + IC;Vectron + IC;650;2;2;Geen controle
+2026-07-24;120;NS International;Eurocity Direct;Brussel-Zuid;Amsterdam Centraal;16:20;0;19:12;2;ICNG;ICNG;210;2;2;Geen controle
+2026-07-26;121;VIAS;Regionalexpress;Arnhem Centraal;Düsseldorf Hbf;06:33;0;07:53;0;FLIRT;FLIRT;105;2;2;Geen controle
+2026-10-10;122;ÖBB;Nightjet;Amsterdam Centraal;Wien Hbf;11:46;0;01:49;3;Nightjet;Nightjet;1150;2;2;Geen controle
+2026-10-11;9323;Eurostar;Eurostar;Brussel-Zuid;London St Pancras;16:59;0;19:08;9;Eurostar e320;Eurostar e320;373;2;2;Geen controle
+2026-10-13;124;NS International;Eurocity Direct;Amsterdam Centraal;Brussel-Zuid;06:12;0;09:03;1;ICNG;ICNG;210;2;2;Geen controle
+2026-10-14;125;eurobahn;Regionalexpress;Venlo;Hamm (Westf) Hbf;11:25;0;13:27;12;FLIRT;FLIRT;140;2;2;Geen controle
+2026-11-24;126;NS;Intercity;Rotterdam Centraal;Antwerpen-Centraal;16:38;0;17:39;6;ICNG;ICNG;85;2;2;Geen controle
+2026-12-12;127;NS International;Eurocity Direct;Brussel-Zuid;Amsterdam Centraal;06:51;0;09:46;5;ICNG;ICNG;210;2;2;Geen controle
 2099-01-01;123;NS;Intercity;Assen;Groningen;10:00;0;10:27;0;ICNG;ICNG 3101;29;2;1;Geen controle

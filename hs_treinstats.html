@@ -97,7 +97,7 @@ canvas{width:100%;max-width:520px;height:auto;border-radius:16px;box-shadow:0 20
     <label class="kmr"><input type="radio" name="km" value="fill"><span><b><span class="nl">Aangevuld</span><span class="fr">Complétés</span></b><small><span class="nl">Ritten zonder km krijgen de km van hetzelfde traject of een schatting.</span><span class="fr">Les trajets sans km reçoivent les km du même trajet ou une estimation.</span></small></span></label>
     <p class="note" id="kmn"></p></div>
   </div>
-  <div class="box hid" id="bblk"><h2><span class="nl">3. Stijl en inhoud</span><span class="fr">3. Style et contenu</span></h2><div class="seg st2" id="sty"><button type="button" data-v="dash">Dashboard</button><button type="button" data-v="bord"><span class="nl">Vertrekbord</span><span class="fr">Tableau des départs</span></button></div><p class="note" id="styn"></p><div id="blk"></div><p class="warn hid" id="fit"></p></div>
+  <div class="box hid" id="bblk"><h2><span class="nl">3. Stijl en inhoud</span><span class="fr">3. Style et contenu</span></h2><div class="seg st2" id="sty"><button type="button" data-v="dash">Dashboard</button><button type="button" data-v="bord"><span class="nl">Vertrekbord</span><span class="fr">Tableau des départs</span></button><button type="button" data-v="int">International<span class="nl">aal</span></button></div><div class="seg st2 hid" id="ivar"><button type="button" data-v="pas"><span class="nl">Paspoort</span><span class="fr">Passeport</span></button><button type="button" data-v="bord"><span class="nl">HS International-bord</span><span class="fr">Tableau HS International</span></button></div><p class="note" id="styn"></p><div id="blk"></div><p class="warn hid" id="fit"></p></div>
   <div class="box hid" id="bfmt"><h2><span class="nl">4. Formaat</span><span class="fr">4. Format</span></h2>
    <div class="seg" id="fmt"><button type="button" data-v="post">Post 4:5</button><button type="button" data-v="story">Story 9:16</button><button type="button" data-v="sq"><span class="nl">Vierkant</span><span class="fr">Carré</span></button></div>
    <div class="row"><span class="note" style="margin:0"><span class="nl">Taal op het plaatje</span><span class="fr">Langue de l’image</span></span><div class="seg" id="il"><button type="button" data-v="nl">NL</button><button type="button" data-v="fr">FR</button></div></div>
@@ -121,10 +121,13 @@ $("bnl").onclick=function(){setLang(true)};$("bfr").onclick=function(){setLang(f
 
 /* ---------- instellingen (niet de ritten zelf: die blijven alleen in het geheugen) ---------- */
 var BLK={dash:[["kpi","Ritten, km, uren, reisdagen en stations","Trajets, km, heures, jours et gares"],["cal","Kalender met je reisdagen","Calendrier de vos jours de voyage"],["tijd","Vertrektijden en weekdagen","Heures et jours de départ"],["aank","Aankomst op tijd","Ponctualité à l’arrivée"],["rec","Records","Records"],["traj","Top trajecten (als er ruimte is)","Trajets favoris (s’il reste de la place)"]],
+ pas:[["kpi","Ritten, km, uren, landen en grensritten","Trajets, km, heures, pays et frontières"],["stamp","Stempels per land","Tampons par pays"],["ver","Verst van huis en langste rit","Le plus loin et plus long trajet"],["soort","Treinsoorten","Types de train"]],
+ ibord:[["traj","Bestemmingen (de regels)","Destinations (les lignes)"],["land","Landen met vlag","Pays avec drapeau"],["kpi","Op tijd, onderweg en vertraging","Ponctualité, trajet et retard"],["long","Verst van huis (gele balk)","Le plus loin (bandeau jaune)"]],
  bord:[["traj","Top trajecten (de regels)","Trajets favoris (les lignes)"],["kpi","Op tijd, uren en reisdagen","Ponctualité, heures et jours"],["rec","Records","Records"],["mat","Materieel","Matériel"],["long","Langste rit (gele balk)","Plus long trajet (bandeau jaune)"]]};
-function blName(k){var b=(BLK[S.st]||[]).filter(function(x){return x[0]===k})[0];return b?(fr()?b[2]:b[1]).toLowerCase():k}
-var S=HS.ls("hs_tstats")||{};S.on=S.on||{};S.st=S.st==="bord"?"bord":"dash";S.km=S.km==="fill"?"fill":"csv";S.fmt=S.fmt||"post";S.il=S.il||(fr()?"fr":"nl");S.per=S.per||"";S.bus=S.bus!==false;
-function saveS(){HS.ls("hs_tstats",{on:S.on,fmt:S.fmt,il:S.il,bus:S.bus,st:S.st,km:S.km})}
+function bk(){return S.st==="int"?(S.iv==="bord"?"ibord":"pas"):S.st}
+function blName(k){var b=(BLK[bk()]||[]).filter(function(x){return x[0]===k})[0];return b?(fr()?b[2]:b[1]).toLowerCase():k}
+var S=HS.ls("hs_tstats")||{};S.on=S.on||{};S.st=/^(bord|int)$/.test(S.st)?S.st:"dash";S.iv=S.iv==="bord"?"bord":"pas";S.km=S.km==="fill"?"fill":"csv";S.fmt=S.fmt||"post";S.il=S.il||(fr()?"fr":"nl");S.per=S.per||"";S.bus=S.bus!==false;
+function saveS(){HS.ls("hs_tstats",{on:S.on,fmt:S.fmt,il:S.il,bus:S.bus,st:S.st,iv:S.iv,km:S.km})}
 
 /* ---------- CSV lezen: UTF-8, anders Windows-1252; puntkomma of komma; aanhalingstekens ---------- */
 var ROWS=null;
@@ -145,7 +148,7 @@ function load(buf,name){var A=parseCSV(decode(buf));if(A.length<2)return fail(TX
   o.nt=(!o.dep&&!o.arr)||(o.dep==="00:00"&&o.arr==="00:00");
   o.bus=/\bbus\b/i.test(o.nr+" "+o.ty);var a=mm(o.dep),b=mm(o.arr);o.min=!o.nt&&a!=null&&b!=null?((b-a+1440)%1440):0;o.k0=o.km;o.kf=o.km>0?"":"?";ROWS.push(o)});
  if(!ROWS.length)return fail(TX("Er staan geen gereden ritten in dit bestand.","Ce fichier ne contient aucun trajet effectué."));
- $("ferr").classList.add("hid");SKIP=skip;kmFill();info();
+ $("ferr").classList.add("hid");SKIP=skip;kmFill();info();stLoad(function(){GEO=null;ui()});
  if(!S.per){var y=new Date().getFullYear()+"";S.per=ROWS.some(function(r){return r.d.slice(0,4)===y})?y:"all"}
  ["bper","bblk","bfmt","act"].forEach(function(i){$(i).classList.remove("hid")});$("cv").classList.remove("hid");$("emp").classList.add("hid");ui()}
 /* ---------- ontbrekende kilometers: eerst van een rit op hetzelfde traject (ook omgekeerd), anders geschat uit de ligging van de stations ---------- */
@@ -179,9 +182,11 @@ function ui(){var years={},months={};ROWS.forEach(function(r){years[r.d.slice(0,
  $("msel").innerHTML=M.map(function(m){return '<option value="'+m+'">'+MN[fr()?"fr":"nl"][+m.slice(5)-1]+" "+m.slice(0,4)+'</option>'}).join("");if(S.mon&&M.indexOf(S.mon)>=0)$("msel").value=S.mon;else S.mon=M[0];
  if(!$("d0").value){var ds=ROWS.map(function(r){return r.d}).sort();$("d0").value=ds[0];$("d1").value=ds[ds.length-1]}
  $("pmon").classList.toggle("hid",S.per!=="m");$("pcus").classList.toggle("hid",S.per!=="c");$("bus").checked=S.bus;
- $("blk").innerHTML=BLK[S.st].map(function(b){return '<label class="ck"><input type="checkbox" data-b="'+b[0]+'"'+(S.on[b[0]]!==0?" checked":"")+'><span>'+(fr()?b[2]:b[1])+'</span></label>'}).join("");
+ $("blk").innerHTML=BLK[bk()].map(function(b){return '<label class="ck"><input type="checkbox" data-b="'+b[0]+'"'+(S.on[b[0]]!==0?" checked":"")+'><span>'+(fr()?b[2]:b[1])+'</span></label>'}).join("");
  [].forEach.call($("sty").children,function(b){b.classList.toggle("on",b.dataset.v===S.st)});
- $("styn").textContent=S.st==="bord"?TX("Je top trajecten zoals op een HS-stationsbord.","Vos trajets favoris comme sur un tableau de gare HS."):TX("Kalender, vertrektijden, op tijd en records.","Calendrier, heures de départ, ponctualité et records.");info();
+ $("ivar").classList.toggle("hid",S.st!=="int");[].forEach.call($("ivar").children,function(b){b.classList.toggle("on",b.dataset.v===S.iv)});
+ var ni=ROWS&&geo()?ROWS.filter(function(r){return (S.bus||!r.bus)&&isInt(r)}).length:0;
+ $("styn").textContent=S.st==="int"?(!ROWS?"":!geo()?TX("Landen ophalen uit de stationslijst…","Recherche des pays dans la liste des gares…"):TX(ni+" van je "+ROWS.length+" ritten gaan naar of uit het buitenland (land uit de NS-stationslijst). "+(S.iv==="bord"?"Je bestemmingen zoals op een HS International-bord.":"Elk land als stempel in je paspoort."),ni+" de vos "+ROWS.length+" trajets partent de l’étranger ou y vont (pays selon la liste des gares NS). "+(S.iv==="bord"?"Vos destinations comme sur un tableau HS International.":"Chaque pays comme un tampon dans votre passeport."))):S.st==="bord"?TX("Je top trajecten zoals op een HS-stationsbord.","Vos trajets favoris comme sur un tableau de gare HS."):TX("Kalender, vertrektijden, op tijd en records.","Calendrier, heures de départ, ponctualité et records.");info();
  [].forEach.call($("fmt").children,function(b){b.classList.toggle("on",b.dataset.v===S.fmt)});[].forEach.call($("il").children,function(b){b.classList.toggle("on",b.dataset.v===S.il)});
  [].forEach.call($("per").children,function(b){b.onclick=function(){S.per=b.dataset.v;ui()}});
  [].forEach.call($("blk").querySelectorAll("input"),function(c){c.onchange=function(){S.on[c.dataset.b]=c.checked?1:0;saveS();draw()}});
@@ -189,6 +194,7 @@ function ui(){var years={},months={};ROWS.forEach(function(r){years[r.d.slice(0,
 $("msel").onchange=function(){S.mon=this.value;draw()};$("d0").onchange=$("d1").onchange=function(){draw()};
 $("bus").onchange=function(){S.bus=this.checked;saveS();draw()};
 [].forEach.call($("sty").children,function(b){b.onclick=function(){S.st=b.dataset.v;saveS();ui()}});
+[].forEach.call($("ivar").children,function(b){b.onclick=function(){S.iv=b.dataset.v;saveS();ui()}});
 [].forEach.call(document.querySelectorAll("[name=km]"),function(x){x.onchange=function(){if(this.checked){S.km=this.value;saveS();info();draw()}}});
 [].forEach.call($("fmt").children,function(b){b.onclick=function(){S.fmt=b.dataset.v;saveS();ui()}});
 [].forEach.call($("il").children,function(b){b.onclick=function(){S.il=b.dataset.v;saveS();ui()}});
@@ -196,7 +202,7 @@ $("bus").onchange=function(){S.bus=this.checked;saveS();draw()};
 /* ---------- statistieken ---------- */
 /* km: "csv" = alleen de afstand uit de CSV (zoals treinposities.nl), "fill" = ritten zonder km aangevuld of geschat */
 function KM(r){return S.km==="fill"?r.km:r.k0}
-function sel(){var R=ROWS.filter(function(r){return S.bus||!r.bus});
+function sel(){var R=ROWS.filter(function(r){return (S.bus||!r.bus)&&(S.st!=="int"||isInt(r))});
  if(S.per==="all")return R;if(S.per==="m")return R.filter(function(r){return r.d.slice(0,7)===S.mon});
  if(S.per==="c"){var a=$("d0").value||"0000",b=$("d1").value||"9999";return R.filter(function(r){return r.d>=a&&r.d<=b})}
  return R.filter(function(r){return r.d.slice(0,4)===S.per})}
@@ -244,7 +250,7 @@ function logo(x,y,s){[["#ff4136","M10 2h12L14 28H2z"],["#4d7cff","M24 2h12l-8 26
 function lab(t,x,yc,col,s){font(700,s);var w=cx.measureText(t).width+s*1.1,h=s*1.32,k=s*.36;cx.fillStyle=col;cx.beginPath();cx.moveTo(x+k,yc-h/2);cx.lineTo(x+w,yc-h/2);cx.lineTo(x+w-k,yc+h/2);cx.lineTo(x,yc+h/2);cx.closePath();cx.fill();
  cx.fillStyle=col===C.grey?C.bg2:"#fff";cx.textBaseline="middle";cx.fillText(t,x+s*.55,yc+1);cx.textBaseline="alphabetic";return w}
 function tri(x,y,w,h,skew){var p=[[C.red,5],[C.blue,4],[C.grey,2]],g=skew?h:0,sx=x;p.forEach(function(q){var ww=(w-2*g)*q[1]/11;cx.fillStyle=q[0];cx.beginPath();cx.moveTo(sx+(skew?h:0),y);cx.lineTo(sx+ww+(skew?h:0),y);cx.lineTo(sx+ww,y+h);cx.lineTo(sx,y+h);cx.closePath();cx.fill();sx+=ww+g})}
-var TYK={"intercity":"IC","intercity direct":"ICD","sprinter":"SPR","stoptrein":"ST","sneltrein":"SNT","eurocity":"EC","eurocity direct":"ECD","ice":"ICE","ic direct":"ICD","thalys":"THA","eurostar":"EST","nightjet":"NJ","european sleeper":"ES","bus":"BUS","tgv":"TGV","hst":"HST","regional-express":"RE","regionalbahn":"RB"};
+var TYK={"intercity":"IC","intercity direct":"ICD","sprinter":"SPR","stoptrein":"ST","sneltrein":"SNT","eurocity":"EC","eurocity direct":"ECD","ice":"ICE","ic direct":"ICD","thalys":"THA","eurostar":"EST","nightjet":"NJ","european sleeper":"ES","bus":"BUS","tgv":"TGV","hst":"HST","regional-express":"RE","regionalexpress":"RE","regionalbahn ":"RB","regionalbahn":"RB"};
 function tyLab(t){var k=String(t||"").trim().toLowerCase();if(!k)return"";if(TYK[k])return TYK[k];if(k.length<=4)return k.toUpperCase();return k.split(/[\s-]+/).map(function(w){return w[0]}).join("").toUpperCase().slice(0,4)}
 function tyCol(l){return /^(ICE|ICD|ECD|EST|THA|TGV|HST|ES|NJ)$/.test(l)?C.red:/^(IC|EC)$/.test(l)?C.blue:C.grey}
 function title(l){var f=l==="fr";if(S.per==="all"){var ds=ROWS.map(function(r){return r.d.slice(0,4)}).sort();return[f?"Mes trajets en train":"Mijn treinritten",ds[0]===ds[ds.length-1]?ds[0]:ds[0]+"–"+ds[ds.length-1]]}
@@ -266,7 +272,7 @@ function records(o,l,n){var f=l==="fr",A=[];
  if(o.month)A.push([f?"Mois le plus chargé":"Drukste maand",MN[l][+o.month[0].slice(5)-1],o.month[1]+(f?" trajets":" ritten")]);
  if(o.op)A.push([f?"Opérateur":"Vervoerder",o.op[0],Math.round(o.op[1]/o.n*100)+(f?" % des trajets":"% van je ritten")]);
  return A.slice(0,n)}
-function draw(){if(!ROWS)return;var W=FMT[S.fmt][0],H=FMT[S.fmt][1];cv.width=W;cv.height=H;cx.textBaseline="alphabetic";var R=sel(),o=stats(R),l=S.il,f=l==="fr",ov=(S.st==="bord"?bord:dash)(o,l,f,W,H);
+function draw(){if(!ROWS)return;var W=FMT[S.fmt][0],H=FMT[S.fmt][1];cv.width=W;cv.height=H;cx.textBaseline="alphabetic";var R=sel(),o=stats(R),l=S.il,f=l==="fr";if(S.st==="int")istats(o);var ov=(S.st==="int"?(S.iv==="bord"?ibord:pas):S.st==="bord"?bord:dash)(o,l,f,W,H);
  var fw=$("fit");if(ov){fw.textContent=TX("Niet alles past op dit formaat ("+ov+"). Zet een blok uit of kies Story 9:16.","Tout ne tient pas dans ce format ("+ov+"). Désactivez un bloc ou choisissez Story 9:16.");fw.classList.remove("hid")}else fw.classList.add("hid")}
 function empty(f,x,y){tx(f?"Aucun trajet dans cette période.":"Geen ritten in deze periode.",x,y,500,34,C.dim)}
 /* ---------- B: dashboard ---------- */
@@ -345,7 +351,86 @@ function bord(o,l,f,W,H){var P=34,T=title(l),dropped=[],y=0;cx.fillStyle=C.bg;cx
  if(bar){cx.fillStyle=C.yel;cx.fillRect(0,H-bar,W,bar);var bt=f?"Plus long trajet":"Langste rit";font(700,28);var bw=cx.measureText(bt).width+32;cx.fillStyle=C.ink;rr(P,H-bar/2-24,bw,48,8);cx.fill();tx(bt,P+16,H-bar/2+10,700,28,C.yel);
   tx(o.long.a+" → "+o.long.b+" · "+(o.long.kf==="est"&&S.km==="fill"?"≈ ":"")+nf(KM(o.long),l)+" km",P+bw+22,H-bar/2+11,600,32,C.ink,W-P-bw-22-P)}
  return dropped.length?dropped.map(blName).join(", "):""}
-function fname(){var T=title(S.il);return ("treinstatistieken-"+(S.st==="bord"?"bord-":"")+T[1]).replace(/[^\w–-]+/g,"-").toLowerCase()+"-"+S.fmt+".png"}
+/* ---------- internationaal: land per station uit de NS-stationslijst ---------- */
+var GEO=null;function geo(){if(GEO||!STN)return GEO;GEO={};STN.forEach(function(x){var v={l:String(x.l||"").toUpperCase(),la:x.la,lo:x.lo};[x.n].concat(String(x.s||"").split("|")).forEach(function(n){if(n&&!GEO[nk(n)])GEO[nk(n)]=v})});return GEO}
+function stInfo(n){var G=geo();if(!G)return null;var k=nk(n);if(G[k])return G[k];var k2=k.replace(/\s*\(.*$/,"").replace(/ (centraal|hbf|central|centrum)$/,"");if(G[k2])return G[k2];for(var q in G)if(q.indexOf(k2+" ")===0)return G[q];return null}
+function land(n){var s=stInfo(n);return s&&s.l?s.l:""}
+function isInt(r){var a=land(r.a),b=land(r.b);return !!(a&&a!=="NL"||b&&b!=="NL")}
+var LNM={nl:{NL:"Nederland",D:"Duitsland",B:"België",F:"Frankrijk",GB:"Verenigd Koninkrijk",A:"Oostenrijk",CH:"Zwitserland",L:"Luxemburg",I:"Italië",DK:"Denemarken",PL:"Polen",CZ:"Tsjechië",E:"Spanje",S:"Zweden",H:"Hongarije"},
+ fr:{NL:"Pays-Bas",D:"Allemagne",B:"Belgique",F:"France",GB:"Royaume-Uni",A:"Autriche",CH:"Suisse",L:"Luxembourg",I:"Italie",DK:"Danemark",PL:"Pologne",CZ:"Tchéquie",E:"Espagne",S:"Suède",H:"Hongrie"}};
+function lnm(c,l){return (LNM[l]||LNM.nl)[c]||c}
+/* eenvoudige vlaggen; onbekend land = label met de code */
+function flag(c,x,y,w,h){cx.save();rr(x,y,w,h,Math.max(2,h/8));cx.clip();var H3=function(a,b,d){cx.fillStyle=a;cx.fillRect(x,y,w,h/3+.5);cx.fillStyle=b;cx.fillRect(x,y+h/3,w,h/3+.5);cx.fillStyle=d;cx.fillRect(x,y+2*h/3,w,h/3+.5)},V3=function(a,b,d){cx.fillStyle=a;cx.fillRect(x,y,w/3+.5,h);cx.fillStyle=b;cx.fillRect(x+w/3,y,w/3+.5,h);cx.fillStyle=d;cx.fillRect(x+2*w/3,y,w/3+.5,h)},
+ cross=function(bg,fg,nord){cx.fillStyle=bg;cx.fillRect(x,y,w,h);cx.fillStyle=fg;var t=h*.2,cxp=nord?x+w*.36:x+w/2;cx.fillRect(cxp-t/2,y,t,h);cx.fillRect(x,y+h/2-t/2,w,t)};
+ ({NL:function(){H3("#ae1c28","#fff","#21468b")},D:function(){H3("#000","#dd0000","#ffce00")},B:function(){V3("#000","#fdda24","#ef3340")},F:function(){V3("#0055a4","#fff","#ef4135")},A:function(){H3("#ed2939","#fff","#ed2939")},L:function(){H3("#ed2939","#fff","#00a1de")},I:function(){V3("#009246","#fff","#ce2b37")},H:function(){H3("#ce2939","#fff","#477050")},
+  PL:function(){cx.fillStyle="#fff";cx.fillRect(x,y,w,h);cx.fillStyle="#dc143c";cx.fillRect(x,y+h/2,w,h/2)},DK:function(){cross("#c8102e","#fff",1)},S:function(){cross("#006aa7","#fecc00",1)},
+  CH:function(){cx.fillStyle="#da291c";cx.fillRect(x,y,w,h);cx.fillStyle="#fff";cx.fillRect(x+w/2-h*.1,y+h*.2,h*.2,h*.6);cx.fillRect(x+w/2-h*.3,y+h*.4,h*.6,h*.2)},
+  CZ:function(){cx.fillStyle="#fff";cx.fillRect(x,y,w,h/2);cx.fillStyle="#d7141a";cx.fillRect(x,y+h/2,w,h/2);cx.fillStyle="#11457e";cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+w*.5,y+h/2);cx.lineTo(x,y+h);cx.fill()},
+  E:function(){cx.fillStyle="#aa151b";cx.fillRect(x,y,w,h);cx.fillStyle="#f1bf00";cx.fillRect(x,y+h/4,w,h/2)},
+  GB:function(){cx.fillStyle="#012169";cx.fillRect(x,y,w,h);cx.lineCap="butt";[["#fff",h*.2],["#c8102e",h*.08]].forEach(function(q){cx.strokeStyle=q[0];cx.lineWidth=q[1];cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+w,y+h);cx.moveTo(x+w,y);cx.lineTo(x,y+h);cx.stroke()});cx.fillStyle="#fff";cx.fillRect(x+w/2-h*.17,y,h*.34,h);cx.fillRect(x,y+h/2-h*.17,w,h*.34);cx.fillStyle="#c8102e";cx.fillRect(x+w/2-h*.1,y,h*.2,h);cx.fillRect(x,y+h/2-h*.1,w,h*.2)}}[c]||function(){cx.fillStyle=C.grey;cx.fillRect(x,y,w,h);font(800,h*.5);cx.fillStyle=C.bg2;cx.textAlign="center";cx.fillText(c||"?",x+w/2,y+h*.68);cx.textAlign="left"})();cx.restore()}
+function hav(A,B){var t=Math.PI/180,dl=(B.la-A.la)*t,dg=(B.lo-A.lo)*t,h=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(A.la*t)*Math.cos(B.la*t)*Math.sin(dg/2)*Math.sin(dg/2);return 2*6371*Math.asin(Math.sqrt(h))}
+/* thuis = station waar je in alle ritten het vaakst vertrekt */
+function home(){var c=top(ROWS.map(function(r){return r.a}),1)[0];return c?c[0]:""}
+function istats(o){var R=o.R,L={},cr=0;R.forEach(function(r){var a=land(r.a),b=land(r.b);if(a&&b&&a!==b)cr++;[[r.a,a],[r.b,b]].forEach(function(q){if(!q[1]||q[1]==="NL")return;var x=L[q[1]]=L[q[1]]||{n:0,st:{},first:r.d};x.n++;x.st[q[0]]=1;if(r.d<x.first)x.first=r.d})});
+ o.lands=Object.keys(L).map(function(k){return[k,L[k].n,Object.keys(L[k].st).length,L[k].first]}).sort(function(a,b){return b[1]-a[1]||a[3].localeCompare(b[3])});o.cross=cr;
+ var h=home(),H0=stInfo(h);o.home=h;o.far=null;if(H0&&H0.la){var seen={};R.forEach(function(r){[r.a,r.b].forEach(function(n){if(seen[n])return;seen[n]=1;var s=stInfo(n);if(s&&s.la){var d=hav(H0,s);if(!o.far||d>o.far[1])o.far=[n,d]}})})}
+ o.tys=top(R.map(function(r){return tyLab(r.ty)}),6);return o}
+function intTitle(l){var T=title(l);return["International",T[1]]}
+function noGeo(f,x,y){tx(STN===null?(f?"Liste des gares en cours de chargement…":"Stationslijst laden…"):(f?"Liste des gares introuvable : pays inconnus.":"Stationslijst niet bereikbaar: landen onbekend."),x,y,500,30,C.dim)}
+/* ---------- Internationaal A: paspoort ---------- */
+function pas(o,l,f,W,H){var P=60,CW=W-2*P,T=title(l),dropped=[];
+ var g=cx.createRadialGradient(W,0,40,W,0,W*.85);g.addColorStop(0,"rgba(77,124,255,.24)");g.addColorStop(1,"rgba(77,124,255,0)");cx.fillStyle="#0a1430";cx.fillRect(0,0,W,H);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.save();cx.strokeStyle="rgba(255,255,255,.022)";cx.lineWidth=2;for(var i=-H;i<W;i+=14){cx.beginPath();cx.moveTo(i,0);cx.lineTo(i+H,H);cx.stroke()}cx.restore();
+ var ct=f?"PASSEPORT · INTERNATIONAL":"PASPOORT · INTERNATIONAAL";font(800,22);var cw=cx.measureText(ct).width+34;cx.fillStyle=C.blue;cx.beginPath();cx.moveTo(P+10,52);cx.lineTo(P+cw+10,52);cx.lineTo(P+cw,84);cx.lineTo(P,84);cx.closePath();cx.fill();tx(ct,P+17,76,800,22,"#fff");
+ logo(W-P-100,54,2.15);var tt=T[0]+" "+T[1],ts=fitSize(tt,900,CW-130,62,40);tx(tt,P,152,900,ts,"#fff",CW-130);tx(f?"au-delà des frontières":"over de grens",P,152+ts*1.05,900,ts,C.dim,CW-130);
+ var y=152+ts*1.05+24;if(!geo()){noGeo(f,P,y+60);return""}if(!o.n){empty(f,P,y+60);return""}
+ if(on("kpi")){var K=[[nf(o.n,l),f?"trajets":"ritten"],[(o.est?"≈":"")+nf(o.km,l),"km"],[nf(o.min/60,l),f?"heures":"uur"],[String(o.lands.length),o.lands.length===1?(f?"pays":"land"):(f?"pays":"landen")],[String(o.cross),f?"passages de frontière":"grensritten"]],x=P,ws=K.map(function(k){font(800,48);return Math.max(cx.measureText(k[0]).width,(font(500,22),cx.measureText(k[1]).width))}),tw=ws.reduce(function(a,b){return a+b},0),gg=Math.min(40,(CW-tw)/4);
+  K.forEach(function(k,i){tx(k[0],x,y+48,800,48,"#fff");tx(k[1],x,y+78,500,22,C.dim);x+=ws[i]+gg});y+=100}
+ var bot=H-40-20;if(on("soort")&&o.tys.length)bot-=50;var cards=on("ver")&&(o.far||o.long);if(cards)bot-=126;
+ if(on("stamp")&&o.lands.length){var av=bot-y-16,n=o.lands.length,best=null;[1,2,3].forEach(function(c){if(c===1&&n>1)return;var rw=Math.ceil(n/c),z=Math.min(340,av/rw,CW/c*.88);if(!best||z>best[2])best=[c,rw,z]});
+  var cols=best[0],cellW=CW/cols,rows=best[1],sz=best[2];while(sz<140&&rows>1){rows--;sz=Math.min(340,av/rows,cellW*.88)}var show=Math.min(n,rows*cols);if(show<n)show--;var COL=[C.red,C.blue,C.yel,C.grn,"#b980ff",C.grey],ROT=[-6,4,-3,7,-5,3];
+  var yy=y+8+Math.max(0,(av-rows*sz)/2);for(var k=0;k<show+(show<n?1:0);k++){var r0=Math.floor(k/cols),c0=k%cols,inRow=Math.min(cols,(show+(show<n?1:0))-r0*cols),x0=P+(CW-inRow*cellW)/2+c0*cellW+cellW/2,y0=yy+r0*sz+sz/2;
+   cx.save();cx.translate(x0,y0);cx.rotate(ROT[k%6]*Math.PI/180);var col=COL[k%6],s=sz/250;cx.strokeStyle=col;cx.lineWidth=4.5*s;var round=k%2===1;
+   if(round){cx.beginPath();cx.arc(0,0,112*s,0,7);cx.stroke()}else{rr(-135*s,-95*s,270*s,190*s,18*s);cx.stroke()}
+   if(k>=show){tx("+"+(n-show),0,10*s,900,54*s,col,0,"center");tx(f?"autres pays":"landen meer",0,44*s,700,20*s,col,0,"center");cx.restore();continue}
+   var L=o.lands[k];cx.letterSpacing=(round?2:3)*s+"px";tx(f?"CFH · INTERNATIONAL":"HS · INTERNATIONAL",0,-62*s,700,(round?12:15)*s,col,(round?170:240)*s,"center");cx.letterSpacing="0px";
+   flag(L[0],-32*s,-48*s,64*s,42*s);var nm=lnm(L[0],l).toUpperCase(),mw=(round?190:236)*s,fs=28*s;font(900,fs);var lines=[nm];if(cx.measureText(nm).width>mw&&nm.indexOf(" ")>0){var sp=nm.split(" ");lines=[sp.slice(0,Math.ceil(sp.length/2)).join(" "),sp.slice(Math.ceil(sp.length/2)).join(" ")];fs=22*s}
+   lines.forEach(function(t,j){var z=fitSize(t,900,mw,fs,12*s);tx(t,0,(lines.length>1?20:26)*s+j*fs*1.05,900,z,col,mw,"center")});
+   tx(dmy(L[3])+" · "+L[1]+"×",0,(lines.length>1?72:62)*s,700,18*s,col,mw,"center");cx.restore()}}
+ if(cards){var w2=(CW-16)/2,cy=H-40-(on("soort")&&o.tys.length?50:0)-126,C2=[];if(o.far)C2.push([f?"Le plus loin de chez vous":"Verst van huis",o.far[0],nf(o.far[1],l)+(f?" km à vol d’oiseau de ":" km hemelsbreed van ")+o.home]);
+  if(o.long)C2.push([f?"Plus long trajet":"Langste rit",nf(KM(o.long),l)+" km"+(o.long.ty?" · "+o.long.ty:""),o.long.a+" → "+o.long.b]);
+  C2.forEach(function(c,i){var x=P+i*(w2+16),ww=C2.length===1?CW:w2;cx.fillStyle=C.card;rr(x,cy,ww,106,18);cx.fill();cx.strokeStyle=C.line;cx.lineWidth=1;cx.stroke();tx(c[0],x+20,cy+30,600,19,C.dim,ww-40);tx(c[1],x+20,cy+68,800,fitSize(c[1],800,ww-40,34,22),"#fff",ww-40);tx(c[2],x+20,cy+94,500,19,"#7d8bb8",ww-40)})}
+ var fy=H-40;if(on("soort")&&o.tys.length){var x=P;o.tys.forEach(function(t){if(!t[0])return;var s=t[0]+" "+t[1]+"×";font(700,20);var w=cx.measureText(s).width+24;if(x+w>W-P-280)return;lab(s,x,fy-8,tyCol(t[0]),20);x+=w+10})}
+ tx(srcLine(f),W-P,fy,500,19,C.dim2,280,"right");return dropped.length?dropped.map(blName).join(", "):""}
+/* ---------- Internationaal B: HS International-bord ---------- */
+function ibord(o,l,f,W,H){var P=34,T=title(l),dropped=[],y=0;cx.fillStyle=C.bg;cx.fillRect(0,0,W,H);
+ cx.fillStyle=C.bg2;cx.fillRect(0,0,W,124);logo(P,38,1.5);var kmS=(o.est?"≈ ":"")+nf(o.km,l),kw=(font(700,52),cx.measureText(kmS).width);
+ var tt="International "+T[1],ts=fitSize(tt,700,W-2*P-100-kw-30,44,30);tx(tt,P+96,64,700,ts,"#fff",W-2*P-100-kw-30);
+ cx.fillStyle=C.grey;cx.beginPath();cx.arc(P+101,90,5,0,7);cx.fill();tx((f?"Mes trajets à l’étranger · ":"Mijn ritten over de grens · ")+srcLine(f).replace(/^(Gegevens|Données) ?: /,""),P+114,97,600,20,C.dim,W-2*P-130-kw);
+ tx(kmS,W-P,72,700,52,"#fff",0,"right");tx(f?"km à l’international":"km internationaal",W-P,100,600,20,C.dim,0,"right");tri(0,124,W+10,6,true);y=130;
+ if(!geo()){noGeo(f,P,y+80);return""}if(!o.n){empty(f,P,y+80);return""}
+ var far=on("long")&&o.far,bar=far?110:0,bottom=H-bar,TR=on("traj")?o.traj:[];
+ var nl=on("land")?Math.min(o.lands.length,9):0,lrows=Math.ceil(nl/3),landH=nl?70+lrows*58:0,kpiH=on("kpi")?140:0,colH=TR.length?46:0,n=Math.min(5,TR.length),rowH=118,fixed=function(){return colH+kpiH+landH};
+ while(n>3&&y+fixed()+n*rowH>bottom)n--;
+ while(lrows>1&&y+fixed()+n*rowH>bottom){lrows--;nl=lrows*3;landH=70+lrows*58}
+ if(y+fixed()+n*rowH>bottom&&kpiH){kpiH=0;dropped.push("kpi")}
+ while(n>1&&y+fixed()+n*rowH>bottom)n--;if(TR.length&&n<Math.min(5,TR.length)&&S.fmt!=="sq")dropped.push("traj");
+ if(n)rowH=Math.min(190,Math.max(118,(bottom-y-fixed()-30)/n));
+ if(colH){[[f?"Fois":"Keer",P],[f?"Train":"Trein",P+150],[f?"Vers":"Naar",P+296]].forEach(function(c){tx(c[0],c[1],y+30,600,20,C.dim)});tx(f?"Place":"Plek",W-P-50,y+30,600,20,C.dim,0,"center");y+=colH}
+ TR.slice(0,n).forEach(function(t,i){cx.fillStyle=i%2?C.alt:C.bg;cx.fillRect(0,y,W,rowH);cx.fillStyle=C.line;cx.fillRect(0,y,W,1);var c1=y+rowH/2-6;
+  tx(t.n+"×",P,c1+14,600,fitSize(t.n+"×",600,135,54,34),"#fff");if(t.ad>=1){font(700,21);var s="+"+nd(t.ad,l),sw=cx.measureText(s).width+18;cx.fillStyle=C.red;rr(P,c1+30,sw,28,6);cx.fill();tx(s,P+9,c1+51,700,21,"#fff")}
+  var tl=tyLab(t.ty);if(tl)lab(tl,P+150,c1,tyCol(tl),26);var op=(top(o.R.filter(function(r){return r.a===t.a&&r.b===t.b}).map(function(r){return r.op}),1)[0]||[""])[0];if(op)tx(op.replace("NS International","NS Int."),P+154,c1+52,600,20,C.dim,130);
+  var dx=P+296,dw=W-P-110-dx,lb=land(t.b),fw=lb&&lb!=="NL"||lb==="NL"?56:0,fs=fitSize(t.b,600,dw-fw,44,30);var w1=tx(t.b,dx,c1+14,600,fs,"#fff",dw-fw);if(lb)flag(lb,dx+w1+14,c1+14-fs*.62,42,28);
+  tx((f?"de ":"van ")+t.a+" · "+(t.est?"≈ ":"")+nf(t.per,l)+" km"+(t.ms?" · "+t.ms:""),dx,c1+52,500,25,C.dim,dw);
+  cx.fillStyle="rgba(0,0,0,.35)";rr(W-P-92,y+rowH/2-34,84,72,12);cx.fill();cx.fillStyle=C.yel;rr(W-P-92,y+rowH/2-38,84,72,12);cx.fill();tx(String(i+1),W-P-50,y+rowH/2+16,700,48,C.ink,0,"center");y+=rowH});
+ if(nl){cx.fillStyle=C.bg2;cx.fillRect(0,y,W,landH);cx.fillStyle=C.line;cx.fillRect(0,y,W,1);var LL=o.lands.length;tx(LL+" "+(LL===1?(f?"pays":"land"):(f?"pays":"landen"))+" · "+o.cross+(f?" passages de frontière":" keer de grens over")+(LL>nl?(f?" · "+(LL-nl)+" autres":" · nog "+(LL-nl)+" meer"):""),P,y+36,600,20,C.dim,W-2*P);
+  var cw3=(W-2*P)/3;o.lands.slice(0,nl).forEach(function(q,i){var x=P+(i%3)*cw3,yy=y+58+Math.floor(i/3)*58;flag(q[0],x,yy+6,54,36);tx(lnm(q[0],l),x+68,yy+24,700,26,"#fff",cw3-80);tx(q[1]+"× · "+q[2]+" "+(q[2]===1?(f?"gare":"station"):(f?"gares":"stations")),x+68,yy+48,500,19,C.dim,cw3-80)});y+=landH}
+ if(kpiH){var w3=W/3;[[f?"À l’heure":"Op tijd",o.nT?Math.round(o.pct3*100)+(f?" %":"%"):"–",o.nT?(f?"retard moyen +":"gem. +")+nd(o.avg,l)+" min":""],[f?"En route":"Onderweg",nf(o.min/60,l)+(f?" h":" uur"),nf(o.n,l)+(f?" trajets":" ritten")],o.worst?[f?"Plus grand retard":"Meeste vertraging","+"+o.worst.ad+" min",o.worst.a+" → "+o.worst.b,C.red]:[f?"Jours de voyage":"Reisdagen",nf(o.nd,l),""]].forEach(function(k,i){var x=i*w3;cx.fillStyle=i%2?C.alt:"#0b1532";cx.fillRect(x,y,w3,kpiH);cx.fillStyle=C.line;cx.fillRect(x,y,w3,1);if(i)cx.fillRect(x,y,1,kpiH);
+  tx(k[0],x+P,y+34,600,20,C.dim,w3-2*P);tx(k[1],x+P,y+84,600,fitSize(k[1],600,w3-2*P,46,28),k[3]||"#fff",w3-2*P);tx(k[2],x+P,y+kpiH-22,500,20,C.dim,w3-2*P)});y+=kpiH}
+ if(bar){cx.fillStyle=C.yel;cx.fillRect(0,H-bar,W,bar);var bt=f?"Le plus loin":"Verst van huis";font(700,28);var bw=cx.measureText(bt).width+32;cx.fillStyle=C.ink;rr(P,H-bar/2-24,bw,48,8);cx.fill();tx(bt,P+16,H-bar/2+10,700,28,C.yel);
+  tx(o.far[0]+" · "+nf(o.far[1],l)+(f?" km à vol d’oiseau":" km hemelsbreed"),P+bw+22,H-bar/2+11,600,31,C.ink,W-P-bw-22-P)}
+ return dropped.length?dropped.map(blName).join(", "):""}
+function fname(){var T=title(S.il);return ("treinstatistieken-"+(S.st==="int"?"internationaal-"+(S.iv==="bord"?"bord-":""):S.st==="bord"?"bord-":"")+T[1]).replace(/[^\w–-]+/g,"-").toLowerCase()+"-"+S.fmt+".png"}
 $("dl").onclick=function(){draw();var a=document.createElement("a");a.download=fname();a.href=cv.toDataURL("image/png");document.body.appendChild(a);a.click();a.remove()};
 $("sh").onclick=function(){draw();cv.toBlob(function(b){if(!b)return;var file=new File([b],fname(),{type:"image/png"});
  if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(function(){});else $("dl").click()},"image/png")};
