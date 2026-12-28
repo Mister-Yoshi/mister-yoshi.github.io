@@ -49,16 +49,25 @@ const NJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json
   ok(await foc() === "go", "kiesscherm opent met de focus op Start");
   /* opstarten met de tv: meteen het laatste bord */
   await p.goto(base + "hs_tv.html?app=1&boot=1"); await p.waitForURL(/hs_reisinformatie\.html/); ok(/tv=1/.test(p.url()) && /m=pq/.test(p.url()), "boot=1 met automatisch starten: meteen het laatste bord");
-  /* lange lijst: de lijst schuift mee met de markering */
+  /* lange lijst: bladzijden met ▲ en ▼ */
   { await p.goto(base + "hs_tv.html?app=1"); await p.waitForSelector("[data-k]"); await p.click('[data-k="ns"]'); await p.waitForSelector('[data-ab="B"]');
-    const big = { best: "B", n: 24 };
-    await p.click('[data-ab="' + big.best + '"]'); await p.waitForTimeout(100);
-    for (let i = 0; i < big.n - 1; i++) await k("ArrowDown"); await p.waitForTimeout(300);
-    const v = await p.evaluate(() => { const f = document.querySelector("[data-st].f"), box = document.querySelector(".sts"), r = f.getBoundingClientRect(), b = box.getBoundingClientRect(); return { inside: r.top >= b.top - 1 && r.bottom <= b.bottom + 1, last: f === [...document.querySelectorAll("[data-st]")].pop(), up: box.classList.contains("mu") }; });
-    ok(big.n > 6 && v.last && v.inside && v.up, "lange lijst (" + big.best + ", " + big.n + " stations): ▼ tot het laatste station, het blijft in beeld en ▲ geeft aan dat er meer boven staat");
-    for (let i = 0; i < big.n - 1; i++) await k("ArrowUp"); await p.waitForTimeout(300);
-    const v2 = await p.evaluate(() => { const box = document.querySelector(".sts"); return { mu: box.classList.contains("mu"), mo: box.classList.contains("mo"), t: document.getElementById("st").style.transform }; });
-    ok(!v2.mu && v2.mo, "terug bovenaan: ▼ geeft aan dat er meer onder staat"); }
+    await p.click('[data-ab="B"]'); await p.waitForTimeout(100);
+    const s1 = await p.evaluate(() => ({ n: document.querySelectorAll("[data-st]").length, np: +document.getElementById("st").dataset.np, dn: !!document.querySelector('[data-pg="1"]'), up: !!document.querySelector('[data-pg="-1"]'), fit: (() => { const b = document.querySelector(".sts").getBoundingClientRect(), l = document.querySelector("#st").lastElementChild.getBoundingClientRect(); return l.bottom <= b.bottom + 1; })() }));
+    ok(s1.np >= 2 && s1.n >= 4 && s1.n < 24 && s1.dn && !s1.up && s1.fit, "lange lijst (B, 24 stations): " + s1.n + " per bladzijde, " + s1.np + " bladzijden, ▼ onderaan, alles in beeld");
+    for (let i = 0; i < s1.n; i++) await k("ArrowDown");
+    ok(await p.evaluate(() => document.querySelector(".f") && document.querySelector(".f").dataset.pg === "1"), "▼ onder het laatste station: de knop Meer stations");
+    await k("Enter"); await p.waitForTimeout(100);
+    const s2 = await p.evaluate(() => ({ f: document.querySelector(".f").dataset.st, first: document.querySelector("[data-st]").dataset.st, up: !!document.querySelector('[data-pg="-1"]') }));
+    ok(s2.f === s2.first && s2.up, "OK: volgende bladzijde, markering op het eerste station, ▲ bovenaan");
+    const fd = () => p.evaluate(() => JSON.stringify(document.querySelector(".f").dataset));
+    for (let g = 0; g < 40 && await p.evaluate(() => !!document.querySelector('[data-pg="1"]')); g++) { await k("ArrowDown"); if (/"pg":"1"/.test(await fd())) await k("Enter"); }
+    ok(await p.evaluate(() => [...document.querySelectorAll("[data-st]")].some((e) => /BUSSUM|Bussum|B23/.test(e.dataset.st + e.textContent))), "laatste bladzijde: het laatste station is te kiezen");
+    for (let i = 0; i < 15 && !(await p.evaluate(() => document.querySelector(".f").dataset.pg === "-1")); i++) await k("ArrowUp");
+    ok(await p.evaluate(() => document.querySelector(".f").dataset.pg === "-1"), "▲ boven het eerste station: de knop Vorige stations");
+    await k("ArrowUp"); ok(await p.evaluate(() => document.querySelector(".f").dataset.ab === "B"), "▲ daarboven: de letter");
+    await k("ArrowDown"); ok(await p.evaluate(() => document.querySelector(".f").dataset.pg === "-1"), "▼ van de letter: bovenaan de lijst");
+    await p.evaluate(() => { const b = document.querySelector('[data-pg="-1"]'); if (b) { document.querySelectorAll(".f").forEach((o) => o.classList.remove("f")); b.classList.add("f"); } }); await k("Enter"); await p.waitForTimeout(100);
+    ok(await p.evaluate(() => document.querySelector(".f") && !!document.querySelector(".f").dataset.st), "▲ OK: vorige bladzijde, markering op een station"); }
   /* NS-stations: echte NS-borden */
   await p.goto(base + "hs_tv.html?app=1"); await p.waitForSelector("[data-k]");
   await p.click('[data-k="ns"]'); await p.waitForSelector('[data-ab="A"]');

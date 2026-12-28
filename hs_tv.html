@@ -19,7 +19,7 @@ body{background:radial-gradient(120% 90% at 30% 0%,#14234a,var(--bg) 70%);color:
 .cols{display:grid;grid-template-columns:28rem 1fr;gap:2.6rem;height:calc(100vh - 8.6rem)}
 .lab{font-size:1.15rem;color:var(--mu);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:.8rem}
 .nt{margin:0 0 .8rem}.nt .ch{font-size:1.25rem;padding:.45rem 1.3rem}.abc{display:grid;grid-template-columns:repeat(7,1fr);gap:.4rem;margin-bottom:1rem}.ab{font:800 1.45rem Outfit,sans-serif;height:2.9rem;border-radius:.6rem;background:rgba(255,255,255,.06);color:var(--ink);border:.15rem solid transparent}.ab[aria-pressed=true]{background:var(--blue)}.ab.f{background:var(--yel);color:var(--bg);outline:none}
-.cols>.lc{display:flex;flex-direction:column;min-height:0}.sts{overflow:hidden;flex:1;min-height:0;position:relative}.sts.mo::after{content:"▼";position:absolute;left:0;right:0;bottom:0;height:3.2rem;display:flex;align-items:flex-end;justify-content:center;padding-bottom:.2rem;font-size:1.2rem;color:var(--mu);background:linear-gradient(transparent,var(--bg) 85%);pointer-events:none}.sts.mu::before{content:"▲";position:absolute;left:0;right:0;top:0;height:2.6rem;z-index:1;display:flex;justify-content:center;font-size:1.2rem;color:var(--mu);background:linear-gradient(var(--bg) 15%,transparent);pointer-events:none}.sts ul{list-style:none;padding:0;transition:transform .15s}
+.cols>.lc{display:flex;flex-direction:column;min-height:0}.sts{overflow:hidden;flex:1;min-height:0;position:relative}.sts ul{list-style:none;padding:0}.pg{font-size:1.25rem;font-weight:800;padding:.5rem 1.2rem;border-radius:.8rem;margin-bottom:.35rem;background:rgba(77,124,255,.16);color:#bcd0ff;border:.15rem solid transparent;display:flex;justify-content:space-between;align-items:center}.pg span{font:600 1.05rem "IBM Plex Mono",monospace;opacity:.8}.pg.f{background:var(--yel);color:var(--bg)}
 .st{font-size:1.55rem;font-weight:700;padding:.55rem 1.2rem;border-radius:.8rem;margin-bottom:.35rem;background:rgba(255,255,255,.04);border:.15rem solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st small{display:block;font-size:1.05rem;font-weight:600;opacity:.7}
 .st[aria-pressed=true]{background:rgba(255,201,23,.16);border-color:rgba(255,201,23,.5)}
@@ -73,16 +73,16 @@ if(P.get("boot")==="1"&&C.auto&&selId()){location.replace(url());return}
 /* één taal tegelijk: de taal van het bord, of die van de site */
 function ul(){if(/^(nl|fr|de)$/.test(C.l))return C.l;try{return HS.langCode()}catch(e){return "nl"}}
 var TX={nl:{tt:"Reisinformatie op tv",st:"Station",bd:"Bord",ov:["Vertrekbord","alle vertrekken"],pq:["Perronbord","één spoor"],in:["Informatiebord","berichten"],dm:["Dotmatrix","klein station"],hb:["Halbord","groot station"],
-  w:"Gewest",au:"Automatisch starten",go:"Start",sp:"Spoor",ld:"Laden…",no:"HS Net niet bereikbaar. Opnieuw over 30 s.",nons:"NS-stations niet bereikbaar. Opnieuw over 30 s.",hint:"◀ ▲ ▼ ▶ kiezen · OK bevestigen · ↩ terug"},
+  w:"Gewest",pu:"▲ Vorige stations",pd:"▼ Meer stations",au:"Automatisch starten",go:"Start",sp:"Spoor",ld:"Laden…",no:"HS Net niet bereikbaar. Opnieuw over 30 s.",nons:"NS-stations niet bereikbaar. Opnieuw over 30 s.",hint:"◀ ▲ ▼ ▶ kiezen · OK bevestigen · ↩ terug"},
  fr:{tt:"Information voyageurs à la télé",st:"Gare",bd:"Écran",ov:["Départs","tous les départs"],pq:["Écran de quai","une voie"],in:["Information","messages"],dm:["Matrice","petite gare"],hb:["Grand tableau","grande gare"],
-  w:"Région",au:"Démarrage automatique",go:"Démarrer",sp:"Voie",ld:"Chargement…",no:"Réseau CFH injoignable. Nouvel essai dans 30 s.",nons:"Gares NS injoignables. Nouvel essai dans 30 s.",hint:"◀ ▲ ▼ ▶ choisir · OK valider · ↩ retour"},
+  w:"Région",pu:"▲ Gares précédentes",pd:"▼ Plus de gares",au:"Démarrage automatique",go:"Démarrer",sp:"Voie",ld:"Chargement…",no:"Réseau CFH injoignable. Nouvel essai dans 30 s.",nons:"Gares NS injoignables. Nouvel essai dans 30 s.",hint:"◀ ▲ ▼ ▶ choisir · OK valider · ↩ retour"},
  de:{tt:"Reiseinformation im Fernsehen",st:"Bahnhof",bd:"Anzeige",ov:["Abfahrten","alle Abfahrten"],pq:["Bahnsteiganzeige","ein Gleis"],in:["Informationsanzeige","Meldungen"],dm:["Punktmatrix","kleiner Bahnhof"],hb:["Hallenanzeige","großer Bahnhof"],
-  w:"Region",au:"Automatisch starten",go:"Start",sp:"Gleis",ld:"Laden…",no:"HE-Netz nicht erreichbar. Neuer Versuch in 30 s.",nons:"NS-Bahnhöfe nicht erreichbar. Neuer Versuch in 30 s.",hint:"◀ ▲ ▼ ▶ wählen · OK bestätigen · ↩ zurück"}};
+  w:"Region",pu:"▲ Vorherige Bahnhöfe",pd:"▼ Weitere Bahnhöfe",au:"Automatisch starten",go:"Start",sp:"Gleis",ld:"Laden…",no:"HE-Netz nicht erreichbar. Neuer Versuch in 30 s.",nons:"NS-Bahnhöfe nicht erreichbar. Neuer Versuch in 30 s.",hint:"◀ ▲ ▼ ▶ wählen · OK bestätigen · ↩ zurück"}};
 function T(){return TX[ul()]}
 var ST=[],NSL=null,NSP=null,FOC=null;function LST(){return C.k==="ns"?(NSL||[]):ST}
 function stName(s){return ul()==="fr"?(s.nf||s.n):s.n}
 function ltr(s){var c=stName(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^[^A-Za-z0-9]+/,"").charAt(0).toUpperCase();return /[A-Z]/.test(c)?c:"#"}
-var AB="";
+var AB="",PG=0,PGK=""; /* PG = bladzijde van de stationslijst; PGK = voor welke letter en welk net */
 function draw(){
   var x=T();document.documentElement.lang=ul();$("tt").textContent=x.tt;$("ls").textContent=x.st;$("lb").textContent=x.bd;$("hint").textContent=x.hint;document.title="HS · "+x.tt;
   /* eerst de beginletter, dan de stations met die letter (op naam gesorteerd) */
@@ -92,8 +92,13 @@ function draw(){
   if(!AB||!LS[AB]){var cs=SID&&LL.find(function(s){return s.id===SID});AB=cs?ltr(cs):(LK[0]||"")}
   $("abc").innerHTML=LK.map(function(l){return '<button type="button" class="ab" data-nav data-ab="'+esc(l)+'" aria-pressed="'+(l===AB)+'">'+esc(l)+'</button>'}).join("");
   var SL=LL.filter(function(s){return ltr(s)===AB}).sort(function(a,b){return stName(a).localeCompare(stName(b))});
-  if(LL.length)$("st").innerHTML=SL.map(function(s){return '<li class="st" data-nav data-st="'+esc(s.id)+'" aria-pressed="'+(s.id===SID)+'">'+esc(stName(s))+(s.nf&&s.nf!==s.n?'<small>'+esc(ul()==="fr"?s.n:s.nf)+'</small>':'')+'</li>'}).join("");
-  if(LL.length&&$("st").dataset.ab!==AB+C.k){$("st").dataset.ab=AB+C.k;$("st").style.transform=""}setTimeout(function(){stScroll(document.querySelector("[data-st].f"))},0);
+  if(LL.length){var li=function(s){return '<li class="st" data-nav data-st="'+esc(s.id)+'" aria-pressed="'+(s.id===SID)+'">'+esc(stName(s))+(s.nf&&s.nf!==s.n?'<small>'+esc(ul()==="fr"?s.n:s.nf)+'</small>':'')+'</li>'};
+    /* bladzijden: zoveel stations als in het vak passen, met ▲ en ▼ om verder te kiezen */
+    var ul0=$("st"),box=ul0.parentNode;ul0.innerHTML=SL.length?li(SL[0])+'<li class="pg" data-nav data-pg="1">'+esc(x.pd)+'<span>1/2</span></li>':"";
+    var rh=ul0.firstChild?ul0.firstChild.offsetHeight+parseFloat(getComputedStyle(ul0.firstChild).marginBottom||0):1,bh=ul0.children[1]?ul0.children[1].offsetHeight+parseFloat(getComputedStyle(ul0.children[1]).marginBottom||0):1,H=box.clientHeight;
+    var all=Math.max(1,Math.floor(H/rh)),per=SL.length<=all?SL.length:Math.max(1,Math.floor((H-2*bh)/rh)),np=Math.max(1,Math.ceil(SL.length/per));
+    if(PGK!==AB+C.k){PGK=AB+C.k;var si=SL.findIndex(function(s){return s.id===SID});PG=si>=0?Math.floor(si/per):0}PG=Math.max(0,Math.min(PG,np-1));
+    ul0.innerHTML=(PG>0?'<li class="pg" data-nav data-pg="-1">'+esc(x.pu)+'<span>'+PG+'/'+np+'</span></li>':"")+SL.slice(PG*per,PG*per+per).map(li).join("")+(PG<np-1?'<li class="pg" data-nav data-pg="1">'+esc(x.pd)+'<span>'+(PG+2)+'/'+np+'</span></li>':"");ul0.dataset.np=String(np)}
   var M=[["ov",'<div class="mini"><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i></div>'],["pq",'<div class="mini pq"><span class="c"></span><span class="b"></span></div>'],["in",'<div class="mini in"><i></i></div>'],["dm",'<div class="mini dm">20:00 ▸</div>'],["hb",'<div class="mini hb"><i></i><i></i><i></i><i></i></div>']];
   $("bd").innerHTML=M.map(function(m){return '<button type="button" class="tile" data-nav data-m="'+m[0]+'" aria-pressed="'+(C.m===m[0])+'">'+m[1]+esc(x[m[0]][0])+'<small>'+esc(x[m[0]][1])+'</small></button>'}).join("");
   /* perronbord: welk spoor (zoals het station in HS Net heeft) */
@@ -107,29 +112,26 @@ function draw(){
   if(FOC){var k=document.querySelector(FOC);if(k)focus(k,true);else FOC=null}
   if(!FOC){var g=document.querySelector(selId()?"[data-go]":'[data-ab][aria-pressed="true"]');if(g)focus(g,true)}
 }
-function sel(e){if(e.hasAttribute("data-tm"))return "[data-tm]";if(e.hasAttribute("data-tp"))return "[data-tp]";var a=["st","ab","k","m","t","l"];for(var i=0;i<a.length;i++)if(e.dataset[a[i]]!=null)return "[data-"+a[i]+'="'+e.dataset[a[i]]+'"]';return e.hasAttribute("data-au")?"[data-au]":e.hasAttribute("data-go")?"[data-go]":null}
-function focus(e,quiet){document.querySelectorAll(".f").forEach(function(o){o.classList.remove("f")});e.classList.add("f");FOC=sel(e);
-  if(e.dataset.st)stScroll(e)}
-/* de stationslijst schuift mee met de markering (één station marge), met ▲ ▼ als er meer is */
-function stScroll(e){var ul0=$("st"),box=ul0.parentNode,h=box.clientHeight,H=ul0.scrollHeight,cur=-(parseFloat((ul0.style.transform||"").replace(/[^-\d.]/g,""))||0);
-  if(e){var y=e.offsetTop,eh=e.offsetHeight,m=eh+6;if(y-m<cur)cur=Math.max(0,y-m);else if(y+eh+m>cur+h)cur=y+eh+m-h}
-  cur=Math.max(0,Math.min(cur,Math.max(0,H-h)));ul0.style.transform="translateY("+(-cur)+"px)";box.classList.toggle("mu",cur>2);box.classList.toggle("mo",cur+h<H-2)}
+function sel(e){if(e.hasAttribute("data-tm"))return "[data-tm]";if(e.hasAttribute("data-tp"))return "[data-tp]";var a=["st","pg","ab","k","m","t","l"];for(var i=0;i<a.length;i++)if(e.dataset[a[i]]!=null)return "[data-"+a[i]+'="'+e.dataset[a[i]]+'"]';return e.hasAttribute("data-au")?"[data-au]":e.hasAttribute("data-go")?"[data-go]":null}
+function focus(e,quiet){document.querySelectorAll(".f").forEach(function(o){o.classList.remove("f")});e.classList.add("f");FOC=sel(e)}
 /* ruimtelijk navigeren met de pijltjes: het dichtstbijzijnde knopje in die richting */
 function move(dir){
   var cur=document.querySelector(".f");if(!cur){var g=document.querySelector("[data-nav]");if(g)focus(g);return}
   var a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2,best=null,bd=1e9;
-  if(cur.dataset.st&&dir==="l")return; /* de stations staan al links */
-  if(cur.dataset.st&&(dir==="u"||dir==="d")){var L=[].slice.call(document.querySelectorAll("[data-st]")),i=L.indexOf(cur),j=i+(dir==="d"?1:-1);if(L[j]){focus(L[j]);return}if(dir==="d")return;
+  var IL=cur.dataset.st||cur.dataset.pg; /* in de stationslijst (stations en ▲ ▼) */
+  if(IL&&dir==="l")return; /* de stations staan al links */
+  if(IL&&(dir==="u"||dir==="d")){var L=[].slice.call(document.querySelectorAll("#st [data-nav]")),i=L.indexOf(cur),j=i+(dir==="d"?1:-1);if(L[j]){focus(L[j]);return}if(dir==="d")return;
     var A=document.querySelector('[data-ab][aria-pressed="true"]');if(A){focus(A);return}}
   document.querySelectorAll("[data-nav]").forEach(function(e){if(e===cur||e.disabled)return;var b=e.getBoundingClientRect(),bx=b.left+b.width/2,by=b.top+b.height/2,dx=bx-ax,dy=by-ay;
-    if(e.dataset.st&&!cur.dataset.st&&!cur.dataset.ab){/* van rechts naar de lijst: het gekozen station */ if(!(dir==="l"))return;if(e.getAttribute("aria-pressed")!=="true"&&document.querySelector('[data-st][aria-pressed="true"]'))return}
+    if(e.dataset.pg&&!IL&&!cur.dataset.ab)return;if(e.dataset.st&&!cur.dataset.st&&!cur.dataset.ab){/* van rechts naar de lijst: het gekozen station */ if(!(dir==="l"))return;if(e.getAttribute("aria-pressed")!=="true"&&document.querySelector('[data-st][aria-pressed="true"]'))return}
     if((e.dataset.ab||e.dataset.k)&&!cur.dataset.ab&&!cur.dataset.st&&!cur.dataset.k)return; /* van rechts niet naar de letters of HS/NS */
-    if(e.dataset.st&&cur.dataset.ab&&dir==="d"){var F0=document.querySelector("[data-st]");if(e!==F0)return} /* van de letters omlaag: het eerste station */
+    if((e.dataset.st||e.dataset.pg)&&cur.dataset.ab&&dir==="d"){var F0=document.querySelector("#st [data-nav]");if(e!==F0)return} /* van de letters omlaag: het eerste station */
     var ok=dir==="l"?dx<-4:dir==="r"?dx>4:dir==="u"?dy<-4:dy>4;if(!ok)return;
     var d=(dir==="l"||dir==="r")?Math.abs(dx)+Math.abs(dy)*2.5:Math.abs(dy)+Math.abs(dx)*1.2;if(d<bd){bd=d;best=e}});
   if(!best&&dir==="l"&&!cur.dataset.st&&!cur.dataset.ab){best=document.querySelector('[data-st][aria-pressed="true"]')||document.querySelector("[data-st]")||document.querySelector('[data-ab][aria-pressed="true"]')}
   if(best)focus(best)}
 function act(e){
+  if(e.dataset.pg){var up=e.dataset.pg==="-1";PG+=up?-1:1;FOC=null;draw();var Q=[].slice.call(document.querySelectorAll("[data-st]")),g=up?Q[Q.length-1]:Q[0];if(g)focus(g);return}
   if(e.dataset.ab){AB=e.dataset.ab;draw();var f=document.querySelector("[data-st]");if(f)focus(f);return}
   if(e.dataset.k){if(C.k!==e.dataset.k){C.k=e.dataset.k;AB="";C.t="";keep();if(C.k==="ns"&&!NSL)nsLoad();draw()}return}
   if(e.hasAttribute("data-tm")||e.hasAttribute("data-tp")){C.t=String(Math.max(1,Math.min(30,(+C.t||1)+(e.hasAttribute("data-tp")?1:-1))));keep();draw();return}
