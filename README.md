@@ -819,6 +819,15 @@ Apart bord met grote blokletters voor berichten, zoals de berichtenborden op Bel
 - Inhoud: dezelfde berichten als het informatiebord (storingen, stationssluiting met pendelbus, werkzaamheden, bijzondere dagen), alleen wat nu geldt. Geen berichten: "Goede reis" / "Bon voyage" / "Gute Reise".
 - Eén taal per bord (taal van het gewest of `l=`). Alleen voor HS-stations; keuze *Tekstbord* in het menu. Test: `tests/tekstbord.js`.
 
+## Halbord (HS Reisinformatie, `m=hb`)
+
+Groot vertrekbord zoals in de hal van Belgische stations.
+- Twee panelen met elk *VERTREK* (FR *DÉPART*, DE *ABFAHRT*), samen één lijst van 28 regels. Elk teken staat in een eigen vakje; de kolommen hebben elk hun eigen kleur: uur en bestemming donkerrood, trein, spoor groen, vertraging rood.
+- Trein: soort (IC, L, SPR …), hogesnelheid als `≡HST≡` (FR/DE `≡TGV≡`). Vertraging als `+0H05`. Rit valt uit: tijd en bestemming rood met een X. Gewijzigd spoor in het rood. Tijd altijd `18:13`, ook in het Frans.
+- Onderaan het rechterpaneel (alleen HS-stations): het bericht van het informatiebord, storing in het rood; lange berichten wisselen om de 8 s van pagina.
+- HS- en NS-stations (NS: echte NS-vertrektijden, geen HS-berichten), niet voor eigen stations. Ook in het tv-kiesscherm.
+- `hs-halbord.js` (`HSHal.mount/set`). Test: `tests/halbord.js`.
+
 ## Kaartjesautomaat (`hs_automaat.html`)
 
 Eén pagina, twee vormen: op de **pc** een schermautomaat (groot aanraakscherm, toetsenbord op het scherm), op de **telefoon** een tik-automaat. Stappen: bestemming → kaartsoort → betalen → kaartje.
