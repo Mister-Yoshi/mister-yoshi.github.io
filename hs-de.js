@@ -5,7 +5,7 @@
 window.HSDE = {
 x: {
   /* Planning: bus, tram, metro en veer */
-  "Bus/tram/metro": "Bus/Tram/U-Bahn", "Halte": "Haltestelle", "Andere halte": "Andere Haltestelle", "Ander vertrek": "Andere Abfahrt", "Alle lijnen": "Alle Linien",
+  "Bus/tram/metro": "Bus/Tram/U-Bahn", "Plaats (mag leeg)": "Ort (optional)", "geen station of halte nodig": "kein Bahnhof und keine Haltestelle nötig", "Halte": "Haltestelle", "Andere halte": "Andere Haltestelle", "Ander vertrek": "Andere Abfahrt", "Alle lijnen": "Alle Linien",
   "Echte dienstregeling van bus, tram, metro en veer. Je reist altijd mee als passagier.": "Echter Fahrplan von Bus, Tram, U-Bahn und Fähre. Du fährst immer als Fahrgast mit.",
   "Geen halte gevonden.": "Keine Haltestelle gefunden.", "Geen live data: haltes zoeken lukt nu niet.": "Keine Live-Daten: Haltestellensuche gerade nicht möglich.",
   "Geen live data: de dienstregeling kon niet geladen worden.": "Keine Live-Daten: Fahrplan konnte nicht geladen werden.", "Geen live data over de haltes van deze rit.": "Keine Live-Daten zu den Haltestellen dieser Fahrt.",

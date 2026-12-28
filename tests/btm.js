@@ -75,10 +75,18 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(await A.locator("#pld .plbtl").first().evaluate((e) => getComputedStyle(e).backgroundColor) === "rgb(227, 6, 19)", "lijnnummer in de lijnkleur");
   ok(await A.inputValue("#plbh") === "Groningen, Hoofdstation", "volgende rit begint bij de uitstaphalte");
   ok(await A.inputValue("#plbs") === "Assen, Busstation" && await A.inputValue("#ples") === "Groningen, Hoofdstation", "alleen bus: aanmelden op de eerste halte, uit dienst op de laatste (niet de standplaats)");
+  /* pauze zonder station of halte, en een pauze op een bushalte (eigen tekst) */
+  const cnt0 = await A.locator("#pld ol.pli li.pz").count();
+  await A.click('#pld [data-k="pz"]'); ok(await A.inputValue("#plst") === "" && /Plaats \(mag leeg\)/.test(await A.locator("#pld").innerText()), "pauze: plaats leeg, niet verplicht");
+  await A.fill("#pldur", "15"); await A.click("#pld [data-addx]"); await A.waitForTimeout(200);
+  ok(await A.locator("#pld ol.pli li.pz").count() === cnt0 + 1 && !/Kies een station/.test(await A.locator("#pld").innerText()), "pauze zonder station toegevoegd");
+  await A.click('#pld [data-k="pz"]'); await A.fill("#plst", "Groningen, Hoofdstation"); await A.fill("#pldur", "10"); await A.click("#pld [data-addx]"); await A.waitForTimeout(200);
+  ok(await A.locator("#pld ol.pli li.pz").count() === cnt0 + 2 && /Pauze · Groningen, Hoofdstation/.test(await A.locator("#pld ol.pli").innerText()), "pauze op een bushalte (geen HS- of NS-station)");
   await A.click("#pld [data-save]"); await A.waitForSelector("#pld .pc", { timeout: 8000 });
   const ros = await kern({ op: "get", k: "hsrooster" }); const day = Object.values(ros.v || {}).find((x) => x && x.pid === "HS-102" && x.items && x.items.length) || null;
   const it = day && day.items.find((i) => i.bt);
   ok(it && it.k === "ns" && it.bt === "bus" && it.pg === 1 && it.nr === "300" && it.c === "Bus" && it.col === "#e30613" && it.op === "Qbuzz" && it.an === "Assen, Busstation" && it.bn === "Groningen, Hoofdstation" && it.t1 - it.t0 === 36 * 6e4, "Worker bewaart de busrit (bus, passagieren, lijnkleur, 36 min)");
+  ok(day.items.filter((i) => i.k === "pz").length === 2 && day.items.some((i) => i.k === "pz" && !i.an) && day.items.some((i) => i.k === "pz" && i.an === "Groningen, Hoofdstation" && !i.a), "Worker bewaart beide pauzes");
 
   /* 2. HS In dienst */
   const cB = await browser.newContext({ viewport: { width: 400, height: 860 }, isMobile: true, hasTouch: true });
