@@ -38,7 +38,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   /* 2. regels: vertraging, HST, uitval, spoorwijziging */
   p = await mk(); await p.goto(base + U + "nl"); await p.waitForSelector("#hb .hb-pn"); await p.waitForTimeout(1000);
   const L = await p.evaluate(() => [HSHal._line({ tm: "18:13", dest: "Rutledge Centraal", k: "HST", tr: "4", dl: 20 }), HSHal._line({ tm: "18:18", dest: "Tourcillesse", k: "IC", tr: "22A", dl: 0 }), HSHal._line({ tm: "18:20", dest: "Stein", k: "L", tr: "3", x: true }), HSHal._dl(65)]);
-  ok(/^18:13 RUTLEDGE CENTRAAL +\u2261HST\u2261 +4 \+0H20$/.test(L[0]) && L[0].length === 47, "HST en vertraging +0H20 (" + L[0] + ")");
+  ok(/^18:13 RUTLEDGE CENTRAAL +HST +4 \+0H20$/.test(L[0]) && L[0].length === 47 && !/\u2261/.test(L[0]), "HST (zonder streepjes) en vertraging +0H20 (" + L[0] + ")");
   ok(/ IC +22A +$/.test(L[1]) && L[1].slice(38, 41) === "22A", "spoor met letter, geen vertraging (" + L[1] + ")");
   ok(L[2].slice(42) === "  X  " && L[2].slice(38, 41) === "   ", "uitval: kruis in de vertragingskolom (" + L[2] + ")");
   ok(L[3] === "+1H05", "vertraging boven het uur (+1H05)");

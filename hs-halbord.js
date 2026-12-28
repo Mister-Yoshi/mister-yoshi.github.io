@@ -66,7 +66,7 @@
   }
   function fitTo(s, n, right) { s = norm(s); if (s.length > n) s = s.slice(0, n); while (s.length < n) s = right ? " " + s : s + " "; return s; }
   function dlTx(m) { return m > 0 ? "+" + Math.floor(m / 60) + "H" + (m % 60 < 10 ? "0" : "") + (m % 60) : ""; }
-  function kTx(k) { var u = norm(k); return u === "HST" || u === "TGV" ? "\u2261" + u + "\u2261" : u.slice(0, 5); }
+  function kTx(k) { return norm(k).slice(0, 5); }
   function line(d) {
     return fitTo(d.tm, 5) + " " + fitTo(d.dest, 25) + " " + fitTo(kTx(d.k), 5) + " " + (d.x ? "   " : fitTo(d.tr, 3, true)) + " " + (d.x ? "  X  " : fitTo(dlTx(d.dl || 0), 5));
   }

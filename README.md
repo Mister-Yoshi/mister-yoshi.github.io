@@ -823,7 +823,7 @@ Apart bord met grote blokletters voor berichten, zoals de berichtenborden op Bel
 
 Groot vertrekbord zoals in de hal van Belgische stations.
 - Twee panelen met elk *VERTREK* (FR *DÉPART*, DE *ABFAHRT*), samen één lijst van 28 regels. Elk teken staat in een eigen vakje; de kolommen hebben elk hun eigen kleur: uur en bestemming donkerrood, trein, spoor groen, vertraging rood.
-- Trein: soort (IC, L, SPR …), hogesnelheid als `≡HST≡` (FR/DE `≡TGV≡`). Vertraging als `+0H05`. Rit valt uit: tijd en bestemming rood met een X. Gewijzigd spoor in het rood. Tijd altijd `18:13`, ook in het Frans.
+- Trein: soort (IC, L, SPR …), hogesnelheid als `HST` (FR/DE `TGV`). Vertraging als `+0H05`. Rit valt uit: tijd en bestemming rood met een X. Gewijzigd spoor in het rood. Tijd altijd `18:13`, ook in het Frans.
 - Onderaan het rechterpaneel (alleen HS-stations): het bericht van het informatiebord, storing in het rood; lange berichten wisselen om de 8 s van pagina.
 - HS- en NS-stations (NS: echte NS-vertrektijden, geen HS-berichten), niet voor eigen stations. Ook in het tv-kiesscherm.
 - Uitvoering: *Led* (standaard) of *Klapbord* (`hk=s`, Solari): zwarte klapvakjes met naad, witte letters, tijd geel, spoor op groen. Na de eerste stand met treinen klappen alleen de vakjes die veranderen één keer om (niet bij `prefers-reduced-motion`). Keuze in het menu en op het tv-kiesscherm.
