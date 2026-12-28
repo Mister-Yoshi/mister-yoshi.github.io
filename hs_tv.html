@@ -18,7 +18,7 @@ body{background:radial-gradient(120% 90% at 30% 0%,#14234a,var(--bg) 70%);color:
 .hd{display:flex;align-items:center;gap:1.1rem;margin-bottom:1.8rem}.hd svg{height:2.8rem}.hd h1{font-size:2.5rem;font-weight:900;letter-spacing:-.02em}.hd .clk{margin-left:auto;font:600 1.6rem 'IBM Plex Mono',monospace;color:var(--mu)}
 .cols{display:grid;grid-template-columns:28rem 1fr;gap:2.6rem;height:calc(100vh - 8.6rem)}
 .lab{font-size:1.15rem;color:var(--mu);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:.8rem}
-.abc{display:grid;grid-template-columns:repeat(7,1fr);gap:.4rem;margin-bottom:1rem}.ab{font:800 1.45rem Outfit,sans-serif;height:2.9rem;border-radius:.6rem;background:rgba(255,255,255,.06);color:var(--ink);border:.15rem solid transparent}.ab[aria-pressed=true]{background:var(--blue)}.ab.f{background:var(--yel);color:var(--bg);outline:none}
+.nt{margin:0 0 .8rem}.nt .ch{font-size:1.25rem;padding:.45rem 1.3rem}.abc{display:grid;grid-template-columns:repeat(7,1fr);gap:.4rem;margin-bottom:1rem}.ab{font:800 1.45rem Outfit,sans-serif;height:2.9rem;border-radius:.6rem;background:rgba(255,255,255,.06);color:var(--ink);border:.15rem solid transparent}.ab[aria-pressed=true]{background:var(--blue)}.ab.f{background:var(--yel);color:var(--bg);outline:none}
 .sts{overflow:hidden;height:calc(100% - 2.2rem - var(--abh,0px));position:relative}.sts ul{list-style:none;padding:0;transition:transform .15s}
 .st{font-size:1.75rem;font-weight:700;padding:.75rem 1.2rem;border-radius:.8rem;margin-bottom:.45rem;background:rgba(255,255,255,.04);border:.15rem solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st small{display:block;font-size:1.05rem;font-weight:600;opacity:.7}
@@ -45,7 +45,7 @@ body{background:radial-gradient(120% 90% at 30% 0%,#14234a,var(--bg) 70%);color:
 <body>
 <div class="hd"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg><h1 id="tt">Reisinformatie op tv</h1><span class="clk" id="clk"></span></div>
 <div class="cols">
-  <div><div class="lab" id="ls">Station</div><div class="abc" id="abc"></div><div class="sts"><ul id="st"><li class="msg" id="ld">Laden…</li></ul></div></div>
+  <div><div class="lab" id="ls">Station</div><div class="row nt" id="nt"></div><div class="abc" id="abc"></div><div class="sts"><ul id="st"><li class="msg" id="ld">Laden…</li></ul></div></div>
   <div>
     <div class="lab" id="lb">Bord</div>
     <div class="tiles" id="bd"></div>
@@ -61,46 +61,52 @@ body{background:radial-gradient(120% 90% at 30% 0%,#14234a,var(--bg) 70%);color:
 "use strict";
 var P=new URLSearchParams(location.search),APP=window.HSTV||null,$=function(i){return document.getElementById(i)};
 var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
-var C={hs:"",n:"",m:"ov",l:"w",t:"",auto:false};
+var C={k:"hs",hs:"",n:"",ns:"",nsn:"",m:"ov",l:"w",t:"",auto:false}; /* k = net: hs (HS Net) of ns (echte NS-stations) */
 try{var o=JSON.parse(localStorage.getItem("hs_tv")||"null");if(o&&typeof o==="object")Object.assign(C,o)}catch(e){}
 if(APP&&APP.getAuto){try{C.auto=!!APP.getAuto()}catch(e){}}
 function keep(){try{localStorage.setItem("hs_tv",JSON.stringify(C))}catch(e){}}
-function url(){var q=new URLSearchParams({hs:C.hs,n:C.n,m:C.m,l:C.l,tv:"1"});if(C.m==="pq"&&C.t)q.set("t",C.t);return "hs_reisinformatie.html?"+q.toString()}
+function selId(){return C.k==="ns"?C.ns:C.hs}
+function url(){var q=C.k==="ns"?new URLSearchParams({s:C.ns,n:C.nsn,m:C.m,l:C.l==="w"?"nl":C.l,tv:"1"}):new URLSearchParams({hs:C.hs,n:C.n,m:C.m,l:C.l,tv:"1"});if(C.m==="pq"&&C.t)q.set("t",C.t);return "hs_reisinformatie.html?"+q.toString()}
 /* opstarten met de tv: meteen het laatste bord */
-if(P.get("boot")==="1"&&C.auto&&C.hs){location.replace(url());return}
+if(P.get("boot")==="1"&&C.auto&&selId()){location.replace(url());return}
 /* één taal tegelijk: de taal van het bord, of die van de site */
 function ul(){if(/^(nl|fr|de)$/.test(C.l))return C.l;try{return HS.langCode()}catch(e){return "nl"}}
 var TX={nl:{tt:"Reisinformatie op tv",st:"Station",bd:"Bord",ov:["Vertrekbord","alle vertrekken"],pq:["Perronbord","één spoor"],in:["Informatiebord","berichten"],dm:["Dotmatrix","klein station"],
-  w:"Gewest",au:"Automatisch starten",go:"Start",sp:"Spoor",ld:"Laden…",no:"HS Net niet bereikbaar. Opnieuw over 30 s.",hint:"◀ ▲ ▼ ▶ kiezen · OK bevestigen · ↩ terug"},
+  w:"Gewest",au:"Automatisch starten",go:"Start",sp:"Spoor",ld:"Laden…",no:"HS Net niet bereikbaar. Opnieuw over 30 s.",nons:"NS-stations niet bereikbaar. Opnieuw over 30 s.",hint:"◀ ▲ ▼ ▶ kiezen · OK bevestigen · ↩ terug"},
  fr:{tt:"Information voyageurs à la télé",st:"Gare",bd:"Écran",ov:["Départs","tous les départs"],pq:["Écran de quai","une voie"],in:["Information","messages"],dm:["Matrice","petite gare"],
-  w:"Région",au:"Démarrage automatique",go:"Démarrer",sp:"Voie",ld:"Chargement…",no:"Réseau CFH injoignable. Nouvel essai dans 30 s.",hint:"◀ ▲ ▼ ▶ choisir · OK valider · ↩ retour"},
+  w:"Région",au:"Démarrage automatique",go:"Démarrer",sp:"Voie",ld:"Chargement…",no:"Réseau CFH injoignable. Nouvel essai dans 30 s.",nons:"Gares NS injoignables. Nouvel essai dans 30 s.",hint:"◀ ▲ ▼ ▶ choisir · OK valider · ↩ retour"},
  de:{tt:"Reiseinformation im Fernsehen",st:"Bahnhof",bd:"Anzeige",ov:["Abfahrten","alle Abfahrten"],pq:["Bahnsteiganzeige","ein Gleis"],in:["Informationsanzeige","Meldungen"],dm:["Punktmatrix","kleiner Bahnhof"],
-  w:"Region",au:"Automatisch starten",go:"Start",sp:"Gleis",ld:"Laden…",no:"HE-Netz nicht erreichbar. Neuer Versuch in 30 s.",hint:"◀ ▲ ▼ ▶ wählen · OK bestätigen · ↩ zurück"}};
+  w:"Region",au:"Automatisch starten",go:"Start",sp:"Gleis",ld:"Laden…",no:"HE-Netz nicht erreichbar. Neuer Versuch in 30 s.",nons:"NS-Bahnhöfe nicht erreichbar. Neuer Versuch in 30 s.",hint:"◀ ▲ ▼ ▶ wählen · OK bestätigen · ↩ zurück"}};
 function T(){return TX[ul()]}
-var ST=[],FOC=null;
+var ST=[],NSL=null,NSP=null,FOC=null;function LST(){return C.k==="ns"?(NSL||[]):ST}
 function stName(s){return ul()==="fr"?(s.nf||s.n):s.n}
 function ltr(s){var c=stName(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^[^A-Za-z0-9]+/,"").charAt(0).toUpperCase();return /[A-Z]/.test(c)?c:"#"}
 var AB="";
 function draw(){
   var x=T();document.documentElement.lang=ul();$("tt").textContent=x.tt;$("ls").textContent=x.st;$("lb").textContent=x.bd;$("hint").textContent=x.hint;document.title="HS · "+x.tt;
   /* eerst de beginletter, dan de stations met die letter (op naam gesorteerd) */
-  var LS={};ST.forEach(function(s){LS[ltr(s)]=1});var LK=Object.keys(LS).sort();
-  if(!AB||!LS[AB]){var cs=C.hs&&ST.find(function(s){return s.id===C.hs});AB=cs?ltr(cs):(LK[0]||"")}
+  $("nt").innerHTML=[["hs","HS"],["ns","NS"]].map(function(k){return '<button type="button" class="ch" data-nav data-k="'+k[0]+'" aria-pressed="'+(C.k===k[0])+'">'+k[1]+'</button>'}).join("");
+  var LL=LST(),SID=selId();
+  var LS={};LL.forEach(function(s){LS[ltr(s)]=1});var LK=Object.keys(LS).sort();
+  if(!AB||!LS[AB]){var cs=SID&&LL.find(function(s){return s.id===SID});AB=cs?ltr(cs):(LK[0]||"")}
   $("abc").innerHTML=LK.map(function(l){return '<button type="button" class="ab" data-nav data-ab="'+esc(l)+'" aria-pressed="'+(l===AB)+'">'+esc(l)+'</button>'}).join("");
-  document.documentElement.style.setProperty("--abh",($("abc").offsetHeight+10)+"px");
-  var SL=ST.filter(function(s){return ltr(s)===AB}).sort(function(a,b){return stName(a).localeCompare(stName(b))});
-  if(ST.length)$("st").innerHTML=SL.map(function(s){return '<li class="st" data-nav data-st="'+esc(s.id)+'" aria-pressed="'+(s.id===C.hs)+'">'+esc(stName(s))+(s.nf&&s.nf!==s.n?'<small>'+esc(ul()==="fr"?s.n:s.nf)+'</small>':'')+'</li>'}).join("");
+  document.documentElement.style.setProperty("--abh",($("abc").offsetHeight+$("nt").offsetHeight+22)+"px");
+  var SL=LL.filter(function(s){return ltr(s)===AB}).sort(function(a,b){return stName(a).localeCompare(stName(b))});
+  if(LL.length)$("st").innerHTML=SL.map(function(s){return '<li class="st" data-nav data-st="'+esc(s.id)+'" aria-pressed="'+(s.id===SID)+'">'+esc(stName(s))+(s.nf&&s.nf!==s.n?'<small>'+esc(ul()==="fr"?s.n:s.nf)+'</small>':'')+'</li>'}).join("");
   var M=[["ov",'<div class="mini"><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i></div>'],["pq",'<div class="mini pq"><span class="c"></span><span class="b"></span></div>'],["in",'<div class="mini in"><i></i></div>'],["dm",'<div class="mini dm">20:00 ▸</div>']];
   $("bd").innerHTML=M.map(function(m){return '<button type="button" class="tile" data-nav data-m="'+m[0]+'" aria-pressed="'+(C.m===m[0])+'">'+m[1]+esc(x[m[0]][0])+'<small>'+esc(x[m[0]][1])+'</small></button>'}).join("");
   /* perronbord: welk spoor (zoals het station in HS Net heeft) */
-  var s=C.hs&&window.HS&&HS.net.st(C.hs),n=s?Math.max(1,Math.min(16,+s.sp||2)):0,tr=$("trk");
-  if(C.m==="pq"&&n){if(!C.t)C.t="1";var h='<span class="lab" style="margin:0 .4rem 0 0">'+esc(x.sp)+'</span>';for(var i=1;i<=n;i++)h+='<button type="button" class="ch" data-nav data-t="'+i+'" aria-pressed="'+(C.t===String(i))+'">'+i+'</button>';tr.innerHTML=h;tr.classList.add("on")}else{tr.innerHTML="";tr.classList.remove("on")}
-  $("opt").innerHTML=[["w",x.w],["nl","NL"],["fr","FR"],["de","DE"]].map(function(l){return '<button type="button" class="ch" data-nav data-l="'+l[0]+'" aria-pressed="'+(C.l===l[0])+'">'+esc(l[1])+'</button>'}).join("")+
-    '<button type="button" class="ch" data-nav data-au aria-pressed="'+C.auto+'">'+(C.auto?"✓ ":"▶ ")+esc(x.au)+'</button><button type="button" class="go" data-nav data-go'+(C.hs?"":" disabled")+'>'+esc(x.go)+'</button>';
+  var s=C.k==="hs"&&C.hs&&window.HS&&HS.net.st(C.hs),n=s?Math.max(1,Math.min(16,+s.sp||2)):0,tr=$("trk");
+  if(C.m==="pq"&&C.k==="ns"&&C.ns){/* NS: spoor met − en + (de sporen van NS-stations kennen we hier niet) */ if(!C.t)C.t="1";
+    tr.innerHTML='<span class="lab" style="margin:0 .4rem 0 0">'+esc(x.sp)+'</span><button type="button" class="ch" data-nav data-tm>−</button><span class="ch" style="background:var(--blue);min-width:4.4rem;text-align:center">'+esc(C.t)+'</span><button type="button" class="ch" data-nav data-tp>+</button>';tr.classList.add("on")}
+  else if(C.m==="pq"&&n){if(!C.t)C.t="1";var h='<span class="lab" style="margin:0 .4rem 0 0">'+esc(x.sp)+'</span>';for(var i=1;i<=n;i++)h+='<button type="button" class="ch" data-nav data-t="'+i+'" aria-pressed="'+(C.t===String(i))+'">'+i+'</button>';tr.innerHTML=h;tr.classList.add("on")}else{tr.innerHTML="";tr.classList.remove("on")}
+  if(C.k==="ns"&&C.l==="w")C.l="nl"; /* NS-stations hebben geen gewest */
+  $("opt").innerHTML=(C.k==="ns"?[["nl","NL"],["fr","FR"],["de","DE"]]:[["w",x.w],["nl","NL"],["fr","FR"],["de","DE"]]).map(function(l){return '<button type="button" class="ch" data-nav data-l="'+l[0]+'" aria-pressed="'+(C.l===l[0])+'">'+esc(l[1])+'</button>'}).join("")+
+    '<button type="button" class="ch" data-nav data-au aria-pressed="'+C.auto+'">'+(C.auto?"✓ ":"▶ ")+esc(x.au)+'</button><button type="button" class="go" data-nav data-go'+(selId()?"":" disabled")+'>'+esc(x.go)+'</button>';
   if(FOC){var k=document.querySelector(FOC);if(k)focus(k,true);else FOC=null}
-  if(!FOC){var g=document.querySelector(C.hs?"[data-go]":'[data-ab][aria-pressed="true"]');if(g)focus(g,true)}
+  if(!FOC){var g=document.querySelector(selId()?"[data-go]":'[data-ab][aria-pressed="true"]');if(g)focus(g,true)}
 }
-function sel(e){var a=["st","ab","m","t","l"];for(var i=0;i<a.length;i++)if(e.dataset[a[i]]!=null)return "[data-"+a[i]+'="'+e.dataset[a[i]]+'"]';return e.hasAttribute("data-au")?"[data-au]":e.hasAttribute("data-go")?"[data-go]":null}
+function sel(e){if(e.hasAttribute("data-tm"))return "[data-tm]";if(e.hasAttribute("data-tp"))return "[data-tp]";var a=["st","ab","k","m","t","l"];for(var i=0;i<a.length;i++)if(e.dataset[a[i]]!=null)return "[data-"+a[i]+'="'+e.dataset[a[i]]+'"]';return e.hasAttribute("data-au")?"[data-au]":e.hasAttribute("data-go")?"[data-go]":null}
 function focus(e,quiet){document.querySelectorAll(".f").forEach(function(o){o.classList.remove("f")});e.classList.add("f");FOC=sel(e);
   if(e.dataset.st){var ul0=$("st"),box=ul0.parentNode,y=e.offsetTop,h=box.clientHeight,cur=-(parseFloat((ul0.style.transform||"").replace(/[^-\d.]/g,""))||0);
     if(y<cur)cur=y;else if(y+e.offsetHeight>cur+h)cur=y+e.offsetHeight-h;ul0.style.transform="translateY("+(-cur)+"px)"}}
@@ -113,7 +119,7 @@ function move(dir){
     var A=document.querySelector('[data-ab][aria-pressed="true"]');if(A){focus(A);return}}
   document.querySelectorAll("[data-nav]").forEach(function(e){if(e===cur||e.disabled)return;var b=e.getBoundingClientRect(),bx=b.left+b.width/2,by=b.top+b.height/2,dx=bx-ax,dy=by-ay;
     if(e.dataset.st&&!cur.dataset.st&&!cur.dataset.ab){/* van rechts naar de lijst: het gekozen station */ if(!(dir==="l"))return;if(e.getAttribute("aria-pressed")!=="true"&&document.querySelector('[data-st][aria-pressed="true"]'))return}
-    if(e.dataset.ab&&!cur.dataset.ab&&!cur.dataset.st)return; /* van rechts niet naar de letters */
+    if((e.dataset.ab||e.dataset.k)&&!cur.dataset.ab&&!cur.dataset.st&&!cur.dataset.k)return; /* van rechts niet naar de letters of HS/NS */
     if(e.dataset.st&&cur.dataset.ab&&dir==="d"){var F0=document.querySelector("[data-st]");if(e!==F0)return} /* van de letters omlaag: het eerste station */
     var ok=dir==="l"?dx<-4:dir==="r"?dx>4:dir==="u"?dy<-4:dy>4;if(!ok)return;
     var d=(dir==="l"||dir==="r")?Math.abs(dx)+Math.abs(dy)*2.5:Math.abs(dy)+Math.abs(dx)*1.2;if(d<bd){bd=d;best=e}});
@@ -121,20 +127,26 @@ function move(dir){
   if(best)focus(best)}
 function act(e){
   if(e.dataset.ab){AB=e.dataset.ab;draw();var f=document.querySelector("[data-st]");if(f)focus(f);return}
-  if(e.dataset.st){var s=ST.find(function(x){return x.id===e.dataset.st});C.hs=s.id;C.n=s.n;C.t="";var dm=document.querySelector('[data-m="'+C.m+'"]');keep();draw();var b=document.querySelector('[data-m="'+C.m+'"]');if(b)focus(b);return}
+  if(e.dataset.k){if(C.k!==e.dataset.k){C.k=e.dataset.k;AB="";C.t="";keep();if(C.k==="ns"&&!NSL)nsLoad();draw()}return}
+  if(e.hasAttribute("data-tm")||e.hasAttribute("data-tp")){C.t=String(Math.max(1,Math.min(30,(+C.t||1)+(e.hasAttribute("data-tp")?1:-1))));keep();draw();return}
+  if(e.dataset.st){var s=LST().find(function(x){return x.id===e.dataset.st});if(C.k==="ns"){C.ns=s.id;C.nsn=s.n}else{C.hs=s.id;C.n=s.n}C.t="";var dm=document.querySelector('[data-m="'+C.m+'"]');keep();draw();var b=document.querySelector('[data-m="'+C.m+'"]');if(b)focus(b);return}
   if(e.dataset.m){C.m=e.dataset.m;keep();draw();return}
   if(e.dataset.t){C.t=e.dataset.t;keep();draw();return}
   if(e.dataset.l){C.l=e.dataset.l;keep();draw();return}
   if(e.hasAttribute("data-au")){C.auto=!C.auto;if(APP&&APP.setAuto){try{APP.setAuto(C.auto)}catch(x){}}keep();draw();return}
-  if(e.hasAttribute("data-go")&&C.hs){keep();location.href=url()}}
+  if(e.hasAttribute("data-go")&&selId()){keep();location.href=url()}}
 document.addEventListener("keydown",function(e){var k=e.key;
   if(k==="ArrowUp"){move("u");e.preventDefault()}else if(k==="ArrowDown"){move("d");e.preventDefault()}else if(k==="ArrowLeft"){move("l");e.preventDefault()}else if(k==="ArrowRight"){move("r");e.preventDefault()}
   else if(k==="Enter"||k===" "){var f=document.querySelector(".f");if(f){act(f);e.preventDefault()}}});
 document.addEventListener("click",function(e){var b=e.target.closest("[data-nav]");if(b){focus(b);act(b)}});
 function clk(){var d=new Date();$("clk").textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}clk();setInterval(clk,10e3);
-function load(){$("ld")&&($("ld").textContent=T().ld);
+/* NS-stations (alleen Nederland), via de Worker; echte NS-borden, apart van HS */
+function nsLoad(){if(NSP)return NSP;$("st").innerHTML='<li class="msg">'+esc(T().ld)+'</li>';
+  NSP=fetch(HS.net.API+"?stations=1").then(function(r){return r.json()}).then(function(j){NSL=(j.stations||[]).filter(function(s){return(s.l==="NL"||!s.l)&&s.c}).map(function(s){return{id:String(s.c).toUpperCase(),n:s.n}});if(!NSL.length)throw 0;draw()},
+    function(){NSP=null;if(C.k==="ns"){$("st").innerHTML='<li class="msg">'+esc(T().nons)+'</li>';setTimeout(function(){if(C.k==="ns")nsLoad()},30e3)}});return NSP}
+function load(){if(C.k==="ns")nsLoad();$("ld")&&($("ld").textContent=T().ld);
   HS.net.load(true).then(function(n){ST=(n.st||[]).filter(function(s){return !s.ext}).sort(function(a,b){return(b.cap||0)-(a.cap||0)||a.n.localeCompare(b.n)});
-    if(!ST.length)throw 0;if(C.hs&&!ST.some(function(s){return s.id===C.hs}))C.hs="";draw()},
+    if(!ST.length)throw 0;if(C.hs&&!ST.some(function(s){return s.id===C.hs}))C.hs="";if(C.k==="hs")draw()},
     function(){$("st").innerHTML='<li class="msg">'+esc(T().no)+'</li>';setTimeout(load,30e3)})}
 draw();load();
 window.HSTv={state:function(){return C},url:url,move:move};
