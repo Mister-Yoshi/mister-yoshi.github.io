@@ -59,6 +59,8 @@ const LIST = [{ id: "o1", nm: "Rutledge Express", ty: "icng", L: [{ k: "bak", v:
     ok(new RegExp("Dit scherm " + scr[0] + "×" + scr[1]).test(await p.textContent('#agf [data-f="scr"]')), tag + ": formaat ‘Dit scherm’ " + scr.join("×"));
     await p.click('#agf [data-f="scr"]'); await p.waitForTimeout(500);
     ok(new RegExp(scr[0] + " × " + scr[1]).test(await p.textContent("#agsz")), tag + ": Dit scherm gekozen");
+    await p.click('#agf [data-f="mac"]'); await p.waitForTimeout(400);
+    ok(/2560 × 1664/.test(await p.textContent("#agsz")), tag + ": formaat Mac 2560×1664");
     /* pc-formaat: liggend voorbeeld */
     await p.click('#agf [data-f="fhd"]'); await p.waitForTimeout(800);
     const pv2 = await p.evaluate(() => { const c = document.getElementById("agpv"); return { w: c.width, h: c.height }; });
