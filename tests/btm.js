@@ -74,6 +74,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(/Bus/.test(row) && /300/.test(row) && /meerijden/.test(row) && /Qbuzz/.test(row) && /Assen, Busstation → Groningen, Hoofdstation/.test(row) && /perron D/.test(row), "in de dienst: Bus 300, meerijden, Qbuzz, perron D");
   ok(await A.locator("#pld .plbtl").first().evaluate((e) => getComputedStyle(e).backgroundColor) === "rgb(227, 6, 19)", "lijnnummer in de lijnkleur");
   ok(await A.inputValue("#plbh") === "Groningen, Hoofdstation", "volgende rit begint bij de uitstaphalte");
+  ok(await A.inputValue("#plbs") === "Assen, Busstation" && await A.inputValue("#ples") === "Groningen, Hoofdstation", "alleen bus: aanmelden op de eerste halte, uit dienst op de laatste (niet de standplaats)");
   await A.click("#pld [data-save]"); await A.waitForSelector("#pld .pc", { timeout: 8000 });
   const ros = await kern({ op: "get", k: "hsrooster" }); const day = Object.values(ros.v || {}).find((x) => x && x.pid === "HS-102" && x.items && x.items.length) || null;
   const it = day && day.items.find((i) => i.bt);
@@ -86,6 +87,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   const B = await cB.newPage(); B.on("pageerror", (e) => errs.push("in dienst: " + e.message));
   await B.goto(base + "hs_in_dienst.html"); await B.waitForSelector("#rs:not(.hid)", { timeout: 8000 });
   const rs = await B.locator("#rs").innerText();
+  ok(/Aanmelden\s*\n?\s*Assen, Busstation/.test(rs) && /Uit dienst\s*\n?\s*Groningen, Hoofdstation/.test(rs), "HS In dienst: aanmelden op de eerste halte, uit dienst op de laatste");
   ok(/Bus 300/.test(rs) && /Assen, Busstation → Groningen, Hoofdstation/.test(rs) && /perron D/.test(rs) && /Qbuzz/.test(rs), "HS In dienst: Bus 300 met halte, perron en vervoerder");
   const nb = await B.locator("#rsb").innerText().catch(() => "");
   ok(/Bus 300 Groningen, Hoofdstation/.test(nb) && /meerijden/.test(nb), "HS In dienst: volgende rit = Bus 300, meerijden");

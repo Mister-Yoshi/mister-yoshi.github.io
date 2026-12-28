@@ -340,6 +340,7 @@ Op de vertrekborden (HS Reisinformatie, startpagina → Vertrek → HS) en het g
 ## Bus, tram en metro in de Planning en HS In dienst
 
 - In de Planning (HS-Diensten) staat bij Toevoegen de tab **Bus/tram/metro**: halte zoeken (Worker `?bushalte`), dan de vertrekken van die halte op de gekozen dag en tijd (Worker `?btmdep=<stopId>&time=<ISO>`, Transitous; bus, tram, metro, veer en touringcar, nooit treinen) met een filter per lijn, dan de uitstaphalte uit de haltes van die rit (`?bustrip`). Echte OV-data, los van HS; zonder data "Geen live data".
+- Bestaat een dienst alleen uit bus, tram of metro (en pauzes), dan staan aanmelden en uit dienst vanzelf op de eerste en de laatste halte in plaats van op de standplaats (zelf aanpassen kan nog steeds).
 - Je reist altijd mee als passagier. Opgeslagen als `k: "ns"` met `pg: 1`, `bt` (`bus`, `tram`, `metro` of `veer`), `nr` = lijn, `c` = soort, `op`, `dir`, `col` (lijnkleur), `sp` = perron. Daardoor werken meerijden, overstappen en dienstmeldingen zoals bij een NS-trein.
 - HS In dienst, Mijn planning en het deelplaatje tonen de rit als "Bus 300" (in de lijnkleur, met perron en vervoerder, zonder NS-logo). De reisdag-import van treinposities.nl blijft alleen voor treinen.
 - Test: `tests/btm.js`.

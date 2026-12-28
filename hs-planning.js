@@ -354,6 +354,11 @@
   /* begin en eind automatisch: standplaats (of het eerste/laatste station), 15 min voor de eerste en 10 min na de laatste rit; met de hand aangepast = blijft staan */
   function ends() {
     var f = ED.items[0], l = last(); if (!f) return;
+    /* alleen bus, tram of metro (en pauzes): aanmelden op de eerste halte, uit dienst op de laatste, niet op de standplaats */
+    var R = ED.items.filter(isRit), onlyB = R.length > 0 && R.every(function (i) { return i.bt; }) && ED.items.every(function (i) { return i.bt || i.k === "pz"; });
+    if (onlyB && ED.bAuto) ED.beg = { a: R[0].a || "", an: R[0].an, anf: R[0].anf || R[0].an, t: f.t0 - 15 * 6e4 };
+    if (onlyB && ED.eAuto) { var lr = R[R.length - 1]; ED.end = { a: lr.b || "", an: lr.bn, anf: lr.bnf || lr.bn, t: l.t1 + 10 * 6e4 }; }
+    if (onlyB) { if (!ED.bAuto && ED.beg && ED.beg.t > f.t0) ED.beg.t = f.t0; if (!ED.eAuto && ED.end && ED.end.t < l.t1) ED.end.t = l.t1; return; }
     if (ED.bAuto) { var b = ED.sp ? stObj(ED.sp) : { a: f.a, an: f.an, anf: f.anf }; if (b) ED.beg = Object.assign(b, { t: f.t0 - 15 * 6e4 }); }
     else if (ED.beg && ED.beg.t > f.t0) ED.beg.t = f.t0;
     if (ED.eAuto) { var e = ED.sp ? stObj(ED.sp) : (function (x) { return { a: x.id, an: x.n, anf: x.nf }; })(endSt(l)); if (e) ED.end = Object.assign(e, { t: l.t1 + 10 * 6e4 }); }
