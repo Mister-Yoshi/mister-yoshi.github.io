@@ -89,7 +89,7 @@ x: {
   "Dienst opgeslagen.": "Dienst gespeichert.",
   "Dienst verwijderd.": "Dienst gelöscht.",
   "haalt de volgende rit niet": "schafft die nächste Fahrt nicht",
-  "trein valt uit of rijdt niet verder": "Zug fällt aus oder fährt nicht weiter", "vraagt een (langere) pauze": "bittet um eine (längere) Pause",
+  "trein valt uit of rijdt niet verder": "Zug fällt aus oder fährt nicht weiter", "voertuig valt uit of rijdt niet verder": "Fahrzeug fällt aus oder fährt nicht weiter", "vraagt een (langere) pauze": "bittet um eine (längere) Pause",
   "probleem met het materieel": "Problem mit dem Fahrzeug",
   "moet eerder stoppen": "muss früher aufhören",
   "al over de diensttijd": "schon über der Dienstzeit",
