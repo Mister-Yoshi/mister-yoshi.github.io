@@ -6,6 +6,19 @@
    Nodig op de pagina: $, TX, esc, PERM, HS.logo, TRAIN_API, TOK. */
 (function () {
   "use strict";
+  /* eenarmige stroomafnemer: voetstuk met isolatoren op het dak, onderarm naar de knik, bovenarm terug, sleepstuk tegen de rijdraad (y 86) */
+  function panto(px, top) {
+    var yb = top - 10, hy = 88, kx = px + 56, ky = hy + (yb - hy) * 0.5, hx = px - 6, s = "";
+    s += '<rect x="' + (px - 30) + '" y="' + (top - 6) + '" width="7" height="6" rx="1.5" fill="#a7896a"/><rect x="' + (px + 22) + '" y="' + (top - 6) + '" width="7" height="6" rx="1.5" fill="#a7896a"/>';
+    s += '<rect x="' + (px - 36) + '" y="' + (yb - 1) + '" width="72" height="5" rx="2" fill="#6b7385"/>';
+    s += '<path d="M' + (px - 22) + ' ' + yb + ' L' + kx + ' ' + ky.toFixed(1) + '" stroke="#8f98ad" stroke-width="6" stroke-linecap="round"/>';
+    s += '<path d="M' + (px - 8) + ' ' + yb + ' L' + ((px - 22 + kx) / 2).toFixed(1) + ' ' + ((yb + ky) / 2).toFixed(1) + '" stroke="#6b7385" stroke-width="2.5" stroke-linecap="round"/>';
+    s += '<path d="M' + kx + ' ' + ky.toFixed(1) + ' L' + hx + ' ' + (hy + 7) + '" stroke="#b3bacb" stroke-width="4" stroke-linecap="round"/><circle cx="' + kx + '" cy="' + ky.toFixed(1) + '" r="4" fill="#6b7385"/>';
+    s += '<path d="M' + (hx - 8) + ' ' + (hy + 7) + ' L' + (hx - 14) + ' ' + (hy + 2) + ' M' + (hx + 8) + ' ' + (hy + 7) + ' L' + (hx + 14) + ' ' + (hy + 2) + '" stroke="#9aa3b8" stroke-width="2.5" stroke-linecap="round"/>';
+    s += '<path d="M' + (hx - 36) + ' ' + (hy + 9) + ' q-9 -1 -12 -8 M' + (hx + 36) + ' ' + (hy + 9) + ' q9 -1 12 -8" stroke="#c7cedc" stroke-width="3" fill="none" stroke-linecap="round"/>';
+    s += '<rect x="' + (hx - 36) + '" y="' + hy + '" width="72" height="4" rx="2" fill="#e3e7ef"/><rect x="' + (hx - 32) + '" y="' + (hy + 6) + '" width="64" height="3" rx="1.5" fill="#c7cedc"/>';
+    return s;
+  }
   /* vormen zoals in hs-materieel.js: f = neus, dd = dubbeldeks, pan = pantograaf, mid = aandrijfmodule (GTW) */
   var SH = { icng: { f: "ic", pan: 1 }, icng8: { f: "ic", pan: 1 }, nimbus: { f: "hst", pan: 1 }, tgvr: { f: "hst", pan: 1 }, tgvd: { f: "hst", dd: 1, pan: 1 }, icmm: { f: "kop", pan: 1 },
     mr08: { f: "spr", pan: 1 }, mr80: { f: "box", pan: 1 }, slt: { f: "spr", pan: 1 }, sng: { f: "spr", pan: 1 }, flirt: { f: "spr", pan: 1 },
@@ -92,7 +105,7 @@
     if (o.pan) { for (var p = 60; p < 1200; p += 260) h += '<rect x="' + p + '" y="40" width="7" height="262" fill="#3a4a78"/><rect x="' + (p - 30) + '" y="58" width="70" height="5" fill="#3a4a78"/>';
       h += '<path d="M0 72 H1200" stroke="#5a6aa0" stroke-width="2"/><path d="M0 86 H1200" stroke="#46568a" stroke-width="1.5"/>'; }
     h += '<rect y="300" width="1200" height="80" fill="#0e1630"/><rect y="304" width="1200" height="6" fill="#4b5576"/><rect y="318" width="1200" height="4" fill="#6b7596"/>';
-    if (o.pan) { var px = g.x0 - (o.f === "hst" ? 40 : 150); h += '<path d="M' + px + ' ' + t + ' l18 -34 l40 0 M' + (px + 18) + ' ' + (t - 34) + ' l30 -20" stroke="#9aa3b8" stroke-width="4" fill="none" stroke-linecap="round"/>'; }
+    if (o.pan) h += panto(g.x0 - (o.f === "hst" ? 60 : 150), t);
     h += '<g clip-path="url(#' + id + 'c)">';
     var L = d.L.slice().reverse(); L.forEach(function (x) { if (x.v !== 0) h += layer(x, g); });
     if (o.mid) { var mx = g.x0 - 640; h += '<rect x="' + mx + '" y="' + (t + 6) + '" width="80" height="' + (g.H - 32) + '" fill="#9aa1ae"/><path d="M' + (mx + 12) + ' ' + (t + 22) + ' h56 M' + (mx + 12) + ' ' + (t + 36) + ' h56" stroke="#6b7385" stroke-width="3"/>'; }
