@@ -141,12 +141,13 @@ function load(buf,name){var A=parseCSV(decode(buf));if(A.length<2)return fail(TX
  var H=A[0].map(function(h){return h.trim().toLowerCase()}),ix=function(n){return H.indexOf(n)};
  var need=["datum","van","naar"];if(need.some(function(n){return ix(n)<0}))return fail(TX("Dit lijkt geen ‘Mijn ritten’-export van treinposities.nl (kolommen datum, van en naar ontbreken).","Ce n’est pas un export « Mes trajets » de treinposities.nl (colonnes datum, van et naar manquantes)."));
  var g=function(r,n){var i=ix(n);return i<0?"":(r[i]||"").trim()},today=new Date().toISOString().slice(0,10),skip=0;
- ROWS=[];A.slice(1).forEach(function(r){var o={d:g(r,"datum"),nr:g(r,"treinnummer"),op:g(r,"vervoerder"),ty:g(r,"treinsoort"),a:g(r,"van"),b:g(r,"naar"),dep:g(r,"vertrek"),dd:+g(r,"vertrekvertraging")||0,arr:g(r,"aankomst"),ad:+g(r,"aankomstvertraging")||0,ms:g(r,"materieelsoort"),mat:g(r,"materieel"),km:+String(g(r,"afstand")).replace(",",".")||0,kl:g(r,"reisklasse"),dr:g(r,"drukte"),co:g(r,"conducteur")};
+ ROWS=[];A.slice(1).forEach(function(r){var o={d:g(r,"datum"),nr:g(r,"treinnummer"),op:g(r,"vervoerder"),ty:g(r,"treinsoort"),a:g(r,"van"),b:g(r,"naar"),dep:g(r,"vertrek"),dd:+g(r,"vertrekvertraging")||0,arr:g(r,"aankomst"),ad:+g(r,"aankomstvertraging")||0,ms:g(r,"materieelsoort"),mat:g(r,"materieel"),km:+String(g(r,"afstand")).replace(",",".")||0,kl:g(r,"reisklasse"),dr:g(r,"drukte"),co:g(r,"conducteur"),rv:g(r,"reisvoertuig")};
   if(!/^\d{4}-\d{2}-\d{2}$/.test(o.d))return;
   /* geplande ritten: alleen die met een datum na vandaag. Ritten zonder tijden (00:00) tellen mee voor ritten en km, niet voor uren en op tijd */
   if(o.d>today){skip++;return}
   o.nt=(!o.dep&&!o.arr)||(o.dep==="00:00"&&o.arr==="00:00");
-  o.bus=/\bbus\b/i.test(o.nr+" "+o.ty);var a=mm(o.dep),b=mm(o.arr);o.min=!o.nt&&a!=null&&b!=null?((b-a+1440)%1440):0;o.k0=o.km;o.kf=o.km>0?"":"?";ROWS.push(o)});
+  /* bussen: ook "Stopbus/Snelbus ipv trein" en andere vervangende vervoer ("Metro ipv trein") */
+  o.bus=/bus|\bipv trein\b/i.test(o.nr+" "+o.ty);var a=mm(o.dep),b=mm(o.arr);o.min=!o.nt&&a!=null&&b!=null?((b-a+1440)%1440):0;o.k0=o.km;o.kf=o.km>0?"":"?";ROWS.push(o)});
  if(!ROWS.length)return fail(TX("Er staan geen gereden ritten in dit bestand.","Ce fichier ne contient aucun trajet effectué."));
  $("ferr").classList.add("hid");SKIP=skip;kmFill();info();stLoad(function(){GEO=null;ui()});
  if(!S.per){var y=new Date().getFullYear()+"";S.per=ROWS.some(function(r){return r.d.slice(0,4)===y})?y:"all"}
@@ -228,6 +229,9 @@ function stats(R){var o={n:R.length,km:0,min:0,est:false,R:R};R.forEach(function
   return{k:k,a:L[0].a,b:L[0].b,n:L.length,km:km,per:km/L.length,est:S.km==="fill"&&L.some(function(r){return r.kf==="est"}),ty:(top(L.map(function(r){return r.ty}),1)[0]||[""])[0],ms:(top(L.map(function(r){return r.ms}),1)[0]||[""])[0],ad:t.length?t.reduce(function(a,r){return a+Math.max(0,r.ad)},0)/t.length:0}})
   .sort(function(a,b){return b.n-a.n||b.km-a.km||a.k.localeCompare(b.k)});
  o.mat=top(R.map(function(r){return r.ms}),8);var U={};R.forEach(function(r){units(r).forEach(function(u){U[u]=1})});o.nu=Object.keys(U).length;
+ /* treinstel waarin je zat (kolom reisvoertuig), niet de bus */
+ var RV=R.filter(function(r){return r.rv&&!r.bus});o.nin=Object.keys(RV.reduce(function(a,r){a[r.rv]=1;return a},{})).length;var st1=top(RV.map(function(r){return r.rv}),1)[0];
+ o.stel=st1&&st1[1]>1?[((RV.filter(function(r){return r.rv===st1[0]})[0].ms||"")+" "+st1[0]).trim(),st1[1]]:null;
  o.month=top(R.map(function(r){return r.d.slice(0,7)}),1)[0];o.op=top(R.map(function(r){return r.op}),1)[0];
  var co=R.filter(function(r){return r.co});o.con=co.length;o.ctrl=co.filter(function(r){return /^controle$/i.test(r.co)}).length;
  var kl=R.filter(function(r){return r.kl});o.kln=kl.length;o.k1=kl.filter(function(r){return r.kl==="1"}).length;
@@ -251,7 +255,7 @@ function lab(t,x,yc,col,s){font(700,s);var w=cx.measureText(t).width+s*1.1,h=s*1
  cx.fillStyle=col===C.grey?C.bg2:"#fff";cx.textBaseline="middle";cx.fillText(t,x+s*.55,yc+1);cx.textBaseline="alphabetic";return w}
 function tri(x,y,w,h,skew){var p=[[C.red,5],[C.blue,4],[C.grey,2]],g=skew?h:0,sx=x;p.forEach(function(q){var ww=(w-2*g)*q[1]/11;cx.fillStyle=q[0];cx.beginPath();cx.moveTo(sx+(skew?h:0),y);cx.lineTo(sx+ww+(skew?h:0),y);cx.lineTo(sx+ww,y+h);cx.lineTo(sx,y+h);cx.closePath();cx.fill();sx+=ww+g})}
 var TYK={"intercity":"IC","intercity direct":"ICD","sprinter":"SPR","stoptrein":"ST","sneltrein":"SNT","eurocity":"EC","eurocity direct":"ECD","ice":"ICE","ic direct":"ICD","thalys":"THA","eurostar":"EST","nightjet":"NJ","european sleeper":"ES","bus":"BUS","tgv":"TGV","hst":"HST","regional-express":"RE","regionalexpress":"RE","regionalbahn ":"RB","regionalbahn":"RB"};
-function tyLab(t){var k=String(t||"").trim().toLowerCase();if(!k)return"";if(TYK[k])return TYK[k];if(k.length<=4)return k.toUpperCase();return k.split(/[\s-]+/).map(function(w){return w[0]}).join("").toUpperCase().slice(0,4)}
+function tyLab(t){var k=String(t||"").trim().toLowerCase();if(!k)return"";if(TYK[k])return TYK[k];if(/^metro\b/.test(k))return"METRO";if(/bus/.test(k))return"BUS";if(k.length<=4)return k.toUpperCase();return k.split(/[\s-]+/).map(function(w){return w[0]}).join("").toUpperCase().slice(0,4)}
 function tyCol(l){return /^(ICE|ICD|ECD|EST|THA|TGV|HST|ES|NJ)$/.test(l)?C.red:/^(IC|EC)$/.test(l)?C.blue:C.grey}
 function title(l){var f=l==="fr";if(S.per==="all"){var ds=ROWS.map(function(r){return r.d.slice(0,4)}).sort();return[f?"Mes trajets en train":"Mijn treinritten",ds[0]===ds[ds.length-1]?ds[0]:ds[0]+"–"+ds[ds.length-1]]}
  if(S.per==="m")return[f?"Mon mois en train":"Mijn treinmaand",MN[l][+S.mon.slice(5)-1]+" "+S.mon.slice(0,4)];
@@ -267,6 +271,7 @@ function records(o,l,n){var f=l==="fr",A=[];
  if(o.late)A.push([f?"Arrivée la plus tardive":"Laatste aankomst",o.late.arr.slice(0,5),o.late.b+" · "+dmy(o.late.d)]);
  if(o.worst)A.push([f?"Plus grand retard":"Meeste vertraging","+"+o.worst.ad+" min",o.worst.a+" → "+o.worst.b,C.red]);
  if(o.mat[0])A.push([f?"Le plus vu":"Vaakst gezien",o.mat[0][0],o.mat[0][1]+"×"+(o.nu?" · "+nf(o.nu,l)+(f?" rames":" stellen"):"")]);
+ if(o.stel)A.push([f?"Même rame le plus souvent":"Vaakst in hetzelfde stel",o.stel[0],o.stel[1]+"× · "+nf(o.nin,l)+(f?" rames différentes":" verschillende stellen")]);
  if(o.con)A.push([f?"Contrôlé":"Gecontroleerd",Math.round(o.ctrl/o.n*100)+(f?" %":"%"),f?"de vos trajets":"van je ritten"]);
  else if(o.kln)A.push([f?"1re classe":"1e klas",Math.round(o.k1/o.kln*100)+(f?" %":"%"),f?"de vos trajets":"van je ritten"]);
  if(o.month)A.push([f?"Mois le plus chargé":"Drukste maand",MN[l][+o.month[0].slice(5)-1],o.month[1]+(f?" trajets":" ritten")]);
@@ -327,7 +332,7 @@ function bord(o,l,f,W,H){var P=34,T=title(l),dropped=[],y=0;cx.fillStyle=C.bg;cx
  tx(kmS,W-P,72,700,52,"#fff",0,"right");tx(f?(S.per==="m"?"km ce mois":"km au total"):(S.per==="m"?"km deze maand":/^\d{4}$/.test(S.per)?"km dit jaar":"km totaal"),W-P,100,600,20,C.dim,0,"right");
  tri(0,124,W+10,6,true);y=130;
  if(!o.n){empty(f,P,y+80);return""}
- var bar=on("long")&&o.long?110:0,bottom=H-bar,TR=on("traj")?o.traj:[],rc=records(o,l,6).filter(function(r){return r[0]!==(f?"Plus long trajet":"Langste rit")&&r[0]!==(f?"Le plus vu":"Vaakst gezien")}).slice(0,3);
+ var bar=on("long")&&o.long?110:0,bottom=H-bar,TR=on("traj")?o.traj:[],rc=records(o,l,6).filter(function(r){return r[0]!==(f?"Plus long trajet":"Langste rit")&&r[0]!==(f?"Le plus vu":"Vaakst gezien")&&r[0]!==(f?"Même rame le plus souvent":"Vaakst in hetzelfde stel")}).slice(0,3);
  var matH=on("mat")&&o.mat.length?126:0,kpiH=on("kpi")?150:0,recH=on("rec")&&rc.length?132:0,colH=TR.length?46:0;
  var n=Math.min(5,TR.length),fixed=function(){return colH+kpiH+recH+matH},rowH=118;
  while(n>3&&y+fixed()+n*rowH>bottom)n--;
@@ -346,7 +351,7 @@ function bord(o,l,f,W,H){var P=34,T=title(l),dropped=[],y=0;cx.fillStyle=C.bg;cx
   tx(k[0],x+P,y+36,600,20,C.dim,w3-2*P);var vs=fitSize(k[1],600,w3-2*P,big,28);tx(k[1],x+P,y+36+big+4,600,vs,k[3]||"#fff",w3-2*P);tx(k[2],x+P,y+h-24,500,21,C.dim,w3-2*P)});y+=h}
  if(kpiH)cells([[f?"À l’heure":"Op tijd",Math.round(o.pct3*100)+(f?" %":"%"),(f?"retard moyen +":"gem. +")+nd(o.avg,l)+" min"],[f?"Dans le train":"In de trein",nf(o.min/60,l)+(f?" h":" uur"),nf(o.n,l)+(f?" trajets":" ritten")+(o.kmh?" · "+nf(o.kmh,l)+" km/h".replace("km/h",f?"km/h":"km/u"):"")],[f?"Jours de voyage":"Reisdagen",nf(o.nd,l),o.streak>1?o.streak+(f?" jours d’affilée":" dagen op rij"):""]],kpiH,54);
  if(recH)cells(rc,recH,44);
- if(matH){cx.fillStyle=C.bg2;cx.fillRect(0,y,W,matH);cx.fillStyle=C.line;cx.fillRect(0,y,W,1);tx((f?"Matériel":"Materieel")+(o.nu?" · "+nf(o.nu,l)+(f?" rames différentes":" verschillende treinstellen"):""),P,y+36,600,20,C.dim,W-2*P);
+ if(matH){cx.fillStyle=C.bg2;cx.fillRect(0,y,W,matH);cx.fillStyle=C.line;cx.fillRect(0,y,W,1);tx((f?"Matériel":"Materieel")+(o.nin?" · "+nf(o.nin,l)+(f?" rames dans lesquelles vous étiez":" treinstellen waarin je zat")+(o.stel?(f?" · le plus souvent ":" · vaakst ")+o.stel[0]+" ("+o.stel[1]+"×)":""):o.nu?" · "+nf(o.nu,l)+(f?" rames différentes":" verschillende treinstellen"):""),P,y+36,600,20,C.dim,W-2*P);
   var x=P;o.mat.forEach(function(m,i){var t=m[0]+" "+m[1]+"×";font(700,26);var w=cx.measureText(t).width+30;if(x+w>W-P)return;lab(t,x,y+84,i===0?C.red:i===1?C.blue:C.grey,26);x+=w+12});y+=matH}
  if(bar){cx.fillStyle=C.yel;cx.fillRect(0,H-bar,W,bar);var bt=f?"Plus long trajet":"Langste rit";font(700,28);var bw=cx.measureText(bt).width+32;cx.fillStyle=C.ink;rr(P,H-bar/2-24,bw,48,8);cx.fill();tx(bt,P+16,H-bar/2+10,700,28,C.yel);
   tx(o.long.a+" → "+o.long.b+" · "+(o.long.kf==="est"&&S.km==="fill"?"≈ ":"")+nf(KM(o.long),l)+" km",P+bw+22,H-bar/2+11,600,32,C.ink,W-P-bw-22-P)}

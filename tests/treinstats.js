@@ -9,8 +9,9 @@ const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURICom
   r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r); });
 let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
 /* verwachte km uit de CSV zelf (alleen gereden ritten in 2026) */
-const rows = fs.readFileSync(CSV, "utf8").split(/\r?\n/).slice(1).map((l) => l.split(";")).filter((c) => c[0] && c[0] < "2027");
-const kmCsv = rows.reduce((a, c) => a + (+c[12] || 0), 0), zero = rows.filter((c) => !(+c[12] > 0)).length;
+const ALL = fs.readFileSync(CSV, "utf8").split(/\r?\n/), HD = ALL[0].split(";"), KI = HD.indexOf("Afstand"), TI = HD.indexOf("Treinsoort");
+const rows = ALL.slice(1).map((l) => l.split(";")).filter((c) => c[0] && c[0] < "2027");
+const kmCsv = rows.reduce((a, c) => a + (+c[KI] || 0), 0), zero = rows.filter((c) => !(+c[KI] > 0)).length, nbus = rows.filter((c) => /bus|ipv trein/i.test(c[1] + " " + c[TI])).length;
 const STN = [["Assen", 52.993, 6.564], ["Groningen", 53.211, 6.565], ["Zwolle", 52.505, 6.091], ["Kampen", 52.558, 5.911], ["Amsterdam Centraal", 52.379, 4.9], ["Utrecht Centraal", 52.089, 5.11], ["Leeuwarden", 53.196, 5.792], ["Beilen", 52.857, 6.512], ["Arnhem Centraal", 51.985, 5.899], ["Rotterdam Centraal", 51.925, 4.469], ["Venlo", 51.364, 6.172],
   ["Köln Hbf", 50.943, 6.959, "D"], ["Frankfurt (Main) Hbf", 50.107, 8.663, "D"], ["Berlin Ostbahnhof", 52.51, 13.435, "D"], ["München Hbf", 48.14, 11.558, "D"], ["Düsseldorf Hbf", 51.22, 6.794, "D"], ["Hamm (Westf) Hbf", 51.678, 7.808, "D"], ["Brussel-Zuid", 50.836, 4.336, "B"], ["Antwerpen-Centraal", 51.217, 4.421, "B"], ["Paris Nord", 48.881, 2.355, "F"], ["London St Pancras", 51.532, -0.126, "GB"], ["Wien Hbf", 48.185, 16.376, "A"], ["Basel SBB", 47.547, 7.589, "CH"]].map((s) => ({ n: s[0], la: s[1], lo: s[2], l: s[3] || "NL", s: "" }));
 (async () => {
@@ -31,7 +32,7 @@ const STN = [["Assen", 52.993, 6.564], ["Groningen", 53.211, 6.565], ["Zwolle", 
   const redraw = async (fn) => { await p.evaluate(() => { window.__T = []; }); await fn(); await p.waitForTimeout(250); return T(); };
   const has = (t, re) => t.some((x) => re.test(x.t));
   const outside = (t) => t.filter((x) => x.t.trim() && (x.x0 < -1 || x.x1 > x.W + 1 || x.y > x.H + 1 || x.y < 0)).map((x) => x.t);
-  ok(/274 ritten ingelezen/.test(await p.textContent("#finfo")) && /1 geplande rit/.test(await p.textContent("#finfo")), "CSV ingelezen, geplande rit overgeslagen");
+  ok(/275 ritten ingelezen/.test(await p.textContent("#finfo")) && /1 geplande rit/.test(await p.textContent("#finfo")), "CSV ingelezen, geplande rit overgeslagen");
   ok(await p.isChecked('[name=km][value="csv"]'), "km: standaard zoals treinposities.nl");
   ok(new RegExp(zero + " rit\\(ten\\) zonder km tellen als 0").test(await p.textContent("#kmn")), "km: melding hoeveel ritten zonder km (" + zero + ")");
   /* dashboard, jaar 2026, post */
@@ -43,8 +44,13 @@ const STN = [["Assen", 52.993, 6.564], ["Groningen", 53.211, 6.565], ["Zwolle", 
   ok(has(t, /Elke reisdag van het jaar/) && has(t, /^jan$/) && has(t, /^dec$/), "dashboard: kalender met maanden");
   ok(has(t, /Wanneer je vertrekt/) && has(t, /^spits \d+% van je ritten$/) && has(t, /^drukste dag: $/), "dashboard: vertrektijden en weekdagen");
   ok(has(t, /^Aankomst$/) && has(t, /^op tijd $/) && has(t, /^16\+ min $/), "dashboard: aankomst in vier delen");
-  ok(has(t, /^Langste rit$/) && has(t, /^Vroegste vertrek$/) && has(t, /^Meeste vertraging$/) && has(t, /^Gecontroleerd$/), "dashboard: records");
+  ok(has(t, /^Langste rit$/) && has(t, /^Vroegste vertrek$/) && has(t, /^Meeste vertraging$/) && has(t, /^Vaakst gezien$/), "dashboard: records");
   ok(!outside(t).length, "dashboard post: alle tekst binnen het plaatje " + outside(t).join(" | "));
+  ok(has(t, /^Vaakst in hetzelfde stel$/) && has(t, /^[A-Za-z]\S* \d{3,5}$/) && has(t, /^\d+× · \d+ verschillende stellen$/), "dashboard: vaakst in hetzelfde stel (kolom reisvoertuig)");
+  const nrit = (tt) => +((tt[tt.findIndex((x) => x.t === "ritten") - 1] || {}).t || "0").replace(/\./g, "");
+  const n1 = nrit(t); t = await redraw(() => p.uncheck("#bus")); const n2 = nrit(t);
+  ok(nbus >= 1 && n1 - n2 === nbus, "bussen uit: ook ‘Stopbus ipv trein’ telt als bus (" + n1 + " → " + n2 + ", " + nbus + " bussen)");
+  t = await redraw(() => p.check("#bus"));
   ok(await p.isHidden("#fit"), "dashboard post: alles past");
   /* km aangevuld */
   t = await redraw(() => p.check('[name=km][value="fill"]'));
@@ -66,7 +72,7 @@ const STN = [["Assen", 52.993, 6.564], ["Groningen", 53.211, 6.565], ["Zwolle", 
   ok(["1", "2", "3", "4", "5"].every((d) => t.some((x) => x.t === d)), "vertrekbord: vijf trajecten met plek 1–5");
   ok(has(t, /^\d+×$/) && has(t, /^IC$/) && has(t, / km per rit · /), "vertrekbord: aantal, treinsoort-label en km per rit");
   ok(has(t, /^Op tijd$/) && has(t, /^Reisdagen$/) && has(t, /^Vroegste vertrek$/), "vertrekbord: op tijd, reisdagen en records");
-  ok(has(t, /^Materieel · \d+ verschillende treinstellen$/) && has(t, /^Langste rit$/) && has(t, /Amsterdam Centraal → Wien Hbf · 1\.150 km/), "vertrekbord: materieel en gele balk met langste rit");
+  ok(has(t, /^Materieel · \d+ treinstellen waarin je zat · vaakst \S+ \d+ \(\d+×\)$/) && has(t, /^Langste rit$/) && has(t, /Amsterdam Centraal → Wien Hbf · 1\.150 km/), "vertrekbord: materieel en gele balk met langste rit");
   ok(t.some((x) => x.t === kmTxt) && has(t, /^km dit jaar$/), "vertrekbord: km dit jaar in de kop");
   ok(!outside(t).length && await p.isHidden("#fit"), "vertrekbord post: past " + outside(t).join(" | "));
   if (process.env.SHOT) fs.writeFileSync("/tmp/ts-bord-post.png", Buffer.from((await p.evaluate(() => document.getElementById("cv").toDataURL())).split(",")[1], "base64"));
@@ -87,7 +93,7 @@ const STN = [["Assen", 52.993, 6.564], ["Groningen", 53.211, 6.565], ["Zwolle", 
   await p.click('#il [data-v="nl"]');
   /* internationaal */
   t = await redraw(() => p.click('#sty [data-v="int"]'));
-  ok(await p.isVisible("#ivar") && /van je 274 ritten gaan naar of uit het buitenland/.test(await p.textContent("#styn")), "internationaal: keuze Paspoort/Bord en aantal ritten over de grens");
+  ok(await p.isVisible("#ivar") && /van je 275 ritten gaan naar of uit het buitenland/.test(await p.textContent("#styn")), "internationaal: keuze Paspoort/Bord en aantal ritten over de grens");
   ok(has(t, /^PASPOORT · INTERNATIONAAL$/) && has(t, /^over de grens$/) && has(t, /^landen$/) && has(t, /^grensritten$/), "paspoort: kop en getallen");
   ok(["DUITSLAND", "BELGIË", "FRANKRIJK", "ZWITSERLAND", "OOSTENRIJK"].every((x) => has(t, new RegExp("^" + x + "$"))) && has(t, /^VERENIGD$/) && !has(t, /^NEDERLAND$/), "paspoort: een stempel per land, Nederland niet");
   ok(t.filter((x) => x.t === "HS · INTERNATIONAL").length === 6, "paspoort: zes stempels HS · INTERNATIONAL");
