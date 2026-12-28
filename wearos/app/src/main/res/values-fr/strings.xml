@@ -36,4 +36,16 @@
     <string name="use_location">Utiliser la position</string>
     <string name="locating">Recherche de la position…</string>
     <string name="no_location">Position introuvable</string>
+    <string name="pair">Associer</string>
+    <string name="pair_code">Code de ton téléphone</string>
+    <string name="pair_bad">Code incorrect ou expiré</string>
+    <string name="pair_slot">Trop d’erreurs. Patiente un peu.</string>
+    <string name="pair_net">Pas de connexion</string>
+    <string name="paired">Associée</string>
+    <string name="paired_sub">Ton service est synchronisé avec ton téléphone</string>
+    <string name="synced_phone">Synchronisé avec ton téléphone.</string>
+    <string name="unpair">Dissocier</string>
+    <string name="sync_ok">⇅ synchronisé</string>
+    <string name="sync_wait">⏳ %1$d actions en attente</string>
+    <string name="sync_none">⇅ pas encore synchronisé</string>
 </resources>

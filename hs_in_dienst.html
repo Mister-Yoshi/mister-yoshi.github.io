@@ -17,7 +17,7 @@
 <meta property="og:locale" content="nl_NL"><meta property="og:locale:alternate" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <!-- og:end -->
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-dienst.js?v=20261219a"></script><script src="hs-kaart.js?v=20261220a"></script><script src="hs-reisdag.js?v=20261227a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-dienst.js?v=20261228a"></script><script src="hs-kaart.js?v=20261220a"></script><script src="hs-reisdag.js?v=20261227a"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -488,7 +488,7 @@ if(S.on){$("t0").value="";$("c0").value=""}else if(!$("t0").value){const d=new D
 $("t0v").textContent=$("t0").value||"";
 const nOv=S.log.filter(e=>!e.pz).length,nO=$("n").dataset.v;odo("n",nOv);if(nO!=null&&+nO<nOv&&!RM()){const s=$("sto");s.classList.remove("hl");void s.offsetWidth;s.classList.add("hl")}
 odo("str",new Set(S.log.filter(e=>!e.pz&&e.s).map(e=>e.s).concat(S.tr?[S.tr]:[])).size);
-$("lg").innerHTML=(S.log.length?(()=>{let c=0;return S.log.map((e,i)=>e.pz?"<li class='p' data-i='"+i+"'><span class='tm'>"+hm(e.t)+"</span><b>"+t.pz+" · "+Math.max(1,Math.round(e.pz/60000))+" min"+(e.pr?"<span class='apl'>"+esc(lang==="fr"?"selon le planning":lang==="de"?"laut Planung":"volgens planning")+"</span>":"")+"</b></li>":"<li data-i='"+i+"'><span class='tm'>"+hm(e.t)+"</span><b>"+((++c,e.s)?esc(e.s):t.ovl+" "+c)+(e.pr?"<span class='apl'>"+esc(lang==="fr"?"selon le planning":lang==="de"?"laut Planung":"volgens planning")+"</span>":"")+"</b><small>"+[e.at?esc(f(t.at,{s:e.at})):"",e.off?esc(f(t.uitk,{s:e.off})):""].filter(Boolean).join(" · ")+"</small></li>").reverse().slice(0,40).join("")})():"")+
+$("lg").innerHTML=(S.log.length?(()=>{let c=0;return S.log.map((e,i)=>e.pz?"<li class='p' data-i='"+i+"'><span class='tm'>"+hm(e.t)+"</span><b>"+t.pz+" · "+Math.max(1,Math.round(e.pz/60000))+" min"+(e.pr?"<span class='apl'>"+esc(lang==="fr"?"selon le planning":lang==="de"?"laut Planung":"volgens planning")+"</span>":"")+"</b></li>":"<li data-i='"+i+"'><span class='tm'>"+hm(e.t)+"</span><b>"+((++c,e.s)?esc(e.s):t.ovl+" "+c)+(e.pr?"<span class='apl'>"+esc(lang==="fr"?"selon le planning":lang==="de"?"laut Planung":"volgens planning")+"</span>":"")+"</b><small>"+[e.at?esc(f(t.at,{s:e.at})):"",e.off?esc(f(t.uitk,{s:e.off})):"",e.w==="w"?"⌚":""].filter(Boolean).join(" · ")+"</small></li>").reverse().slice(0,40).join("")})():"")+
  (S.on?"<li class='s0'><span class='tm'>"+hm(S.t)+"</span><b>"+esc(t.s0e)+"</b><small>"+esc(S.s0)+(S.tr?" · "+esc(f(t.tr0,{s:S.tr})):"")+(S.troff?" · "+esc(f(t.uitk,{s:S.troff})):"")+"</small></li>":"");
 if(S.on)routeDraw();
 tick()}
@@ -759,5 +759,6 @@ psLoad();
 if(window.HSDienst)HSDienst.onChange(()=>{loadD();render()});
 </script>
 <script src="hs-rooster.js?v=20261228d"></script>
+<script src="hs-dsync.js?v=20261228a"></script>
 </body>
 </html>

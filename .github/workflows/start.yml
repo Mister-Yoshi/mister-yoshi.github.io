@@ -31,6 +31,8 @@ on:
       - "hs-ontwerp.js"
       - "tests/ontwerp.js"
       - "hs-achtergrond.js"
+      - "hs-dsync.js"
+      - "tests/dsync-web.js"
       - "tests/achtergrond.js"
       - "hs_treinstats.html"
       - "tests/treinstats.js"
@@ -125,6 +127,8 @@ jobs:
         run: node tests/ontwerp.js
       - name: Achtergronden (HS-Diensten, telefoon en pc)
         run: node tests/achtergrond.js
+      - name: HS In dienst en een gekoppeld horloge gelijk (echte Worker-code)
+        run: node tests/dsync-web.js
       - name: Treinstatistieken (dashboard, vertrekbord, km)
         run: node tests/treinstats.js
       - name: Treinstatistieken met een brede reserveletter (tekst mag niet afgekapt worden)

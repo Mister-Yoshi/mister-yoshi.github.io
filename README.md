@@ -130,6 +130,8 @@ Live gegevens komen van de NS-API's (vertrektijden, materieel, reisadvies, stori
 
 ## HS In dienst voor Wear OS
 
+**Gekoppeld met de telefoon** (vanaf versie 1.4): in HS In dienst op de telefoon tik je op ⌚ in de kop → *Horloge koppelen*. Je krijgt een code van 6 cijfers (5 minuten geldig, één keer). Op het horloge kies je *⌚ Koppelen* en tik je de code in. Eén keer koppelen is genoeg: het horloge krijgt een eigen login voor jouw personeelsnummer (alleen je dienst, 90 dagen na het laatste gebruik geldig). Daarna lopen aanmelden, overstappen, pauzes en uit dienst gelijk via de Worker (`?hsdsync`): bij openen en elke minuut tijdens de dienst; zonder verbinding wachten de acties op het horloge (⏳). Uit dienst op het horloge komt ook in de geschiedenis van de telefoon. Ontkoppelen kan op de telefoon (⌚ → Ontkoppelen), op het horloge (⌚ op het beginscherm) of in HS-Diensten → Ingelogd.
+
 In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in en uit dienst melden, overstappen tellen en pauzes, met een tegel (+1 overstap) en een complicatie voor de wijzerplaat. Alles blijft op het horloge. GitHub Actions bouwt de APK bij elke wijziging; de nieuwste staat in de branch `wear-apk` (`HS-In-dienst-WearOS.apk`).
 
 ### Abonnementen en internationale HS-kaartjes

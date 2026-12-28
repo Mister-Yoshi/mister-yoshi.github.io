@@ -194,6 +194,7 @@ async function handle(req, env, ctx) {
       if (req.method !== "POST") return out({ ok: false }, 405);
       let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
       const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
+      if (me.via === "horloge") return out({ ok: false, error: "rol" }, 403);
       const adm = me.role !== "pers", nms = adm ? await persNames(env) : {};
       if (b.op === "list") { const r = await kern(env, { op: "sesList" }); return out({ ok: true, me: me.id, role: me.role, list: r.list.filter((x) => adm || (x.pid && x.pid === me.pid)).map((x) => Object.assign(x, { nm: x.pid ? nms[x.pid] || "" : "" })) }); }
       if (b.op === "del") { const id = String(b.id || "").slice(0, 20);
@@ -786,6 +787,60 @@ async function handle(req, env, ctx) {
     }
 
     // Kaartjes van andere vervoerders: publieke sleutel uit het UIC-sleutelregister (?uickey=RICS:sleutel)
+    /* HS In dienst op telefoon en horloge gelijk (?hsdsync, POST {op}). Zie dsMerge() voor hoe twee standen samengaan.
+       kcode: telefoon maakt een koppelcode (6 cijfers, 5 min, één keer) · koppel: horloge ruilt de code voor een eigen login (90 dagen, alleen "dienst")
+       get / put: de dienst van vandaag ophalen of samenvoegen · horloges / ontkoppel: gekoppelde horloges van jouw personeelsnummer. */
+    if (q.has("hsdsync")) {
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      if (b.op === "koppel") {
+        const rl = await rlTake(env, "dwfail:" + (await rlIp(req)), { max: 5, ttl: 15 * 6e4, w: 15 * 6e4 });
+        if (!rl.go) return out({ ok: false, error: "slot", wait: Math.ceil((rl.wait || 9e5) / 1000) }, 429);
+        const code = String(b.code || "").replace(/\D/g, ""), C = (await kern(env, { op: "get", k: "dwcode" })).v || {}, c = /^\d{6}$/.test(code) ? C[code] : null;
+        if (!c || !(c.exp > Date.now())) return out({ ok: false, error: "code" }, 403);
+        await kern(env, { op: "mmerge", k: "dwcode", val: { [code]: null } });
+        await kern(env, { op: "rlDel", k: "dwfail:" + (await rlIp(req)) }).catch(() => {});
+        const nm = String(b.nm || "Horloge").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40) || "Horloge";
+        const ses = await kern(env, { op: "sesNew", via: "horloge", dur: "w", pid: c.pid, role: "pers", ua: "⌚ " + nm });
+        await audit(env, { wie: c.pid, wat: "horloge gekoppeld", nm });
+        return out({ ok: true, token: ses.token, pid: c.pid, nm: await persNm(env, c.pid), exp: ses.exp });
+      }
+      const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
+      const pm = await perms(env, me); if (!can(pm, "dienst")) return out({ ok: false, error: "rol" }, 403);
+      const pid = me.role === "pers" ? me.pid : String(b.pid || "").trim().toUpperCase();
+      if (!/^[A-Z0-9-]{1,12}$/.test(pid)) return out({ ok: false, error: "pid" }, 400);
+      const watches = async () => ((await kern(env, { op: "sesList" })).list || []).filter((x) => x.pid === pid && x.via === "horloge").map((x) => ({ id: x.id, nm: String(x.ua || "").replace(/^⌚\s*/, ""), t0: x.t0, last: x.last }));
+      if (b.op === "kcode") {
+        if (me.via === "horloge") return out({ ok: false, error: "rol" }, 403);
+        const now = Date.now(), C = (await kern(env, { op: "get", k: "dwcode" })).v || {}, V = {};
+        for (const c of Object.keys(C)) if (!(C[c].exp > now) || C[c].pid === pid) V[c] = null;
+        let code = ""; for (let i = 0; i < 20 && (!code || C[code]); i++) code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+        V[code] = { pid, exp: now + 5 * 6e4 }; await kern(env, { op: "mmerge", k: "dwcode", val: V });
+        return out({ ok: true, code, exp: now + 5 * 6e4 });
+      }
+      if (b.op === "horloges") return out({ ok: true, list: await watches() });
+      if (b.op === "los") { if (me.via !== "horloge") return out({ ok: false, error: "rol" }, 403); await kern(env, { op: "sesDel", id: me.id }); await audit(env, { wie: pid, wat: "horloge ontkoppeld (op het horloge)" }); return out({ ok: true }); }
+      if (b.op === "ontkoppel") {
+        if (me.via === "horloge") return out({ ok: false, error: "rol" }, 403);
+        const id = String(b.id || "").slice(0, 20), L = await watches(); if (!L.some((x) => x.id === id)) return out({ ok: false, error: "onbekend" }, 404);
+        await kern(env, { op: "sesDel", id }); await audit(env, { wie: pid, wat: "horloge ontkoppeld" }); return out({ ok: true, list: await watches() });
+      }
+      if (b.op === "get" || b.op === "put") {
+        const src = me.via === "horloge" ? "w" : "p";
+        for (let i = 0; i < 4; i++) {
+          const cur = ((await kern(env, { op: "get", k: "dsync" })).v || {})[pid] || null;
+          if (b.op === "get") return out({ ok: true, S: cur ? cur.S : null, rev: cur ? cur.rev : 0, nw: (await watches()).length, me: src });
+          const inc = dsClean(b.S, src); if (!inc) return out({ ok: false, error: "S" }, 400);
+          const S = cur && cur.S ? dsMerge(cur.S, inc) : inc;
+          if (cur && JSON.stringify(S) === JSON.stringify(cur.S)) return out({ ok: true, S, rev: cur.rev, nw: (await watches()).length, me: src });
+          const r = await kern(env, { op: "mcas", k: "dsync", key: pid, rev: cur ? cur.rev : 0, val: { S, at: Date.now(), [src]: Date.now() } });
+          if (r.ok) return out({ ok: true, S, rev: (cur ? cur.rev : 0) + 1, nw: (await watches()).length, me: src });
+        }
+        return out({ ok: false, error: "druk" }, 409);
+      }
+      return out({ ok: false, error: "op" }, 400);
+    }
+
     /* Uitslag van de rooktest op GitHub (?cimeld, POST): alleen met de geheime CI_MELD_CODE (Cloudflare-secret én GitHub-secret).
        HS Systeem stuurt de eigenaar (DISCORD_OWNER_ID) een persoonlijk bericht; lukt dat niet, dan in het systeemkanaal. */
     if (q.has("cimeld")) {
@@ -1218,7 +1273,7 @@ async function handle(req, env, ctx) {
 /* ---------- sessies van HS-Personeel ----------
    Een sessie is een willekeurig bewijs (32 bytes); HsKern bewaart alleen de SHA-256 ervan, met vervaltijd, apparaat en manier van inloggen.
    dur: "d" = deze dienst (12 uur), "m" = 30 dagen, "k" = intern (2 minuten). */
-const SES_MS = { d: 12 * 36e5, m: 30 * 864e5, k: 2 * 6e4 };
+const SES_MS = { d: 12 * 36e5, m: 30 * 864e5, k: 2 * 6e4, w: 90 * 864e5 }; /* w = gekoppeld horloge: 90 dagen na het laatste gebruik */
 async function sesHash(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("hs-ses:" + t)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
 async function sesEq(a, b) { const [x, y] = await Promise.all([sesHash(a), sesHash(b)]); let d = 0; for (let i = 0; i < x.length; i++) d |= x.charCodeAt(i) ^ y.charCodeAt(i); return d === 0; }
 function sesUA(req) { const u = req.headers.get("User-Agent") || "";
@@ -1234,6 +1289,7 @@ async function perms(env, me) {
   if (!me) return null;
   if (me.role !== "pers") return { adm: true, fn: "adm", can: ["*"], pid: me.pid || "" };
   const p = ((await kern(env, { op: "get", k: "hspers" })).v || {})[me.pid] || {}, fn = FN_CAN[p.fn] ? p.fn : "ov";
+  if (me.via === "horloge") return { adm: false, fn, can: ["dienst"], pid: me.pid || "", w: true }; /* gekoppeld horloge: alleen de eigen dienst */
   return { adm: false, fn, can: FN_CAN[fn].slice(), pid: me.pid || "" };
 }
 const can = (pm, k) => !!pm && (pm.adm || pm.can.includes(k));
@@ -1735,6 +1791,38 @@ async function dcPost(env, msg) {
   if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_CHANNEL_ID) return false;
   const r = await xf(DC_API + "/channels/" + String(env.DISCORD_CHANNEL_ID).trim() + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify({ allowed_mentions: { parse: [] }, ...msg }) });
   return r.ok;
+}
+/* ---------- dienst-sync (telefoon en horloge) ----------
+   Stand S zoals HS In dienst: { on, t, nr, nm, fn, s0, log, p, pt, tr, troff, x, e, c, del }.
+   c = per veld de tijd van de laatste wijziging (zet hs-dienst.js / het horloge), log-regels hebben een id i en wijzigtijd m, del = weggehaalde ids.
+   Een dienst heet K = t (in dienst) of x (afgelopen dienst, met eindtijd e). Een nieuwere dienst wint; bij dezelfde dienst wint per veld de
+   jongste wijziging en worden de logs samengevoegd (niets dubbel, weggehaalde regels blijven weg). Geen verzonnen gegevens: alleen wat de toestellen sturen. */
+const DS_F = ["on", "t", "nr", "nm", "fn", "s0", "p", "tr", "troff", "x", "e"];
+const dsK = (S) => (S && (S.on ? +S.t : +S.x)) || 0;
+function dsClean(S, src) {
+  if (!S || typeof S !== "object") return null;
+  const tx = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n), num = (v) => (Number.isFinite(+v) && +v > 0 ? Math.round(+v) : 0);
+  const o = { on: !!S.on, t: num(S.t), nr: tx(S.nr, 12), nm: tx(S.nm, 60), fn: Math.max(0, Math.min(9, +S.fn || 0)), s0: tx(S.s0, 60), p: num(S.p), tr: tx(S.tr, 40), troff: tx(S.troff, 60), x: num(S.x), e: num(S.e), c: {}, del: [], log: [] };
+  const C = S.c && typeof S.c === "object" ? S.c : {}; for (const f of DS_F) if (num(C[f])) o.c[f] = num(C[f]);
+  if (Array.isArray(S.del)) o.del = [...new Set(S.del.map((x) => tx(x, 16)).filter(Boolean))].slice(-300);
+  if (Array.isArray(S.log)) for (const x of S.log.slice(-300)) { if (!x || typeof x !== "object" || !num(x.t)) continue;
+    const e = { t: num(x.t), i: tx(x.i, 16) || "z" + num(x.t).toString(36), m: num(x.m) || num(x.t), w: x.w === "w" || (!x.w && src === "w") ? "w" : "p" };
+    if (num(x.pz)) e.pz = num(x.pz); else { if (x.s) e.s = tx(x.s, 40); if (x.at) e.at = tx(x.at, 60); if (x.off) e.off = tx(x.off, 60); if (x.au) e.au = 1; }
+    o.log.push(e); }
+  return o;
+}
+function dsMerge(A, B) {
+  const ka = dsK(A), kb = dsK(B);
+  if (ka !== kb) return JSON.parse(JSON.stringify(kb > ka ? B : A));
+  const o = { c: {}, del: [], log: [] };
+  for (const f of DS_F) { const ca = (A.c || {})[f] || 0, cb = (B.c || {})[f] || 0; o[f] = cb >= ca ? B[f] : A[f]; if (Math.max(ca, cb)) o.c[f] = Math.max(ca, cb); }
+  o.del = [...new Set([].concat(A.del || [], B.del || []))].slice(-300);
+  const D = new Set(o.del), L = new Map();
+  for (const e of [].concat(A.log || [], B.log || [])) { if (D.has(e.i)) continue; const y = L.get(e.i); if (!y || (e.m || 0) >= (y.m || 0)) L.set(e.i, e); }
+  o.log = [...L.values()].sort((a, b) => a.t - b.t || (a.i < b.i ? -1 : 1));
+  o.pt = o.log.reduce((s, e) => s + (e.pz || 0), 0);
+  if (!o.on) o.p = 0;
+  return o;
 }
 /* rooktest-melding: code vergelijken zonder tijdsverschil (beide gehasht) */
 async function ciCodeOk(want, got) {
@@ -3406,7 +3494,7 @@ function ontwerpClean(d) {
   if (!L.length) return null;
   return { id, nm, ty: one(d.ty, ONTWERP_TY, "icng"), L };
 }
-const KERN_KEYS = { hsontwerp: "o", rshaak: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
+const KERN_KEYS = { dsync: "o", dwcode: "o", hsontwerp: "o", rshaak: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);
@@ -3447,7 +3535,7 @@ async function sesRun(X, b) {
   const now = Date.now(), pub = (k, v) => ({ id: v.id, t0: v.t0, exp: v.exp, last: v.last, ua: v.ua, via: v.via, dur: v.dur, pid: v.pid || "", role: v.role === "pers" ? "pers" : "adm" });
   if (b.op === "sesNew") {
     const tok = b64u(crypto.getRandomValues(new Uint8Array(32))), h = await sesHash(tok), dur = SES_MS[b.dur] ? b.dur : "d";
-    const v = { id: h.slice(0, 12), t0: now, exp: now + SES_MS[dur], last: now, ua: String(b.ua || "").slice(0, 60), via: b.via === "passkey" ? "passkey" : b.via === "discord" ? "discord" : b.via === "pin" ? "pin" : "code", dur, pid: String(b.pid || "").slice(0, 12), role: b.role === "pers" ? "pers" : "adm" };
+    const v = { id: h.slice(0, 12), t0: now, exp: now + SES_MS[dur], last: now, ua: String(b.ua || "").slice(0, 60), via: b.via === "passkey" ? "passkey" : b.via === "discord" ? "discord" : b.via === "pin" ? "pin" : b.via === "horloge" ? "horloge" : "code", dur, pid: String(b.pid || "").slice(0, 12), role: b.role === "pers" ? "pers" : "adm" };
     await X.put("ses:" + h, v, SES_MS[dur]);
     const all = await X.list("ses:"); if (all.length > 60) for (const [k, x] of all.sort((a, c) => a[1].last - c[1].last).slice(0, all.length - 60)) await X.del(k);
     return { ok: true, token: tok, exp: v.exp, id: v.id };
@@ -3455,7 +3543,7 @@ async function sesRun(X, b) {
   if (b.op === "sesChk") {
     const h = await sesHash(String(b.token || "")), v = await X.get("ses:" + h);
     if (!v || !(v.exp > now)) { if (v) await X.del("ses:" + h); return { ok: false }; }
-    if (now - v.last > 5 * 6e4) { v.last = now; await X.put("ses:" + h, v, v.exp - now); }
+    if (now - v.last > 5 * 6e4) { v.last = now; if (v.dur === "w") v.exp = now + SES_MS.w; await X.put("ses:" + h, v, v.exp - now); }
     return { ok: true, s: pub(h, v) };
   }
   if (b.op === "sesList") { const L = [];
@@ -3503,7 +3591,7 @@ async function kern(env, b) {
   return kernRun(async (k) => kernParse(await KV.get(k)), (k, v) => KV.put(k, JSON.stringify(v)), b, X);
 }
 /* geen reservekopie naar KV voor sleutels die vaak veranderen en af te leiden zijn (KV: 1.000 schrijfacties per dag op het gratis plan) */
-const KERN_NOKV = ["rsstand", "kvidx", "gz", "rshaak"];
+const KERN_NOKV = ["rsstand", "kvidx", "gz", "rshaak", "dsync", "dwcode"];
 /* meteen naar KV (zelden veranderd, lastig opnieuw te maken); al het andere gaat 's nachts om 03:00 (Amsterdam) in de reservekopie */
 const KERN_NU = ["hspers", "hsauth"];
 export class HsKern {

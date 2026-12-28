@@ -54,7 +54,12 @@ import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.Vignette
 import androidx.wear.compose.material.VignettePosition
 import androidx.wear.input.RemoteInputIntentHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.Box
 import java.text.DateFormat
 import java.util.Date
 
@@ -77,7 +82,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Screen { HOME, STATION, TIME }
+enum class Screen { HOME, STATION, TIME, PAIR, PAIRED, UNPAIR }
 
 @Composable
 fun HsLogo(modifier: Modifier = Modifier) {
@@ -102,14 +107,30 @@ fun App(store: Store) {
     var station by remember { mutableStateOf("") }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
+    val ctx = LocalContext.current
     LaunchedEffect(Unit) {
         while (true) { now = System.currentTimeMillis(); d = store.load(); delay(1000) }
     }
+    /* gelijk lopen met de telefoon: bij openen, en daarna elke minuut tijdens de dienst (anders elke 5 minuten) */
+    LaunchedEffect(Unit) {
+        while (true) {
+            if (store.paired()) { withContext(Dispatchers.IO) { Sync.run(ctx.applicationContext) }; d = store.load() }
+            delay(if (store.load().on) 60_000L else 300_000L)
+        }
+    }
 
-    if (d.on) {
+    if (screen == Screen.PAIR) {
+        BackHandler { screen = Screen.HOME }
+        PairScreen(store) { screen = Screen.PAIRED }
+    } else if (screen == Screen.PAIRED) {
+        PairedScreen(store) { screen = Screen.HOME }
+    } else if (screen == Screen.UNPAIR) {
+        BackHandler { screen = Screen.HOME }
+        UnpairScreen(store) { screen = Screen.HOME }
+    } else if (d.on) {
         DutyScreen(d, now, store) { d = it }
     } else when (screen) {
-        Screen.HOME -> HomeScreen(d) { screen = Screen.STATION }
+        Screen.HOME -> HomeScreen(d, store, onPair = { screen = if (store.paired()) Screen.UNPAIR else Screen.PAIR }) { screen = Screen.STATION }
         Screen.STATION -> {
             BackHandler { screen = Screen.HOME }
             StationScreen(store) { station = it; screen = Screen.TIME }
@@ -118,6 +139,7 @@ fun App(store: Store) {
             BackHandler { screen = Screen.STATION }
             TimeScreen(station, now) { at -> d = store.start(station, at); screen = Screen.HOME }
         }
+        else -> screen = Screen.HOME
     }
 }
 
@@ -140,7 +162,7 @@ fun Page(content: androidx.wear.compose.foundation.lazy.ScalingLazyListScope.() 
 }
 
 @Composable
-fun HomeScreen(d: Dienst, onIn: () -> Unit) {
+fun HomeScreen(d: Dienst, store: Store, onPair: () -> Unit, onIn: () -> Unit) {
     Page {
         item { HsLogo(Modifier.padding(top = 8.dp)) }
         item { Text(stringResource(R.string.off_duty), style = MaterialTheme.typography.title3, color = HsGrey) }
@@ -156,7 +178,15 @@ fun HomeScreen(d: Dienst, onIn: () -> Unit) {
             item { Text(stringResource(R.string.last_shift), style = MaterialTheme.typography.caption2, color = HsGrey, modifier = Modifier.padding(top = 6.dp)) }
             item { Text(d.lastSummary, style = MaterialTheme.typography.caption1, textAlign = TextAlign.Center) }
         }
-        item { Text(stringResource(R.string.local_only), style = MaterialTheme.typography.caption3, color = HsGrey, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp)) }
+        item {
+            CompactChip(
+                onClick = onPair,
+                label = { Text(if (store.paired()) "⌚ " + store.pid() else "⌚ " + stringResource(R.string.pair), style = MaterialTheme.typography.caption1) },
+                colors = ChipDefaults.chipColors(backgroundColor = HsCard),
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        item { Text(stringResource(if (store.paired()) R.string.synced_phone else R.string.local_only), style = MaterialTheme.typography.caption3, color = HsGrey, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp)) }
     }
 }
 
@@ -295,6 +325,17 @@ fun DutyScreen(d: Dienst, now: Long, store: Store, set: (Dienst) -> Unit) {
             }
         }
         item { Text(hms(d.worked(now)), fontSize = 34.sp, fontWeight = FontWeight.Bold) }
+        if (store.paired()) {
+            item {
+                val pend = store.pending()
+                val ok = pend == 0 && now - store.lastOk() < 150_000L
+                Text(
+                    if (pend > 0) stringResource(R.string.sync_wait, pend) else if (ok) stringResource(R.string.sync_ok) else stringResource(R.string.sync_none),
+                    style = MaterialTheme.typography.caption3,
+                    color = if (pend > 0) Color(0xFFFFB020) else if (ok) HsGreen else HsGrey,
+                )
+            }
+        }
         item {
             Text(
                 stringResource(R.string.from_station, d.station) + " · " + fmt.format(Date(d.start)),
@@ -362,5 +403,94 @@ fun DutyScreen(d: Dienst, now: Long, store: Store, set: (Dienst) -> Unit) {
                 }
             }
         }
+    }
+}
+
+/* ---------- koppelen met HS In dienst op de telefoon ---------- */
+@Composable
+fun PairScreen(store: Store, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    var code by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var err by remember { mutableStateOf("") }
+    val msgCode = stringResource(R.string.pair_bad)
+    val msgSlot = stringResource(R.string.pair_slot)
+    val msgNet = stringResource(R.string.pair_net)
+    fun go() {
+        if (code.length != 6 || busy) return
+        busy = true; err = ""
+        scope.launch {
+            val r = withContext(Dispatchers.IO) { Sync.pair(ctx.applicationContext, code) }
+            busy = false
+            if (r == null) { view.performHapticFeedback(HapticFeedbackConstants.CONFIRM); onDone() }
+            else { err = when (r) { "slot" -> msgSlot; "net" -> msgNet; else -> msgCode }; code = "" }
+        }
+    }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 18.dp)) {
+            Text(if (err.isNotEmpty()) err else stringResource(R.string.pair_code), style = MaterialTheme.typography.caption2, color = if (err.isNotEmpty()) HsRed else HsGrey, textAlign = TextAlign.Center)
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(vertical = 3.dp)) {
+                (0 until 6).forEach { i ->
+                    Text(if (i < code.length) code[i].toString() else if (i == code.length) "_" else "·", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (i == code.length) HsYellow else Color.White, modifier = Modifier.width(16.dp), textAlign = TextAlign.Center)
+                }
+            }
+            val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓")
+            keys.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(vertical = 2.dp)) {
+                    row.forEach { k ->
+                        Button(
+                            onClick = {
+                                when (k) {
+                                    "⌫" -> if (code.isNotEmpty()) code = code.dropLast(1)
+                                    "✓" -> go()
+                                    else -> if (code.length < 6) { code += k; err = ""; if (code.length == 6) go() }
+                                }
+                            },
+                            enabled = !busy && (k != "✓" || code.length == 6),
+                            colors = when (k) {
+                                "✓" -> ButtonDefaults.primaryButtonColors(backgroundColor = HsBlue)
+                                "⌫" -> ButtonDefaults.secondaryButtonColors(contentColor = HsRed)
+                                else -> ButtonDefaults.secondaryButtonColors()
+                            },
+                            modifier = Modifier.size(width = 44.dp, height = 30.dp),
+                        ) { Text(k, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PairedScreen(store: Store, onDone: () -> Unit) {
+    LaunchedEffect(Unit) { delay(2600); onDone() }
+    Page {
+        item { Text("✅", fontSize = 30.sp) }
+        item { Text(stringResource(R.string.paired), fontWeight = FontWeight.Bold) }
+        item { Text(store.pname().ifEmpty { "HS-Personeel" }, style = MaterialTheme.typography.caption1, color = HsGrey) }
+        item { Text(store.pid(), style = MaterialTheme.typography.caption1, color = HsBlue) }
+        item { Text(stringResource(R.string.paired_sub), style = MaterialTheme.typography.caption3, color = HsGrey, textAlign = TextAlign.Center) }
+    }
+}
+
+@Composable
+fun UnpairScreen(store: Store, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    var sure by remember { mutableStateOf(false) }
+    Page {
+        item { Text("⌚ " + store.pid(), fontWeight = FontWeight.Bold) }
+        item { Text(store.pname(), style = MaterialTheme.typography.caption1, color = HsGrey) }
+        item { Text(stringResource(R.string.synced_phone), style = MaterialTheme.typography.caption3, color = HsGrey, textAlign = TextAlign.Center) }
+        item {
+            Chip(
+                onClick = { if (!sure) sure = true else { Sync.unpair(ctx); onDone() } },
+                label = { Text(stringResource(if (sure) R.string.tap_again else R.string.unpair), fontWeight = FontWeight.Bold) },
+                colors = ChipDefaults.primaryChipColors(backgroundColor = if (sure) HsRed else Color(0xFF5A1A1A)),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        item { Chip(onClick = onDone, label = { Text(stringResource(R.string.back)) }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth()) }
     }
 }

@@ -19,3 +19,4 @@ Haal een punt weg als het af is. Zet nieuwe losse eindjes en ideeën erbij.
 - **Nummerplan** voor treinnummers (vaste reeksen per soort trein).
 
 - Wankele test: `tests/planning.js` deel 7 (NS-stations, dag +12) gaf op GitHub één keer "Heeft al een dienst op deze dag" voor HS-102; bij opnieuw draaien groen. Uitzoeken welke eerdere stap soms op die dag plant.
+- Horloge gekoppeld (stap 2): de planning op het horloge (volgende rit, aanmeldstation, pauzes, overstappen volgens planning).
