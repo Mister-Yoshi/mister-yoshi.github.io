@@ -59,7 +59,9 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(/altijd mee als passagier/.test(await A.locator("#pld").innerText()) && !(await A.locator("#pld .plnet [data-net]").count()), "uitleg: altijd passagier; geen keuze HS/NS-stations");
   const now = new Date(), hh = Math.min(22, now.getHours() + 1), tm = String(hh).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
   await A.fill("#pltm", tm); await A.dispatchEvent("#pltm", "change");
-  await A.fill("#plbh", "assen bus"); await A.waitForSelector('#pld [data-bhs="0"]', { timeout: 8000 });
+  await A.evaluate(() => { document.getElementById("plbh").__keep = 1; }); await A.focus("#plbh");
+  await A.keyboard.type("assen bus", { delay: 60 }); await A.waitForSelector('#pld [data-bhs="0"]', { timeout: 8000 });
+  ok(await A.evaluate(() => { const f = document.getElementById("plbh"); return f.__keep === 1 && document.activeElement === f && f.value === "assen bus"; }), "typen in het haltezoekveld: veld blijft staan en houdt de focus (toetsenbord blijft open)");
   ok(await A.locator("#pld [data-bhs]").count() === 2 && /Assen, Busstation/.test(await A.locator('#pld [data-bhs="0"]').innerText()), "halte zoeken: twee haltes gevonden");
   await A.click('#pld [data-bhs="0"]'); await A.waitForSelector("#pld [data-bdep]", { timeout: 8000 });
   ok(await A.locator("#pld [data-bdep]").count() === 3, "vertrekken van de halte (drie, de trein niet)");

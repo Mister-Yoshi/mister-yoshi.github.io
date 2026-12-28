@@ -435,10 +435,11 @@
   function btmCol(c) { return /^[0-9a-f]{6}$/i.test(String(c || "").replace("#", "")) ? "#" + String(c).replace("#", "") : "#1f4e8c"; }
   function btmChip(line, col) { var c = btmCol(col), r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16), light = (r * 299 + g * 587 + b * 114) / 1000 > 160;
     return '<b class="plbtl" style="background:' + c + ';color:' + (light ? "#0b1020" : "#fff") + '">' + esc(line) + '</b>'; }
-  function btmFind(q) { q = String(q || "").trim(); ADD.bq = q; if (q.length < 2) { ADD.bhs = null; draw(); return; } var key = q; clearTimeout(btmFind.t);
+  function btmFind(q) { q = String(q || "").trim(); ADD.bq = q; if (q.length < 2) { ADD.bhs = null; keepDraw(); return; } var key = q; clearTimeout(btmFind.t);
     btmFind.t = setTimeout(function () { fetch(TRAIN_API + "?bushalte=" + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (j) { if (ADD.bq !== key) return; ADD.bhs = (j && j.stops) || []; ADD.bErr = !(j && j.stops); keepDraw(); })
       .catch(function () { if (ADD.bq !== key) return; ADD.bhs = []; ADD.bErr = true; keepDraw(); }); }, 300); }
-  function keepDraw() { var f = $("plbh"), v = f && f.value, pos = f && f.selectionStart, had = document.activeElement === f; draw(); var g = $("plbh"); if (g && had) { g.value = v; g.focus(); try { g.setSelectionRange(pos, pos); } catch (e) {} } }
+  /* alleen de lijst onder het zoekveld verversen: het veld zelf blijft staan (focus en toetsenbord blijven) */
+  function keepDraw() { var r = $("plbr"); if (r && $("plbh")) r.innerHTML = btmRes(); else draw(); }
   function btmDeps() { var s = ADD.bstop; if (!s) return; var t = at(ADD.tm), key = s.id + "|" + t; ADD.bk = key; ADD.bdeps = null; ADD.bpick = null; ADD.bErr = false; draw();
     fetch(TRAIN_API + "?btmdep=" + encodeURIComponent(s.id) + "&time=" + encodeURIComponent(new Date(t).toISOString())).then(function (r) { return r.json(); }).then(function (j) {
       if (ADD.bk !== key) return; if (!j || !Array.isArray(j.deps)) { ADD.bdeps = []; ADD.bErr = true; draw(); return; }
@@ -453,10 +454,14 @@
     }).catch(function () { if (ADD.bpick !== pk) return; pk.stops = []; draw(); }); }
   function addBtm(k) { var p = ADD.bpick, e = p.e, x = p.stops[k]; if (!x) return; var bt = e.bt || "bus";
     ED.items.push({ k: "ns", pg: 1, bt: bt, nr: String(e.line).slice(0, 12), c: BTMC[bt][0], op: e.op, dir: e.dir, col: btmCol(e.col), a: "", an: e.sn, anf: e.sn, b: "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr, sp2: x.tr });
-    ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); ADD.bpick = null; ADD.bdeps = null; ADD.bstop = null; ADD.tm = hhmm(x.arr); MSG = ""; draw(); btmFind(x.n); }
+    ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); ADD.bpick = null; ADD.bdeps = null; ADD.bstop = null; ADD.bq = x.n; ADD.tm = hhmm(x.arr); MSG = ""; draw(); btmFind(x.n); }
   function btmH() {
     var h = '<p class="abmsg">' + esc(W("Echte dienstregeling van bus, tram, metro en veer. Je reist altijd mee als passagier.", "Horaires réels des bus, trams, métros et bateaux. Tu voyages toujours comme passager.")) + '</p>' +
       '<div class="plrow"><label class="abf"><span>' + esc(W("Halte", "Arrêt")) + '</span><input id="plbh" autocomplete="off" placeholder="' + esc(W("bijv. Assen, Busstation", "p. ex. Assen, Busstation")) + '" value="' + esc(ADD.bq || "") + '"></label><label class="abf" style="flex:0 1 130px"><span>' + esc(W("Vanaf", "À partir de")) + '</span><input id="pltm" type="time" value="' + esc(ADD.tm) + '"></label></div>';
+    return h + '<div id="plbr">' + btmRes() + '</div>';
+  }
+  function btmRes() {
+    var h = "";
     if (ADD.bhs && !ADD.bstop) h += ADD.bhs.length ? '<div class="pldp">' + ADD.bhs.map(function (x, i) { return '<button type="button" data-bhs="' + i + '"><span class="tm">📍</span><span><b>' + esc(x.n) + '</b>' + (x.a ? ' · ' + esc(x.a) : '') + '</span><span></span></button>'; }).join("") + '</div>'
       : '<p class="abnote' + (ADD.bErr ? ' bad' : '') + '">' + esc(ADD.bErr ? W("Geen live data: haltes zoeken lukt nu niet.", "Pas de données en direct : recherche d’arrêts impossible.") : W("Geen halte gevonden.", "Aucun arrêt trouvé.")) + '</p>';
     if (!ADD.bstop) return h;
