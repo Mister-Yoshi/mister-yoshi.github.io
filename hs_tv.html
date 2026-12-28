@@ -67,17 +67,17 @@ try{var o=JSON.parse(localStorage.getItem("hs_tv")||"null");if(o&&typeof o==="ob
 if(APP&&APP.getAuto){try{C.auto=!!APP.getAuto()}catch(e){}}
 function keep(){try{localStorage.setItem("hs_tv",JSON.stringify(C))}catch(e){}}
 function selId(){return C.k==="ns"?C.ns:C.hs}
-function url(){var q=C.k==="ns"?new URLSearchParams({s:C.ns,n:C.nsn,m:C.m,l:C.l==="w"?"nl":C.l,tv:"1"}):new URLSearchParams({hs:C.hs,n:C.n,m:C.m,l:C.l,tv:"1"});if(C.m==="pq"&&C.t)q.set("t",C.t);return "hs_reisinformatie.html?"+q.toString()}
+function url(){var q=C.k==="ns"?new URLSearchParams({s:C.ns,n:C.nsn,m:C.m,l:C.l==="w"?"nl":C.l,tv:"1"}):new URLSearchParams({hs:C.hs,n:C.n,m:C.m,l:C.l,tv:"1"});if(C.m==="pq"&&C.t)q.set("t",C.t);if(C.m==="hb"&&C.hk==="s")q.set("hk","s");return "hs_reisinformatie.html?"+q.toString()}
 /* opstarten met de tv: meteen het laatste bord */
 if(P.get("boot")==="1"&&C.auto&&selId()){location.replace(url());return}
 /* één taal tegelijk: de taal van het bord, of die van de site */
 function ul(){if(/^(nl|fr|de)$/.test(C.l))return C.l;try{return HS.langCode()}catch(e){return "nl"}}
 var TX={nl:{tt:"Reisinformatie op tv",st:"Station",bd:"Bord",ov:["Vertrekbord","alle vertrekken"],pq:["Perronbord","één spoor"],in:["Informatiebord","berichten"],dm:["Dotmatrix","klein station"],hb:["Halbord","groot station"],
-  w:"Gewest",pu:"▲ Vorige stations",pd:"▼ Meer stations",au:"Automatisch starten",go:"Start",sp:"Spoor",ld:"Laden…",no:"HS Net niet bereikbaar. Opnieuw over 30 s.",nons:"NS-stations niet bereikbaar. Opnieuw over 30 s.",hint:"◀ ▲ ▼ ▶ kiezen · OK bevestigen · ↩ terug"},
+  w:"Gewest",hk:["Uitvoering","Led","Klapbord"],pu:"▲ Vorige stations",pd:"▼ Meer stations",au:"Automatisch starten",go:"Start",sp:"Spoor",ld:"Laden…",no:"HS Net niet bereikbaar. Opnieuw over 30 s.",nons:"NS-stations niet bereikbaar. Opnieuw over 30 s.",hint:"◀ ▲ ▼ ▶ kiezen · OK bevestigen · ↩ terug"},
  fr:{tt:"Information voyageurs à la télé",st:"Gare",bd:"Écran",ov:["Départs","tous les départs"],pq:["Écran de quai","une voie"],in:["Information","messages"],dm:["Matrice","petite gare"],hb:["Grand tableau","grande gare"],
-  w:"Région",pu:"▲ Gares précédentes",pd:"▼ Plus de gares",au:"Démarrage automatique",go:"Démarrer",sp:"Voie",ld:"Chargement…",no:"Réseau CFH injoignable. Nouvel essai dans 30 s.",nons:"Gares NS injoignables. Nouvel essai dans 30 s.",hint:"◀ ▲ ▼ ▶ choisir · OK valider · ↩ retour"},
+  w:"Région",hk:["Version","LED","Palettes"],pu:"▲ Gares précédentes",pd:"▼ Plus de gares",au:"Démarrage automatique",go:"Démarrer",sp:"Voie",ld:"Chargement…",no:"Réseau CFH injoignable. Nouvel essai dans 30 s.",nons:"Gares NS injoignables. Nouvel essai dans 30 s.",hint:"◀ ▲ ▼ ▶ choisir · OK valider · ↩ retour"},
  de:{tt:"Reiseinformation im Fernsehen",st:"Bahnhof",bd:"Anzeige",ov:["Abfahrten","alle Abfahrten"],pq:["Bahnsteiganzeige","ein Gleis"],in:["Informationsanzeige","Meldungen"],dm:["Punktmatrix","kleiner Bahnhof"],hb:["Hallenanzeige","großer Bahnhof"],
-  w:"Region",pu:"▲ Vorherige Bahnhöfe",pd:"▼ Weitere Bahnhöfe",au:"Automatisch starten",go:"Start",sp:"Gleis",ld:"Laden…",no:"HE-Netz nicht erreichbar. Neuer Versuch in 30 s.",nons:"NS-Bahnhöfe nicht erreichbar. Neuer Versuch in 30 s.",hint:"◀ ▲ ▼ ▶ wählen · OK bestätigen · ↩ zurück"}};
+  w:"Region",hk:["Ausführung","LED","Fallblatt"],pu:"▲ Vorherige Bahnhöfe",pd:"▼ Weitere Bahnhöfe",au:"Automatisch starten",go:"Start",sp:"Gleis",ld:"Laden…",no:"HE-Netz nicht erreichbar. Neuer Versuch in 30 s.",nons:"NS-Bahnhöfe nicht erreichbar. Neuer Versuch in 30 s.",hint:"◀ ▲ ▼ ▶ wählen · OK bestätigen · ↩ zurück"}};
 function T(){return TX[ul()]}
 var ST=[],NSL=null,NSP=null,FOC=null;function LST(){return C.k==="ns"?(NSL||[]):ST}
 function stName(s){return ul()==="fr"?(s.nf||s.n):s.n}
@@ -105,6 +105,7 @@ function draw(){
   var s=C.k==="hs"&&C.hs&&window.HS&&HS.net.st(C.hs),n=s?Math.max(1,Math.min(16,+s.sp||2)):0,tr=$("trk");
   if(C.m==="pq"&&C.k==="ns"&&C.ns){/* NS: spoor met − en + (de sporen van NS-stations kennen we hier niet) */ if(!C.t)C.t="1";
     tr.innerHTML='<span class="lab" style="margin:0 .4rem 0 0">'+esc(x.sp)+'</span><button type="button" class="ch" data-nav data-tm>−</button><span class="ch" style="background:var(--blue);min-width:4.4rem;text-align:center">'+esc(C.t)+'</span><button type="button" class="ch" data-nav data-tp>+</button>';tr.classList.add("on")}
+  else if(C.m==="hb"){tr.innerHTML='<span class="lab" style="margin:0 .4rem 0 0">'+esc(x.hk[0])+'</span>'+[["",x.hk[1]],["s",x.hk[2]]].map(function(v){return '<button type="button" class="ch" data-nav data-hk="'+v[0]+'" aria-pressed="'+((C.hk||"")===v[0])+'">'+esc(v[1])+'</button>'}).join("");tr.classList.add("on")}
   else if(C.m==="pq"&&n){if(!C.t)C.t="1";var h='<span class="lab" style="margin:0 .4rem 0 0">'+esc(x.sp)+'</span>';for(var i=1;i<=n;i++)h+='<button type="button" class="ch" data-nav data-t="'+i+'" aria-pressed="'+(C.t===String(i))+'">'+i+'</button>';tr.innerHTML=h;tr.classList.add("on")}else{tr.innerHTML="";tr.classList.remove("on")}
   if(C.k==="ns"&&C.l==="w")C.l="nl"; /* NS-stations hebben geen gewest */
   $("opt").innerHTML=(C.k==="ns"?[["nl","NL"],["fr","FR"],["de","DE"]]:[["w",x.w],["nl","NL"],["fr","FR"],["de","DE"]]).map(function(l){return '<button type="button" class="ch" data-nav data-l="'+l[0]+'" aria-pressed="'+(C.l===l[0])+'">'+esc(l[1])+'</button>'}).join("")+
@@ -112,7 +113,7 @@ function draw(){
   if(FOC){var k=document.querySelector(FOC);if(k)focus(k,true);else FOC=null}
   if(!FOC){var g=document.querySelector(selId()?"[data-go]":'[data-ab][aria-pressed="true"]');if(g)focus(g,true)}
 }
-function sel(e){if(e.hasAttribute("data-tm"))return "[data-tm]";if(e.hasAttribute("data-tp"))return "[data-tp]";var a=["st","pg","ab","k","m","t","l"];for(var i=0;i<a.length;i++)if(e.dataset[a[i]]!=null)return "[data-"+a[i]+'="'+e.dataset[a[i]]+'"]';return e.hasAttribute("data-au")?"[data-au]":e.hasAttribute("data-go")?"[data-go]":null}
+function sel(e){if(e.hasAttribute("data-tm"))return "[data-tm]";if(e.hasAttribute("data-tp"))return "[data-tp]";var a=["st","pg","ab","k","m","t","l","hk"];for(var i=0;i<a.length;i++)if(e.dataset[a[i]]!=null)return "[data-"+a[i]+'="'+e.dataset[a[i]]+'"]';return e.hasAttribute("data-au")?"[data-au]":e.hasAttribute("data-go")?"[data-go]":null}
 function focus(e,quiet){document.querySelectorAll(".f").forEach(function(o){o.classList.remove("f")});e.classList.add("f");FOC=sel(e)}
 /* ruimtelijk navigeren met de pijltjes: het dichtstbijzijnde knopje in die richting */
 function move(dir){
@@ -137,6 +138,7 @@ function act(e){
   if(e.hasAttribute("data-tm")||e.hasAttribute("data-tp")){C.t=String(Math.max(1,Math.min(30,(+C.t||1)+(e.hasAttribute("data-tp")?1:-1))));keep();draw();return}
   if(e.dataset.st){var s=LST().find(function(x){return x.id===e.dataset.st});if(C.k==="ns"){C.ns=s.id;C.nsn=s.n}else{C.hs=s.id;C.n=s.n}C.t="";var dm=document.querySelector('[data-m="'+C.m+'"]');keep();draw();var b=document.querySelector('[data-m="'+C.m+'"]');if(b)focus(b);return}
   if(e.dataset.m){C.m=e.dataset.m;keep();draw();return}
+  if(e.dataset.hk!=null){C.hk=e.dataset.hk;keep();draw();return}
   if(e.dataset.t){C.t=e.dataset.t;keep();draw();return}
   if(e.dataset.l){C.l=e.dataset.l;keep();draw();return}
   if(e.hasAttribute("data-au")){C.auto=!C.auto;if(APP&&APP.setAuto){try{APP.setAuto(C.auto)}catch(x){}}keep();draw();return}

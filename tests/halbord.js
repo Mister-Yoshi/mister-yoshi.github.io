@@ -67,14 +67,27 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   const fr0 = await rowTxt(p, 0, 0); ok(/^\d\d:\d\d /.test(fr0) || /PAS|AUCUN/.test(fr0), "Franse tijd ook met dubbele punt (" + fr0.trim() + ")");
   await p.goto(base + U + "de"); await p.waitForSelector("#hb .hb-pn"); await p.waitForTimeout(2000);
   ok(/^ABFAHRT$/.test(await p.textContent("#hb .hb-hd h2")), "Duits: ABFAHRT");
-  if (process.env.SHOT) { await p.goto(base + U + "nl"); await p.waitForTimeout(2500); await p.screenshot({ path: "/tmp/halbord.png" }); }
+  if (process.env.SHOT) { await p.goto(base + U + "nl"); await p.waitForTimeout(2500); await p.screenshot({ path: "/tmp/halbord.png" }); await p.goto(base + U + "nl&hk=s"); await p.waitForTimeout(2500); await p.screenshot({ path: "/tmp/halbord-klap.png" }); }
   ok(!p.errs.length, "geen fouten " + p.errs.join(" | ")); await p.context().close();
+  /* 5b. klapbord (hk=s): andere uitvoering, veranderde vakjes klappen om */
+  p = await mk(); await p.goto(base + U + "nl&hk=s"); await p.waitForSelector("#hb .hb-pn"); await p.waitForTimeout(2000);
+  ok(await p.evaluate(() => document.querySelector("#hb .hb-wall").classList.contains("hb-sol")), "klapbord: eigen uitvoering");
+  ok(await p.evaluate(() => getComputedStyle(document.querySelector("#hb .hb-c.t")).color === "rgb(255, 210, 60)" && getComputedStyle(document.querySelectorAll("#hb .hb-r")[0].children[10]).color === "rgb(244, 244, 244)"), "klapbord: tijd geel, bestemming wit");
+  ok(await p.evaluate(() => !document.querySelector("#hb .hb-c.fl")), "klapbord: bij het openen klapt niets");
+  await p.evaluate(() => HSHal.set({ rows: [{ tm: "18:13", dest: "Stein", k: "IC", tr: "4", dl: 0 }], msg: null, none: "" }));
+  ok(await p.evaluate(() => document.querySelectorAll("#hb .hb-c.fl").length > 0), "klapbord: een nieuwe stand klapt om");
+  ok(!p.errs.length, "klapbord: geen fouten " + p.errs.join(" | ")); await p.context().close();
+  p = await mk(); await p.goto(base + U + "nl"); await p.waitForSelector("#hb .hb-pn"); await p.waitForTimeout(1500);
+  await p.evaluate(() => HSHal.set({ rows: [{ tm: "18:13", dest: "Stein", k: "IC", tr: "4", dl: 0 }], msg: null, none: "" }));
+  ok(await p.evaluate(() => !document.querySelector("#hb .hb-wall").classList.contains("hb-sol") && !document.querySelector("#hb .hb-c.fl")), "led: geen klapbord en geen beweging"); await p.context().close();
   /* 6. telefoon: past */
   p = await mk({ width: 390, height: 844 }); await p.goto(base + U + "nl"); await p.waitForSelector("#hb .hb-pn"); await p.waitForTimeout(1500);
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "telefoon: past in de breedte"); await p.context().close();
   /* 7. keuzemenu */
   p = await mk(); await p.goto(base + "hs_reisinformatie.html"); await p.waitForTimeout(1500);
   ok(await p.locator("#fmhb").count() === 1, "keuze Halbord in het menu");
+  await p.click("#fmhb"); await p.waitForTimeout(100); ok(await p.locator("#fhkw").isVisible() && await p.locator('#fhk [data-v="s"]').isVisible(), "menu: keuze Led of Klapbord bij het halbord");
+  await p.click('#fm [data-v="ov"]'); await p.waitForTimeout(100); ok(await p.locator("#fhkw").isHidden(), "menu: keuze alleen bij het halbord");
   await p.click('#fk [data-v="ns"]').catch(() => {}); await p.waitForTimeout(200);
   ok(!(await p.locator("#fmhb").isDisabled()), "ook voor NS-stations");
   await p.click('#fk [data-v="own"]').catch(() => {}); await p.waitForTimeout(200);

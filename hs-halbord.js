@@ -16,8 +16,13 @@
     ".hb-ch span{display:block;overflow:visible}.hb-r{display:flex;gap:2px;margin:3px 0}" +
     ".hb-c{width:13px;height:37px;display:flex;align-items:center;justify-content:center;font:700 21px 'IBM Plex Mono','DejaVu Sans Mono',ui-monospace,monospace;color:#ffd01c;text-shadow:0 0 6px rgba(255,180,0,.5);border-radius:1px}" +
     ".hb-c.k0{background:#341510}.hb-c.k1{background:#2a1f12}.hb-c.k2{background:#123018}.hb-c.k3{background:#4a1010}.hb-c.r{color:#ff4b2b;text-shadow:0 0 6px rgba(255,58,32,.55)}" +
+    /* klapbord (Solari, sk:"s"): zwarte klapvakjes met naad, witte letters, tijd geel, spoor op groen; een vakje dat verandert klapt één keer om */
+    ".hb-sol{background:radial-gradient(120% 90% at 50% 0%,#2b2b2e,#141416)}.hb-sol .hb-pn{background:#2a2a2a;box-shadow:inset 0 0 0 3px #444,0 20px 50px rgba(0,0,0,.6)}.hb-sol .hb-sc{background:#121212}.hb-sol .hb-hd h2{color:#f1f1f1}.hb-sol .hb-ch{color:#bbb}" +
+    ".hb-sol .hb-c{background:linear-gradient(#262626 0 49%,#000 49% 51%,#1d1d1d 51%)!important;color:#f4f4f4;text-shadow:none;font:700 22px 'Arial Narrow','DejaVu Sans Condensed',Outfit,sans-serif;border-radius:2px;box-shadow:0 1px 0 #000}" +
+    ".hb-sol .hb-c.k2{background:linear-gradient(#103a1c 0 49%,#000 49% 51%,#0c2f16 51%)!important}.hb-sol .hb-c.t{color:#ffd23c}.hb-sol .hb-c.r{color:#ff5a4a;text-shadow:none}" +
+    ".hb-sol .hb-c.fl{animation:hbfl .22s ease-in-out}@keyframes hbfl{0%{transform:scaleY(1)}50%{transform:scaleY(.08)}100%{transform:scaleY(1)}}@media (prefers-reduced-motion:reduce){.hb-sol .hb-c.fl{animation:none}}" +
     ".hb-ft{display:flex;justify-content:flex-end;height:16px;margin-top:6px}.hb-ft svg{height:14px}";
-  var el = null, P = [], st = { lang: "nl", rows: [], msg: null, none: "", logo: "hs" }, pg = 0, pgT = 0, tmr = 0;
+  var FLIP = false, el = null, P = [], st = { lang: "nl", rows: [], msg: null, none: "", logo: "hs" }, pg = 0, pgT = 0, tmr = 0;
   function norm(t) {
     return String(t || "").replace(/ß/g, "SS").replace(/[Ææ]/g, "AE").replace(/[Œœ]/g, "OE").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[’‘´`]/g, "'").replace(/[“”„«»]/g, "\"").replace(/[–—]/g, "-").replace(/…/g, "...").replace(/→/g, ">").replace(/·/g, "-").replace(/\s+/g, " ").trim().toUpperCase();
@@ -43,7 +48,7 @@
     var cells = [];
     for (var r = 0; r < ROWS; r++) {
       var row = document.createElement("div"); row.className = "hb-r"; var rc = [];
-      for (var j = 0; j < W; j++) { var c = document.createElement("div"); c.className = "hb-c k" + K[j]; row.appendChild(c); rc.push(c); }
+      for (var j = 0; j < W; j++) { var c = document.createElement("div"); c.className = "hb-c k" + K[j] + (j < 5 ? " t" : ""); row.appendChild(c); rc.push(c); }
       sc.appendChild(row); cells.push(rc);
     }
     var ft = document.createElement("div"); ft.className = "hb-ft"; ft.innerHTML = LOGO; sc.appendChild(ft);
@@ -54,7 +59,8 @@
     var rc = p.cells[r];
     for (var j = 0; j < W; j++) {
       var ch = txt[j] || " ", rd = typeof red === "function" ? red(j) : !!red;
-      if (rc[j].textContent !== (ch === " " ? "" : ch)) rc[j].textContent = ch === " " ? "" : ch;
+      var nv = ch === " " ? "" : ch;
+      if (rc[j].textContent !== nv) { rc[j].textContent = nv; if (FLIP) { rc[j].classList.remove("fl"); void rc[j].offsetWidth; rc[j].classList.add("fl"); } }
       rc[j].classList.toggle("r", rd && ch !== " ");
     }
   }
@@ -80,6 +86,7 @@
   }
   function render() {
     if (!el) return;
+    var w = el.firstChild; if (w) w.classList.toggle("hb-sol", st.sk === "s"); if (st.sk !== "s") FLIP = false;
     var lab = T(["UUR", "", "BESTEMMING", "", "TREIN", "", "SPOOR", "", "VERTRAGING"], ["HEURE", "", "DESTINATION", "", "TRAIN", "", "VOIE", "", "RETARD"], ["ZEIT", "", "ZIEL", "", "ZUG", "", "GLEIS", "", "VERSPÄTUNG"]);
     P.forEach(function (p) {
       var h = T("VERTREK", "DÉPART", "ABFAHRT");
@@ -102,6 +109,7 @@
       for (i = 0; i < ML; i++) put(P[1], ROWS - ML + i, fitTo(mp[i] || "", W), !!st.msg.red);
     }
     el.dataset.pages = String(pages.length);
+    FLIP = st.sk === "s" && (FLIP || !!(st.rows && st.rows.length)); /* na de eerste stand met treinen: veranderde vakjes klappen om (alleen klapbord) */
   }
   function tick() {
     var n = msgPages().length;
