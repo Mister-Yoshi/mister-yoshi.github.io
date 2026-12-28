@@ -30,6 +30,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
     ok(await p.locator('.t2[data-act="to"], .tl[data-act="to"]').count() > 0 && await p.locator('#sdn [data-act="to"]').count() === 1, tag + ": tegel én eigen tab Treinontwerp voor de beheerder");
     await p.evaluate(() => HSOntwerp.open()); await p.waitForTimeout(500);
     ok(await p.isVisible("#tod"), tag + ": venster open");
+    ok(await p.evaluate(() => { const c = getComputedStyle(document.getElementById("tod"), "::backdrop"); return !c.backdropFilter || c.backdropFilter === "none"; }), tag + ": achtergrond zonder backdrop-filter (anders tekent Chrome de pagina erachter soms leeg)");
     ok(await p.locator("#tolys .toly").count() === 6 && /Bak/.test(await p.textContent("#tolys .toly:last-child")) && await p.locator("#tolys .toly:last-child [data-del]").count() === 0, tag + ": standaard 6 lagen, bak onderaan en vast");
     let s = await p.innerHTML("#topv");
     ok(/#e9ecf2/.test(s) && /#c8102e/.test(s) && /#1f4e8c/.test(s) && /#141b2c/.test(s), tag + ": standaard HS-kleurstelling in het voorbeeld");

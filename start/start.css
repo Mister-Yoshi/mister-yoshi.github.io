@@ -424,7 +424,8 @@ body:not(.only-nl):not(.only-fr) .vs .nl+.fr::before{content:" / "}
 .cta .nxl .fr{font-size:1em}
 .cta .sx{color:#fff}
 dialog{border:1px solid var(--line);background:#0b1226;color:var(--ink);padding:26px;width:min(480px,92vw);font-family:inherit}
-dialog::backdrop{background:rgba(0,0,0,.65);backdrop-filter:blur(4px)}
+/* geen backdrop-filter: Chrome tekent de pagina achter een open venster dan soms leeg na een klik in het venster */
+dialog::backdrop{background:rgba(2,5,14,.74)}
 dialog h3{margin:0 0 12px;font-size:21px}
 dialog p{color:var(--dim);line-height:1.55;margin:0 0 18px}
 dialog button,dialog input{font:inherit;color:var(--ink);border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);padding:11px 14px;cursor:pointer}
