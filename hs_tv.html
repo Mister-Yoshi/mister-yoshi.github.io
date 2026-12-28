@@ -135,10 +135,14 @@ function act(e){
   if(e.dataset.l){C.l=e.dataset.l;keep();draw();return}
   if(e.hasAttribute("data-au")){C.auto=!C.auto;if(APP&&APP.setAuto){try{APP.setAuto(C.auto)}catch(x){}}keep();draw();return}
   if(e.hasAttribute("data-go")&&selId()){keep();location.href=url()}}
-document.addEventListener("keydown",function(e){var k=e.key;
+/* toetsen van de afstandsbediening: altijd zelf afhandelen (ook vóór de WebView), OK = Enter (DPAD_CENTER 23, ook 66) */
+addEventListener("keydown",function(e){var k=e.key;if(e.keyCode===23||e.keyCode===66||k==="Select"||k==="Accept")k="Enter";if(e.keyCode===19)k="ArrowUp";else if(e.keyCode===20)k="ArrowDown";else if(e.keyCode===21)k="ArrowLeft";else if(e.keyCode===22)k="ArrowRight";
   if(k==="ArrowUp"){move("u");e.preventDefault()}else if(k==="ArrowDown"){move("d");e.preventDefault()}else if(k==="ArrowLeft"){move("l");e.preventDefault()}else if(k==="ArrowRight"){move("r");e.preventDefault()}
-  else if(k==="Enter"||k===" "){var f=document.querySelector(".f");if(f){act(f);e.preventDefault()}}});
-document.addEventListener("click",function(e){var b=e.target.closest("[data-nav]");if(b){focus(b);act(b)}});
+  else if(k==="Enter"||k===" "){var f=document.querySelector(".f");if(f){act(f);e.preventDefault();e.stopPropagation()}}},true);
+document.addEventListener("click",function(e){if(e.detail===0){e.preventDefault();return}var b=e.target.closest("[data-nav]");if(b){focus(b);act(b)}},true);
+/* knopjes krijgen nooit zelf de focus van de WebView: alleen onze eigen markering (.f) telt */
+new MutationObserver(function(){document.querySelectorAll("button[data-nav]:not([tabindex])").forEach(function(b){b.tabIndex=-1})}).observe(document.body,{childList:true,subtree:true});
+addEventListener("focusin",function(e){if(e.target&&e.target.blur&&e.target!==document.body)e.target.blur()});
 function clk(){var d=new Date();$("clk").textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}clk();setInterval(clk,10e3);
 /* NS-stations (alleen Nederland), via de Worker; echte NS-borden, apart van HS */
 function nsLoad(){if(NSP)return NSP;$("st").innerHTML='<li class="msg">'+esc(T().ld)+'</li>';

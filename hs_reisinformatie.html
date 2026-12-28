@@ -1150,7 +1150,7 @@ try{document.fonts.ready.then(function(){if(onBoard())draw()});document.fonts.ad
  function go(m){var q=new URLSearchParams(location.search);q.set("m",m);if(m!=="pq")q.delete("t");else if(!q.get("t"))q.set("t","1");
   try{var C=JSON.parse(localStorage.getItem("hs_tv")||"{}");C.m=m;C.t=q.get("t")||"";localStorage.setItem("hs_tv",JSON.stringify(C))}catch(e){} /* het kiesscherm en het opstarten onthouden het nieuwe bord */
   location.replace("hs_reisinformatie.html?"+q.toString())}
- document.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopImmediatePropagation();location.href="hs_tv.html?menu=1";return}
+ document.addEventListener("keydown",function(e){if(e.keyCode===23||e.keyCode===66)Object.defineProperty(e,"key",{value:"Enter"});if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopImmediatePropagation();location.href="hs_tv.html?menu=1";return}
   if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();var i=M.indexOf(P.get("m")||"ov");go(M[(i+(e.key==="ArrowRight"?1:M.length-1))%M.length])}},true);
  setInterval(function(){document.body.style.transform="translate("+(Math.round(Math.random()*8)-4)+"px,"+(Math.round(Math.random()*8)-4)+"px)"},3*6e4);
  var day=new Date().getDate();setInterval(function(){var d=new Date();if(d.getHours()===4&&d.getDate()!==day)location.reload()},5*6e4);
