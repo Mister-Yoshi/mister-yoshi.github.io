@@ -27,6 +27,7 @@ on:
       - "hs-bord.js"
       - "hs-sticker.js"
       - "tests/sticker.js"
+      - "tests/btm.js"
       - "hs-ontwerp.js"
       - "tests/ontwerp.js"
       - "hs_treinstats.html"
@@ -113,6 +114,8 @@ jobs:
         run: node tests/automaat.js
       - name: Treinstickers (HS-Diensten)
         run: node tests/sticker.js
+      - name: Bus, tram en metro in Planning en HS In dienst
+        run: node tests/btm.js
       - name: Treinontwerp (HS-Diensten, lagen)
         run: node tests/ontwerp.js
       - name: Treinstatistieken (dashboard, vertrekbord, km)

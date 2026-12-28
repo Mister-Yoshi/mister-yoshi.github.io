@@ -4,6 +4,12 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  /* Planning: bus, tram, metro en veer */
+  "Bus/tram/metro": "Bus/Tram/U-Bahn", "Halte": "Haltestelle", "Andere halte": "Andere Haltestelle", "Ander vertrek": "Andere Abfahrt", "Alle lijnen": "Alle Linien",
+  "Echte dienstregeling van bus, tram, metro en veer. Je reist altijd mee als passagier.": "Echter Fahrplan von Bus, Tram, U-Bahn und Fähre. Du fährst immer als Fahrgast mit.",
+  "Geen halte gevonden.": "Keine Haltestelle gefunden.", "Geen live data: haltes zoeken lukt nu niet.": "Keine Live-Daten: Haltestellensuche gerade nicht möglich.",
+  "Geen live data: de dienstregeling kon niet geladen worden.": "Keine Live-Daten: Fahrplan konnte nicht geladen werden.", "Geen live data over de haltes van deze rit.": "Keine Live-Daten zu den Haltestellen dieser Fahrt.",
+  "bijv. Assen, Busstation": "z. B. Assen, Busstation", "als reiziger": "als Fahrgast", "Metro": "U-Bahn", "Veer": "Fähre",
   /* Planning: ploeg laten aanhaken */
   "Goedkeuren": "Genehmigen", "Afwijzen": "Ablehnen", "Aanvraag afgewezen.": "Anfrage abgelehnt.", "Die collega heeft intussen al een dienst.": "Dieser Kollege hat inzwischen schon einen Dienst.", "Deze aanvraag is al afgehandeld.": "Diese Anfrage ist schon erledigt.",
   "Die rit is al vertrokken of de dienst van de collega is veranderd. Plan het zelf of wijs af.": "Diese Fahrt ist schon abgefahren oder der Dienst des Kollegen hat sich geändert. Plane selbst oder lehne ab.",
@@ -1060,6 +1066,7 @@ x: {
 "Stationssluiting":"Bahnhofsschließung","Kaartjesautomaat":"Fahrkartenautomat","Automaat":"Automat","Pendelbus":"Pendelbus","Station gesloten":"Bahnhof geschlossen","station gesloten":"Bahnhof geschlossen","Rijdt niet":"Fährt nicht","Vertraging":"Verspätung","Op tijd":"Pünktlich","Overstappen":"Umsteigen","overstap":"Umstieg","overstappen":"Umstiege","Rechtstreeks":"Direkt","Geldig":"Gültig","Ongeldig":"Ungültig","Verlopen":"Abgelaufen","Volwassene":"Erwachsener","Kind":"Kind","Senior":"Senior","Enkele reis":"Einfache Fahrt","Retour":"Hin und zurück","Dagkaart":"Tageskarte"
 },
 p: [
+[/^(.+) · perron (.+)$/,"$1 · Steig $2"],[/^(Bus|Tram) (.+) · (.+)$/,"$1 $2 · $3"],[/^Metro (\S+)$/,"U-Bahn $1"],[/^Veer (\S+)$/,"Fähre $1"],
 [/^Wil aanhaken bij (.+) vanaf (.+) om (\d\d:\d\d) in (.+) \(gekoppeld met een code, heeft vandaag geen dienst\)$/,"Will bei $1 ab $2 um $3 in $4 einsteigen (per Code gekoppelt, heute kein Dienst)"],[/^(.+) haakt aan bij (.+) en is gekoppeld\. De dienst staat in HS In dienst\.$/,"$1 steigt bei $2 ein und ist gekoppelt. Der Dienst steht in HE Im Dienst."],
 [/^Laten aanhaken bij (.+)$/,"Bei $1 einsteigen lassen"],[/^dienst (\d\d:\d\d)–(\d\d:\d\d)$/,"Dienst $1–$2"],[/^(\d+) aangehaakt bij (.+) en gekoppeld(.*)\.$/,"$1 bei $2 eingestiegen und gekoppelt$3."],
   [/^🔒 (.+) is gesloten\. Treinen stoppen er niet; de pendelbus naar (.+) sluit aan op elke trein\.$/, "🔒 $1 ist geschlossen. Die Züge halten dort nicht; der Pendelbus nach $2 hat Anschluss an jeden Zug."], [/^🔒 (.+) is gesloten\. Treinen stoppen er niet; reis via een ander station\.$/, "🔒 $1 ist geschlossen. Die Züge halten dort nicht; reisen Sie über einen anderen Bahnhof."],

@@ -124,15 +124,19 @@
   }
   function hasPend(v) { return v && v.pend && v.pend.st === "open" && v.pend.items; }
   const isRit = (i) => i.k === "rit" || i.k === "ps" || i.k === "ns"; // ps = passagieren (meerijden); ns = echte trein (treinposities)
-  const opTag = (i) => { const o = String(i.op || "").trim(); return /^NS\b/.test(o) ? "NS" : o.split(/\s+/)[0] || "NS"; };
+  /* bt = bus, tram, metro of veer (echte OV, altijd passagieren) */
+  const BTL = { bus: ["Bus", "Bus"], tram: ["Tram", "Tram"], metro: ["Metro", "Métro"], veer: ["Veer", "Bateau"] };
+  const btL = (i) => (BTL[i.bt] || BTL.bus)[lang === "fr" ? 1 : 0];
+  const opTag = (i) => { const o = String(i.op || "").trim(); return /^NS\b/.test(o) ? "NS" : o.split(/\s+/)[0] || (i.bt ? btL(i) : "NS"); };
+  const ritLab = (i) => i.bt ? btL(i) + " " + i.nr : i.nr;
   function begOf(v) { return hasPend(v) && "beg" in v.pend ? v.pend.beg : v.beg; }
   function endOf(v) { return hasPend(v) && "end" in v.pend ? v.pend.end : v.end; }
   const bn = (x) => (x ? (lang === "fr" ? x.anf || x.an : x.an) : "");
   function nextRit(items) { const now = Date.now(); return (items || []).find((i) => isRit(i) && i.t0 > now - 6e4) || null; }
   function li(i, cls, tag) {
-    const x = t(), sub = isRit(i) ? esc(nm(i) + " → " + nm(i, true)) + (i.sp ? " · <span>" + esc(x.sp + " " + i.sp) + "</span>" : "") + (i.k === "ps" || i.pg ? " · <span>" + esc(x.meers) + "</span>" : "") + (i.k === "ns" && i.mat ? " · " + esc(i.mat) : "") : i.k === "pz" ? esc((nm(i) ? nm(i) + " · " : "") + Math.round((i.t1 - i.t0) / 6e4) + " min") : esc(nm(i)) + " · <span>" + esc(x.tot + " " + hm(i.t1)) + "</span>";
-    const ti = isRit(i) ? (i.c && i.c !== "HST" ? i.c + " " : i.c === "HST" ? (lang === "fr" ? "TGV " : "HST ") : "") + i.nr : i.k === "pz" ? x.pz : x.res;
-    return "<li class='" + cls + (i.k === "ps" ? " ps" : i.k === "ns" ? " nsr" : "") + "'><b>" + esc(ti) + (i.k === "ps" || i.pg ? "<span class='pt'>" + esc(x.meer) + "</span>" : "") + (i.k === "ns" ? "<span class='pt nst' title='" + esc(i.op || "") + "'>" + esc(opTag(i)) + "</span>" : "") + (tag ? "<span class='nk'>" + esc(tag) + "</span>" : "") + "</b><small>" + sub + "</small><span class='tm'>" + hm(i.t0) + "</span></li>";
+    const x = t(), sub = isRit(i) ? esc(nm(i) + " → " + nm(i, true)) + (i.sp ? " · <span>" + esc((i.bt ? (lang === "fr" ? "quai" : "perron") : x.sp) + " " + i.sp) + "</span>" : "") + (i.k === "ps" || i.pg ? " · <span>" + esc(i.bt ? (lang === "fr" ? "en voyageur" : "als reiziger") : x.meers) + "</span>" : "") + (i.k === "ns" && i.mat ? " · " + esc(i.mat) : "") : i.k === "pz" ? esc((nm(i) ? nm(i) + " · " : "") + Math.round((i.t1 - i.t0) / 6e4) + " min") : esc(nm(i)) + " · <span>" + esc(x.tot + " " + hm(i.t1)) + "</span>";
+    const ti = isRit(i) ? i.bt ? ritLab(i) : (i.c && i.c !== "HST" ? i.c + " " : i.c === "HST" ? (lang === "fr" ? "TGV " : "HST ") : "") + i.nr : i.k === "pz" ? x.pz : x.res;
+    return "<li class='" + cls + (i.k === "ps" ? " ps" : i.bt ? " nsr btr" : i.k === "ns" ? " nsr" : "") + "'><b>" + esc(ti) + (i.k === "ps" || i.pg ? "<span class='pt'>" + esc(x.meer) + "</span>" : "") + (i.k === "ns" ? "<span class='pt nst' title='" + esc(i.op || "") + "'>" + esc(opTag(i)) + "</span>" : "") + (tag ? "<span class='nk'>" + esc(tag) + "</span>" : "") + "</b><small>" + sub + "</small><span class='tm'>" + hm(i.t0) + "</span></li>";
   }
   function list(v) {
     const now = Date.now(), J = JSON.stringify, chg = hasPend(v), cur = v.items, nw = chg ? v.pend.items : cur, oldS = cur.map(J), nwS = nw.map(J), nx = nextRit(cur);
@@ -223,7 +227,7 @@
     const main = document.querySelector("main"); if (S.on) main.insertBefore(R, $("ov")); else main.insertBefore(R, $("fm"));
     const Ev = v.end;
     const sw = "<label class='rsau'><span>" + esc(x.au) + "</span><input type='checkbox' id='rsauc'" + (S.aoff ? "" : " checked") + "></label>";
-    if (nx && S.on) { B.innerHTML = "<small>" + esc(x.nx) + "</small><span class='t'>" + hm(nx.t0) + "</span><span class='d'>" + esc(nx.nr + " " + nm(nx, true) + (nx.k === "ps" ? " · " + x.meer : "")) + "</span><span class='p'>" + esc(nx.sp || "") + "</span>" + sw; B.classList.remove("hid"); }
+    if (nx && S.on) { B.innerHTML = "<small>" + esc(x.nx) + "</small><span class='t'>" + hm(nx.t0) + "</span><span class='d'>" + esc(ritLab(nx) + " " + nm(nx, true) + (nx.k === "ps" || nx.pg ? " · " + x.meer : "")) + "</span><span class='p'>" + esc(nx.sp || "") + "</span>" + sw; B.classList.remove("hid"); }
     else if (Ev && S.on && Ev.t > Date.now() - 36e5) { B.innerHTML = "<small>" + esc(x.nxu) + "</small><span class='t'>" + hm(Ev.t) + "</span><span class='d'>" + esc(bn(Ev)) + "</span><span class='p'>■</span>"; B.classList.remove("hid"); }
     else B.classList.add("hid");
     if (!S.on && I[0] && $("s0") && !$("s0").value && document.activeElement !== $("s0")) { const i0 = I.find((i) => i.k === "rit") || I[0]; $("s0").value = v.beg ? bn(v.beg) : nm(i0); }
@@ -245,7 +249,7 @@
     else if (k === "nok") { SHM = "nok"; WHYK = ""; sheetDraw(); shOpen("rsh"); }
     else if (k === "ask") { SHM = "ask"; WHYK = ""; sheetDraw(); shOpen("rsh"); }
   }
-  function where(v) { const L = typeof curLeg === "function" ? curLeg() : null, nx = nextRit(v.items); return { st: (L && (L.off || L.at)) || S.troff || S.s0 || "", tr: (L && L.s) || S.tr || "", nx: nx ? nx.nr + " " + hm(nx.t0) : "" }; }
+  function where(v) { const L = typeof curLeg === "function" ? curLeg() : null, nx = nextRit(v.items); return { st: (L && (L.off || L.at)) || S.troff || S.s0 || "", tr: (L && L.s) || S.tr || "", nx: nx ? ritLab(nx) + " " + hm(nx.t0) : "" }; }
   function sheetDraw() {
     const x = t(), v = cur(), H = $("rshb"); if (!H || (!v && !/^(kj|kc|kh)$/.test(SHM))) return;
     if (SHM === "kh") { $("rsht").textContent = x.hk;

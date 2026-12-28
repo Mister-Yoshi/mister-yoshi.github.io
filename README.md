@@ -337,6 +337,13 @@ Op de vertrekborden (HS Reisinformatie, startpagina → Vertrek → HS) en het g
 - Aansluitende treinen bij de halte uit de HS Net-dienstregeling (niet live), vanaf 4 min na aankomst en binnen 75 min.
 - Tijd: klok volgen, afspelen (1 min = 2 s / 1 s / 0,4 s) of per halte (ook met ← →). Schermtaal NL, FR of NL + FR. Geen omroep.
 
+## Bus, tram en metro in de Planning en HS In dienst
+
+- In de Planning (HS-Diensten) staat bij Toevoegen de tab **Bus/tram/metro**: halte zoeken (Worker `?bushalte`), dan de vertrekken van die halte op de gekozen dag en tijd (Worker `?btmdep=<stopId>&time=<ISO>`, Transitous; bus, tram, metro, veer en touringcar, nooit treinen) met een filter per lijn, dan de uitstaphalte uit de haltes van die rit (`?bustrip`). Echte OV-data, los van HS; zonder data "Geen live data".
+- Je reist altijd mee als passagier. Opgeslagen als `k: "ns"` met `pg: 1`, `bt` (`bus`, `tram`, `metro` of `veer`), `nr` = lijn, `c` = soort, `op`, `dir`, `col` (lijnkleur), `sp` = perron. Daardoor werken meerijden, overstappen en dienstmeldingen zoals bij een NS-trein.
+- HS In dienst, Mijn planning en het deelplaatje tonen de rit als "Bus 300" (in de lijnkleur, met perron en vervoerder, zonder NS-logo). De reisdag-import van treinposities.nl blijft alleen voor treinen.
+- Test: `tests/btm.js`.
+
 ## Treinontwerp (HS-Diensten, tegel en eigen tab in de zijbalk, alleen beheerder)
 
 - Eigen kleurstellingen voor HS-treinen, getekend op hetzelfde zijaanzicht als HS Materieel (vormen per soort: neus, dubbeldeks, pantograaf, aandrijfmodule). Hogesnelheidstreinen (TGV Réseau, TGV Duplex, Nimbus) hebben voorop een motorwagen zonder reizigers (cabine, dienstdeur, roosters, stroomafnemer; bij de Duplex lager dan de rijtuigen); de stroomafnemer is eenarmig en raakt de rijdraad. Code: `hs-ontwerp.js`.

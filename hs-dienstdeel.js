@@ -19,6 +19,9 @@
 
   /* ---------- gegevens uit de dienst ---------- */
   function isNsI(i) { return i && i.k === "ns"; }
+  /* echte NS-trein (met NS-logo); bt = bus, tram, metro of veer: eigen lijnkleur, geen NS-logo */
+  function isNsT(i) { return isNsI(i) && !i.bt; }
+  var BTL = { bus: ["Bus", "Bus", "Bus"], tram: ["Tram", "Tram", "Tram"], metro: ["Metro", "Métro", "U-Bahn"], veer: ["Veer", "Bateau", "Fähre"] };
   function isRide(i) { return i && (i.k === "rit" || i.k === "ps" || i.k === "ns"); }
   function nmA(i) { return PL() === "fr" ? i.anf || i.an || "" : i.an || ""; }
   function nmB(i) { return PL() === "fr" ? i.bnf || i.bn || "" : i.bn || ""; }
@@ -50,9 +53,9 @@
   function dur(ms) { var m = Math.round(ms / 6e4); return Math.floor(m / 60) + (PL() === "fr" ? "h" : "u") + String(m % 60).padStart(2, "0"); }
   function hm(t) { return new Date(t).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }); }
   function lcl() { return PL() === "fr" ? "fr-BE" : PL() === "de" ? "de-DE" : "nl-NL"; }
-  function col(i) { if (isNsI(i)) return ["#ffc917", "#060b18"]; if (i.k === "ps") return ["#9b6bff", "#fff"]; var c = String(i.c || "").toUpperCase();
+  function col(i) { if (i && i.bt) { var c = /^#[0-9a-f]{6}$/i.test(i.col || "") ? i.col : "#4d7cff", r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16); return [c, (r * 299 + g * 587 + b * 114) / 1000 > 160 ? "#060b18" : "#fff"]; } if (isNsI(i)) return ["#ffc917", "#060b18"]; if (i.k === "ps") return ["#9b6bff", "#fff"]; var c = String(i.c || "").toUpperCase();
     return c === "HST" || c === "TGV" ? ["#1fd38a", "#060b18"] : /^(IC|ICD)/.test(c) ? ["#ff4136", "#fff"] : /^NT/.test(c) ? ["#8f7bff", "#fff"] : ["#4d7cff", "#fff"]; }
-  function lab(i) { var c = catT(i.c), n = O.nr ? String(i.nr || "") : ""; if (isNsI(i)) return (c + (n ? " " + n : "")).trim() || "NS"; return c === "HST" || c === "TGV" ? (c + (n ? " " + n : "")) : (c + (n && !/\d/.test(c) ? " " + n : "")).trim() || n; }
+  function lab(i) { if (i.bt) return (P3.apply(null, BTL[i.bt] || BTL.bus) + " " + (i.nr || "")).trim(); var c = catT(i.c), n = O.nr ? String(i.nr || "") : ""; if (isNsI(i)) return (c + (n ? " " + n : "")).trim() || "NS"; return c === "HST" || c === "TGV" ? (c + (n ? " " + n : "")) : (c + (n && !/\d/.test(c) ? " " + n : "")).trim() || n; }
 
   /* ---------- tekenen ---------- */
   var C, G, Wd, Ht, K;
@@ -93,7 +96,7 @@
     var x = items(v), m = 64 * K, y = head(v, nsOnly, 150 * K) + 10 * K, rows = [], tall = Ht > Wd * 1.4;
     if (x.B) rows.push({ t: x.B.t, w: P3("Aanmelden", "Prise de service", "Dienstbeginn") + " · " + (PL() === "fr" ? x.B.anf || x.B.an : x.B.an), c: "#1fd38a" });
     x.I.forEach(function (i) {
-      if (isRide(i)) rows.push({ t: i.t0, t1: i.t1, i: i, w: nmA(i) + " → " + nmB(i), s: [isNsI(i) ? (i.op && !/^NS/.test(i.op) ? i.op : "NS") : "", i.k === "ps" || i.pg ? P3("meerijden", "en voyageur", "Mitfahrt") : "", i.sp ? P3("spoor ", "voie ", "Gleis ") + i.sp : ""].filter(Boolean).join(" · "), c: isNsI(i) ? "#ffc917" : i.k === "ps" ? "#9b6bff" : "#4d7cff" });
+      if (isRide(i)) rows.push({ t: i.t0, t1: i.t1, i: i, w: nmA(i) + " → " + nmB(i), s: [isNsI(i) ? (i.op && !/^NS/.test(i.op) ? i.op : "NS") : "", i.k === "ps" || i.pg ? P3("meerijden", "en voyageur", "Mitfahrt") : "", i.sp ? (i.bt ? P3("perron ", "quai ", "Steig ") : P3("spoor ", "voie ", "Gleis ")) + i.sp : ""].filter(Boolean).join(" · "), c: i.bt ? col(i)[0] : isNsI(i) ? "#ffc917" : i.k === "ps" ? "#9b6bff" : "#4d7cff" });
       else rows.push({ t: i.t0, w: (i.k === "pz" ? P3("Pauze", "Pause", "Pause") : P3("Reserve", "Réserve", "Reserve")) + (nmA(i) ? " · " + nmA(i) : "") + (i.k === "pz" ? " · " + Math.round((i.t1 - i.t0) / 6e4) + " min" : ""), c: "#ffc917", pz: 1 });
     });
     if (x.E) rows.push({ t: x.E.t, w: P3("Uit dienst", "Fin de service", "Dienstende") + " · " + (PL() === "fr" ? x.E.anf || x.E.an : x.E.an), c: "#1fd38a" });
@@ -106,8 +109,8 @@
       if (O.tm) txt(hm(r.t) + (r.t1 ? " → " + hm(r.t1) : ""), tx, yy + 22 * K, 24 * Math.max(.8, sc), "#9fb0cf", 600, "left", 1);
       var ly = yy + (O.tm ? 58 : 32) * K * Math.max(.75, sc), lx = tx;
       if (r.i) { var cw = chip(lab(r.i), lx, ly - 30 * K * sc, 38 * K * sc, col(r.i)); lx += cw + 12 * K; }
-      var tt = shrink(r.w, Wd - m - lx - (r.i && isNsI(r.i) && O.nsl ? 90 * K : 10 * K), 700, 32 * Math.max(.75, sc)); G.fillStyle = "#fff"; G.fillText(tt, lx, ly);
-      if (r.i && isNsI(r.i)) nsLogo(lx + G.measureText(tt).width + 14 * K, ly - 22 * K, 22 * K);
+      var tt = shrink(r.w, Wd - m - lx - (r.i && isNsT(r.i) && O.nsl ? 90 * K : 10 * K), 700, 32 * Math.max(.75, sc)); G.fillStyle = "#fff"; G.fillText(tt, lx, ly);
+      if (r.i && isNsT(r.i)) nsLogo(lx + G.measureText(tt).width + 14 * K, ly - 22 * K, 22 * K);
       if (r.s && sc > .7) txt(r.s, tx, ly + 32 * K, 22, "#93a3c2", 500);
     });
     if (more > 0) txt("+" + more + " " + P3("meer", "de plus", "weitere"), m + 44 * K, y + rows.length * rh + 20 * K, 24, "#93a3c2", 600);
@@ -132,8 +135,8 @@
       G.restore(); y = mapB + 10 * K;
     } else if (!P.length && hs.length === 0) { y += 20 * K; }
     var cx = m; hs.forEach(function (i) { if (cx > Wd - m - 200 * K) return; cx += chip(lab(i), cx, y, 50 * K, col(i)) + 14 * K; }); if (hs.length) y += 70 * K;
-    ns.slice(0, nsOnly ? 6 : 3).forEach(function (i) { rr(m, y, Wd - 2 * m, 58 * K, 14 * K); G.fillStyle = "#0c1630"; G.fill(); G.fillStyle = "#ffc917"; G.fillRect(m, y, 8 * K, 58 * K);
-      var lx = m + 24 * K; lx += nsLogo(lx, y + 18 * K, 22 * K) + 14 * K; lx += chip(lab(i), lx, y + 10 * K, 38 * K, col(i)) + 14 * K;
+    ns.slice(0, nsOnly ? 6 : 3).forEach(function (i) { rr(m, y, Wd - 2 * m, 58 * K, 14 * K); G.fillStyle = "#0c1630"; G.fill(); G.fillStyle = i.bt ? col(i)[0] : "#ffc917"; G.fillRect(m, y, 8 * K, 58 * K);
+      var lx = m + 24 * K; if (!i.bt) lx += nsLogo(lx, y + 18 * K, 22 * K) + 14 * K; lx += chip(lab(i), lx, y + 10 * K, 38 * K, col(i)) + 14 * K;
       var t2 = shrink(nmA(i) + " → " + nmB(i) + (O.tm ? " · " + hm(i.t0) + "–" + hm(i.t1) : ""), Wd - m - lx - 10 * K, 600, 26, .7); G.fillStyle = "#eef3fc"; G.fillText(t2, lx, y + 38 * K); y += 72 * K; });
     tiles(Ht - (tall ? 300 : 220) * K, statTiles(stats(v), "B"));
     foot(nsOnly);
@@ -165,7 +168,7 @@
   }
   function render(cv) {
     C = cv; Wd = 1080; Ht = O.fmt === "st" ? 1920 : O.fmt === "po" ? 1350 : 1080; C.width = Wd; C.height = Ht; G = C.getContext("2d"); K = 1;
-    var I = items(V).I, nsOnly = I.some(isNsI) && !I.some(function (i) { return i.k === "rit" || i.k === "ps"; });
+    var I = items(V).I, nsOnly = I.some(isNsT) && !I.some(function (i) { return i.k === "rit" || i.k === "ps"; });
     if (O.sty !== "C") bg(nsOnly);
     (O.sty === "B" ? drawB : O.sty === "C" ? drawC : drawA)(V, nsOnly);
   }

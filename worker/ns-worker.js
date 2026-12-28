@@ -883,6 +883,22 @@ async function handle(req, env, ctx) {
       });
       return out({ deps }, 200, 20);
     }
+    /* Bus, tram, metro en veer voor de Planning (?btmdep=<stopId>&time=<ISO>): geplande vertrekken op een gekozen dag en tijd (Transitous) */
+    if (q.has("btmdep")) {
+      const id = q.get("btmdep") || "", tm = q.get("time") || "";
+      if (!id) return out({ deps: [] });
+      const u = new URLSearchParams({ stopId: id, n: "30", mode: "BUS,TRAM,SUBWAY,FERRY,COACH", radius: "120" });
+      if (/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(tm)) u.set("time", new Date(tm).toISOString());
+      const r = await xf(TRX + "/v5/stoptimes?" + u, TH);
+      if (!r.ok) return bron(out, r);
+      const j = await rjson(r);
+      const deps = (j.stopTimes || []).filter((s) => s.tripId && !/RAIL|TRAIN/i.test(s.mode || "")).map((s) => {
+        const p = s.place || {};
+        return { pt: p.scheduledDeparture || p.departure || null, sn: p.name || "", sid: p.stopId || "", line: s.routeShortName || s.displayName || "", dir: s.headsign || "",
+          x: !!s.cancelled, tr: p.scheduledTrack || p.track || "", op: s.agencyName || "", col: s.routeColor || "", t: s.tripId, mode: s.mode || "BUS" };
+      });
+      return out({ deps }, 200, 60);
+    }
     // Plaats (halte) ingekort
     const pl = (p) => p && {
       n: p.name || "", id: p.stopId || "",
@@ -2868,7 +2884,10 @@ function rsItems(a) {
     if (!(t0 > 0 && t1 >= t0 && t1 - t0 <= 16 * 36e5)) return "items";
     const it = { k, t0, t1, a: rsTxt(x.a, 40), an: rsTxt(x.an, 60), anf: rsTxt(x.anf, 60) };
     if (k === "rit" || k === "ps") { Object.assign(it, { nr: rsTxt(x.nr, 12), b: rsTxt(x.b, 40), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf, 60), sp: rsTxt(x.sp, 8), c: rsTxt(x.c, 10) }); /* treinnummer mag leeg (lijnen zonder eerste treinnummer) */ if (!it.an || !it.bn) return "items"; }
-    else if (k === "ns") { Object.assign(it, { nr: rsTxt(x.nr, 12), c: rsTxt(x.c, 10), op: rsTxt(x.op, 30), b: rsTxt(x.b, 40), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf || x.bn, 60), sp: rsTxt(x.sp, 8), sp2: rsTxt(x.sp2, 8), mat: rsTxt(x.mat, 30) }); if (x.pg) it.pg = 1; /* pg = meerijden als reiziger in een echte (NS-)trein */ if (!it.an || !it.bn) return "items"; }
+    else if (k === "ns") { Object.assign(it, { nr: rsTxt(x.nr, 12), c: rsTxt(x.c, 10), op: rsTxt(x.op, 30), b: rsTxt(x.b, 40), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf || x.bn, 60), sp: rsTxt(x.sp, 8), sp2: rsTxt(x.sp2, 8), mat: rsTxt(x.mat, 30) }); if (x.pg) it.pg = 1; /* pg = meerijden als reiziger in een echte (NS-)trein */
+      /* bt = bus, tram, metro of veer (echte OV-dienstregeling, altijd passagieren); col = lijnkleur */
+      if (/^(bus|tram|metro|veer)$/.test(x.bt || "")) { it.bt = x.bt; it.pg = 1; it.dir = rsTxt(x.dir, 60); if (/^#?[0-9a-f]{6}$/i.test(String(x.col || ""))) it.col = "#" + String(x.col).replace("#", "").toLowerCase(); }
+      if (!it.an || !it.bn) return "items"; }
     else if (k === "pz") { /* pauze mag zonder station */ } // echte trein (reisdag van treinposities.nl via de bladwijzerknop in Planning), apart van HS
     else if (!it.an) return "items";
     o.push(it);
@@ -2916,7 +2935,7 @@ function rsPtx(kind, v, lang) {
   if (v.pend && v.pend.items) { const J = JSON.stringify, os = (v.items || []).map(J), n1 = v.pend.items.find((i) => os.indexOf(J(i)) < 0);
     if (n1) wat = n1.k === "rit" || (n1.k === "ns" && !n1.pg) ? ["Om {t} rij je {nr} naar {b}.", "À {t}, tu fais le {nr} vers {b}.", "Um {t} fährst du {nr} nach {b}."][L].replace("{t}", hm(n1.t0)).replace("{nr}", n1.nr).replace("{b}", nm(n1, true))
       : n1.k === "pz" ? (n1.an ? ["Vanaf {t}: pauze in {a}.", "À partir de {t} : pause à {a}.", "Ab {t}: Pause in {a}."][L] : ["Vanaf {t}: pauze.", "À partir de {t} : pause.", "Ab {t}: Pause."][L]).replace("{t}", hm(n1.t0)).replace("{a}", nm(n1))
-      : n1.k === "ps" || n1.k === "ns" ? ["Om {t} rij je mee met {nr} naar {b}.", "À {t}, tu voyages avec le {nr} vers {b}.", "Um {t} fährst du mit {nr} nach {b} mit."][L].replace("{t}", hm(n1.t0)).replace("{nr}", n1.nr).replace("{b}", nm(n1, true))
+      : n1.k === "ps" || n1.k === "ns" ? ["Om {t} rij je mee met {nr} naar {b}.", "À {t}, tu voyages avec le {nr} vers {b}.", "Um {t} fährst du mit {nr} nach {b} mit."][L].replace("{t}", hm(n1.t0)).replace("{nr}", (n1.bt ? ({ bus: ["bus", "bus", "dem Bus"], tram: ["tram", "tram", "der Tram"], metro: ["metro", "métro", "der U-Bahn"], veer: ["veer", "bateau", "der Fähre"] }[n1.bt] || ["bus", "bus", "dem Bus"])[L] + " " : "") + n1.nr).replace("{b}", nm(n1, true))
       : ["Vanaf {t}: reserve in {a}.", "À partir de {t} : réserve à {a}.", "Ab {t}: Reserve in {a}."][L].replace("{t}", hm(n1.t0)).replace("{a}", nm(n1));
     const e0 = v.end || null; if (E && (!e0 || e0.a !== E.a || e0.an !== E.an)) wat = (wat ? wat + " " : "") + ["Je dienst eindigt nu in {s} om {t}.", "Ton service se termine maintenant à {s} à {t}.", "Dein Dienst endet jetzt in {s} um {t}."][L].replace("{s}", L === 1 ? E.anf || E.an : E.an).replace("{t}", hm(E.t)); }
   const nx = (v.items || []).find((i) => i.k === "rit" && i.t0 > Date.now());
