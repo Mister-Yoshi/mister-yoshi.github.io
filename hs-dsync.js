@@ -86,7 +86,8 @@
     d.innerHTML = '<div class="bd" data-wx></div><div class="pn" role="dialog" aria-modal="true" aria-labelledby="wsht"><div class="grab"></div><div class="shh"><h3 id="wsht"></h3><button type="button" class="shx" data-wx>✕</button></div><div id="wsb"></div></div>';
     document.body.appendChild(d);
     d.addEventListener("click", function (e) { var b = e.target.closest("[data-wx],[data-wgo],[data-woff],[data-wcn]"); if (!b) return;
-      if (b.hasAttribute("data-wx") || b.hasAttribute("data-wcn")) { stopCode(); if (b.hasAttribute("data-wx")) shClose("wsh"); else draw(); return; }
+      if (b.hasAttribute("data-wx")) { shClose("wsh"); return; }
+      if (b.hasAttribute("data-wcn")) { stopCode(); draw(); return; }
       if (b.hasAttribute("data-wgo")) { mkCode(); return; }
       var id = b.getAttribute("data-woff"); if (ARM !== id) { ARM = id; b.textContent = L().sure; b.classList.add("red"); return; }
       ARM = ""; api({ op: "ontkoppel", id: id }).then(function (j) { if (j && j.ok && Array.isArray(j.list)) { NW = j.list.length; WL = j.list; toast(L().gone); lab(); plan(); } draw(); }, function () { toast(L().net); }); });
@@ -109,7 +110,7 @@
     api({ op: "kcode" }).then(function (j) { if (!j || !j.ok) { toast(L().net); return; } CODE = j; WN0 = WL.length; draw(); clearInterval(CT);
       var k = 0; CT = setInterval(function () { if (!CODE) return; if (Date.now() > CODE.exp) { stopCode(); draw(); toast(L().exp); return; }
         var e = $("wleft"); if (e) { var ms = CODE.exp - Date.now(); e.textContent = f(L().left, { t: Math.floor(ms / 6e4) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0") }); }
-        if (++k % 3) return; api({ op: "horloges" }).then(function (r) { if (r && r.ok && Array.isArray(r.list) && r.list.length > WN0) { WL = r.list; NW = r.list.length; stopCode(); draw(); toast(L().okk); try { buzz([20, 40, 20]); } catch (e) {} lab(); push(); } }, function () {}); }, 1000);
+        if (++k % 3) return; api({ op: "horloges" }).then(function (r) { if (r && r.ok && Array.isArray(r.list) && r.list.length > WN0) { WL = r.list; NW = r.list.length; stopCode(); if ($("wsh") && $("wsh").classList.contains("open")) draw(); toast(L().okk); try { buzz([20, 40, 20]); } catch (e) {} lab(); push(); } }, function () {}); }, 1000);
     }, function () { toast(L().net); });
   }
   function open() { sheet(); draw(); shOpen("wsh"); if (psTok()) api({ op: "horloges" }).then(function (j) { if (j && j.ok && Array.isArray(j.list)) { WL = j.list; NW = j.list.length; draw(); lab(); } }, function () {}); }
@@ -123,7 +124,8 @@
   /* na elke eigen opslag (ook op de app-pagina) en bij terugkomen */
   if (window.HSDienst) HSDienst.onChange(function () { soon(); });
   var save0 = window.save; if (typeof save0 === "function") window.save = function () { var r = save0.apply(this, arguments); soon(); return r; };
-  document.addEventListener("visibilitychange", function () { if (!document.hidden && NW) push(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) return; if (NW) push(); else check(); });
+  addEventListener("focus", function () { if (!NW) check(); });
   check(); setInterval(function () { lab(); upd(); }, 30e3);
   window.HSDsync = { open: open, push: push, check: check, _adopt: adopt, _nw: function () { return NW; } };
 })();

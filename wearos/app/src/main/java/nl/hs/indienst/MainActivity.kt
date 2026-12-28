@@ -71,6 +71,12 @@ val HsGreen = Color(0xFF1FD38A)
 val HsCard = Color(0xFF141B2E)
 
 class MainActivity : ComponentActivity() {
+    /* terug naar de app: meteen gelijkzetten met de telefoon */
+    override fun onResume() {
+        super.onResume()
+        if (Store(this).paired()) Sync.kick(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val store = Store(this)
@@ -111,11 +117,11 @@ fun App(store: Store) {
     LaunchedEffect(Unit) {
         while (true) { now = System.currentTimeMillis(); d = store.load(); delay(1000) }
     }
-    /* gelijk lopen met de telefoon: bij openen, en daarna elke minuut tijdens de dienst (anders elke 5 minuten) */
+    /* gelijk lopen met de telefoon: bij openen en daarna elke minuut zolang de app open is */
     LaunchedEffect(Unit) {
         while (true) {
             if (store.paired()) { withContext(Dispatchers.IO) { Sync.run(ctx.applicationContext) }; d = store.load() }
-            delay(if (store.load().on) 60_000L else 300_000L)
+            delay(60_000L)
         }
     }
 

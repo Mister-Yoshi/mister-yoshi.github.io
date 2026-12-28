@@ -32,7 +32,10 @@ object Sync {
     fun pair(ctx: Context, code: String): String? = try {
         val (st, j) = post(JSONObject().put("op", "koppel").put("code", code).put("nm", Build.MODEL ?: "Horloge"))
         if (st == 200 && j != null && j.optBoolean("ok") && j.optString("token").isNotEmpty()) {
-            val s = Store(ctx); s.pair(j.getString("token"), j.optString("pid"), j.optString("nm")); kick(ctx); null
+            val s = Store(ctx); s.pair(j.getString("token"), j.optString("pid"), j.optString("nm"))
+            /* de telefoon zet zijn dienst pas klaar zodra hij de koppeling ziet (binnen een paar seconden): daarom nog twee keer kijken */
+            val app = ctx.applicationContext
+            Thread { run(app); Thread.sleep(5000); run(app); Thread.sleep(10000); run(app) }.start(); null
         } else if (st == 429) "slot" else "code"
     } catch (_: Exception) { "net" }
 

@@ -12,8 +12,8 @@ android {
         applicationId = "nl.hs.indienst"
         minSdk = 30
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
     }
     // Vaste sleutel, zodat updates over de bestaande app heen passen (en je dienst bewaard blijft).
     // Sleutel en wachtwoord staan als geheimen in GitHub (WEAR_KEYSTORE_B64, WEAR_KEYSTORE_PASS); de build zet het bestand klaar.

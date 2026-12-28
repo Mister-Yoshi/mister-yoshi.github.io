@@ -38,10 +38,12 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   await A.click("#wsb [data-wgo]"); await A.waitForSelector("#wsb .wcode");
   const code = (await A.getAttribute("#wsb .wcode", "aria-label"));
   ok(/^\d{6}$/.test(code) && /nog 4:5\d geldig/.test(await A.textContent("#wsb")), "code van 6 cijfers met aftellen (" + code + ")");
-  /* het horloge koppelt */
+  /* venster dicht vóór het horloge de code invoert: de telefoon blijft wachten */
+  await A.click("#wsh [data-wx]"); await A.waitForTimeout(200);
   const kw = await ds({ op: "koppel", code, nm: "Galaxy Watch4" }); const WT = kw.token;
-  ok(kw.ok && kw.pid === "HS-102", "horloge gekoppeld met de code");
-  await A.waitForSelector("#wsb .wli", { timeout: 8000 });
+  ok(kw.ok && kw.pid === "HS-102", "horloge gekoppeld met de code (venster op de telefoon al dicht)");
+  await A.waitForSelector("#wbt.on", { timeout: 8000 });
+  await A.click("#wbt"); await A.waitForSelector("#wsb .wli", { timeout: 8000 });
   ok(/Galaxy Watch4/.test(await A.textContent("#wsb")) && await A.locator("#wbt.on").count() === 1, "telefoon ziet het horloge vanzelf (en een groen stipje)");
   await A.click("#wsh [data-wx]"); await A.waitForTimeout(200);
   /* in dienst op de telefoon */
