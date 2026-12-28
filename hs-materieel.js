@@ -78,16 +78,18 @@
   function svg(k, thumb) {
     var o = SH[k] || { f: "ic" }, m = M[k] || {}, id = "t" + k, dd = !!o.dd, top = dd ? 118 : 160, bot = 292, H = bot - top;
     var noseL = { hst: 250, ic: 120, kop: 95, spr: 46, box: 22 }[o.f] || 80, front = 1080, x0 = front - noseL; /* x0 = begin van de neus */
+    /* TGV en andere hogesnelheid: motorwagen voorop (geen reizigers: cabine, dienstdeur, roosters, stroomafnemer), lager dan dubbeldeks rijtuigen */
+    var pc = o.f === "hst", pc0 = front - 480, pT = pc && dd ? 142 : top, pH = bot - pT;
     var red = m.g === "hst" ? "#c8102e" : "#c8102e", blue = "#1f4e8c", grey = "#8b8d8f";
     var nose;
-    if (o.f === "hst") nose = "M" + x0 + " " + top + " C" + (x0 + 120) + " " + top + " " + (front - 20) + " " + (top + H * 0.45) + " " + front + " " + (bot - 26) + " L" + (front - 6) + " " + bot + " L" + x0 + " " + bot + " Z";
+    if (o.f === "hst") nose = "M" + x0 + " " + pT + " C" + (x0 + 120) + " " + pT + " " + (front - 20) + " " + (pT + pH * 0.45) + " " + front + " " + (bot - 26) + " L" + (front - 6) + " " + bot + " L" + x0 + " " + bot + " Z";
     else if (o.f === "ic") nose = "M" + x0 + " " + top + " C" + (x0 + 70) + " " + top + " " + (front - 4) + " " + (top + 26) + " " + front + " " + (top + H * 0.55) + " L" + front + " " + bot + " L" + x0 + " " + bot + " Z";
     else if (o.f === "kop") nose = "M" + x0 + " " + (top + 4) + " C" + (x0 + 40) + " " + (top - 8) + " " + (front - 10) + " " + (top + 40) + " " + front + " " + (top + H * 0.62) + " L" + (front - 2) + " " + bot + " L" + x0 + " " + bot + " Z";
     else nose = "M" + x0 + " " + top + " Q" + (front - 6) + " " + top + " " + front + " " + (top + 30) + " L" + front + " " + bot + " L" + x0 + " " + bot + " Z";
     var h = '<svg viewBox="' + (thumb ? "560 " + (top - 70) + " 600 " + (H + 120) : "0 20 1200 340") + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + (k) + '" preserveAspectRatio="xMidYMid slice"><defs>' +
       '<linearGradient id="' + id + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a55"/><stop offset=".65" stop-color="#2d3f74"/><stop offset="1" stop-color="#151f3d"/></linearGradient>' +
       '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f3f7"/><stop offset=".55" stop-color="#cfd4dd"/><stop offset="1" stop-color="#8f97a5"/></linearGradient>' +
-      '<clipPath id="' + id + 'c"><rect x="-10" y="' + top + '" width="' + (x0 + 10) + '" height="' + H + '"/><path d="' + nose + '"/></clipPath></defs>' +
+      '<clipPath id="' + id + 'c">' + (pc ? '<rect x="-10" y="' + top + '" width="' + (pc0 - 4) + '" height="' + H + '"/><rect x="' + (pc0 + 4) + '" y="' + pT + '" width="' + (x0 - pc0 - 3) + '" height="' + pH + '"/>' : '<rect x="-10" y="' + top + '" width="' + (x0 + 10) + '" height="' + H + '"/>') + '<path d="' + nose + '"/></clipPath></defs>' +
       '<rect width="1200" height="380" fill="url(#' + id + 's)"/>';
     /* bovenleiding en masten */
     if (o.pan) for (var p = 60; p < 1200; p += 260) h += '<rect x="' + p + '" y="40" width="7" height="262" fill="#3a4a78"/><rect x="' + (p - 30) + '" y="58" width="70" height="5" fill="#3a4a78"/>';
@@ -96,7 +98,7 @@
     h += '<rect y="300" width="1200" height="80" fill="#0e1630"/><rect y="304" width="1200" height="6" fill="#4b5576"/><rect y="318" width="1200" height="4" fill="#6b7596"/>';
     /* bak(ken): de trein loopt links het beeld uit; gelede bakken om de 300 px */
     var cars = '';
-    if (o.pan) { var px = x0 - (o.f === "hst" ? 60 : 150); cars += panto(px, top); }
+    if (o.pan) cars += pc ? panto(pc0 + 110, pT) : panto(x0 - 150, top);
     cars += '<g clip-path="url(#' + id + 'c)"><rect x="-10" y="' + top + '" width="' + (front + 20) + '" height="' + H + '" fill="url(#' + id + 'b)"/>';
     /* onderkant donker, streep rood/blauw/grijs schuin vooraan */
     cars += '<rect x="-10" y="' + (bot - 26) + '" width="' + (front + 20) + '" height="26" fill="#1e2436"/>';
@@ -106,13 +108,17 @@
       '<path d="M' + (sx - 520) + ' ' + bot + ' L' + (sx - 460) + ' ' + top + ' L' + (sx - 200) + ' ' + top + ' L' + (sx - 260) + ' ' + bot + ' Z" fill="' + blue + '" opacity=".85"/>';
     /* ramen (één of twee rijen) */
     var rows = dd ? [top + 26, top + 92] : [top + 30], wh = dd ? 40 : 46;
-    rows.forEach(function (ry) { for (var wx = -20; wx < x0 - 40; wx += 74) cars += '<rect x="' + wx + '" y="' + ry + '" width="62" height="' + wh + '" rx="6" fill="#141b2c" opacity=".92"/><rect x="' + (wx + 4) + '" y="' + (ry + 4) + '" width="54" height="' + (wh * 0.35) + '" rx="4" fill="#3a4766" opacity=".5"/>'; });
+    var wEnd = pc ? pc0 - 70 : x0 - 40;
+    rows.forEach(function (ry) { for (var wx = -20; wx < wEnd; wx += 74) cars += '<rect x="' + wx + '" y="' + ry + '" width="62" height="' + wh + '" rx="6" fill="#141b2c" opacity=".92"/><rect x="' + (wx + 4) + '" y="' + (ry + 4) + '" width="54" height="' + (wh * 0.35) + '" rx="4" fill="#3a4766" opacity=".5"/>'; });
     /* deuren en bakovergangen */
-    for (var dx = x0 - 300; dx > -300; dx -= 300) { cars += '<rect x="' + (dx - 3) + '" y="' + top + '" width="6" height="' + H + '" fill="#0d1222" opacity=".8"/>';
+    for (var dx = pc ? pc0 : x0 - 300; dx > -300; dx -= 300) { if (!(pc && dx === pc0)) cars += '<rect x="' + (dx - 3) + '" y="' + top + '" width="6" height="' + H + '" fill="#0d1222" opacity=".8"/>';
       cars += '<rect x="' + (dx - 120) + '" y="' + (top + 14) + '" width="44" height="' + (H - 44) + '" rx="4" fill="#b8bfcc" stroke="#7c8597" stroke-width="2"/>'; }
     if (o.mid) { var mx = x0 - 640; cars += '<rect x="' + mx + '" y="' + (top + 6) + '" width="80" height="' + (H - 32) + '" fill="#9aa1ae"/><path d="M' + (mx + 12) + ' ' + (top + 22) + ' h56 M' + (mx + 12) + ' ' + (top + 36) + ' h56 M' + (mx + 12) + ' ' + (top + 50) + ' h56" stroke="#5e6677" stroke-width="4"/>'; }
+    /* motorwagen: dienstdeur achter de cabine en ventilatieroosters */
+    if (pc) { cars += '<rect x="' + (x0 - 62) + '" y="' + (pT + 16) + '" width="34" height="' + (pH - 44) + '" rx="4" fill="none" stroke="#7c8597" stroke-width="2"/><rect x="' + (x0 - 56) + '" y="' + (pT + 24) + '" width="22" height="24" rx="3" fill="#141b2c"/>';
+      for (var gx = pc0 + 34; gx < x0 - 92; gx += 10) cars += '<rect x="' + gx + '" y="' + (pT + 20) + '" width="5" height="44" rx="1.5" fill="#5e6677" opacity=".75"/>'; }
     /* cabineraam en neus */
-    if (o.f === "hst") cars += '<path d="M' + (x0 + 30) + ' ' + (top + 4) + ' C' + (x0 + 130) + ' ' + (top + 4) + ' ' + (front - 60) + ' ' + (top + 30) + ' ' + (front - 40) + ' ' + (top + 52) + ' L' + (x0 + 40) + ' ' + (top + 44) + ' Z" fill="#141b2c"/>';
+    if (o.f === "hst") cars += '<path d="M' + (x0 + 30) + ' ' + (pT + 4) + ' C' + (x0 + 130) + ' ' + (pT + 4) + ' ' + (front - 60) + ' ' + (pT + 30) + ' ' + (front - 40) + ' ' + (pT + 52) + ' L' + (x0 + 40) + ' ' + (pT + 44) + ' Z" fill="#141b2c"/>';
     else cars += '<path d="M' + (x0 + 10) + ' ' + (top + 26) + ' L' + (front - 8) + ' ' + (top + 26 + (o.f === "spr" || o.f === "box" ? 0 : 18)) + ' L' + (front - 4) + ' ' + (top + 76) + ' L' + (x0 + 10) + ' ' + (top + 76) + ' Z" fill="#141b2c"/>';
     /* logo: bij hogesnelheid op de neus, anders in de witte strook onder de ramen (nooit over een raam) */
     var hl = o.f === "hst", lx = hl ? x0 + 34 : x0 - 150, ly = hl ? bot - 50 : bot - 31, lh = hl ? 26 : 17, lw = hl ? 22 : 15, ls = hl ? 14 : 9, lg = hl ? 30 : 21;
@@ -120,7 +126,8 @@
     cars += '</g>';
     /* koplamp, draaistellen */
     cars += '<ellipse cx="' + (front - (o.f === "hst" ? 40 : 14)) + '" cy="' + (bot - 34) + '" rx="' + (o.f === "hst" ? 26 : 10) + '" ry="5" fill="#cfe3ff"/>';
-    for (var bx = front - noseL * 0.5 - 60; bx > -200; bx -= 300) cars += '<rect x="' + (bx - 70) + '" y="' + (bot - 4) + '" width="140" height="14" rx="4" fill="#0b0f1a"/><circle cx="' + (bx - 42) + '" cy="' + (bot + 8) + '" r="11" fill="#2a3042"/><circle cx="' + (bx + 42) + '" cy="' + (bot + 8) + '" r="11" fill="#2a3042"/>';
+    var BX = []; if (pc) { BX = [x0 + 60, pc0 + 110]; for (var jx = pc0 - 40; jx > -200; jx -= 300) BX.push(jx); } else for (var bx0 = front - noseL * 0.5 - 60; bx0 > -200; bx0 -= 300) BX.push(bx0);
+    BX.forEach(function (bx) { cars += '<rect x="' + (bx - 70) + '" y="' + (bot - 4) + '" width="140" height="14" rx="4" fill="#0b0f1a"/><circle cx="' + (bx - 42) + '" cy="' + (bot + 8) + '" r="11" fill="#2a3042"/><circle cx="' + (bx + 42) + '" cy="' + (bot + 8) + '" r="11" fill="#2a3042"/>'; });
     h += cars + '</svg>';
     return h;
   }

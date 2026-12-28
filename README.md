@@ -339,7 +339,7 @@ Op de vertrekborden (HS Reisinformatie, startpagina → Vertrek → HS) en het g
 
 ## Treinontwerp (HS-Diensten, tegel en eigen tab in de zijbalk, alleen beheerder)
 
-- Eigen kleurstellingen voor HS-treinen, getekend op hetzelfde zijaanzicht als HS Materieel (vormen per soort: neus, dubbeldeks, pantograaf, aandrijfmodule). Code: `hs-ontwerp.js`.
+- Eigen kleurstellingen voor HS-treinen, getekend op hetzelfde zijaanzicht als HS Materieel (vormen per soort: neus, dubbeldeks, pantograaf, aandrijfmodule). Hogesnelheidstreinen (TGV Réseau, TGV Duplex, Nimbus) hebben voorop een motorwagen zonder reizigers (cabine, dienstdeur, roosters, stroomafnemer; bij de Duplex lager dan de rijtuigen); de stroomafnemer is eenarmig en raakt de rijdraad. Code: `hs-ontwerp.js`.
 - Opgebouwd uit **lagen** (boven = voor): bak (altijd onderaan, vast), dak, onderkant, ramen, deuren, band (1–4 strepen; recht, schuin of golf; hele trein, alleen kop of midden; hoogte en dikte), vlak (begin/eind, boven/onder, schuinte), tekst (eigen letter, grootte, plek, cursief) en logo (onder de ramen of op de neus; driekleur, wit of zwart). Lagen verbergen, verschuiven, weghalen; ongedaan maken.
 - Treinsoort kiezen; hetzelfde ontwerp meteen op drie andere soorten. Downloaden als PNG (2400 × 680) of SVG (letter Outfit ingebed).
 - Opslaan in de Worker (`?hsontwerp`: GET iedereen, POST alleen beheerder `save`/`del`; HsKern `hsontwerp`, hoogstens 40). De Worker houdt alleen bekende lagen en eigenschappen over (`ontwerpClean()`). Het ontwerp waaraan je werkt blijft ook op het apparaat (`hs_ontwerp`).
