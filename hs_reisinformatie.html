@@ -1139,5 +1139,24 @@ if((CFG.s||CFG.own||CFG.hs)&&!P.get("pick"))startBoard();else setup(); /* pick=1
 try{document.fonts.ready.then(function(){if(onBoard())draw()});document.fonts.addEventListener("loadingdone",function(){if(onBoard())draw()})}catch(e){}
 })();
 </script>
+<script>
+/* tv-stand (&tv=1, vanuit de HS TV-app en hs_tv.html): geen knoppen of muisaanwijzer; OK = kiesscherm, ◀ ▶ = ander soort bord;
+   het beeld schuift af en toe een paar pixels (tegen inbranden), 's nachts één keer herladen en na een weggevallen verbinding. */
+(function(){var P=new URLSearchParams(location.search);if(P.get("tv")!=="1")return;
+ var M=["ov","pq","in","dm"],st=document.createElement("style");
+ st.textContent="#tools{display:none!important}html,body,*{cursor:none!important}body{transition:transform 1.2s ease}#tvh{position:fixed;right:2vw;bottom:2vw;z-index:99;background:rgba(6,11,24,.9);border:.15vw solid #4d7cff;border-radius:1vw;padding:.9vw 1.4vw;font:600 1.5vw Outfit,system-ui,sans-serif;color:#eef3fc;display:flex;gap:.8vw;align-items:center;transition:opacity .4s}#tvh b{font:700 1.3vw 'IBM Plex Mono',monospace;background:#fff;color:#000;border-radius:50%;width:2.8vw;height:2.8vw;display:flex;align-items:center;justify-content:center}#tvh.go{opacity:0}";
+ document.head.appendChild(st);
+ var l=P.get("l")||"w",fr=l==="fr",de=l==="de",h=document.createElement("div");h.id="tvh";h.innerHTML="<b>OK</b>"+(fr?"menu · ◀ ▶ autre écran":de?"Menü · ◀ ▶ andere Anzeige":"menu · ◀ ▶ ander bord");document.body.appendChild(h);setTimeout(function(){h.classList.add("go")},4000);
+ function go(m){var q=new URLSearchParams(location.search);q.set("m",m);if(m!=="pq")q.delete("t");else if(!q.get("t"))q.set("t","1");
+  try{var C=JSON.parse(localStorage.getItem("hs_tv")||"{}");C.m=m;C.t=q.get("t")||"";localStorage.setItem("hs_tv",JSON.stringify(C))}catch(e){} /* het kiesscherm en het opstarten onthouden het nieuwe bord */
+  location.replace("hs_reisinformatie.html?"+q.toString())}
+ document.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopImmediatePropagation();location.href="hs_tv.html?menu=1";return}
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();var i=M.indexOf(P.get("m")||"ov");go(M[(i+(e.key==="ArrowRight"?1:M.length-1))%M.length])}},true);
+ setInterval(function(){document.body.style.transform="translate("+(Math.round(Math.random()*8)-4)+"px,"+(Math.round(Math.random()*8)-4)+"px)"},3*6e4);
+ var day=new Date().getDate();setInterval(function(){var d=new Date();if(d.getHours()===4&&d.getDate()!==day)location.reload()},5*6e4);
+ addEventListener("online",function(){setTimeout(function(){location.reload()},3000)});
+ window.HSTvBoard={go:go};
+})();
+</script>
 </body>
 </html>

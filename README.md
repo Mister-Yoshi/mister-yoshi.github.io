@@ -910,3 +910,11 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 - De laatste stap van de rooktest (`.github/workflows/start.yml`) stuurt altijd de uitslag naar de Worker (`?cimeld`, POST): geslaagd of mislukt, commit, duur en welke stappen mislukten.
 - Beveiligd met het geheim `CI_MELD_CODE`: dezelfde waarde als Cloudflare-secret van `hs-trein` én als GitHub Actions-secret. Zonder het geheim slaat de stap zichzelf over.
 - HS Systeem stuurt de eigenaar (`DISCORD_OWNER_ID`) een persoonlijk bericht (groen ✅ of rood ❌, met link naar de run); lukt dat niet, dan in het systeemkanaal. Test: `tests/cimeld.mjs`.
+
+## HS Reisinformatie op tv (Chromecast met Google TV)
+
+- **App**: GitHub bouwt de tv-app (`tv/`) bij elke wijziging; de nieuwste staat in branch `tv-apk` (`HS-Reisinformatie-TV.apk`). Installeren: zet op de tv bij de ontwikkelaarsopties *USB-foutopsporing* (en *Netwerkfoutopsporing*) aan, dan `adb connect IP-VAN-DE-TV:5555` en `adb install -r HS-Reisinformatie-TV.apk`.
+- **Kiesscherm** (`hs_tv.html`): station, soort bord (vertrek, perron met spoor, informatie, dotmatrix), taal (gewest, NL, FR, DE) en *Automatisch starten*. Bediening met de pijltjes en OK van de afstandsbediening.
+- **Op het bord**: OK = terug naar het kiesscherm, ◀ ▶ = ander soort bord, terug = kiesscherm. Geen knoppen of muis; het scherm blijft aan; het beeld schuift af en toe een paar pixels (tegen inbranden); 's nachts en na een weggevallen verbinding herlaadt het bord.
+- **Automatisch starten** met de tv: zet het aan in het kiesscherm en geef één keer toestemming: `adb shell appops set nl.hs.tv SYSTEM_ALERT_WINDOW allow`.
+- Het bord is gewoon de pagina van de site: verbeteringen aan de borden staan meteen ook op de tv, zonder nieuwe app.

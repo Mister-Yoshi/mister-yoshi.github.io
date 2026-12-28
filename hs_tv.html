@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#060b18">
+<meta name="robots" content="noindex">
+<title>HS Reisinformatie op tv</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<!-- Kiesscherm voor de HS TV-app (Chromecast met Google TV, tv/): station, bord, taal, automatisch starten, Start. Bediening met de afstandsbediening
+     (pijltjes, OK, terug). Opent hs_reisinformatie.html met &tv=1. Brug naar de app (window.HSTV) voor automatisch starten; werkt ook gewoon in een browser. -->
+<style>
+:root{--bg:#060b18;--card:#0c1630;--ln:#1d2c52;--ink:#eef3fc;--mu:#93a3c2;--red:#ff4136;--blue:#4d7cff;--grey:#a5a8ab;--yel:#ffc917}
+*{box-sizing:border-box;margin:0}
+html{font-size:calc(100vw / 96)} /* 1rem = 10px bij 960 breed (Chromecast), 20px bij 1920 */
+body{background:radial-gradient(120% 90% at 30% 0%,#14234a,var(--bg) 70%);color:var(--ink);font-family:Outfit,system-ui,sans-serif;height:100vh;overflow:hidden;padding:2.6rem 3.4rem;cursor:none}
+.hd{display:flex;align-items:center;gap:1.1rem;margin-bottom:1.8rem}.hd svg{height:2.8rem}.hd h1{font-size:2.5rem;font-weight:900;letter-spacing:-.02em}.hd .clk{margin-left:auto;font:600 1.6rem 'IBM Plex Mono',monospace;color:var(--mu)}
+.cols{display:grid;grid-template-columns:28rem 1fr;gap:2.6rem;height:calc(100vh - 8.6rem)}
+.lab{font-size:1.15rem;color:var(--mu);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:.8rem}
+.sts{overflow:hidden;height:calc(100% - 2.2rem);position:relative}.sts ul{list-style:none;padding:0;transition:transform .15s}
+.st{font-size:1.75rem;font-weight:700;padding:.75rem 1.2rem;border-radius:.8rem;margin-bottom:.45rem;background:rgba(255,255,255,.04);border:.15rem solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st small{display:block;font-size:1.05rem;font-weight:600;opacity:.7}
+.st[aria-pressed=true]{background:rgba(255,201,23,.16);border-color:rgba(255,201,23,.5)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.tile{border-radius:1rem;background:var(--card);border:.15rem solid var(--ln);padding:.8rem;font-size:1.45rem;font-weight:800;text-align:left;color:var(--ink);font-family:inherit}
+.tile small{display:block;font-size:1rem;color:var(--mu);font-weight:600}.tile[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 .3rem rgba(77,124,255,.3)}
+.tile[aria-disabled=true]{opacity:.35}
+.mini{height:6.6rem;border-radius:.5rem;background:#0a1230;margin-bottom:.55rem;overflow:hidden;position:relative;padding:.45rem .55rem}
+.mini i{display:block;height:.62rem;border-radius:.2rem;background:#22305a;margin-bottom:.38rem}.mini i.r{width:22%;background:var(--red);display:inline-block;margin-right:.4rem}.mini i.w{display:inline-block;width:60%;background:#cfd8ea}
+.mini.pq{background:#0a1230}.mini.pq .c{position:absolute;left:.5rem;top:.5rem;width:45%;height:62%;background:#eef1fa;border-radius:.3rem}.mini.pq .b{position:absolute;left:.5rem;right:.5rem;bottom:.4rem;height:1rem;background:#1f43b8;border-radius:.2rem}
+.mini.in{display:flex;align-items:center;padding-left:1rem;border-left:.4rem solid var(--blue)}.mini.in i{width:70%;background:#cfd8ea}
+.mini.dm{background:#000;display:flex;align-items:center;justify-content:center;font:700 1.3rem 'IBM Plex Mono',monospace;color:#ffb020;letter-spacing:.1em}
+.row{display:flex;gap:.7rem;margin-top:1.1rem;align-items:center;flex-wrap:wrap}
+.ch{font:700 1.3rem Outfit,sans-serif;padding:.55rem 1.2rem;border-radius:99rem;background:rgba(255,255,255,.07);color:var(--ink);border:.15rem solid transparent}
+.ch[aria-pressed=true]{background:var(--blue)}
+.go{margin-left:auto;background:var(--red);color:#fff;padding:.8rem 2.2rem;border-radius:.8rem;font:900 1.6rem Outfit,sans-serif;border:.15rem solid transparent}
+.trk{display:none}.trk.on{display:flex}
+.f{outline:.25rem solid #fff;outline-offset:.2rem;transform:scale(1.03)}.st.f{background:var(--yel);color:var(--bg);outline:none}
+.hint{position:fixed;left:34rem;bottom:1.4rem;font-size:1.05rem;color:var(--mu)}
+.msg{font-size:1.5rem;color:var(--mu);padding:1rem}
+</style>
+</head>
+<body>
+<div class="hd"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg><h1 id="tt">Reisinformatie op tv</h1><span class="clk" id="clk"></span></div>
+<div class="cols">
+  <div><div class="lab" id="ls">Station</div><div class="sts"><ul id="st"><li class="msg" id="ld">Laden…</li></ul></div></div>
+  <div>
+    <div class="lab" id="lb">Bord</div>
+    <div class="tiles" id="bd"></div>
+    <div class="row trk" id="trk"></div>
+    <div class="row" id="opt"></div>
+  </div>
+</div>
+<div class="hint" id="hint"></div>
+<script src="hs.js"></script>
+<script src="hs-net.js?v=20261225a"></script>
+<script>
+(function(){
+"use strict";
+var P=new URLSearchParams(location.search),APP=window.HSTV||null,$=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var C={hs:"",n:"",m:"ov",l:"w",t:"",auto:false};
+try{var o=JSON.parse(localStorage.getItem("hs_tv")||"null");if(o&&typeof o==="object")Object.assign(C,o)}catch(e){}
+if(APP&&APP.getAuto){try{C.auto=!!APP.getAuto()}catch(e){}}
+function keep(){try{localStorage.setItem("hs_tv",JSON.stringify(C))}catch(e){}}
+function url(){var q=new URLSearchParams({hs:C.hs,n:C.n,m:C.m,l:C.l,tv:"1"});if(C.m==="pq"&&C.t)q.set("t",C.t);return "hs_reisinformatie.html?"+q.toString()}
+/* opstarten met de tv: meteen het laatste bord */
+if(P.get("boot")==="1"&&C.auto&&C.hs){location.replace(url());return}
+/* één taal tegelijk: de taal van het bord, of die van de site */
+function ul(){if(/^(nl|fr|de)$/.test(C.l))return C.l;try{return HS.langCode()}catch(e){return "nl"}}
+var TX={nl:{tt:"Reisinformatie op tv",st:"Station",bd:"Bord",ov:["Vertrekbord","alle vertrekken"],pq:["Perronbord","één spoor"],in:["Informatiebord","berichten"],dm:["Dotmatrix","klein station"],
+  w:"Gewest",au:"Automatisch starten",go:"Start",sp:"Spoor",ld:"Laden…",no:"HS Net niet bereikbaar. Opnieuw over 30 s.",hint:"◀ ▲ ▼ ▶ kiezen · OK bevestigen · ↩ terug"},
+ fr:{tt:"Information voyageurs à la télé",st:"Gare",bd:"Écran",ov:["Départs","tous les départs"],pq:["Écran de quai","une voie"],in:["Information","messages"],dm:["Matrice","petite gare"],
+  w:"Région",au:"Démarrage automatique",go:"Démarrer",sp:"Voie",ld:"Chargement…",no:"Réseau CFH injoignable. Nouvel essai dans 30 s.",hint:"◀ ▲ ▼ ▶ choisir · OK valider · ↩ retour"},
+ de:{tt:"Reiseinformation im Fernsehen",st:"Bahnhof",bd:"Anzeige",ov:["Abfahrten","alle Abfahrten"],pq:["Bahnsteiganzeige","ein Gleis"],in:["Informationsanzeige","Meldungen"],dm:["Punktmatrix","kleiner Bahnhof"],
+  w:"Region",au:"Automatisch starten",go:"Start",sp:"Gleis",ld:"Laden…",no:"HE-Netz nicht erreichbar. Neuer Versuch in 30 s.",hint:"◀ ▲ ▼ ▶ wählen · OK bestätigen · ↩ zurück"}};
+function T(){return TX[ul()]}
+var ST=[],FOC=null;
+function stName(s){return ul()==="fr"?(s.nf||s.n):s.n}
+function draw(){
+  var x=T();document.documentElement.lang=ul();$("tt").textContent=x.tt;$("ls").textContent=x.st;$("lb").textContent=x.bd;$("hint").textContent=x.hint;document.title="HS · "+x.tt;
+  if(ST.length)$("st").innerHTML=ST.map(function(s){return '<li class="st" data-nav data-st="'+esc(s.id)+'" aria-pressed="'+(s.id===C.hs)+'">'+esc(stName(s))+(s.nf&&s.nf!==s.n?'<small>'+esc(ul()==="fr"?s.n:s.nf)+'</small>':'')+'</li>'}).join("");
+  var M=[["ov",'<div class="mini"><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i></div>'],["pq",'<div class="mini pq"><span class="c"></span><span class="b"></span></div>'],["in",'<div class="mini in"><i></i></div>'],["dm",'<div class="mini dm">20:00 ▸</div>']];
+  $("bd").innerHTML=M.map(function(m){return '<button type="button" class="tile" data-nav data-m="'+m[0]+'" aria-pressed="'+(C.m===m[0])+'">'+m[1]+esc(x[m[0]][0])+'<small>'+esc(x[m[0]][1])+'</small></button>'}).join("");
+  /* perronbord: welk spoor (zoals het station in HS Net heeft) */
+  var s=C.hs&&window.HS&&HS.net.st(C.hs),n=s?Math.max(1,Math.min(16,+s.sp||2)):0,tr=$("trk");
+  if(C.m==="pq"&&n){if(!C.t)C.t="1";var h='<span class="lab" style="margin:0 .4rem 0 0">'+esc(x.sp)+'</span>';for(var i=1;i<=n;i++)h+='<button type="button" class="ch" data-nav data-t="'+i+'" aria-pressed="'+(C.t===String(i))+'">'+i+'</button>';tr.innerHTML=h;tr.classList.add("on")}else{tr.innerHTML="";tr.classList.remove("on")}
+  $("opt").innerHTML=[["w",x.w],["nl","NL"],["fr","FR"],["de","DE"]].map(function(l){return '<button type="button" class="ch" data-nav data-l="'+l[0]+'" aria-pressed="'+(C.l===l[0])+'">'+esc(l[1])+'</button>'}).join("")+
+    '<button type="button" class="ch" data-nav data-au aria-pressed="'+C.auto+'">'+(C.auto?"✓ ":"▶ ")+esc(x.au)+'</button><button type="button" class="go" data-nav data-go'+(C.hs?"":" disabled")+'>'+esc(x.go)+'</button>';
+  if(FOC){var k=document.querySelector(FOC);if(k)focus(k,true);else FOC=null}
+  if(!FOC){var g=document.querySelector(C.hs?"[data-go]":"[data-st]");if(g)focus(g,true)}
+}
+function sel(e){var a=["st","m","t","l"];for(var i=0;i<a.length;i++)if(e.dataset[a[i]]!=null)return "[data-"+a[i]+'="'+e.dataset[a[i]]+'"]';return e.hasAttribute("data-au")?"[data-au]":e.hasAttribute("data-go")?"[data-go]":null}
+function focus(e,quiet){document.querySelectorAll(".f").forEach(function(o){o.classList.remove("f")});e.classList.add("f");FOC=sel(e);
+  if(e.dataset.st){var ul0=$("st"),box=ul0.parentNode,y=e.offsetTop,h=box.clientHeight,cur=-(parseFloat((ul0.style.transform||"").replace(/[^-\d.]/g,""))||0);
+    if(y<cur)cur=y;else if(y+e.offsetHeight>cur+h)cur=y+e.offsetHeight-h;ul0.style.transform="translateY("+(-cur)+"px)"}}
+/* ruimtelijk navigeren met de pijltjes: het dichtstbijzijnde knopje in die richting */
+function move(dir){
+  var cur=document.querySelector(".f");if(!cur){var g=document.querySelector("[data-nav]");if(g)focus(g);return}
+  var a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2,best=null,bd=1e9;
+  if(cur.dataset.st&&(dir==="u"||dir==="d")){var L=[].slice.call(document.querySelectorAll("[data-st]")),i=L.indexOf(cur),j=i+(dir==="d"?1:-1);if(L[j])focus(L[j]);return}
+  document.querySelectorAll("[data-nav]").forEach(function(e){if(e===cur||e.disabled)return;var b=e.getBoundingClientRect(),bx=b.left+b.width/2,by=b.top+b.height/2,dx=bx-ax,dy=by-ay;
+    if(e.dataset.st&&!cur.dataset.st){/* naar de lijst: het gekozen station */ if(!(dir==="l"))return;if(e.getAttribute("aria-pressed")!=="true"&&document.querySelector('[data-st][aria-pressed="true"]'))return}
+    var ok=dir==="l"?dx<-4:dir==="r"?dx>4:dir==="u"?dy<-4:dy>4;if(!ok)return;
+    var d=(dir==="l"||dir==="r")?Math.abs(dx)+Math.abs(dy)*2.5:Math.abs(dy)+Math.abs(dx)*1.2;if(d<bd){bd=d;best=e}});
+  if(!best&&dir==="l"&&!cur.dataset.st){best=document.querySelector('[data-st][aria-pressed="true"]')||document.querySelector("[data-st]")}
+  if(best)focus(best)}
+function act(e){
+  if(e.dataset.st){var s=ST.find(function(x){return x.id===e.dataset.st});C.hs=s.id;C.n=s.n;C.t="";var dm=document.querySelector('[data-m="'+C.m+'"]');keep();draw();var b=document.querySelector('[data-m="'+C.m+'"]');if(b)focus(b);return}
+  if(e.dataset.m){C.m=e.dataset.m;keep();draw();return}
+  if(e.dataset.t){C.t=e.dataset.t;keep();draw();return}
+  if(e.dataset.l){C.l=e.dataset.l;keep();draw();return}
+  if(e.hasAttribute("data-au")){C.auto=!C.auto;if(APP&&APP.setAuto){try{APP.setAuto(C.auto)}catch(x){}}keep();draw();return}
+  if(e.hasAttribute("data-go")&&C.hs){keep();location.href=url()}}
+document.addEventListener("keydown",function(e){var k=e.key;
+  if(k==="ArrowUp"){move("u");e.preventDefault()}else if(k==="ArrowDown"){move("d");e.preventDefault()}else if(k==="ArrowLeft"){move("l");e.preventDefault()}else if(k==="ArrowRight"){move("r");e.preventDefault()}
+  else if(k==="Enter"||k===" "){var f=document.querySelector(".f");if(f){act(f);e.preventDefault()}}});
+document.addEventListener("click",function(e){var b=e.target.closest("[data-nav]");if(b){focus(b);act(b)}});
+function clk(){var d=new Date();$("clk").textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}clk();setInterval(clk,10e3);
+function load(){$("ld")&&($("ld").textContent=T().ld);
+  HS.net.load(true).then(function(n){ST=(n.st||[]).filter(function(s){return !s.ext}).sort(function(a,b){return(b.cap||0)-(a.cap||0)||a.n.localeCompare(b.n)});
+    if(!ST.length)throw 0;if(C.hs&&!ST.some(function(s){return s.id===C.hs}))C.hs="";draw()},
+    function(){$("st").innerHTML='<li class="msg">'+esc(T().no)+'</li>';setTimeout(load,30e3)})}
+draw();load();
+window.HSTv={state:function(){return C},url:url,move:move};
+})();
+</script>
+</body>
+</html>

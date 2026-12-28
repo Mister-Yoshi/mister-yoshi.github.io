@@ -33,6 +33,8 @@ on:
       - "hs-achtergrond.js"
       - "hs-dsync.js"
       - "hs-ritstatus.js"
+      - "hs_tv.html"
+      - "tests/tv.js"
       - "tests/ritstatus.js"
       - "tests/dsync-web.js"
       - "tests/achtergrond.js"
@@ -133,6 +135,8 @@ jobs:
         run: node tests/dsync-web.js
       - name: HS In dienst, stand van je ritten (HS Net, NS live, bus)
         run: node tests/ritstatus.js
+      - name: HS Reisinformatie op tv (kiesscherm en tv-stand)
+        run: node tests/tv.js
       - name: Treinstatistieken (dashboard, vertrekbord, km)
         run: node tests/treinstats.js
       - name: Treinstatistieken met een brede reserveletter (tekst mag niet afgekapt worden)
