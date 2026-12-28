@@ -7,8 +7,8 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
 /* een echte HS-rit uit het testnet: eerste vertrek uit Turnhout (s25) over ≥ 10 min */
 global.window = global; global.sessionStorage = { getItem() { return null; }, setItem() {} };
 require(path.join(ROOT, "hs-net.js")); const NETJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8")); const NET = NETJ.net || NETJ; HS.net.use(NET);
-const NOW = Date.now(), M = 6e4, d0 = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
-const dep = HS.net.departures("s25", new Date(NOW + 10 * M), 10).find((e) => !e.bus && e.nr && new Date(e.t).toDateString() === new Date().toDateString());
+const NOW = (() => { const d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime(); })() /* vaste klok: vandaag 12:00, anders vallen latere ritten 's avonds na middernacht */, M = 6e4, d0 = (() => { const d = new Date(NOW); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
+const dep = HS.net.departures("s25", new Date(NOW + 10 * M), 10).find((e) => !e.bus && e.nr && new Date(e.t).toDateString() === new Date(NOW).toDateString());
 if (!dep) { console.log("geen vertrek vandaag meer in het testnet: overgeslagen"); process.exit(0); }
 const nxt = dep.trip.stops[dep.j + 1] || dep.trip.stops[dep.trip.stops.length - 1], bnm = (NET.st.find((s) => s.id === nxt.s) || {}).n || "Herentals";
 const ITEMS = [
@@ -23,7 +23,7 @@ let JQ = 0;
 (async () => {
   await new Promise((res) => srv.listen(0, res)); const base = "http://127.0.0.1:" + srv.address().port + "/";
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  const ctx = await browser.newContext({ viewport: { width: 400, height: 900 } });
+  const ctx = await browser.newContext({ viewport: { width: 400, height: 900 } }); await ctx.clock.install({ time: NOW });
   const S0 = { on: true, t: NOW - 30 * M, nr: "HS-102", nm: "HS-Personeel", fn: 1, s0: "Turnhout", log: [] };
   await ctx.addInitScript((S) => { try { sessionStorage.setItem("hs_tok", "T".repeat(43)); if (!localStorage.getItem("hsdienst")) localStorage.setItem("hsdienst", JSON.stringify({ S, lang: "nl", rev: 1 })); } catch (e) {} }, S0);
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url(), b = JSON.parse(r.request().postData() || "{}"), J = (x) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(x) });

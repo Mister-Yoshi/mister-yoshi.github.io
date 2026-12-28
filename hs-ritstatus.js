@@ -20,7 +20,7 @@
   function hm(t) { var d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
   function key(i) { return [i.k, i.nr || "", i.t0, i.an || ""].join("|"); }
   function isRit(i) { return i && (i.k === "rit" || i.k === "ps" || i.k === "ns"); }
-  function live(i) { var now = Date.now(); return isRit(i) && i.t1 > now - 5 * 6e4 && i.t0 < now + 14 * 36e5 && new Date(i.t0).toDateString() === new Date().toDateString(); }
+  function live(i) { var now = Date.now(); return isRit(i) && i.t1 > now - 5 * 6e4 && i.t0 < now + 14 * 36e5; } /* geen datumgrens: een dienst die over middernacht loopt, houdt zijn labels */
   function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""); }
   function chg() { if (ONCHG) { clearTimeout(ONCHG); } ONCHG = setTimeout(function () { ONCHG = null; try { if (typeof render === "function") render(); } catch (e) {} }, 60); }
 
