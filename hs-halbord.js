@@ -55,13 +55,14 @@
     return { el: pn, hd: hd, ch: ch, cells: cells };
   }
   /* een regel als tekst (W tekens) met per teken rood of niet */
-  function put(p, r, txt, red) {
+  function put(p, r, txt, red, msg) {
     var rc = p.cells[r];
     for (var j = 0; j < W; j++) {
       var ch = txt[j] || " ", rd = typeof red === "function" ? red(j) : !!red;
       var nv = ch === " " ? "" : ch;
       if (rc[j].textContent !== nv) { rc[j].textContent = nv; if (FLIP) { rc[j].classList.remove("fl"); void rc[j].offsetWidth; rc[j].classList.add("fl"); } }
       rc[j].classList.toggle("r", rd && ch !== " ");
+      rc[j].classList.toggle("t", j < 5 && !msg); /* geel alleen voor de tijd, niet voor berichten */
     }
   }
   function fitTo(s, n, right) { s = norm(s); if (s.length > n) s = s.slice(0, n); while (s.length < n) s = right ? " " + s : s + " "; return s; }
@@ -101,12 +102,12 @@
       var p = P[i < ROWS ? 0 : 1], r = i % ROWS;
       if (i >= ROWS * 2 - mrows) continue;
       var d = R[i];
-      if (!d) { put(p, r, i === 0 && st.none ? fitTo("", 6) + fitTo(st.none, W - 6) : "", false); continue; }
+      if (!d) { put(p, r, i === 0 && st.none ? fitTo("", 6) + fitTo(st.none, W - 6) : "", false, !!st.none); continue; }
       put(p, r, line(d), redOf(d));
     }
     if (mrows) {
-      put(P[1], ROWS - mrows, "", false);
-      for (i = 0; i < ML; i++) put(P[1], ROWS - ML + i, fitTo(mp[i] || "", W), !!st.msg.red);
+      put(P[1], ROWS - mrows, "", false, true);
+      for (i = 0; i < ML; i++) put(P[1], ROWS - ML + i, fitTo(mp[i] || "", W), !!st.msg.red, true);
     }
     el.dataset.pages = String(pages.length);
     FLIP = st.sk === "s" && (FLIP || !!(st.rows && st.rows.length)); /* na de eerste stand met treinen: veranderde vakjes klappen om (alleen klapbord) */

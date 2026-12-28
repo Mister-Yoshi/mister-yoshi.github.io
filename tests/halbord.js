@@ -76,6 +76,8 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(await p.evaluate(() => !document.querySelector("#hb .hb-c.fl")), "klapbord: bij het openen klapt niets");
   await p.evaluate(() => HSHal.set({ rows: [{ tm: "18:13", dest: "Stein", k: "IC", tr: "4", dl: 0 }], msg: null, none: "" }));
   ok(await p.evaluate(() => document.querySelectorAll("#hb .hb-c.fl").length > 0), "klapbord: een nieuwe stand klapt om");
+  await p.evaluate(() => HSHal.set({ rows: [], msg: { t: "Werkzaamheden tussen Stein en Fonnes", red: false }, none: "" }));
+  ok(await p.evaluate(() => { const c = document.querySelectorAll("#hb .hb-pn")[1].querySelectorAll(".hb-r")[11].children; return [0, 1, 2, 3, 4, 8].every((j) => getComputedStyle(c[j]).color === "rgb(244, 244, 244)"); }), "klapbord: bericht helemaal wit, ook de eerste letters");
   ok(!p.errs.length, "klapbord: geen fouten " + p.errs.join(" | ")); await p.context().close();
   p = await mk(); await p.goto(base + U + "nl"); await p.waitForSelector("#hb .hb-pn"); await p.waitForTimeout(1500);
   await p.evaluate(() => HSHal.set({ rows: [{ tm: "18:13", dest: "Stein", k: "IC", tr: "4", dl: 0 }], msg: null, none: "" }));
