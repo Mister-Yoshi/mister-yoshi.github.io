@@ -24,6 +24,8 @@ const STN = [["Assen", 52.993, 6.564], ["Groningen", 53.211, 6.565], ["Zwolle", 
     try { localStorage.removeItem("hs_tstats"); } catch (e) {} });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url();
     if (/workers\.dev/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ ok: true, stations: STN }) });
+    /* letter: standaard de echte Outfit uit fonts/bord (zoals bezoekers hem zien); FALLBACK=1 doet een brede reserveletter na (zoals zonder Outfit) */
+    if (/fonts\.googleapis/.test(u)) return r.fulfill({ status: 200, contentType: "text/css", body: process.env.FALLBACK ? '@font-face{font-family:Outfit;src:local("' + (process.env.FALLBACK === "mono" ? "DejaVu Sans Mono" : "DejaVu Sans") + '")}' : '@font-face{font-family:Outfit;font-weight:400 600;src:url(' + base + 'fonts/bord/outfit-500.woff2)}@font-face{font-family:Outfit;font-weight:700 900;src:url(' + base + 'fonts/bord/outfit-700.woff2)}' });
     return r.fulfill({ status: 200, contentType: "text/css", body: "" }); });
   const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   await p.goto(base + "hs_treinstats.html"); await p.waitForTimeout(500);

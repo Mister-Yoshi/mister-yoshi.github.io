@@ -120,6 +120,8 @@ jobs:
         run: node tests/ontwerp.js
       - name: Treinstatistieken (dashboard, vertrekbord, km)
         run: node tests/treinstats.js
+      - name: Treinstatistieken met een brede reserveletter (tekst mag niet afgekapt worden)
+        run: FALLBACK=mono node tests/treinstats.js
       - name: Stationssluiting (Storingsbeheer, borden, reisplanner)
         run: node tests/sluiting-ui.js
       - name: Dienst gedeeld tussen app en HS In dienst
