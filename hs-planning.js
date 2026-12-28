@@ -8,7 +8,7 @@
   var HAAK = [], KOP = [], KPICK = "", PLG = null, PLGE = null, PLGP = null, PLH = { bron: "", van: -1 };
   var DAY = "", LIST = null, INBOX = [], NOW = 0, PERS = null, VIEW = "ov", ED = null, ADD = null, MSG = "", BAD = false, ARM = 0, OPENLOG = {}, NETP = null, POLL = 0;
   var FN = { mc: ["Machinist", "Conducteur de train"], co: ["Conducteur", "Chef de train"], st: ["Stationsmedewerker", "Employé de gare"], vl: ["Verkeersleiding", "Régulation"], kt: ["Kantoor", "Bureau"], ov: ["Overig", "Autre"] };
-  var WHY = { rit: ["haalt de volgende rit niet", "ne peut pas assurer le prochain train"], uitval: ["trein valt uit of rijdt niet verder", "train supprimé ou limité"], mat: ["probleem met het materieel", "problème de matériel"], stop: ["moet eerder stoppen", "doit arrêter plus tôt"], tijd: ["al over de diensttijd", "dépasse déjà son temps de service"], bevoegd: ["niet bevoegd voor dit materieel of deze lijn", "pas habilité pour ce matériel ou cette ligne"], anders: ["anders", "autre"] };
+  var WHY = { pauze: ["vraagt een (langere) pauze", "demande une pause (plus longue)"], rit: ["haalt de volgende rit niet", "ne peut pas assurer le prochain train"], uitval: ["trein valt uit of rijdt niet verder", "train supprimé ou limité"], mat: ["probleem met het materieel", "problème de matériel"], stop: ["moet eerder stoppen", "doit arrêter plus tôt"], tijd: ["al over de diensttijd", "dépasse déjà son temps de service"], bevoegd: ["niet bevoegd voor dit materieel of deze lijn", "pas habilité pour ce matériel ou cette ligne"], anders: ["anders", "autre"] };
   function F() { return !!(L.fr && !L.nl); }
   function ADM() { return !window.PERM || PERM.adm; } // verkeersleiding: bekijken en bijsturen, niet plannen of verwijderen
   function W(nl, fr) { return F() ? fr : (window.HS && HS.isDE && HS.isDE() ? HS.de(nl) : nl); }
@@ -543,7 +543,7 @@
     } else {
       var l = last(), dflt = l ? iName(l, true) : "";
       h += '<div class="plrow"><label class="abf"><span>' + esc(ADD.k === "pz" ? W("Plaats (mag leeg)", "Lieu (facultatif)") : ADD.net === "ns" ? W("NS-station", "Gare NS") : W("Station", "Gare")) + '</span><input id="plst" list="' + (ADD.net === "ns" ? "plnsl" : "plstl") + '" autocomplete="off" value="' + esc(ADD.st == null ? dflt : ADD.st) + '" placeholder="' + esc(ADD.k === "pz" ? W("geen station of halte nodig", "pas besoin de gare ni d’arrêt") : "") + '"></label><label class="abf" style="flex:0 1 130px"><span>' + esc(W("Van", "De")) + '</span><input id="pltm" type="time" value="' + esc(ADD.tm) + '"></label>' +
-        (ADD.k === "pz" ? '<label class="abf" style="flex:0 1 110px"><span>' + esc(W("Minuten", "Minutes")) + '</span><input id="pldur" type="number" min="5" max="180" inputmode="numeric" value="' + esc(ADD.dur) + '"></label>' : '<label class="abf" style="flex:0 1 130px"><span>' + esc(W("Tot", "À")) + '</span><input id="plt1" type="time" value="' + esc(ADD.t1) + '"></label>') +
+        (ADD.k === "pz" ? '<label class="abf" style="flex:0 1 110px"><span>' + esc(W("Minuten", "Minutes")) + '</span><input id="pldur" type="number" min="5" max="480" inputmode="numeric" value="' + esc(ADD.dur) + '"></label>' : '<label class="abf" style="flex:0 1 130px"><span>' + esc(W("Tot", "À")) + '</span><input id="plt1" type="time" value="' + esc(ADD.t1) + '"></label>') +
         '<button type="button" class="abnew" data-addx="1">+ ' + esc(ADD.k === "pz" ? W("Pauze", "Pause") : W("Reserve", "Réserve")) + '</button></div>';
     }
     h += '</section>';
@@ -593,7 +593,7 @@
     ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); var kk = ADD.k; addDefaults(); ADD.k = kk; MSG = ""; draw();
   }
   function addX() {
-    var q = String(($("plst") || {}).value || "").trim(), ns = ADD.net === "ns", s = ns ? nsFind(q) : stFind(q), t0 = at(($("pltm") || {}).value), t1 = ADD.k === "pz" ? t0 + Math.max(5, Math.min(180, +($("pldur") || {}).value || 30)) * 6e4 : at(($("plt1") || {}).value);
+    var q = String(($("plst") || {}).value || "").trim(), ns = ADD.net === "ns", s = ns ? nsFind(q) : stFind(q), t0 = at(($("pltm") || {}).value), t1 = ADD.k === "pz" ? t0 + Math.max(5, Math.min(480, +($("pldur") || {}).value || 30)) * 6e4 : at(($("plt1") || {}).value);
     if (!s && ADD.k !== "pz") { MSG = W("Kies een station uit de lijst.", "Choisis une gare dans la liste."); BAD = true; draw(); return; } // pauze mag zonder station, of met een eigen plaats (bijv. een bushalte)
     if (!(t1 > t0)) { MSG = W("De eindtijd moet na de begintijd liggen.", "L’heure de fin doit suivre l’heure de début."); BAD = true; draw(); return; }
     ED.items.push(!s ? { k: "pz", a: "", an: q.slice(0, 60), anf: q.slice(0, 60), t0: t0, t1: t1 } : ns ? { k: ADD.k, a: "NS:" + s.c, an: s.n, anf: s.n, t0: t0, t1: t1 } : { k: ADD.k, a: s.id, an: s.n, anf: s.nf || s.n, t0: t0, t1: t1 }); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); ADD.k = "rit"; addDefaults(); MSG = ""; draw();

@@ -2870,7 +2870,7 @@ async function rkApi(env, b, req) {
      Niet akkoord: de oude dienst blijft gelden tot de beheerder opnieuw bijstuurt.
    - Aanvraag (collega): req { why, x, wh, st: open|done, fb } met fb = terugval (15 min, of 5 min voor de volgende rit als dat eerder is).
    Collega's zien alleen hun eigen dienst (vandaag en morgen); plannen en bijsturen alleen de beheerder. Alles komt in log. */
-const RS_DAY = /^\d{4}-\d{2}-\d{2}$/, RS_WHY = ["rit", "uitval", "mat", "stop", "tijd", "bevoegd", "anders"];
+const RS_DAY = /^\d{4}-\d{2}-\d{2}$/, RS_WHY = ["rit", "pauze", "uitval", "mat", "stop", "tijd", "bevoegd", "anders"];
 /* ?dateTime= voor NS (vertrekken en tussenhaltes op een gekozen dag): alleen een nette ISO-tijd, anders niets */
 function nsDT(q) { const v = String(q.get("dateTime") || ""); return /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?([+-]\d\d:?\d\d|Z)?$/.test(v) ? "&dateTime=" + encodeURIComponent(v) : ""; }
 function rsTxt(x, m) { return String(x == null ? "" : x).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, m); }
@@ -2902,7 +2902,7 @@ const RS_VRIJ = ["vrij", "verlof"];
 function rsDayTx(d) { const x = new Date(d + "T12:00:00Z"); return ["zo", "ma", "di", "wo", "do", "vr", "za"][x.getUTCDay()] + " " + x.getUTCDate() + " " + ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"][x.getUTCMonth()]; }
 function rsLog(v, a, x) { v.log = [{ t: Date.now(), a, x: rsTxt(x, 140) }].concat(v.log || []).slice(0, 60); }
 function rsFb(v, now) { const nx = (v.items || []).find((i) => i.k === "rit" && i.t0 > now); return Math.min(now + 15 * 6e4, nx ? nx.t0 - 5 * 6e4 : Infinity); }
-const RS_WTX = { rit: "haalt de volgende rit niet", uitval: "trein valt uit of rijdt niet verder", mat: "probleem met het materieel", stop: "moet eerder stoppen", tijd: "al over de diensttijd", bevoegd: "niet bevoegd voor dit materieel of deze lijn", anders: "anders" };
+const RS_WTX = { rit: "haalt de volgende rit niet", pauze: "heeft pauze nodig (langere pauze of verschuiven)", uitval: "trein valt uit of rijdt niet verder", mat: "probleem met het materieel", stop: "moet eerder stoppen", tijd: "al over de diensttijd", bevoegd: "niet bevoegd voor dit materieel of deze lijn", anders: "anders" };
 async function rsDM(env, ctx, title, v, lines, color) {
   const job = dcDM(env, { embeds: [{ author: { name: "HS Systeem · Planning" }, title, color: color || 0xffc917, description: lines.filter(Boolean).join("\n"),
     url: "https://mister-yoshi.github.io/hs_diensten.html#planning", footer: { text: "HS-Diensten → Planning" }, timestamp: new Date().toISOString() }] }).catch(() => false);
