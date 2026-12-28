@@ -27,6 +27,8 @@ on:
       - "hs-bord.js"
       - "hs-sticker.js"
       - "tests/sticker.js"
+      - "hs-ontwerp.js"
+      - "tests/ontwerp.js"
       - "hs_treinstats.html"
       - "tests/treinstats.js"
       - "tests/fixtures/treinposities-voorbeeld.csv"
@@ -111,6 +113,8 @@ jobs:
         run: node tests/automaat.js
       - name: Treinstickers (HS-Diensten)
         run: node tests/sticker.js
+      - name: Treinontwerp (HS-Diensten, lagen)
+        run: node tests/ontwerp.js
       - name: Treinstatistieken (dashboard, vertrekbord, km)
         run: node tests/treinstats.js
       - name: Stationssluiting (Storingsbeheer, borden, reisplanner)

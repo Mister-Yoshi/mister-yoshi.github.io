@@ -337,6 +337,15 @@ Op de vertrekborden (HS Reisinformatie, startpagina → Vertrek → HS) en het g
 - Aansluitende treinen bij de halte uit de HS Net-dienstregeling (niet live), vanaf 4 min na aankomst en binnen 75 min.
 - Tijd: klok volgen, afspelen (1 min = 2 s / 1 s / 0,4 s) of per halte (ook met ← →). Schermtaal NL, FR of NL + FR. Geen omroep.
 
+## Treinontwerp (HS-Diensten, tegel en eigen tab in de zijbalk, alleen beheerder)
+
+- Eigen kleurstellingen voor HS-treinen, getekend op hetzelfde zijaanzicht als HS Materieel (vormen per soort: neus, dubbeldeks, pantograaf, aandrijfmodule). Code: `hs-ontwerp.js`.
+- Opgebouwd uit **lagen** (boven = voor): bak (altijd onderaan, vast), dak, onderkant, ramen, deuren, band (1–4 strepen; recht, schuin of golf; hele trein, alleen kop of midden; hoogte en dikte), vlak (begin/eind, boven/onder, schuinte), tekst (eigen letter, grootte, plek, cursief) en logo (onder de ramen of op de neus; driekleur, wit of zwart). Lagen verbergen, verschuiven, weghalen; ongedaan maken.
+- Treinsoort kiezen; hetzelfde ontwerp meteen op drie andere soorten. Downloaden als PNG (2400 × 680) of SVG (letter Outfit ingebed).
+- Opslaan in de Worker (`?hsontwerp`: GET iedereen, POST alleen beheerder `save`/`del`; HsKern `hsontwerp`, hoogstens 40). De Worker houdt alleen bekende lagen en eigenschappen over (`ontwerpClean()`). Het ontwerp waaraan je werkt blijft ook op het apparaat (`hs_ontwerp`).
+- Waar ontwerpen verder verschijnen (Materieel, lijnkaart, sociale media) is nog niet gekozen.
+- Tests: `tests/ontwerp.js` (venster), `tests/ontwerp.mjs` (Worker).
+
 ## Treinstatistieken (`hs_treinstats.html`, tegel in HS Diensten)
 
 - Sleep de export ‘Mijn ritten’ van treinposities.nl (CSV) erin. Het bestand blijft in de browser; alleen je keuzes worden onthouden (`hs_tstats`: stijl, km, blokken, formaat, taal), de ritten niet.

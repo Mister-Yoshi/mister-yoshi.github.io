@@ -803,6 +803,26 @@ async function handle(req, env, ctx) {
       await audit(env, { pid: me.pid || "", a: "hsorg.save" });
       return out({ ok: true, org: orgPub((await kern(env, { op: "get", k: "hsorg" })).v) });
     }
+    /* Treinontwerp (HS-Diensten, alleen beheerder): eigen kleurstellingen als lagen op het getekende zijaanzicht.
+       GET = iedereen leest de ontwerpen; POST {op:"save", d} of {op:"del", id} = alleen beheerder (HsKern "hsontwerp", hoogstens 40). */
+    if (q.has("hsontwerp")) {
+      const all = async () => { const v = (await kern(env, { op: "get", k: "hsontwerp" })).v || {}; return Object.keys(v).map((k) => v[k]).filter((x) => x && x.id).sort((a, b) => (b.t || 0) - (a.t || 0)); };
+      if (req.method === "GET") return out({ ok: true, list: await all() }, 200, 30);
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
+      const pm = await perms(env, me); if (!pm || !pm.adm) return out({ ok: false, error: "rol" }, 403);
+      if (b.op === "del") { const id = String(b.id || "").slice(0, 20); const v = (await kern(env, { op: "get", k: "hsontwerp" })).v || {};
+        if (!v[id]) return out({ ok: false, error: "weg" }, 404); await kern(env, { op: "mset", k: "hsontwerp", key: id, val: null });
+        await audit(env, { pid: me.pid || "", a: "hsontwerp.del", x: id }); return out({ ok: true, list: await all() }); }
+      if (b.op !== "save") return out({ ok: false, error: "op" }, 400);
+      const d = ontwerpClean(b.d); if (!d) return out({ ok: false, error: "ontwerp" }, 400);
+      const v = (await kern(env, { op: "get", k: "hsontwerp" })).v || {};
+      if (!v[d.id] && Object.keys(v).length >= 40) return out({ ok: false, error: "vol" }, 409);
+      d.t = Date.now(); d.by = me.pid || "beheer"; await kern(env, { op: "mset", k: "hsontwerp", key: d.id, val: d });
+      await audit(env, { pid: me.pid || "", a: "hsontwerp.save", x: d.id });
+      return out({ ok: true, d, list: await all() });
+    }
     /* HS Kaartjesautomaat (hs_automaat.html): kaartje "betalen" als simulatie (geen geld). Maakt echte HS-kaartjes (UIC 918.9, ondertekend)
        met een eenmalige link naar Mijn HS (zoals ?tkl). Betalen met HS-tegoed gaat via ?rk (op "buy"). Per adres maximaal 12 aankopen per dag. */
     if (q.has("hsauto")) {
@@ -3302,7 +3322,30 @@ async function rooster(env, ctx, me, b) {
    Daarom gaan deze sleutels via één Durable Object (binding KERN, één exemplaar "kern"). Bij het eerste gebruik van een sleutel
    neemt HsKern de waarde uit KV over; na elke wijziging schrijft hij een kopie terug naar KV (reservekopie en voor de back-up).
    Zonder binding (lokaal testen, of als Cloudflare de koppeling mist) draait dezelfde logica direct op KV. */
-const KERN_KEYS = { rshaak: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
+/* Treinontwerp: alleen bekende lagen en eigenschappen, kleuren als #rrggbb, getallen binnen grenzen, tekst zonder tekens die HTML/SVG breken. */
+const ONTWERP_TY = ["icng", "icng8", "tgvr", "tgvd", "nimbus", "icmm", "mr08", "mr80", "slt", "sng", "flirt", "gtw26", "gtw28", "wink"];
+function ontwerpClean(d) {
+  if (!d || typeof d !== "object") return null;
+  const col = (c, f) => (/^#[0-9a-f]{6}$/i.test(String(c || "")) ? String(c).toLowerCase() : f), num = (x, a, b, f) => { const n = Number(x); return isFinite(n) ? Math.max(a, Math.min(b, Math.round(n))) : f; };
+  const txt = (t, n) => String(t || "").replace(/[\u0000-\u001f<>&"]/g, "").replace(/\s+/g, " ").trim().slice(0, n), one = (x, L, f) => (L.indexOf(x) >= 0 ? x : f);
+  const id = /^[a-z0-9]{4,20}$/.test(String(d.id || "")) ? String(d.id) : Math.random().toString(36).slice(2, 10);
+  const nm = txt(d.nm, 40); if (!nm) return null;
+  const L = (Array.isArray(d.L) ? d.L : []).slice(0, 24).map((x) => {
+    if (!x || typeof x !== "object") return null; const v = x.v === 0 ? 0 : 1;
+    switch (x.k) {
+      case "bak": case "ramen": case "deur": return { k: x.k, v, c: col(x.c, "#e9ecf2") };
+      case "dak": case "onder": return { k: x.k, v, c: col(x.c, "#1e2436"), h: num(x.h, 4, 60, 22) };
+      case "band": return { k: "band", v, cs: (Array.isArray(x.cs) ? x.cs : []).slice(0, 4).map((c) => col(c, "#ff4136")), y: num(x.y, 0, 100, 75), h: num(x.h, 4, 80, 24), vl: one(x.vl, ["recht", "schuin", "golf"], "recht"), w: one(x.w, ["heel", "kop", "midden"], "heel") };
+      case "vlak": return { k: "vlak", v, c: col(x.c, "#4d7cff"), x0: num(x.x0, 0, 100, 60), x1: num(x.x1, 0, 100, 80), y0: num(x.y0, 0, 100, 0), y1: num(x.y1, 0, 100, 100), sk: num(x.sk, -60, 60, 20) };
+      case "tekst": { const t = txt(x.t, 30); return t ? { k: "tekst", v, t, c: col(x.c, "#ffffff"), s: num(x.s, 12, 70, 30), x: num(x.x, 0, 100, 40), y: num(x.y, 0, 100, 60), it: x.it ? 1 : 0 } : null; }
+      case "logo": return { k: "logo", v, at: one(x.at, ["onder", "neus"], "onder"), st: one(x.st, ["drie", "wit", "zwart"], "drie") };
+      default: return null;
+    }
+  }).filter(Boolean);
+  if (!L.length) return null;
+  return { id, nm, ty: one(d.ty, ONTWERP_TY, "icng"), L };
+}
+const KERN_KEYS = { hsontwerp: "o", rshaak: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);
