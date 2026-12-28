@@ -30,6 +30,8 @@ on:
       - "tests/btm.js"
       - "hs-ontwerp.js"
       - "tests/ontwerp.js"
+      - "hs-achtergrond.js"
+      - "tests/achtergrond.js"
       - "hs_treinstats.html"
       - "tests/treinstats.js"
       - "tests/fixtures/treinposities-voorbeeld.csv"
@@ -118,6 +120,8 @@ jobs:
         run: node tests/btm.js
       - name: Treinontwerp (HS-Diensten, lagen)
         run: node tests/ontwerp.js
+      - name: Achtergronden (HS-Diensten, telefoon en pc)
+        run: node tests/achtergrond.js
       - name: Treinstatistieken (dashboard, vertrekbord, km)
         run: node tests/treinstats.js
       - name: Treinstatistieken met een brede reserveletter (tekst mag niet afgekapt worden)

@@ -67,7 +67,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(!has(s.tiles, /Abonnementen|Tegoed|HS-personeel|Planning|HS Net|Social|Insta|Treinstat|OBIS|DMI|Reisinformatie|Lijnkaart|Spoorboekje|Vertrekstaat|Gemini|GitHub|HS Storingen/), "conducteur: geen beheertegels");
   ok(!has(s.chips, /Kaartje maken|Storing melden|Social/) && has(s.chips, /Kaartje scannen/) && has(s.chips, /UvB schrijven/), "conducteur: snelknoppen Kaartje scannen en UvB schrijven (" + s.chips.join(", ") + ")");
   ok(!s.acts.some((a) => ["ab", "ps", "rk", "sb", "pl", "uv", "oc"].includes(a)), "conducteur: geen knop naar abonnementen, personeel, tegoed, storingsbeheer, planning, UvB-beoordeling of Omloopcode (" + [...new Set(s.acts)].join(",") + ")");
-  ok(has(s.nav, /Mijn dienst/) && has(s.nav, /Kaartje scannen/) && !has(s.nav, /Abonnementen|HS-personeel|Communicatie|Net en dienstregeling/), "conducteur: menu met Mijn dienst en Kaartje scannen, zonder beheer");
+  ok(has(s.nav, /Mijn dienst/) && has(s.nav, /Kaartje scannen/) && !has(s.nav, /Abonnementen|HS-personeel|Net en dienstregeling|HS Social|Treinontwerp/) && has(s.tiles, /^Achtergronden/), "conducteur: menu met Mijn dienst en Kaartje scannen, zonder beheer (wel Achtergronden)");
   await p.click('[data-act="sz"] >> nth=0'); await p.waitForSelector("#szd[open]");
   ok(/Alleen bekijken/.test(await p.locator("#szd").innerText()), "conducteur: storingen openen alleen-lezen");
   await p.keyboard.press("Escape");
@@ -116,7 +116,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
 
   // machinist, stationsmedewerker, verkeersleiding, kantoor
   p = await page("mc", "hs_diensten.html"); s = await seen(p);
-  ok(has(s.tiles, /HS DMI/) && has(s.tiles, /HS In dienst/) && has(s.tiles, /^Storingen/) && s.tiles.filter((x) => !/HS Bijstand/.test(x)).length === 4 && has(s.tiles, /Mijn planning/), "machinist: DMI, HS In dienst, Mijn planning en storingen (" + s.tiles.join(", ") + ")");
+  ok(has(s.tiles, /HS DMI/) && has(s.tiles, /HS In dienst/) && has(s.tiles, /^Storingen/) && s.tiles.filter((x) => !/HS Bijstand|Achtergronden/.test(x)).length === 4 && has(s.tiles, /Mijn planning/) && has(s.tiles, /Achtergronden/), "machinist: DMI, HS In dienst, Mijn planning, storingen en Achtergronden (" + s.tiles.join(", ") + ")");
   p = await page("st", "hs_diensten.html"); s = await seen(p);
   ok(has(s.tiles, /HS Reisinformatie/) && has(s.tiles, /Kaartje scannen/) && has(s.tiles, /Meldingen op mijn station/) && !has(s.tiles, /UvB|DMI/), "stationsmedewerker: borden, kaartje scannen, meldingen op mijn station (" + s.tiles.join(", ") + ")");
   p = await page("vl", "hs_diensten.html"); s = await seen(p);
