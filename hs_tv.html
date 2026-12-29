@@ -67,7 +67,7 @@ body{background:radial-gradient(120% 90% at 30% 0%,#14234a,var(--bg) 70%);color:
 </style>
 </head>
 <body>
-<div class="view" id="vh" hidden></div><div class="view" id="vl" hidden></div><div class="view" id="vi" hidden></div><div class="view" id="vn" hidden></div>
+<div class="view" id="vh" hidden></div><div class="view" id="vl" hidden></div><div class="view" id="vi" hidden></div><div class="view" id="vn" hidden></div><div class="view" id="vw" hidden></div>
 <div class="view" id="vb" hidden>
 <div class="hd"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg><h1 id="tt">Reisinformatie op tv</h1><span class="clk" id="clk"></span></div>
 <div class="cols">
@@ -92,7 +92,8 @@ var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){r
 var C={k:"hs",hs:"",n:"",ns:"",nsn:"",m:"ov",l:"w",t:"",auto:false}; /* k = net: hs (HS Net) of ns (echte NS-stations) */
 try{var o=JSON.parse(localStorage.getItem("hs_tv")||"null");if(o&&typeof o==="object")Object.assign(C,o)}catch(e){}
 if(APP&&APP.getAuto){try{C.auto=!!APP.getAuto()}catch(e){}}
-function keep(){try{localStorage.setItem("hs_tv",JSON.stringify(C))}catch(e){}}
+function keep(){try{if(WKM){var o=JSON.parse(localStorage.getItem("hs_tv")||"{}");o.wk={k:C.k,hs:C.hs,n:C.n,ns:C.ns,nsn:C.nsn,l:C.l};localStorage.setItem("hs_tv",JSON.stringify(o));return}localStorage.setItem("hs_tv",JSON.stringify(C))}catch(e){}}
+var WKM=0,CMAIN=null; /* WKM: het kiesscherm kiest het station van het Winkelscherm (los van de reizigersborden, bewaard in hs_tv.wk) */
 function selId(){return C.k==="ns"?C.ns:C.hs}
 function url(){var q=C.k==="ns"?new URLSearchParams({s:C.ns,n:C.nsn,m:C.m,l:C.l==="w"?"nl":C.l,tv:"1"}):new URLSearchParams({hs:C.hs,n:C.n,m:C.m,l:C.l,tv:"1"});if(C.m==="pq"&&C.t)q.set("t",C.t);if(C.m==="hb"&&C.hk==="s")q.set("hk","s");return "hs_reisinformatie.html?"+q.toString()}
 /* opstarten met de tv: meteen het laatste bord */
@@ -127,7 +128,7 @@ function draw(){
     var all=Math.max(1,Math.floor(H/rh)),per=SL.length<=all?SL.length:Math.max(1,Math.floor((H-2*bh)/rh)),np=Math.max(1,Math.ceil(SL.length/per));
     if(PGK!==AB+C.k){PGK=AB+C.k;var si=SL.findIndex(function(s){return s.id===SID});PG=si>=0?Math.floor(si/per):0}PG=Math.max(0,Math.min(PG,np-1));
     ul0.innerHTML=(PG>0?'<li class="pg" data-nav data-pg="-1">'+esc(x.pu)+'<span>'+PG+'/'+np+'</span></li>':"")+SL.slice(PG*per,PG*per+per).map(li).join("")+(PG<np-1?'<li class="pg" data-nav data-pg="1">'+esc(x.pd)+'<span>'+(PG+2)+'/'+np+'</span></li>':"");ul0.dataset.np=String(np)}
-  var M=[["ov",'<div class="mini"><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i></div>'],["pq",'<div class="mini pq"><span class="c"></span><span class="b"></span></div>'],["in",'<div class="mini in"><i></i></div>'],["dm",'<div class="mini dm">20:00 ▸</div>'],["hb",'<div class="mini hb"><i></i><i></i><i></i><i></i></div>'],["wk",'<div class="mini wk"><span class="l"><i></i><i></i><i></i><i></i></span><span class="z"><b>14:13</b><i></i><i></i></span><span class="k"></span></div>']];
+  var M=[["ov",'<div class="mini"><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i></div>'],["pq",'<div class="mini pq"><span class="c"></span><span class="b"></span></div>'],["in",'<div class="mini in"><i></i></div>'],["dm",'<div class="mini dm">20:00 ▸</div>'],["hb",'<div class="mini hb"><i></i><i></i><i></i><i></i></div>']];
   $("bd").innerHTML=M.map(function(m){return '<button type="button" class="tile" data-nav data-m="'+m[0]+'" aria-pressed="'+(C.m===m[0])+'">'+m[1]+esc(x[m[0]][0])+'<small>'+esc(x[m[0]][1])+'</small></button>'}).join("");
   /* perronbord: welk spoor (zoals het station in HS Net heeft) */
   var s=C.k==="hs"&&C.hs&&window.HS&&HS.net.st(C.hs),n=s?Math.max(1,Math.min(16,+s.sp||2)):0,tr=$("trk");
@@ -136,13 +137,14 @@ function draw(){
   else if(C.m==="hb"){tr.innerHTML='<span class="lab" style="margin:0 .4rem 0 0">'+esc(x.hk[0])+'</span>'+[["",x.hk[1]],["s",x.hk[2]]].map(function(v){return '<button type="button" class="ch" data-nav data-hk="'+v[0]+'" aria-pressed="'+((C.hk||"")===v[0])+'">'+esc(v[1])+'</button>'}).join("");tr.classList.add("on")}
   else if(C.m==="pq"&&n){if(!C.t)C.t="1";var h='<span class="lab" style="margin:0 .4rem 0 0">'+esc(x.sp)+'</span>';for(var i=1;i<=n;i++)h+='<button type="button" class="ch" data-nav data-t="'+i+'" aria-pressed="'+(C.t===String(i))+'">'+i+'</button>';tr.innerHTML=h;tr.classList.add("on")}else{tr.innerHTML="";tr.classList.remove("on")}
   if(C.k==="ns"&&C.l==="w")C.l="nl"; /* NS-stations hebben geen gewest */
+  $("lb").style.display=$("bd").style.display=WKM?"none":"";if(WKM){tr.innerHTML="";tr.classList.remove("on");$("tt").textContent=W("Winkelscherm · station","Écran boutique · gare","Ladenanzeige · Bahnhof")}
   $("opt").innerHTML=(C.k==="ns"?[["nl","NL"],["fr","FR"],["de","DE"]]:[["w",x.w],["nl","NL"],["fr","FR"],["de","DE"]]).map(function(l){return '<button type="button" class="ch" data-nav data-l="'+l[0]+'" aria-pressed="'+(C.l===l[0])+'">'+esc(l[1])+'</button>'}).join("")+
-    '<button type="button" class="ch" data-nav data-au aria-pressed="'+C.auto+'">'+(C.auto?"✓ ":"▶ ")+esc(x.au)+'</button><button type="button" class="go" data-nav data-go'+(selId()?"":" disabled")+'>'+esc(x.go)+'</button>';
+    (WKM?"":'<button type="button" class="ch" data-nav data-au aria-pressed="'+C.auto+'">'+(C.auto?"✓ ":"▶ ")+esc(x.au)+'</button>')+'<button type="button" class="go" data-nav data-go'+(selId()?"":" disabled")+'>'+esc(WKM?W("Bewaren","Enregistrer","Speichern"):x.go)+'</button>';
   if(V!=="b")return;
   if(FOC){var k=document.querySelector(FOC);if(k)focus(k,true);else FOC=null}
   if(!FOC){var g=document.querySelector(selId()?"[data-go]":'[data-ab][aria-pressed="true"]');if(g)focus(g,true)}
 }
-function sel(e){if(e.hasAttribute("data-tm"))return "[data-tm]";if(e.hasAttribute("data-tp"))return "[data-tp]";var a=["st","pg","ab","k","m","t","l","hk","v2","chi","lz","lv","itb","ii"];for(var i=0;i<a.length;i++)if(e.dataset[a[i]]!=null)return "[data-"+a[i]+'="'+e.dataset[a[i]]+'"]';return e.hasAttribute("data-au")?"[data-au]":e.hasAttribute("data-go")?"[data-go]":null}
+function sel(e){if(e.hasAttribute("data-tm"))return "[data-tm]";if(e.hasAttribute("data-tp"))return "[data-tp]";var a=["st","pg","ab","k","m","t","l","hk","v2","chi","lz","lv","itb","ii","wkx"];for(var i=0;i<a.length;i++)if(e.dataset[a[i]]!=null)return "[data-"+a[i]+'="'+e.dataset[a[i]]+'"]';return e.hasAttribute("data-au")?"[data-au]":e.hasAttribute("data-go")?"[data-go]":null}
 function focus(e,quiet){document.querySelectorAll(".f").forEach(function(o){o.classList.remove("f")});e.classList.add("f");FOC=sel(e)}
 /* ruimtelijk navigeren met de pijltjes: het dichtstbijzijnde knopje in die richting */
 function move(dir){
@@ -166,13 +168,13 @@ function act(e){
   if(e.dataset.ab){AB=e.dataset.ab;draw();var f=document.querySelector("[data-st]");if(f)focus(f);return}
   if(e.dataset.k){if(C.k!==e.dataset.k){C.k=e.dataset.k;AB="";C.t="";keep();if(C.k==="ns"&&!NSL)nsLoad();draw()}return}
   if(e.hasAttribute("data-tm")||e.hasAttribute("data-tp")){C.t=String(Math.max(1,Math.min(30,(+C.t||1)+(e.hasAttribute("data-tp")?1:-1))));keep();draw();return}
-  if(e.dataset.st){var s=LST().find(function(x){return x.id===e.dataset.st});if(C.k==="ns"){C.ns=s.id;C.nsn=s.n}else{C.hs=s.id;C.n=s.n}C.t="";var dm=document.querySelector('[data-m="'+C.m+'"]');keep();draw();var b=document.querySelector('[data-m="'+C.m+'"]');if(b)focus(b);return}
+  if(e.dataset.st){var s=LST().find(function(x){return x.id===e.dataset.st});if(C.k==="ns"){C.ns=s.id;C.nsn=s.n}else{C.hs=s.id;C.n=s.n}C.t="";var dm=document.querySelector('[data-m="'+C.m+'"]');keep();draw();var b=document.querySelector(WKM?"[data-go]":'[data-m="'+C.m+'"]');if(b)focus(b);return}
   if(e.dataset.m){C.m=e.dataset.m;keep();draw();return}
   if(e.dataset.hk!=null){C.hk=e.dataset.hk;keep();draw();return}
   if(e.dataset.t){C.t=e.dataset.t;keep();draw();return}
   if(e.dataset.l){C.l=e.dataset.l;keep();draw();return}
   if(e.hasAttribute("data-au")){C.auto=!C.auto;if(APP&&APP.setAuto){try{APP.setAuto(C.auto)}catch(x){}}keep();draw();return}
-  if(e.hasAttribute("data-go")&&selId()){keep();location.href=url()}}
+  if(e.hasAttribute("data-go")&&selId()){keep();if(WKM){wkOut();return}location.href=url()}}
 /* toetsen van de afstandsbediening: altijd zelf afhandelen (ook vóór de WebView), OK = Enter (DPAD_CENTER 23, ook 66) */
 addEventListener("keydown",function(e){
   if(e.key==="Escape"||e.key==="Backspace"||e.key==="GoBack"||e.key==="BrowserBack"){if(back()){e.preventDefault();e.stopPropagation()}return}
@@ -204,9 +206,9 @@ function save(fn){var x=G();fn(x);var o=JSON.parse(localStorage.getItem("hs_tv")
 function bName(b){return (b.k==="ns"?(b.nsn||b.ns):(b.n||b.hs))+(b.m==="pq"&&b.t?" · "+W("spoor","voie","Gleis")+" "+b.t:"")}
 function bType(b){var x=T(),t=(x[b.m||"ov"]||x.ov)[0];return t+(b.m==="hb"&&b.hk==="s"?" · "+x.hk[2]:"")+(b.k==="ns"?" · NS":"")}
 var MC={ov:"#022356",pq:"#ffc917",in:"#4d7cff",dm:"#000",hb:"#341510"};
-function show(v){V=v;["h","b","l","i","n"].forEach(function(k){$("v"+k).hidden=k!==v});document.body.style.padding=v==="b"?"":"2.6rem 3.4rem";clearInterval(NT);
-  if(v==="h")drawHome();else if(v==="b"){draw();}else if(v==="l")drawLay();else if(v==="i"){ITD=-1;drawInfo(1)}else if(v==="n"){NI=0;drawNws(1);NT=setInterval(function(){nStep(1)},20e3)}tick()}
-function back(){if(V==="i"&&ITD>=0){ITD=-1;drawInfo();return true}if(V!=="h"){show("h");return true}return false}
+function show(v){V=v;["h","b","l","i","n","w"].forEach(function(k){$("v"+k).hidden=k!==v});document.body.style.padding=v==="b"?"":"2.6rem 3.4rem";clearInterval(NT);
+  if(v==="h")drawHome();else if(v==="w")drawWk();else if(v==="b"){draw();}else if(v==="l")drawLay();else if(v==="i"){ITD=-1;drawInfo(1)}else if(v==="n"){NI=0;drawNws(1);NT=setInterval(function(){nStep(1)},20e3)}tick()}
+function back(){if(V==="i"&&ITD>=0){ITD=-1;drawInfo();return true}if(V==="b"&&WKM){wkOut();return true}if(V==="l"){FOC=null;show("w");return true}if(V!=="h"){show("h");return true}return false}
 window.HSTVback=back;
 function firstFocus(sel){var e=document.querySelector("#v"+V+" "+(sel||"[data-nav]"));if(e)focus(e)}
 function drawHome(){var X=G(),cur=selId();
@@ -214,7 +216,7 @@ function drawHome(){var X=G(),cur=selId();
    X.ch.map(function(b,i){return '<button type="button" class="kk'+(ED?" ed":"")+'" data-nav data-chi="'+i+'"><i style="background:'+(MC[b.m]||"#022356")+'"></i><span class="n">'+(i+1)+'</span><b>'+esc(bName(b))+'</b><small>'+esc(bType(b))+'</small></button>'}).join("")+
    (X.ch.length<9?'<button type="button" class="kk add" data-nav data-chadd'+(cur?"":" disabled")+'><span class="n" style="color:#56648a">'+(X.ch.length+1)+'</span><b>＋ '+esc(W("Kanaal","Chaîne","Kanal"))+'</b><small>'+esc(cur?W("laatste bord bewaren","garder le dernier écran","letzte Anzeige speichern"):W("kies eerst een bord","choisis d’abord un écran","erst eine Anzeige wählen"))+'</small></button>':"")+'</div>'+
    (X.ch.length?'<div class="row" style="margin-top:.8rem"><button type="button" class="ch" data-nav data-ched aria-pressed="'+!!ED+'">'+esc(ED?W("✓ Klaar","✓ Terminé","✓ Fertig"):W("✎ Kanalen weghalen","✎ Retirer des chaînes","✎ Kanäle entfernen"))+'</button><button type="button" class="ch" data-nav data-rot aria-pressed="'+!!X.rot.on+'">🔁 '+esc(W("Rondrit","Tournée","Rundlauf"))+' '+esc(X.rot.on?W("aan","activée","an"):W("uit","désactivée","aus"))+'</button><button type="button" class="ch" data-nav data-rmin>'+esc(W("elke","toutes les","alle"))+" "+X.rot.min+' min</button></div>':"")+
-   '<div class="sec">'+esc(W("Meer","Plus","Mehr"))+'</div><div class="chs">'+[["b","🚉",W("Borden","Écrans","Anzeigen")],["i","ℹ️",W("Reizigersinfo","Infos voyageurs","Reiseinfo")],["n","🗞️",W("HS Nieuws","Actualités CFH","HE Aktuell")],["l","⚙️",W("Indeling","Disposition","Aufteilung")]].map(function(t){return '<button type="button" class="kk s" data-nav data-v2="'+t[0]+'"><span class="ic">'+t[1]+'</span><b>'+esc(t[2])+'</b></button>'}).join("")+'</div>'+
+   '<div class="sec">'+esc(W("Meer","Plus","Mehr"))+'</div><div class="chs">'+[["b","🚉",W("Borden","Écrans","Anzeigen")],["w","🛍️",W("Winkelscherm","Écran boutique","Ladenanzeige")],["i","ℹ️",W("Reizigersinfo","Infos voyageurs","Reiseinfo")],["n","🗞️",W("HS Nieuws","Actualités CFH","HE Aktuell")]].map(function(t){return '<button type="button" class="kk s" data-nav data-v2="'+t[0]+'"><span class="ic">'+t[1]+'</span><b>'+esc(t[2])+'</b></button>'}).join("")+'</div>'+
    (cur?'<button type="button" class="vk" data-nav data-vk><span>▶ '+esc(W("Verder kijken","Reprendre","Weiterschauen"))+': <b>'+esc(bName(C))+' · '+esc(bType(C))+'</b></span><span style="color:var(--mu)">OK</span></button>':"")+
    '<div class="bar" id="hbar">…</div>';
   $("vh").innerHTML=h;var k=FOC&&document.querySelector("#vh "+FOC);if(k)focus(k);else firstFocus(cur&&!X.ch.length?"[data-vk]":null);
@@ -224,7 +226,7 @@ function L3a(a){return W(a[0],a[1],a[2])}
 function drawLay(){var X=G(),L=X.lay,tg=function(z){return '<button type="button" class="tg" data-nav data-lz="'+z[0]+'" aria-pressed="'+!!L[z[0]]+'"><span>'+esc(L3a(z[1]))+(z[2]?'<small>'+esc(L3a(z[2]))+'</small>':"")+'</span><span class="sw"></span></button>'};
   var chp=function(k,opts){return '<div class="row">'+opts.map(function(o){return '<button type="button" class="ch" data-nav data-lv="'+k+'='+o[0]+'" aria-pressed="'+(String(L[k])===o[0])+'">'+esc(o[1])+'</button>'}).join("")+'</div>'};
   var hsSt=X.ch.filter(function(b){return b.k!=="ns"&&b.hs}).reduce(function(a,b){if(!a.some(function(y){return y[0]===b.hs}))a.push([b.hs,b.n||b.hs]);return a},[]);if(C.k!=="ns"&&C.hs&&!hsSt.some(function(y){return y[0]===C.hs}))hsSt.unshift([C.hs,C.n||C.hs]);
-  $("vl").innerHTML=head(W("Wat wil je zien?","Que veux-tu voir ?","Was möchtest du sehen?"))+'<p class="lab" style="margin:-.6rem 0 1.2rem">'+esc(W("Zijbalk en band staan alleen op het Winkelscherm; de nachtstand geldt voor alle borden.","Barre et bandeau seulement sur l’écran boutique ; le mode nuit vaut pour tous les écrans.","Leiste und Band nur auf der Ladenanzeige; der Nachtmodus gilt für alle Anzeigen."))+'</p><div class="lc2"><div><div class="lab">'+esc(W("Zijbalk","Barre latérale","Seitenleiste"))+'</div>'+tg(LZ[0])+tg(LZ[1])+tg(LZ[2])+tg(LZ[3])+
+  $("vl").innerHTML=head(W("Winkelscherm · wat wil je zien?","Écran boutique · que veux-tu voir ?","Ladenanzeige · was möchtest du sehen?"))+'<p class="lab" style="margin:-.6rem 0 1.2rem">'+esc(W("Voor het Winkelscherm. De nachtstand geldt ook voor de reizigersborden.","Pour l’écran boutique. Le mode nuit vaut aussi pour les écrans voyageurs.","Für die Ladenanzeige. Der Nachtmodus gilt auch für die Reiseanzeigen."))+'</p><div class="lc2"><div><div class="lab">'+esc(W("Zijbalk","Barre latérale","Seitenleiste"))+'</div>'+tg(LZ[0])+tg(LZ[1])+tg(LZ[2])+tg(LZ[3])+
     '<div class="lab" style="margin-top:1rem">'+esc(W("Volgende trein vanaf","Prochain train depuis","Nächster Zug ab"))+'</div>'+chp("nx",[["",W("Uit","Non","Aus")]].concat(hsSt.slice(0,4)))+'</div>'+
     '<div>'+tg(LZ[4])+'<div class="lab">'+esc(W("Op de band","Sur le bandeau","Auf dem Band"))+'</div>'+chp("bw",[["s",W("Storingen en werkzaamheden","Perturbations et travaux","Störungen und Bauarbeiten")],["n",W("HS Nieuws","Actualités","Aktuell")],["b",W("Allebei","Les deux","Beides")]])+
     '<div class="lab">'+esc(W("Als er niets is","S’il n’y a rien","Wenn nichts ist"))+'</div>'+chp("leeg",[["h",W("Band verbergen","Masquer","Ausblenden")],["n",W("“HS rijdt normaal”","« La CFH circule »","„HE fährt normal“")]])+
@@ -249,6 +251,12 @@ function drawNws(fresh){var L=nList(),x=L[NI];
     '<div class="keys"><kbd>◀ ▶</kbd> '+esc(W("vorig / volgend · wisselt vanzelf om de 20 s","précédent / suivant · change toutes les 20 s","zurück / weiter · wechselt alle 20 s"))+' <kbd>Terug</kbd> '+esc(W("menu","menu","Menü"))+'</div>';
   if(fresh&&AP)AP.items(ul(),{}).then(function(y){IT=y;IT.done=1;if(V==="n")drawNws()})}
 function actX(e){var d=e.dataset;
+  if(d.wkx){var X=G(),wk=JSON.parse(localStorage.getItem("hs_tv")||"{}").wk;FOC=null;
+    if(d.wkx==="st"){wkIn();return true}
+    if(d.wkx==="lay"){show("l");return true}
+    if(d.wkx==="go"&&wk&&(wk.hs||wk.ns)){location.href=AP.boardUrl(Object.assign({},wk,{m:"wk"}));return true}
+    if(d.wkx==="ch"&&wk&&(wk.hs||wk.ns)){save(function(x){if(x.ch.length<9)x.ch.push(Object.assign({},wk,{m:"wk"}))});drawWk();return true}
+    return true}
   if(d.v2){FOC=null;show(d.v2);return true}
   if(e.hasAttribute("data-vk")){keep();location.href=url();return true}
   if(d.chi!=null){var i=+d.chi;if(ED){save(function(x){x.ch.splice(i,1)});FOC=null;drawHome();return true}AP.openCh(i);return true}
@@ -262,6 +270,20 @@ function actX(e){var d=e.dataset;
   if(d.ii!=null){ITD=+d.ii;drawInfo();return true}
   return false}
 function tick(){var d=new Date(),t=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");document.querySelectorAll("[data-clk]").forEach(function(e){e.textContent=t})}setInterval(tick,10e3);
+/* Winkelscherm: eigen scherm in het menu, los van de reizigersborden; station in hs_tv.wk, indeling in hs_tv.lay */
+function wkGet(){try{return JSON.parse(localStorage.getItem("hs_tv")||"{}").wk||null}catch(e){return null}}
+function wkIn(){var w=wkGet()||{};CMAIN=C;C=Object.assign({},C,{k:w.k||C.k,hs:w.hs||"",n:w.n||"",ns:w.ns||"",nsn:w.nsn||"",l:w.l||C.l,m:"wk",t:""});WKM=1;AB="";PGK="";FOC=null;show("b")}
+function wkOut(){if(CMAIN)C=CMAIN;CMAIN=null;WKM=0;AB="";PGK="";FOC=null;show("w")}
+function drawWk(){var w=wkGet(),ok=w&&(w.hs||w.ns),X=G(),L=X.lay,inCh=ok&&X.ch.some(function(b){return b.m==="wk"&&(b.hs||"")===(w.hs||"")&&(b.ns||"")===(w.ns||"")});
+  var on=[L.zb?W("zijbalk ","barre ","Leiste ")+(L.kant==="l"?W("links","à gauche","links"):W("rechts","à droite","rechts")):"",L.band?W("band onderaan","bandeau en bas","Band unten"):""].filter(Boolean).join(" · ")||W("alleen de vertreklijst","seulement les départs","nur die Abfahrten");
+  $("vw").innerHTML=head(W("Winkelscherm","Écran boutique","Ladenanzeige"))+'<p class="lab" style="margin:-.6rem 0 1.4rem">'+esc(W("Voor de tv in een stationswinkel: vertrekken met klok, nieuws en de band LET OP. Los van de reizigersborden.","Pour la télé d’une boutique de gare : départs, heure, actus et bandeau. Séparé des écrans voyageurs.","Für den Fernseher im Bahnhofsladen: Abfahrten, Uhr, Aktuelles und Band. Getrennt von den Reiseanzeigen."))+'</p>'+
+   '<div class="vk" style="margin:0 0 1.4rem;cursor:default"><span>'+(ok?'🛍️ <b>'+esc(w.k==="ns"?(w.nsn||w.ns):(w.n||w.hs))+'</b>'+(w.k==="ns"?" · NS":""):esc(W("Nog geen station gekozen","Pas encore de gare","Noch kein Bahnhof gewählt")))+'</span><span style="color:var(--mu);font-size:1.3rem">'+esc(on)+'</span></div>'+
+   '<div class="chs">'+(ok?'<button type="button" class="kk s" data-nav data-wkx="go"><span class="ic">▶</span><b>'+esc(W("Start","Démarrer","Start"))+'</b></button>':"")+
+   '<button type="button" class="kk s" data-nav data-wkx="st"><span class="ic">🚉</span><b>'+esc(ok?W("Ander station","Autre gare","Anderer Bahnhof"):W("Station kiezen","Choisir la gare","Bahnhof wählen"))+'</b></button>'+
+   '<button type="button" class="kk s" data-nav data-wkx="lay"><span class="ic">⚙️</span><b>'+esc(W("Indeling","Disposition","Aufteilung"))+'</b></button>'+
+   (ok&&!inCh&&X.ch.length<9?'<button type="button" class="kk s" data-nav data-wkx="ch"><span class="ic">＋</span><b>'+esc(W("Als kanaal","Comme chaîne","Als Kanal"))+'</b></button>':"")+'</div>'+
+   '<div class="keys"><kbd>OK</kbd> '+esc(W("kiezen","choisir","wählen"))+' <kbd>Terug</kbd> '+esc(W("menu","menu","Menü"))+'</div>';
+  var k=FOC&&document.querySelector("#vw "+FOC);if(k)focus(k);else firstFocus()}
 draw();load();show(V);
 window.HSTv={state:function(){return C},url:url,move:move,show:show,view:function(){return V}};
 })();

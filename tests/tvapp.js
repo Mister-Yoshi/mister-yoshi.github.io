@@ -26,7 +26,7 @@ const NWS = { ok: true, list: [{ id: "n1", s: "pers", d: "2026-12-28", top: 1, n
   await p.goto(base + "hs_tv.html?app=1&menu=1"); await p.waitForSelector("#vh [data-v2]");
   ok(await p.evaluate(() => HSTv.view()) === "h" && await p.isVisible("[data-vk]"), "menu is het beginscherm, met Verder kijken");
   ok(/Rutledge Centraal/.test(await p.textContent("[data-vk]")), "Verder kijken: het laatste bord (Rutledge Centraal)");
-  ok(await p.locator('[data-v2]').count() === 4, "Meer: Borden, Reizigersinfo, HS Nieuws, Indeling");
+  ok(await p.locator('[data-v2]').count() === 4 && await p.locator('[data-v2="w"]').count() === 1, "Meer: Borden, Winkelscherm, Reizigersinfo, HS Nieuws");
   await p.waitForFunction(() => /rijdt normaal|bericht/.test(document.getElementById("hbar").textContent));
   if (process.env.SHOTS) await p.screenshot({ path: "/tmp/tv-menu0.png" });
   ok(/1 bericht op het net/.test(await p.textContent("#hbar")), "statusbalk: 1 bericht op het net (werkzaamheden van nu)");
@@ -38,10 +38,19 @@ const NWS = { ok: true, list: [{ id: "n1", s: "pers", d: "2026-12-28", top: 1, n
   ok(await p.locator("[data-chi]").count() === 2 && /Winkelscherm/.test(await p.textContent('[data-chi="1"]')), "twee kanalen in Jouw kanalen (2 = Winkelscherm)");
   /* Indeling */
   if (process.env.SHOTS) await p.screenshot({ path: "/tmp/tv-menu.png" });
-  await p.click('[data-v2="l"]'); await p.waitForSelector("[data-lz]");
-  ok(await p.evaluate(() => HSTv.view()) === "l" && /Wat wil je zien/.test(await p.textContent("#vl h1")), "Indeling: Wat wil je zien?");
+  /* Winkelscherm: eigen scherm, eigen station (los van het laatste reizigersbord) */
+  await p.click('[data-v2="w"]'); await p.waitForSelector("#vw [data-wkx]");
+  ok(await p.locator('[data-wkx="go"]').count() === 0 && /Nog geen station/.test(await p.textContent("#vw")), "Winkelscherm zonder station: eerst een station kiezen");
+  await p.click('[data-wkx="st"]'); await p.waitForSelector("[data-st]");
+  ok(await p.locator("#bd").isHidden() && await p.locator("[data-au]").count() === 0 && /Winkelscherm/.test(await p.textContent("#tt")), "station kiezen: zonder soorten bord en zonder automatisch starten");
+  await p.click('[data-ab]:not([aria-pressed="true"])'); const wst = await p.$eval("[data-st]", (e) => e.dataset.st); await p.click('[data-st="' + wst + '"]'); await p.click("[data-go]");
+  await p.waitForSelector("#vw [data-wkx]"); C = await p.evaluate(() => JSON.parse(localStorage.getItem("hs_tv")));
+  ok(C.wk && C.wk.hs === wst && C.hs === "s2" && C.m === "ov", "Bewaren: station van het Winkelscherm apart (" + wst + "), het reizigersbord blijft Rutledge");
+  ok(await p.locator('[data-wkx="go"]').count() === 1 && await p.locator('[data-wkx="ch"]').count() === 1, "Winkelscherm: Start en Als kanaal"); if (process.env.SHOTS) await p.screenshot({ path: "/tmp/tv-winkelmenu.png" });
+  await p.click('[data-wkx="lay"]'); await p.waitForSelector("[data-lz]");
+  ok(await p.evaluate(() => HSTv.view()) === "l" && /Winkelscherm · wat wil je zien/.test(await p.textContent("#vl h1")), "Indeling van het Winkelscherm: wat wil je zien?");
   ok(await p.locator('[data-lz="zb"][aria-pressed="true"]').count() === 1 && await p.locator('[data-lz="band"][aria-pressed="true"]').count() === 1, "standaard: zijbalk en band aan (voor het Winkelscherm)");
-  ok(/alleen op het Winkelscherm/.test(await p.textContent("#vl")), "uitleg: zijbalk en band alleen op het Winkelscherm");
+  ok(/Voor het Winkelscherm/.test(await p.textContent("#vl")), "uitleg: indeling voor het Winkelscherm");
   await p.click('[data-lz="sto"]'); await p.click('[data-lv="bw=b"]'); await p.click('[data-lv="leeg=n"]');
   await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("hs_tv")); c.ch.push({ k: "hs", hs: "s25", n: "Turnhout", m: "pq", t: "1", l: "nl" }); localStorage.setItem("hs_tv", JSON.stringify(c)); HSTv.show("l"); });
   await p.click('[data-lv="nx=s25"]');
@@ -49,7 +58,10 @@ const NWS = { ok: true, list: [{ id: "n1", s: "pers", d: "2026-12-28", top: 1, n
   ok(C.lay.zb === 1 && C.lay.sto === 1 && C.lay.band === 1 && C.lay.bw === "b" && C.lay.leeg === "n" && C.lay.nx === "s25", "schakelaars en keuzes bewaard (zijbalk, storingen, band, allebei, volgende trein vanaf Turnhout)");
   if (process.env.SHOTS) await p.screenshot({ path: "/tmp/tv-indeling.png" });
   ok(await p.locator("#pvw .z").count() === 1 && await p.locator("#pvw .k").count() === 1, "voorbeeldje toont zijbalk en band");
-  await k("Escape"); ok(await p.evaluate(() => HSTv.view()) === "h", "Terug: naar het menu");
+  await k("Escape"); ok(await p.evaluate(() => HSTv.view()) === "w", "Terug uit Indeling: naar het Winkelscherm");
+  await p.click('[data-wkx="go"]'); await p.waitForURL(/m=wk/); ok(new URL(p.url()).searchParams.get("hs") === wst, "Start: het Winkelscherm met het eigen station");
+  await k("ArrowRight"); await p.waitForTimeout(500); ok(/m=wk/.test(p.url()), "◀ ▶ op het Winkelscherm: geen ander reizigersbord");
+  await p.goto(base + "hs_tv.html?app=1&menu=1"); await p.waitForSelector("#vh [data-v2]"); ok(await p.evaluate(() => HSTv.view()) === "h", "terug in het menu");
   /* Reizigersinfo */
   await p.click('[data-v2="i"]'); await p.waitForSelector("#vi .it");
   ok(/Werkzaamheden Rutledge/.test(await p.textContent("#vi")), "Reizigersinfo Nu: de werkzaamheden uit HS Net");
