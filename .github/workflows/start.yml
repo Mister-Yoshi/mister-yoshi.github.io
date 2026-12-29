@@ -31,6 +31,7 @@ on:
       - "hs-ontwerp.js"
       - "tests/ontwerp.js"
       - "hs-achtergrond.js"
+      - "hs-jaaroverzicht.js"
       - "hs-dsync.js"
       - "hs-ritstatus.js"
       - "hs_tv.html"
@@ -45,6 +46,7 @@ on:
       - "tests/ritstatus.js"
       - "tests/dsync-web.js"
       - "tests/achtergrond.js"
+      - "tests/jaaroverzicht.js"
       - "hs_treinstats.html"
       - "tests/treinstats.js"
       - "tests/fixtures/treinposities-voorbeeld.csv"
@@ -151,6 +153,8 @@ jobs:
         run: node tests/ontwerp.js
       - name: Achtergronden (HS-Diensten, telefoon en pc)
         run: node tests/achtergrond.js
+      - name: Jaaroverzicht (HS-Diensten, alleen beheerder)
+        run: node tests/jaaroverzicht.js
       - name: HS In dienst en een gekoppeld horloge gelijk (echte Worker-code)
         run: node tests/dsync-web.js
       - name: HS In dienst, stand van je ritten (HS Net, NS live, bus)

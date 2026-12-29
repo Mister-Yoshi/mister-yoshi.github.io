@@ -959,3 +959,10 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 - Grondslag: het verbod volgt uit de **HS-reglementering**. Dat staat op het rode scherm, bij de claim en in HS Ticketing; de huisregels-sticker (Treinstickers) heeft een regel "Wie de regels overtreedt, kan een OV-verbod krijgen" (NL + FR), en er is een losse sticker OV-verbod (Treinstickers → OV-verbod, NL/FR/DE/EN, 10 × 14 of 7 × 10 cm).
 - De naam telt zonder hoofdletters, accenten en dubbele spaties. Een andere schrijfwijze ("J. de Vries") is een andere naam.
 - De reiziger kan vanuit het rode blok een **claim** indienen (één tegelijk). In het tabblad Claims: toekennen (verbod eraf, kaartjes weer geldig), afwijzen met antwoord of verkorten. Alles staat in het logboek.
+
+## Jaaroverzicht (HS-Diensten, alleen beheerder)
+- Tegel **Jaaroverzicht** (`hs-jaaroverzicht.js`): één plaatje "HS in 2026" voor sociale media, met alleen HS-cijfers (niets persoonlijks).
+- Cijfers: treinritten (met een staafje per maand), HST-ritten, treinkilometers, stations en lijnen, km spoor en HSL, voertuigen en typen, drukste station, en het aantal nieuwsberichten van dat jaar.
+- De ritten zijn **doorgerekend** met de dienstregeling uit HS Net voor elke dag van het jaar, niet gemeten. Storingen en werkzaamheden staan er niet in: HS Net bewaart die niet per jaar.
+- Formaat 4:5 (bericht) of 9:16 (verhaal), taal NL, FR of DE, opslaan als PNG. Link: `hs_diensten.html#jaaroverzicht`.
+
