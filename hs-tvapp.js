@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   var API = "https://hs-trein.mitchell-middelbosch.workers.dev/";
-  var LAY0 = { zb: 0, klok: 1, nws: 1, sto: 0, nx: "", band: 0, bw: "s", leeg: "h", kant: "r", nacht: 1 };
+  var LAY0 = { zb: 1, klok: 1, nws: 1, sto: 0, nx: "", band: 1, bw: "s", leeg: "h", kant: "r", nacht: 1 }; /* zijbalk en band: alleen op het Winkelscherm (m=wk) */
   function get() { var C = {}; try { C = JSON.parse(localStorage.getItem("hs_tv") || "{}") || {}; } catch (e) {} if (!Array.isArray(C.ch)) C.ch = []; C.lay = Object.assign({}, LAY0, C.lay || {}); C.rot = Object.assign({ on: 0, min: 2 }, C.rot || {}); return C; }
   function put(C) { try { localStorage.setItem("hs_tv", JSON.stringify(C)); } catch (e) {} }
   var KEYS = ["k", "hs", "n", "ns", "nsn", "m", "l", "t", "hk"];

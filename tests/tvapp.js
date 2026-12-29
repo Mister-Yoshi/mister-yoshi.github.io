@@ -34,13 +34,17 @@ const NWS = { ok: true, list: [{ id: "n1", s: "pers", d: "2026-12-28", top: 1, n
   await p.evaluate(() => { document.querySelectorAll(".f").forEach((e) => e.classList.remove("f")); document.querySelector("[data-chadd]").classList.add("f"); }); await k("Enter");
   let C = await p.evaluate(() => JSON.parse(localStorage.getItem("hs_tv")));
   ok(C.ch.length === 1 && C.ch[0].hs === "s2" && C.ch[0].m === "ov" && !C.ch[0].ch, "＋ Kanaal: het laatste bord wordt kanaal 1");
-  await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("hs_tv")); c.ch.push({ k: "hs", hs: "s25", n: "Turnhout", m: "pq", t: "1", l: "nl" }); localStorage.setItem("hs_tv", JSON.stringify(c)); }); await p.reload(); await p.waitForSelector("[data-chi]");
-  ok(await p.locator("[data-chi]").count() === 2 && /Turnhout/.test(await p.textContent('[data-chi="1"]')), "twee kanalen in Jouw kanalen");
+  await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("hs_tv")); c.ch.push({ k: "hs", hs: "s2", n: "Rutledge Centraal", m: "wk", l: "nl" }); localStorage.setItem("hs_tv", JSON.stringify(c)); }); await p.reload(); await p.waitForSelector("[data-chi]");
+  ok(await p.locator("[data-chi]").count() === 2 && /Winkelscherm/.test(await p.textContent('[data-chi="1"]')), "twee kanalen in Jouw kanalen (2 = Winkelscherm)");
   /* Indeling */
   if (process.env.SHOTS) await p.screenshot({ path: "/tmp/tv-menu.png" });
   await p.click('[data-v2="l"]'); await p.waitForSelector("[data-lz]");
   ok(await p.evaluate(() => HSTv.view()) === "l" && /Wat wil je zien/.test(await p.textContent("#vl h1")), "Indeling: Wat wil je zien?");
-  await p.click('[data-lz="zb"]'); await p.click('[data-lz="sto"]'); await p.click('[data-lz="band"]'); await p.click('[data-lv="bw=b"]'); await p.click('[data-lv="leeg=n"]'); await p.click('[data-lv="nx=s25"]');
+  ok(await p.locator('[data-lz="zb"][aria-pressed="true"]').count() === 1 && await p.locator('[data-lz="band"][aria-pressed="true"]').count() === 1, "standaard: zijbalk en band aan (voor het Winkelscherm)");
+  ok(/alleen op het Winkelscherm/.test(await p.textContent("#vl")), "uitleg: zijbalk en band alleen op het Winkelscherm");
+  await p.click('[data-lz="sto"]'); await p.click('[data-lv="bw=b"]'); await p.click('[data-lv="leeg=n"]');
+  await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("hs_tv")); c.ch.push({ k: "hs", hs: "s25", n: "Turnhout", m: "pq", t: "1", l: "nl" }); localStorage.setItem("hs_tv", JSON.stringify(c)); HSTv.show("l"); });
+  await p.click('[data-lv="nx=s25"]');
   C = await p.evaluate(() => JSON.parse(localStorage.getItem("hs_tv")));
   ok(C.lay.zb === 1 && C.lay.sto === 1 && C.lay.band === 1 && C.lay.bw === "b" && C.lay.leeg === "n" && C.lay.nx === "s25", "schakelaars en keuzes bewaard (zijbalk, storingen, band, allebei, volgende trein vanaf Turnhout)");
   if (process.env.SHOTS) await p.screenshot({ path: "/tmp/tv-indeling.png" });
@@ -66,18 +70,20 @@ const NWS = { ok: true, list: [{ id: "n1", s: "pers", d: "2026-12-28", top: 1, n
   await k("Escape");
   /* kanaal 2 met de cijfertoets */
   await k("2"); await p.waitForURL(/hs_reisinformatie\.html/);
-  let u = new URL(p.url()); ok(u.searchParams.get("hs") === "s25" && u.searchParams.get("m") === "pq" && u.searchParams.get("ch") === "2" && u.searchParams.get("tv") === "1", "toets 2: kanaal 2 (Turnhout, perronbord)");
+  let u = new URL(p.url()); ok(u.searchParams.get("hs") === "s2" && u.searchParams.get("m") === "wk" && u.searchParams.get("ch") === "2" && u.searchParams.get("tv") === "1", "toets 2: kanaal 2 (Winkelscherm Rutledge)");
+  await p.waitForSelector("#wk .wr"); ok(await p.locator("#wk .wr").count() >= 3, "Winkelscherm: lijst met vertrekken");
   await p.waitForSelector("#tvz"); await p.waitForFunction(() => document.getElementById("tvb") && !document.getElementById("tvb").hidden);
   const L = await p.evaluate(() => { const z = document.getElementById("tvz").getBoundingClientRect(), b = document.getElementById("tvb").getBoundingClientRect(), s = document.getElementById("stage").getBoundingClientRect(); return { zl: z.left, zw: z.width, bt: b.top, sr: s.right, sb: s.bottom, vw: innerWidth, vh: innerHeight, txt: document.getElementById("tvz").textContent, band: document.getElementById("tvb").textContent }; });
-  if (process.env.SHOTS) { await p.waitForTimeout(1500); await p.screenshot({ path: "/tmp/tv-bord.png" }); }
+  if (process.env.SHOTS) { await p.waitForTimeout(1500); await p.screenshot({ path: "/tmp/tv-winkel.png" }); }
   ok(L.zl > L.vw / 2 && L.zw > 150, "zijbalk rechts (" + Math.round(L.zw) + " px)");
   ok(L.sr <= L.zl + 1 && L.sb <= L.bt + 1, "het bord past naast de zijbalk en boven de band");
   ok(/\d\d:\d\d/.test(L.txt) && /Werkzaamheden Rutledge/.test(L.txt), "zijbalk: klok en storingen");
-  ok(/Vanaf Turnhout/.test(L.txt) === false, "geen ‘volgende trein’ vanaf hetzelfde station");
+  await p.waitForSelector("#tvz .nx"); ok(/Vanaf Turnhout/.test(await p.textContent("#tvz")), "zijbalk: volgende treinen vanaf Turnhout");
   ok(/LET OP|NIEUWS/.test(L.band), "band onderaan: " + L.band.slice(0, 50));
-  await k("PageUp"); await p.waitForURL(/ch=1/); u = new URL(p.url());
-  ok(u.searchParams.get("hs") === "s2" && u.searchParams.get("m") === "ov", "CH+ : van kanaal 2 rond naar kanaal 1 (Rutledge)");
-  await p.waitForSelector("#tvz .nx"); if (process.env.SHOTS) { await p.waitForTimeout(1500); await p.screenshot({ path: "/tmp/tv-bord2.png" }); } ok(/Vanaf Turnhout/.test(await p.textContent("#tvz")), "zijbalk: volgende treinen vanaf Turnhout");
+  await k("PageDown"); await p.waitForURL(/ch=1/); u = new URL(p.url());
+  ok(u.searchParams.get("hs") === "s2" && u.searchParams.get("m") === "ov", "CH− : van kanaal 2 naar kanaal 1 (Rutledge, vertrekbord)");
+  await p.waitForTimeout(1500); ok(await p.locator("#tvz").count() === 0 && await p.locator("#tvb").count() === 0 && await p.evaluate(() => !window.HSFitBox), "gewoon reizigersbord: geen zijbalk en geen band");
+  await k("2"); await p.waitForURL(/ch=2/); await p.waitForSelector("#tvz");
   /* links, geen band als er niets is */
   await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("hs_tv")); c.lay.kant = "l"; c.lay.bw = "n"; c.lay.leeg = "h"; c.lay.nws = 0; localStorage.setItem("hs_tv", JSON.stringify(c)); });
   NWS.list = []; await p.reload(); await p.waitForSelector("#tvz"); await p.waitForTimeout(600);

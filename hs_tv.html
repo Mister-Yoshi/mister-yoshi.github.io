@@ -32,6 +32,7 @@ body{background:radial-gradient(120% 90% at 30% 0%,#14234a,var(--bg) 70%);color:
 .mini.pq{background:#0a1230}.mini.pq .c{position:absolute;left:.5rem;top:.5rem;width:45%;height:62%;background:#eef1fa;border-radius:.3rem}.mini.pq .b{position:absolute;left:.5rem;right:.5rem;bottom:.4rem;height:1rem;background:#1f43b8;border-radius:.2rem}
 .mini.in{display:flex;align-items:center;padding-left:1rem;border-left:.4rem solid var(--blue)}.mini.in i{width:70%;background:#cfd8ea}
 .mini.hb{background:#060607;padding:.6rem .5rem}.mini.hb i{height:.6rem;margin-bottom:.4rem;border-radius:.1rem;background:linear-gradient(90deg,#ffd01c 0 12%,#341510 12% 14%,#ffd01c 14% 50%,#341510 50% 64%,#123018 64% 77%,#4a1010 77%)}.mini.hb i:nth-child(2){background:linear-gradient(90deg,#ffd01c 0 12%,#341510 12% 14%,#ffd01c 14% 38%,#341510 38% 64%,#123018 64% 77%,#4a1010 77% 80%,#ff4b2b 80% 95%,#4a1010 95%)}
+.mini.wk{padding:0;display:block}.mini.wk .l{position:absolute;left:.4rem;top:.4rem;width:62%}.mini.wk .l i{display:block;height:.55rem;margin-bottom:.35rem;border-radius:.1rem;background:linear-gradient(90deg,#cfd8ea 0 75%,transparent 75% 86%,#ffc917 86%)}.mini.wk .z{position:absolute;right:0;top:0;bottom:1.1rem;width:30%;background:#14244f;padding:.3rem}.mini.wk .z b{display:block;font:800 .8rem 'IBM Plex Mono',monospace;color:#fff}.mini.wk .z i{display:block;height:.6rem;margin-top:.3rem;border-radius:.1rem;background:#2c3963}.mini.wk .k{position:absolute;left:0;right:0;bottom:0;height:1.1rem;background:#ffc917}
 .mini.dm{background:#000;display:flex;align-items:center;justify-content:center;font:700 1.3rem 'IBM Plex Mono',monospace;color:#ffb020;letter-spacing:.1em}
 .row{display:flex;gap:.7rem;margin-top:1.1rem;align-items:center;flex-wrap:wrap}
 .ch{font:700 1.3rem Outfit,sans-serif;padding:.55rem 1.2rem;border-radius:99rem;background:rgba(255,255,255,.07);color:var(--ink);border:.15rem solid transparent}
@@ -82,7 +83,7 @@ body{background:radial-gradient(120% 90% at 30% 0%,#14234a,var(--bg) 70%);color:
 </div>
 <script src="hs.js"></script>
 <script src="hs-net.js?v=20261225a"></script>
-<script src="hs-tvapp.js?v=20261229a"></script>
+<script src="hs-tvapp.js?v=20261229b"></script>
 <script>
 (function(){
 "use strict";
@@ -98,11 +99,11 @@ function url(){var q=C.k==="ns"?new URLSearchParams({s:C.ns,n:C.nsn,m:C.m,l:C.l=
 if(P.get("boot")==="1"&&C.auto&&selId()){location.replace(url());return}
 /* één taal tegelijk: de taal van het bord, of die van de site */
 function ul(){if(/^(nl|fr|de)$/.test(C.l))return C.l;try{return HS.langCode()}catch(e){return "nl"}}
-var TX={nl:{tt:"Reisinformatie op tv",st:"Station",bd:"Bord",ov:["Vertrekbord","alle vertrekken"],pq:["Perronbord","één spoor"],in:["Informatiebord","berichten"],dm:["Dotmatrix","klein station"],hb:["Halbord","groot station"],
+var TX={nl:{tt:"Reisinformatie op tv",st:"Station",bd:"Bord",ov:["Vertrekbord","alle vertrekken"],pq:["Perronbord","één spoor"],in:["Informatiebord","berichten"],dm:["Dotmatrix","klein station"],hb:["Halbord","groot station"],wk:["Winkelscherm","bord, klok en nieuws"],
   w:"Gewest",hk:["Uitvoering","Led","Klapbord"],pu:"▲ Vorige stations",pd:"▼ Meer stations",au:"Automatisch starten",go:"Start",sp:"Spoor",ld:"Laden…",no:"HS Net niet bereikbaar. Opnieuw over 30 s.",nons:"NS-stations niet bereikbaar. Opnieuw over 30 s.",hint:"◀ ▲ ▼ ▶ kiezen · OK bevestigen · ↩ terug"},
- fr:{tt:"Information voyageurs à la télé",st:"Gare",bd:"Écran",ov:["Départs","tous les départs"],pq:["Écran de quai","une voie"],in:["Information","messages"],dm:["Matrice","petite gare"],hb:["Grand tableau","grande gare"],
+ fr:{tt:"Information voyageurs à la télé",st:"Gare",bd:"Écran",ov:["Départs","tous les départs"],pq:["Écran de quai","une voie"],in:["Information","messages"],dm:["Matrice","petite gare"],hb:["Grand tableau","grande gare"],wk:["Écran boutique","départs, heure et actus"],
   w:"Région",hk:["Version","LED","Palettes"],pu:"▲ Gares précédentes",pd:"▼ Plus de gares",au:"Démarrage automatique",go:"Démarrer",sp:"Voie",ld:"Chargement…",no:"Réseau CFH injoignable. Nouvel essai dans 30 s.",nons:"Gares NS injoignables. Nouvel essai dans 30 s.",hint:"◀ ▲ ▼ ▶ choisir · OK valider · ↩ retour"},
- de:{tt:"Reiseinformation im Fernsehen",st:"Bahnhof",bd:"Anzeige",ov:["Abfahrten","alle Abfahrten"],pq:["Bahnsteiganzeige","ein Gleis"],in:["Informationsanzeige","Meldungen"],dm:["Punktmatrix","kleiner Bahnhof"],hb:["Hallenanzeige","großer Bahnhof"],
+ de:{tt:"Reiseinformation im Fernsehen",st:"Bahnhof",bd:"Anzeige",ov:["Abfahrten","alle Abfahrten"],pq:["Bahnsteiganzeige","ein Gleis"],in:["Informationsanzeige","Meldungen"],dm:["Punktmatrix","kleiner Bahnhof"],hb:["Hallenanzeige","großer Bahnhof"],wk:["Ladenanzeige","Abfahrten, Uhr und Aktuelles"],
   w:"Region",hk:["Ausführung","LED","Fallblatt"],pu:"▲ Vorherige Bahnhöfe",pd:"▼ Weitere Bahnhöfe",au:"Automatisch starten",go:"Start",sp:"Gleis",ld:"Laden…",no:"HE-Netz nicht erreichbar. Neuer Versuch in 30 s.",nons:"NS-Bahnhöfe nicht erreichbar. Neuer Versuch in 30 s.",hint:"◀ ▲ ▼ ▶ wählen · OK bestätigen · ↩ zurück"}};
 function T(){return TX[ul()]}
 var ST=[],NSL=null,NSP=null,FOC=null;function LST(){return C.k==="ns"?(NSL||[]):ST}
@@ -126,7 +127,7 @@ function draw(){
     var all=Math.max(1,Math.floor(H/rh)),per=SL.length<=all?SL.length:Math.max(1,Math.floor((H-2*bh)/rh)),np=Math.max(1,Math.ceil(SL.length/per));
     if(PGK!==AB+C.k){PGK=AB+C.k;var si=SL.findIndex(function(s){return s.id===SID});PG=si>=0?Math.floor(si/per):0}PG=Math.max(0,Math.min(PG,np-1));
     ul0.innerHTML=(PG>0?'<li class="pg" data-nav data-pg="-1">'+esc(x.pu)+'<span>'+PG+'/'+np+'</span></li>':"")+SL.slice(PG*per,PG*per+per).map(li).join("")+(PG<np-1?'<li class="pg" data-nav data-pg="1">'+esc(x.pd)+'<span>'+(PG+2)+'/'+np+'</span></li>':"");ul0.dataset.np=String(np)}
-  var M=[["ov",'<div class="mini"><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i></div>'],["pq",'<div class="mini pq"><span class="c"></span><span class="b"></span></div>'],["in",'<div class="mini in"><i></i></div>'],["dm",'<div class="mini dm">20:00 ▸</div>'],["hb",'<div class="mini hb"><i></i><i></i><i></i><i></i></div>']];
+  var M=[["ov",'<div class="mini"><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i><i></i><i class="r"></i><i class="w"></i></div>'],["pq",'<div class="mini pq"><span class="c"></span><span class="b"></span></div>'],["in",'<div class="mini in"><i></i></div>'],["dm",'<div class="mini dm">20:00 ▸</div>'],["hb",'<div class="mini hb"><i></i><i></i><i></i><i></i></div>'],["wk",'<div class="mini wk"><span class="l"><i></i><i></i><i></i><i></i></span><span class="z"><b>14:13</b><i></i><i></i></span><span class="k"></span></div>']];
   $("bd").innerHTML=M.map(function(m){return '<button type="button" class="tile" data-nav data-m="'+m[0]+'" aria-pressed="'+(C.m===m[0])+'">'+m[1]+esc(x[m[0]][0])+'<small>'+esc(x[m[0]][1])+'</small></button>'}).join("");
   /* perronbord: welk spoor (zoals het station in HS Net heeft) */
   var s=C.k==="hs"&&C.hs&&window.HS&&HS.net.st(C.hs),n=s?Math.max(1,Math.min(16,+s.sp||2)):0,tr=$("trk");
@@ -223,7 +224,7 @@ function L3a(a){return W(a[0],a[1],a[2])}
 function drawLay(){var X=G(),L=X.lay,tg=function(z){return '<button type="button" class="tg" data-nav data-lz="'+z[0]+'" aria-pressed="'+!!L[z[0]]+'"><span>'+esc(L3a(z[1]))+(z[2]?'<small>'+esc(L3a(z[2]))+'</small>':"")+'</span><span class="sw"></span></button>'};
   var chp=function(k,opts){return '<div class="row">'+opts.map(function(o){return '<button type="button" class="ch" data-nav data-lv="'+k+'='+o[0]+'" aria-pressed="'+(String(L[k])===o[0])+'">'+esc(o[1])+'</button>'}).join("")+'</div>'};
   var hsSt=X.ch.filter(function(b){return b.k!=="ns"&&b.hs}).reduce(function(a,b){if(!a.some(function(y){return y[0]===b.hs}))a.push([b.hs,b.n||b.hs]);return a},[]);if(C.k!=="ns"&&C.hs&&!hsSt.some(function(y){return y[0]===C.hs}))hsSt.unshift([C.hs,C.n||C.hs]);
-  $("vl").innerHTML=head(W("Wat wil je zien?","Que veux-tu voir ?","Was möchtest du sehen?"))+'<div class="lc2"><div><div class="lab">'+esc(W("Zijbalk","Barre latérale","Seitenleiste"))+'</div>'+tg(LZ[0])+tg(LZ[1])+tg(LZ[2])+tg(LZ[3])+
+  $("vl").innerHTML=head(W("Wat wil je zien?","Que veux-tu voir ?","Was möchtest du sehen?"))+'<p class="lab" style="margin:-.6rem 0 1.2rem">'+esc(W("Zijbalk en band staan alleen op het Winkelscherm; de nachtstand geldt voor alle borden.","Barre et bandeau seulement sur l’écran boutique ; le mode nuit vaut pour tous les écrans.","Leiste und Band nur auf der Ladenanzeige; der Nachtmodus gilt für alle Anzeigen."))+'</p><div class="lc2"><div><div class="lab">'+esc(W("Zijbalk","Barre latérale","Seitenleiste"))+'</div>'+tg(LZ[0])+tg(LZ[1])+tg(LZ[2])+tg(LZ[3])+
     '<div class="lab" style="margin-top:1rem">'+esc(W("Volgende trein vanaf","Prochain train depuis","Nächster Zug ab"))+'</div>'+chp("nx",[["",W("Uit","Non","Aus")]].concat(hsSt.slice(0,4)))+'</div>'+
     '<div>'+tg(LZ[4])+'<div class="lab">'+esc(W("Op de band","Sur le bandeau","Auf dem Band"))+'</div>'+chp("bw",[["s",W("Storingen en werkzaamheden","Perturbations et travaux","Störungen und Bauarbeiten")],["n",W("HS Nieuws","Actualités","Aktuell")],["b",W("Allebei","Les deux","Beides")]])+
     '<div class="lab">'+esc(W("Als er niets is","S’il n’y a rien","Wenn nichts ist"))+'</div>'+chp("leeg",[["h",W("Band verbergen","Masquer","Ausblenden")],["n",W("“HS rijdt normaal”","« La CFH circule »","„HE fährt normal“")]])+

@@ -24,8 +24,9 @@
     "@media (prefers-reduced-motion:reduce){#tvb .tx{transition:none}}";
   document.head.appendChild(css);
   var Z = null, B = null, N = null;
-  if (L.zb && (L.klok || L.nws || L.sto || L.nx)) { Z = document.createElement("aside"); Z.id = "tvz"; Z.className = "notr"; Z.style[L.kant === "l" ? "left" : "right"] = "0"; Z.style[L.kant === "l" ? "borderRightWidth" : "borderLeftWidth"] = ".15vw"; document.body.appendChild(Z); }
-  if (L.band) { B = document.createElement("div"); B.id = "tvb"; B.className = "notr"; B.hidden = true; B.innerHTML = '<span class="lo"></span><span class="tx"></span><span class="nr"></span>'; document.body.appendChild(B); }
+  var WK = P.get("m") === "wk"; /* zijbalk en band alleen op het Winkelscherm, niet op de gewone reizigersborden */
+  if (WK && L.zb && (L.klok || L.nws || L.sto || L.nx)) { Z = document.createElement("aside"); Z.id = "tvz"; Z.className = "notr"; Z.style[L.kant === "l" ? "left" : "right"] = "0"; Z.style[L.kant === "l" ? "borderRightWidth" : "borderLeftWidth"] = ".15vw"; document.body.appendChild(Z); }
+  if (WK && L.band) { B = document.createElement("div"); B.id = "tvb"; B.className = "notr"; B.hidden = true; B.innerHTML = '<span class="lo"></span><span class="tx"></span><span class="nr"></span>'; document.body.appendChild(B); }
   function box() {
     var w = innerWidth, h = innerHeight, zw = Z ? Z.offsetWidth : 0, bh = B && !B.hidden ? B.offsetHeight : 0;
     if (Z) Z.style.bottom = bh + "px";
