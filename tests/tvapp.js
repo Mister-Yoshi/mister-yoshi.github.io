@@ -90,6 +90,10 @@ const NWS = { ok: true, list: [{ id: "n1", s: "pers", d: "2026-12-28", top: 1, n
   const L2 = await p.evaluate(() => ({ zl: document.getElementById("tvz").getBoundingClientRect().left, sl: document.getElementById("stage").getBoundingClientRect().left, zr: document.getElementById("tvz").getBoundingClientRect().right, bh: document.getElementById("tvb").hidden }));
   ok(L2.zl === 0 && L2.sl >= L2.zr - 1, "zijbalk links, bord ernaast");
   ok(L2.bh === true, "band met alleen nieuws en geen nieuws: verborgen");
+  /* oude opgeslagen indeling (van vóór het Winkelscherm, zijbalk/band uit): op het Winkelscherm toch aan */
+  await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("hs_tv")); c.lay = { zb: 0, band: 0, klok: 1, nws: 1 }; localStorage.setItem("hs_tv", JSON.stringify(c)); });
+  await p.reload(); await p.waitForSelector("#tvz", { timeout: 8000 }).catch(() => {}); ok(await p.locator("#tvz").count() === 1, "oude indeling zonder versie: zijbalk op het Winkelscherm toch aan");
+  ok(await p.locator("#wk .wd small").count() >= 1, "treinnummers bij de soort trein");
   /* nachtstand */
   await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("hs_tv")); c.lay = { zb: 0, band: 0, nacht: 1 }; localStorage.setItem("hs_tv", JSON.stringify(c)); });
   const night = await browser.newContext({ viewport: { width: 960, height: 540 } }); await night.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: /hsnet=/.test(r.request().url()) ? JSON.stringify({ ok: true, net: NET }) : "{}" }));
