@@ -504,6 +504,22 @@
   function txNs(R) {
     var A = nsFind(R.a), B = nsFind(R.b);
     if (!A || !B) { var hA = stFind(R.a), hB = stFind(R.b); if (hA && hB) return Promise.resolve(txHs(R, hA, hB)); R.st = "no"; R.why = W((A ? R.b : R.a) + " staat niet in de NS-stationslijst.", (A ? R.b : R.a) + " n’est pas dans la liste des gares NS."); return Promise.resolve(); }
+    return txNsPlan(R, A, B).then(function (hit) { if (hit) return; return txNsDep(R, A, B); });
+  }
+  /* NS-reisplanner (?from&to&dateTime): één vraag per regel, werkt ook dagen vooruit. Alleen een rechtstreekse trein die rond jouw tijden vertrekt en aankomt. */
+  function txNsPlan(R, A, B) {
+    return txJ("?from=" + encodeURIComponent(A.c) + "&to=" + encodeURIComponent(B.c) + "&dateTime=" + encodeURIComponent(nsIso(R.t0 - 2 * 6e4))).then(function (j) {
+      var seen = {}, O = [];
+      ((j && j.trips) || []).forEach(function (t) { (t.legs || []).filter(function (l) { return !l.walk && l.p; }).forEach(function (l) {
+        var t0 = nsT(l.o && l.o.pt), t1 = nsT(l.d && l.d.pt); if (!(Math.abs(t0 - R.t0) <= 2 * 6e4 && Math.abs(t1 - R.t1) <= 5 * 6e4)) return;
+        if (!txEq(l.o.n, A.n) || !txEq(l.d.n, B.n)) return; var k = l.p.nr + "|" + t0; if (seen[k]) return; seen[k] = 1;
+        O.push({ lab: ((l.p.n || l.p.c) + " " + l.p.nr).trim() + (l.o.ptr ? " · " + W("spoor ", "voie ") + l.o.ptr : ""), it: { k: "ns", nr: String(l.p.nr || ""), c: R.code || l.p.c || l.p.n || "", op: "NS", a: "NS:" + A.c, an: A.n, anf: A.n, b: "NS:" + B.c, bn: B.n, bnf: B.n, t0: t0, t1: t1, sp: l.o.ptr || "", sp2: l.d.ptr || "" }, x: l.x }); }); });
+      if (!O.length) { R.nsPlanWhy = j && j.trips ? "planner: geen rechtstreekse trein" : "planner: geen data"; return false; }
+      R.opts = O; R.ch = 0; R.st = O.length > 1 ? "kies" : "ok"; return true;
+    }).catch(function () { R.nsPlanWhy = "planner: geen verbinding"; return false; });
+  }
+  /* terugval binnen NS: vertrekken op het station rond de tijd, dan per trein de rit (?station + ?journey) */
+  function txNsDep(R, A, B) {
     return txJ("?station=" + encodeURIComponent(A.c) + "&n=30&stock=0&dateTime=" + encodeURIComponent(nsIso(R.t0 - 3 * 6e4))).then(function (j) {
       var D = j && j.payload && j.payload.departures; if (!Array.isArray(D)) { R.st = "no"; R.why = W("Geen live data van NS.", "Pas de données NS en direct."); return; }
       var C = D.map(function (d) { var p = d.product || {}; return { ns: 1, st: A, pt: nsT(d.plannedDateTime), nr: String(p.number || ""), ln: p.lineNumber || p.categoryCode || "", cat: p.shortCategoryName || p.categoryCode || "", op: p.operatorName || "NS", dest: d.direction || "", tr: d.plannedTrack || "", x: !!d.cancelled }; })

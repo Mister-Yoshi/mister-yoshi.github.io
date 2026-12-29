@@ -40,6 +40,10 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   const SEEN = [];
   const fake = (u) => { const q = new URL(u).searchParams; SEEN.push(u.slice(u.indexOf("?")));
     if (q.has("stations")) return { stations: STN };
+    if (q.has("from") && q.has("to")) return { trips: q.get("from") === "ASN" && q.get("to") === "MP" ? [
+      { legs: [{ o: { n: "Assen", pt: T(9, 52), ptr: "3" }, d: { n: "Meppel", pt: T(10, 21), ptr: "2" }, p: { c: "SPR", n: "Sprinter", nr: "8812" } }] },
+      { legs: [{ o: { n: "Assen", pt: T(9, 52), ptr: "3" }, d: { n: "Meppel", pt: T(10, 21), ptr: "2" }, p: { c: "SPR", n: "Sprinter", nr: "8812" } }, { walk: true, o: { n: "Meppel" }, d: { n: "Meppel" } }] },
+      { legs: [{ o: { n: "Assen", pt: T(10, 22), ptr: "3" }, d: { n: "Meppel", pt: T(10, 51), ptr: "2" }, p: { c: "SPR", n: "Sprinter", nr: "8816" } }] }] : [] };
     if (q.has("station")) return { payload: { departures: DEP[q.get("station")] || [] } };
     if (q.has("journey")) return { stops: JRN[q.get("journey")] || [] };
     if (q.has("bushalte")) return /groningen/i.test(q.get("bushalte")) ? { stops: [{ id: "stG", n: "Groningen", a: "Groningen" }] } : { stops: [{ id: "stS", n: "Sneek, Busstation", a: "Sneek" }] };
@@ -73,7 +77,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(rows.length === 6, "zes regels gelezen");
   ok(/ok/.test(rows[5].c) && /20:48–21:26/.test(rows[5].t) && /Groningen → Delfzijl\b/.test(rows[5].t) && !/Delfzijl West/.test(rows[5].t) && /RS6 37588/.test(rows[5].t), "Groningen → Delfzijl: tot Delfzijl, niet Delfzijl West (en de trein die alleen tot Delfzijl West gaat valt af)");
   ok(/\(NS: .*Delfzijl/.test(rows[5].t), "bij een Transitous-rit staat waarom NS hem niet vond");
-  ok(/ok/.test(rows[0].c) && /S61 8812/.test(rows[0].t) && /09:52–10:21/.test(rows[0].t), "S61 Assen → Meppel gevonden: Sprinter 8812 (de IC zonder stop in Meppel valt af)");
+  ok(/ok/.test(rows[0].c) && /S61/.test(rows[0].t) && /Sprinter 8812/.test(rows[0].t) && /spoor 3/.test(rows[0].t) && /09:52–10:21/.test(rows[0].t), "S61 Assen → Meppel gevonden via de NS-reisplanner: Sprinter 8812, spoor 3 (dubbel en latere trein vallen af)");
   ok(/ok/.test(rows[1].c) && /Bus 99/.test(rows[1].t) && /perron B/.test(rows[1].t) && /Harlingen, Havenplein/.test(rows[1].t), "bus 99 gevonden, lijn 98 valt af, perron B");
   ok(/ok/.test(rows[2].c) && /RE6 81234/.test(rows[2].t) && /Transitous/.test(rows[2].t) && /Groningen → Weener/.test(rows[2].t), "Weener: niet bij NS → gevonden via Transitous (RE6 81234)");
   ok(!SEEN.some((s) => /bushalte=Assen/.test(s)) && !SEEN.some((s) => /rail=1/.test(s) && /stS/.test(s)), "door NS gevonden ritten gaan niet naar Transitous");
@@ -86,7 +90,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   const L = await A.locator("#pld ol.pli").innerText();
   ok(/Meppel/.test(L) && /Harlingen, Havenplein/.test(L) && /9968/.test(L) && /Weener/.test(L), "ritten staan in de dienst (ook Weener)");
   ok(/toegevoegd/.test(await A.locator("#pld").innerText()), "melding: toegevoegd, nog opslaan");
-  ok(SEEN.some((s) => /station=ASN/.test(s)) && SEEN.some((s) => /journey=8812/.test(s)) && SEEN.some((s) => /btmdep=stS/.test(s)) && SEEN.some((s) => /bustrip=trip99/.test(s)), "echte bronnen gevraagd: NS-vertrekken, NS-rit, busvertrekken, busrit");
+  ok(SEEN.some((s) => /from=ASN&to=MP/.test(s)) && !SEEN.some((s) => /station=ASN/.test(s)) && SEEN.some((s) => /station=GN/.test(s)) && SEEN.some((s) => /btmdep=stS/.test(s)) && SEEN.some((s) => /bustrip=trip99/.test(s)), "bronnen: NS-reisplanner eerst, NS-vertrekken alleen als de planner niets vindt, busvertrekken, busrit");
   await A.click("#pld [data-save]"); await A.waitForTimeout(1500);
   const lst = await (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify({ op: "list", d: DAY, token: ADM }) }), env, wctx)).json();
   const v = (lst.list || []).filter((x) => x.pid === "HS-102")[0], it = (v && v.items) || [];
