@@ -12,13 +12,13 @@
   var lang = pickLang();
   var W = function (nl, fr, de) { return lang === "fr" ? fr : lang === "de" ? de : nl; }, esc = A.esc;
   var css = document.createElement("style");
-  css.textContent = "#tvz{position:fixed;top:0;bottom:0;width:23vw;background:#0a1430;color:#eef3fc;font-family:Outfit,system-ui,sans-serif;padding:2.4vh 1.5vw;z-index:50;display:flex;flex-direction:column;gap:2vh;overflow:hidden;border-color:#1d2c52;border-style:solid;border-width:0}" +
+  css.textContent = "#tvz{position:fixed;top:0;bottom:0;width:22vw;background:transparent;color:#eef3fc;font-family:Outfit,system-ui,sans-serif;padding:3.6vh 1.6vw 1.6vh;z-index:50;display:flex;flex-direction:column;gap:1.8vh;overflow:hidden;border:0!important}#tvz>div{background:rgba(10,20,48,.85);border:.12vw solid #1d2c52;border-radius:1.3vw;padding:2vh 1.3vw}" +
     "#tvz .ck{font:800 5.2vw/1 'IBM Plex Mono',monospace;letter-spacing:-.04em}#tvz .dt{color:#93a3c2;font-size:1.25vw;font-weight:600;margin-top:.6vh}" +
-    "#tvz h3{font-size:.95vw;letter-spacing:.14em;text-transform:uppercase;color:#93a3c2;font-weight:800;margin:0 0 .8vh}#tvz .bx{background:#111f42;border-radius:.9vw;padding:1.2vh 1vw;border-left:.35vw solid #4d7cff}" +
+    "#tvz h3{font-size:.95vw;letter-spacing:.14em;text-transform:uppercase;color:#93a3c2;font-weight:800;margin:0 0 .8vh}#tvz .bx{padding:1vh 0;border-top:.08vw solid #1d2c52}#tvz h3+.bx{border-top:0;padding-top:0}#tvz .bx.s{border-left:.3vw solid #4d7cff;padding-left:.8vw;border-top:0;margin-bottom:.6vh}" +
     "#tvz .bx b{display:block;font-size:1.2vw;line-height:1.25;font-weight:700}#tvz .bx small{display:block;color:#9fb0cf;font-size:.95vw;margin-top:.3vh}#tvz .nx{display:flex;gap:.7vw;align-items:baseline;font-size:1.15vw;margin-bottom:.6vh}" +
     "#tvz .nx i{font:700 1.15vw 'IBM Plex Mono',monospace;font-style:normal;color:#ffc917}#tvz .nx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}#tvz .nx em{font-style:normal;color:#9fb0cf;font-size:.9vw}#tvz .nx.x span{color:#ff4136;text-decoration:line-through}" +
-    "#tvb{position:fixed;left:0;right:0;bottom:0;height:7.5vh;background:#ffc917;color:#060b18;z-index:51;display:flex;align-items:center;gap:1.4vw;padding:0 1.6vw;font-family:Outfit,system-ui,sans-serif;font-weight:800;font-size:2vw;overflow:hidden}" +
-    "#tvb .lo{background:#060b18;color:#ffc917;padding:.4vh 1vw;border-radius:.5vw;font-size:1.4vw;letter-spacing:.1em;flex:none}#tvb .tx{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .35s}#tvb .nr{font:700 1.2vw 'IBM Plex Mono',monospace;flex:none;opacity:.7}" +
+    "#tvb{position:fixed;left:1.2vw;right:1.2vw;bottom:1.8vh;height:6.6vh;border-radius:1vw;background:#ffc917;color:#060b18;z-index:51;display:flex;align-items:center;gap:1.4vw;padding:0 1.6vw;font-family:Outfit,system-ui,sans-serif;font-weight:800;font-size:2vw;overflow:hidden}" +
+    "#tvb .lo{background:#060b18;color:#ffc917;padding:.4vh 1vw;border-radius:.5vw;font-size:1.25vw;letter-spacing:.1em;flex:none}#tvb .tx{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .35s}#tvb .nr{font:700 1.2vw 'IBM Plex Mono',monospace;flex:none;opacity:.7}" +
     "#tvb.ok{background:#0c1630;color:#eef3fc}#tvb.ok .lo{background:#1fd38a;color:#060b18}#tvb.nws .lo{background:#b980ff;color:#060b18}" +
     "#tvn{position:fixed;inset:0;z-index:60;background:#020409;color:#5b6a8c;font-family:Outfit,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;transition:transform 2s}#tvn .ck{font:700 9vw/1 'IBM Plex Mono',monospace;color:#3b4867}#tvn p{font-size:1.8vw;font-weight:600}#tvn b{color:#8090b0}" +
     "@media (prefers-reduced-motion:reduce){#tvb .tx{transition:none}}";
@@ -28,7 +28,7 @@
   if (WK && L.zb && (L.klok || L.nws || L.sto || L.nx)) { Z = document.createElement("aside"); Z.id = "tvz"; Z.className = "notr"; Z.style[L.kant === "l" ? "left" : "right"] = "0"; Z.style[L.kant === "l" ? "borderRightWidth" : "borderLeftWidth"] = ".15vw"; document.body.appendChild(Z); }
   if (WK && L.band) { B = document.createElement("div"); B.id = "tvb"; B.className = "notr"; B.hidden = true; B.innerHTML = '<span class="lo"></span><span class="tx"></span><span class="nr"></span>'; document.body.appendChild(B); }
   function box() {
-    var w = innerWidth, h = innerHeight, zw = Z ? Z.offsetWidth : 0, bh = B && !B.hidden ? B.offsetHeight : 0;
+    var w = innerWidth, h = innerHeight, zw = Z ? Z.offsetWidth : 0, bh = B && !B.hidden ? Math.max(0, innerHeight - B.getBoundingClientRect().top) + 8 : 0;
     if (Z) Z.style.bottom = bh + "px";
     var hi = document.getElementById("tvh"); if (hi) hi.style.bottom = "calc(2vw + " + bh + "px)"; if (hi && Z && L.kant !== "l") hi.style.right = "calc(2vw + " + zw + "px)";
     try { if (zw || bh) document.body.style.background = getComputedStyle(document.getElementById("stage")).backgroundColor; } catch (e) {}
@@ -46,8 +46,8 @@
   function drawZ() {
     if (!Z) return; var d = new Date(), h = "";
     if (L.klok) h += '<div><div class="ck">' + A.hhmm(d) + '</div><div class="dt">' + esc(fmtD(d)) + "</div></div>";
-    if (L.sto) { var S = sto(); h += "<div><h3>" + esc(W("Storingen", "Perturbations", "Störungen")) + "</h3>" + (S.length ? S.slice(0, 2).map(function (x) { return '<div class="bx" style="border-left-color:' + A.col(x.s) + '"><b>' + esc(x.k) + "</b><small>" + esc(A.lab(x.s, lang)) + "</small></div>"; }).join("") : '<div class="bx" style="border-left-color:#1fd38a"><b>' + esc(W("HS rijdt normaal", "La CFH circule normalement", "HE fährt normal")) + "</b></div>") + "</div>"; }
-    if (L.nws) { var Nn = nws(); if (Nn.length) h += "<div><h3>" + esc(W("HS Nieuws", "Actualités CFH", "HE Aktuell")) + "</h3>" + Nn.slice(0, 2).map(function (x) { return '<div class="bx" style="border-left-color:#b980ff"><b>' + esc(x.k) + "</b><small>" + esc(new Date(x.a).toLocaleDateString(W("nl-NL", "fr-BE", "de-DE"), { day: "numeric", month: "long" })) + "</small></div>"; }).join("") + "</div>"; }
+    if (L.sto) { var S = sto(); h += "<div><h3>" + esc(W("Storingen", "Perturbations", "Störungen")) + "</h3>" + (S.length ? S.slice(0, 2).map(function (x) { return '<div class="bx s" style="border-left-color:' + A.col(x.s) + '"><b>' + esc(x.k) + "</b><small>" + esc(A.lab(x.s, lang)) + "</small></div>"; }).join("") : '<div class="bx s" style="border-left-color:#1fd38a"><b>' + esc(W("HS rijdt normaal", "La CFH circule normalement", "HE fährt normal")) + "</b></div>") + "</div>"; }
+    if (L.nws) { var Nn = nws(); if (Nn.length) h += "<div><h3>" + esc(W("HS Nieuws", "Actualités CFH", "HE Aktuell")) + "</h3>" + Nn.slice(0, 2).map(function (x) { return '<div class="bx"><b>' + esc(x.k) + "</b><small>" + esc(new Date(x.a).toLocaleDateString(W("nl-NL", "fr-BE", "de-DE"), { day: "numeric", month: "long" })) + "</small></div>"; }).join("") + "</div>"; }
     if (L.nx && L.nx !== hs) { var D = deps(L.nx, 3); h += "<div><h3>" + esc(W("Vanaf ", "Depuis ", "Ab ") + stName(L.nx)) + "</h3>" + (D.length ? D.map(function (x) { return '<div class="nx' + (x.x ? " x" : "") + '"><i>' + A.hhmm(new Date(x.t)) + "</i><span>" + esc(stName(x.dest)) + "</span><em>" + esc(lab(x.line)) + (x.dl ? " +" + x.dl : "") + "</em></div>"; }).join("") : '<div class="nx"><span>' + esc(W("Geen treinen meer vandaag", "Plus de trains aujourd’hui", "Heute keine Züge mehr")) + "</span></div>") + "</div>"; }
     Z.innerHTML = h;
   }

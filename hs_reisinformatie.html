@@ -46,7 +46,20 @@ body:has(#dm:not(.hid)){background:#070b14}#dm .dm-case{position:relative;z-inde
 .dm-scr::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,0) 35%);pointer-events:none} /* glas */.dm-scr canvas{display:block;width:100%}
 .dm-lg{position:absolute;left:30px;bottom:20px;height:26px}.dm-br{position:absolute;left:84px;bottom:22px;font:700 18px Outfit,system-ui,sans-serif;color:rgba(230,236,248,.75)}
 .dm-nsb .dm-ns{height:24px;bottom:21px}.dm-nsb .dm-br{left:104px;color:rgba(230,236,248,.85)}.dm-nolg .dm-br{left:28px} /* NS-logo is breder dan het HS-logo */
-#wk{position:absolute;inset:0;padding:56px 64px;background:var(--bg);color:#eef3fc}#wk .wh{display:flex;justify-content:space-between;font:800 26px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#93a3c2;margin-bottom:22px}#wk .wr{display:grid;grid-template-columns:200px 1fr 110px;align-items:center;height:82px;border-bottom:2px solid rgba(160,182,235,.12)}#wk .wt{font:700 44px "IBM Plex Mono",monospace}#wk .wt em{font-style:normal;color:#ff4136;font-size:28px;margin-left:10px}#wk .wd{font:600 44px Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wk .wd b{font-weight:800}#wk .wd small{font:600 28px "IBM Plex Mono",monospace;color:#93a3c2;margin:0 14px 0 10px}#wk .wd i{font-style:normal;color:#ff4136;font-size:30px;font-weight:800}#wk .x .wt,#wk .x .wd{color:#ff4136;text-decoration:line-through}#wk .x .wd i{text-decoration:none}#wk .wp{justify-self:end;min-width:76px;text-align:center;background:#ffc917;color:#060b18;font:800 40px Outfit,sans-serif;border-radius:10px;padding:2px 14px}#wk .wp.sw{background:#fff}#wk .wn{font:600 40px Outfit,sans-serif;color:#93a3c2;margin-top:40px}#wk .tri{position:absolute;left:0;right:0;bottom:0;height:8px;display:flex}#wk .tri i{flex:1;background:#ff4136}#wk .tri i+i{background:#4d7cff}#wk .tri i+i+i{background:#a5a8ab}
+#wk{position:absolute;inset:0;padding:44px 52px;background:radial-gradient(60% 55% at 45% 40%,#11204a,var(--bg) 100%);color:#eef3fc;font-family:Outfit,sans-serif}
+#wk .wtop{display:flex;align-items:center;gap:18px;margin-bottom:26px;font-size:34px;font-weight:800;color:#cdd7ea}#wk .wtop svg,#wk .wtop img{height:36px;width:auto}
+#wk .whero{background:linear-gradient(135deg,#1f43b8,#14244f);border-radius:30px;padding:30px 38px;display:flex;justify-content:space-between;gap:30px;margin-bottom:22px;position:relative;overflow:hidden}
+#wk .whero::after{content:"";position:absolute;right:-60px;top:0;bottom:0;width:280px;background:repeating-linear-gradient(-70deg,rgba(255,255,255,.06) 0 34px,transparent 34px 68px)}
+#wk .whero .hl{min-width:0;display:flex;flex-direction:column;gap:6px}#wk .whero small{font-size:21px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#bcd0ff}
+#wk .whero b{font-size:72px;font-weight:900;letter-spacing:-.02em;line-height:1.02;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wk .whero i{font-style:normal;font-size:27px;color:#dbe3f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wk .whero .hr{text-align:right;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:8px;z-index:1;flex:none}#wk .whero .ht{font:700 70px/1 "IBM Plex Mono",monospace}#wk .whero .ht em{font-style:normal;color:#ff8a80;font-size:34px;margin-left:10px}
+#wk .whero .hm{font-size:28px;font-weight:800;color:#ffc917}#wk .whero .hp{background:#ffc917;color:#060b18;font-weight:900;font-size:44px;padding:4px 24px;border-radius:14px}#wk .whero .hp.sw{background:#fff}
+#wk .whero.x{background:linear-gradient(135deg,#7a1a1a,#2a1020)}#wk .whero.x b{text-decoration:line-through}#wk .whero.x i{color:#ffb3ad;font-weight:800}
+#wk .wr{display:grid;grid-template-columns:150px 190px 1fr 96px;align-items:center;height:72px;background:rgba(255,255,255,.04);border-radius:16px;margin-bottom:9px;padding:0 22px}
+#wk .wt{font:700 36px "IBM Plex Mono",monospace}#wk .wt em{font-style:normal;color:#ff4136;font-size:24px;margin-left:8px}#wk .wc{font-size:25px;font-weight:800;color:#93a3c2}#wk .wc small{font:500 20px "IBM Plex Mono",monospace;margin-left:8px}
+#wk .wd{font-size:36px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wk .wd i{font-style:normal;color:#ff4136;font-size:26px;font-weight:800}#wk .x .wt,#wk .x .wd{color:#ff4136}#wk .x .wd{text-decoration:line-through}#wk .x .wd i{text-decoration:none}
+#wk .wp{justify-self:end;min-width:64px;text-align:center;background:#ffc917;color:#060b18;font:900 32px Outfit,sans-serif;border-radius:10px;padding:2px 12px}#wk .wp.sw{background:#fff}
+#wk .wn{font:600 40px Outfit,sans-serif;color:#93a3c2;margin-top:40px}
 #stage{position:fixed;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0;background:var(--bg);overflow:hidden;user-select:none;font-variant-numeric:tabular-nums}
 /* ---------- informatiebord ---------- */
 #in{position:absolute;inset:0;background:radial-gradient(1200px 700px at 80% 10%,#16275e 0%,#0b1430 55%,#060b18 100%);display:flex;flex-direction:column}
@@ -986,12 +999,18 @@ setInterval(function(){if(CFG.m==="hb"&&onBoard())drawHb()},5000);
 function drawWk(){try{drawWk0()}catch(e){if(window.console)console.warn("wk",e)}}
 function drawWk0(){var E=$("wk"),now=Date.now(),H=window.HS&&HS.net,L=[],NSM=!HSM&&!OWN,F=lang!=="nl";
  if(HSM&&HSOK){try{L=hsDeps()}catch(e){L=[]}}else if(NSM&&DATA&&!nsOld()){try{L=deps()}catch(e){L=[]}}
- L=L.filter(function(d){return !d.pass&&!d.np&&new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4}).slice(0,9);
+ L=L.filter(function(d){return !d.pass&&!d.np&&new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4}).slice(0,7);
  var here=HSM&&HSST?HS.net.name(HSST,lang==="fr"):(CFG.n||CFG.s||"");
  var none=OWN?D3("Alleen voor HS- en NS-stations","Uniquement pour les gares CFH et NS","Nur für HE- und NS-Bahnhöfe"):NSM?(ERR||(DATA&&nsOld())?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):DATA?D3("Geen vertrekken","Aucun départ","Keine Abfahrten"):D3("Laden…","Chargement…","Laden…")):ERR?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):HSOK?(NIGHT?D3("Geen treinen","Pas de trains","Keine Züge"):D3("Geen vertrekken","Aucun départ","Keine Abfahrten")):D3("Laden…","Chargement…","Laden…");
- var rows=L.map(function(d){var l=d.hsl,lab=l&&H?H.lab(l,F):(d.product&&(d.product.shortCategoryName||d.product.categoryCode))||"",k=String(lab).split(" ")[0];if(lang==="de"&&k==="HST")k="TGV";var dl=delay(d),tr=d.actualTrack||d.plannedTrack||"";
-  return '<div class="wr'+(d.cancelled?" x":"")+'"><span class="wt">'+hm(new Date(d.plannedDateTime))+(dl&&!d.cancelled?'<em>+'+dl+'</em>':'')+'</span><span class="wd"><b>'+esc(k)+'</b>'+(d.product&&d.product.number?'<small>'+esc(d.product.number)+'</small>':'')+' '+esc(d.direction||"")+(d.cancelled?' <i>'+esc(D3("rijdt niet","supprimé","fällt aus"))+'</i>':'')+'</span>'+(tr&&!d.cancelled?'<span class="wp'+(d.sw?" sw":"")+'">'+esc(tr)+'</span>':'<span></span>')+'</div>'}).join("");
- var h='<div class="wh"><span>'+esc(D3("Vertrek","Départs","Abfahrt"))+(here?' · '+esc(here):'')+'</span><span>'+esc(D3("Spoor","Voie","Gleis"))+'</span></div>'+(rows||'<div class="wn">'+esc(none)+'</div>')+'<div class="tri"><i></i><i></i><i></i></div>';
+ function K(d){var l=d.hsl,lab=l&&H?H.lab(l,F):(d.product&&(d.product.shortCategoryName||d.product.categoryCode))||"",k=String(lab).split(" ")[0];return lang==="de"&&k==="HST"?"TGV":k}
+ function NR(d){return d.product&&d.product.number?String(d.product.number):""}
+ function TR(d){return d.actualTrack||d.plannedTrack||""}
+ var h='<div class="wtop">'+logoC()+'<span>'+esc(D3("Vertrek","Départs","Abfahrt"))+(here?' · '+esc(here):'')+'</span></div>';
+ if(!L.length)h+='<div class="wn">'+esc(none)+'</div>';
+ else{var d=L[0],dl=delay(d),t=new Date(d.actualDateTime||d.plannedDateTime).getTime(),mn=Math.round((t-now)/6e4),tr=TR(d),via=(d.routeStations||[]).map(function(r){return r.mediumName}).filter(function(n){return n&&n!==d.direction}).slice(0,3);
+  h+='<div class="whero'+(d.cancelled?" x":"")+'"><div class="hl"><small>'+esc(D3("Volgende trein","Prochain train","Nächster Zug"))+' · '+esc(K(d))+(NR(d)?" "+esc(NR(d)):"")+'</small><b>'+esc(d.direction||"")+'</b>'+(d.cancelled?'<i>'+esc(D3("Rijdt niet","Supprimé","Fällt aus"))+'</i>':via.length?'<i>'+esc(D3("via ","via ","über ")+via.join(", "))+'</i>':'')+'</div>'+
+   '<div class="hr"><span class="ht">'+hm(new Date(d.plannedDateTime))+(dl&&!d.cancelled?'<em>+'+dl+'</em>':'')+'</span>'+(d.cancelled?'':'<span class="hm">'+esc(mn<=0?D3("vertrekt nu","départ imminent","fährt jetzt ab"):D3("over "+mn+" min","dans "+mn+" min","in "+mn+" Min."))+'</span>')+(tr&&!d.cancelled?'<span class="hp'+(d.sw?" sw":"")+'">'+esc(D3("spoor ","voie ","Gleis "))+esc(tr)+'</span>':'')+'</div></div>';
+  h+=L.slice(1,7).map(function(d){var dl=delay(d),tr=TR(d);return '<div class="wr'+(d.cancelled?" x":"")+'"><span class="wt">'+hm(new Date(d.plannedDateTime))+(dl&&!d.cancelled?'<em>+'+dl+'</em>':'')+'</span><span class="wc">'+esc(K(d))+(NR(d)?'<small>'+esc(NR(d))+'</small>':'')+'</span><span class="wd">'+esc(d.direction||"")+(d.cancelled?' <i>'+esc(D3("rijdt niet","supprimé","fällt aus"))+'</i>':'')+'</span>'+(tr&&!d.cancelled?'<span class="wp'+(d.sw?" sw":"")+'">'+esc(tr)+'</span>':'<span></span>')+'</div>'}).join("")}
  if(E.dataset.h===h)return;E.dataset.h=h;E.innerHTML=h}
 setInterval(function(){if(CFG.m==="wk"&&onBoard())drawWk()},5000);
 function draw(){setTimeout(prDep,0);statusBar();if(CFG.m==="dm"){drawDm();return}if(CFG.m==="tb"){drawTb();return}if(CFG.m==="hb"){drawHb();return}if(CFG.m==="wk"){drawWk();return}if(CFG.m==="in")drawIn();else if(CFG.m==="pq")drawPq();else if(isPr())drawPr();else drawOv();try{nxNote()}catch(e){}fitAll();clocks();}
@@ -1190,6 +1209,6 @@ try{document.fonts.ready.then(function(){if(onBoard())draw()});document.fonts.ad
  window.HSTvBoard={go:go};
 })();
 </script>
-<script src="hs-tvbord.js?v=20261229b"></script>
+<script src="hs-tvbord.js?v=20261229c"></script>
 </body>
 </html>
