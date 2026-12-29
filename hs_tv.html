@@ -177,6 +177,7 @@ function act(e){
   if(e.hasAttribute("data-go")&&selId()){keep();if(WKM){wkOut();return}location.href=url()}}
 /* toetsen van de afstandsbediening: altijd zelf afhandelen (ook vóór de WebView), OK = Enter (DPAD_CENTER 23, ook 66) */
 addEventListener("keydown",function(e){
+  if(SS){e.preventDefault();e.stopImmediatePropagation();ssOff();return}IDLE=Date.now();
   if(e.key==="Escape"||e.key==="Backspace"||e.key==="GoBack"||e.key==="BrowserBack"){if(back()){e.preventDefault();e.stopPropagation()}return}
   if(AP&&AP.key(e)){e.preventDefault();return}
   if(V==="n"&&(e.key==="ArrowLeft"||e.key==="ArrowRight"||e.keyCode===21||e.keyCode===22)){nStep(e.key==="ArrowRight"||e.keyCode===22?1:-1);e.preventDefault();return}
@@ -284,6 +285,13 @@ function drawWk(){var w=wkGet(),ok=w&&(w.hs||w.ns),X=G(),L=X.lay,inCh=ok&&X.ch.s
    (ok&&!inCh&&X.ch.length<9?'<button type="button" class="kk s" data-nav data-wkx="ch"><span class="ic">＋</span><b>'+esc(W("Als kanaal","Comme chaîne","Als Kanal"))+'</b></button>':"")+'</div>'+
    '<div class="keys"><kbd>OK</kbd> '+esc(W("kiezen","choisir","wählen"))+' <kbd>Terug</kbd> '+esc(W("menu","menu","Menü"))+'</div>';
   var k=FOC&&document.querySelector("#vw "+FOC);if(k)focus(k);else firstFocus()}
+/* tegen inbranden in het menu: na 10 minuten zonder toets een schermbeveiliging (donker, klok die langzaam verschuift); elke toets haalt hem weg */
+var IDLE=Date.now(),SS=null;
+function ssOff(){if(SS){SS.remove();SS=null}IDLE=Date.now()}
+addEventListener("pointerdown",ssOff,true);
+setInterval(function(){if(!SS&&Date.now()-IDLE>10*6e4){SS=document.createElement("div");SS.id="ss";SS.style.cssText="position:fixed;inset:0;z-index:99;background:#020409;color:#3b4867;display:flex;align-items:center;justify-content:center";document.body.appendChild(SS)}
+  if(SS){var d=new Date();SS.innerHTML='<div style="position:absolute;left:'+(10+Math.random()*60)+'%;top:'+(10+Math.random()*65)+'%;text-align:center"><div style="font:700 7rem/1 \'IBM Plex Mono\',monospace">'+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+'</div><div style="font-size:1.6rem;font-weight:600;margin-top:.6rem">'+esc(W("Druk op een toets","Appuie sur une touche","Drücke eine Taste"))+'</div></div>'}},2e4);
+window.HSTvSS=function(){IDLE=0};
 draw();load();show(V);
 window.HSTv={state:function(){return C},url:url,move:move,show:show,view:function(){return V}};
 })();

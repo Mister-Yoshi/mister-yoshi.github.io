@@ -1203,7 +1203,11 @@ try{document.fonts.ready.then(function(){if(onBoard())draw()});document.fonts.ad
   location.replace("hs_reisinformatie.html?"+q.toString())}
  document.addEventListener("keydown",function(e){if(window.HSTVApp&&HSTVApp.key(e)){e.preventDefault();e.stopImmediatePropagation();return}if(e.keyCode===23||e.keyCode===66||e.key==="Escape"||e.key==="Backspace"||e.key==="GoBack"||e.key==="BrowserBack")Object.defineProperty(e,"key",{value:"Enter"});if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopImmediatePropagation();location.href="hs_tv.html?menu=1";return}
   if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();if(P.get("m")==="wk")return;var i=M.indexOf(P.get("m")||"ov");go(M[(i+(e.key==="ArrowRight"?1:M.length-1))%M.length])}},true);
- setInterval(function(){document.body.style.transform="translate("+(Math.round(Math.random()*8)-4)+"px,"+(Math.round(Math.random()*8)-4)+"px)"},3*6e4);
+ /* tegen inbranden: het hele beeld (ook zijbalk en band) loopt om de 2 minuten een vaste ronde van 9 standen af (±10 px), zodat
+    randen, klok en logo nooit lang op dezelfde pixels staan; met tv-dimmen kan de tv daarnaast zelf de helderheid regelen */
+ var ORB=[[0,0],[10,0],[10,10],[0,10],[-10,10],[-10,0],[-10,-10],[0,-10],[10,-10]],oi=Math.floor(Math.random()*9);
+ function orb(){oi=(oi+1)%ORB.length;document.body.style.transition=matchMedia("(prefers-reduced-motion: reduce)").matches?"":"transform 3s ease-in-out";document.body.style.transform="translate("+ORB[oi][0]+"px,"+ORB[oi][1]+"px)"}
+ orb();setInterval(orb,2*6e4);window.HSTvOrb=function(){return ORB[oi]};
  var day=new Date().getDate();setInterval(function(){var d=new Date();if(d.getHours()===4&&d.getDate()!==day)location.reload()},5*6e4);
  addEventListener("online",function(){setTimeout(function(){location.reload()},3000)});
  window.HSTvBoard={go:go};

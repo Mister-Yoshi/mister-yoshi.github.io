@@ -36,6 +36,11 @@ const NWS = { ok: true, list: [{ id: "n1", s: "pers", d: "2026-12-28", top: 1, n
   ok(C.ch.length === 1 && C.ch[0].hs === "s2" && C.ch[0].m === "ov" && !C.ch[0].ch, "＋ Kanaal: het laatste bord wordt kanaal 1");
   await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("hs_tv")); c.ch.push({ k: "hs", hs: "s2", n: "Rutledge Centraal", m: "wk", l: "nl" }); localStorage.setItem("hs_tv", JSON.stringify(c)); }); await p.reload(); await p.waitForSelector("[data-chi]");
   ok(await p.locator("[data-chi]").count() === 2 && /Winkelscherm/.test(await p.textContent('[data-chi="1"]')), "twee kanalen in Jouw kanalen (2 = Winkelscherm)");
+  /* tegen inbranden: schermbeveiliging in het menu na 10 minuten zonder toets */
+  await p.evaluate(() => HSTv && window.HSTvSS()); await p.waitForSelector("#ss", { timeout: 25000 });
+  ok(/\d\d:\d\d/.test(await p.textContent("#ss")), "menu: schermbeveiliging met klok na 10 min zonder toets");
+  const vw0 = await p.evaluate(() => HSTv.view()); await k("ArrowRight");
+  ok(await p.locator("#ss").count() === 0 && await p.evaluate(() => HSTv.view()) === vw0, "eerste toets haalt de schermbeveiliging weg (en doet verder niets)");
   /* Indeling */
   if (process.env.SHOTS) await p.screenshot({ path: "/tmp/tv-menu.png" });
   /* Winkelscherm: eigen scherm, eigen station (los van het laatste reizigersbord) */
@@ -87,6 +92,7 @@ const NWS = { ok: true, list: [{ id: "n1", s: "pers", d: "2026-12-28", top: 1, n
   await p.waitForSelector("#tvz"); await p.waitForFunction(() => document.getElementById("tvb") && !document.getElementById("tvb").hidden);
   const L = await p.evaluate(() => { const z = document.getElementById("tvz").getBoundingClientRect(), b = document.getElementById("tvb").getBoundingClientRect(), s = document.getElementById("stage").getBoundingClientRect(); return { zl: z.left, zw: z.width, bt: b.top, sr: s.right, sb: s.bottom, vw: innerWidth, vh: innerHeight, txt: document.getElementById("tvz").textContent, band: document.getElementById("tvb").textContent }; });
   if (process.env.SHOTS) { await p.waitForTimeout(1500); await p.screenshot({ path: "/tmp/tv-winkel.png" }); }
+  const o1 = await p.evaluate(() => window.HSTvOrb && HSTvOrb()); ok(Array.isArray(o1) && Math.abs(o1[0]) <= 10 && Math.abs(o1[1]) <= 10 && /translate/.test(await p.evaluate(() => document.body.style.transform)), "tegen inbranden: beeld in een vaste ronde verschoven (" + o1 + ")");
   ok(L.zl > L.vw / 2 && L.zw > 150, "zijbalk rechts (" + Math.round(L.zw) + " px)");
   ok(L.sr <= L.zl + 1 && L.sb <= L.bt + 1, "het bord past naast de zijbalk en boven de band");
   ok(/\d\d:\d\d/.test(L.txt) && /Werkzaamheden Rutledge/.test(L.txt), "zijbalk: klok en storingen");
@@ -100,7 +106,7 @@ const NWS = { ok: true, list: [{ id: "n1", s: "pers", d: "2026-12-28", top: 1, n
   await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("hs_tv")); c.lay.kant = "l"; c.lay.bw = "n"; c.lay.leeg = "h"; c.lay.nws = 0; localStorage.setItem("hs_tv", JSON.stringify(c)); });
   NWS.list = []; await p.reload(); await p.waitForSelector("#tvz"); await p.waitForTimeout(600);
   const L2 = await p.evaluate(() => ({ zl: document.getElementById("tvz").getBoundingClientRect().left, sl: document.getElementById("stage").getBoundingClientRect().left, zr: document.getElementById("tvz").getBoundingClientRect().right, bh: document.getElementById("tvb").hidden }));
-  ok(L2.zl === 0 && L2.sl >= L2.zr - 1, "zijbalk links, bord ernaast");
+  ok(Math.abs(L2.zl) <= 10 && L2.sl >= L2.zr - 1, "zijbalk links, bord ernaast");
   ok(L2.bh === true, "band met alleen nieuws en geen nieuws: verborgen");
   /* oude opgeslagen indeling (van vóór het Winkelscherm, zijbalk/band uit): op het Winkelscherm toch aan */
   await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("hs_tv")); c.lay = { zb: 0, band: 0, klok: 1, nws: 1 }; localStorage.setItem("hs_tv", JSON.stringify(c)); });
