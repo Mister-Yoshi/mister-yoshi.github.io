@@ -302,7 +302,7 @@ const server = http.createServer((req, res) => {
     await check("App (390 px): eigen kop met Reizen/Personeel en vijf knoppen onderaan", async () => {
       ok(await pg.isVisible("#aph"), "geen app-kop"); ok(!(await pg.isVisible(".side")), "oude zijbalk nog zichtbaar");
       ok((await pg.$$(".apn button")).length === 5, "aantal knoppen onderaan");
-      await pg.click(".apn [data-ap=meer]"); ok(await pg.isVisible("#apm .apmg button"), "Meer opent niet"); await pg.click("#apmb");
+      await pg.click(".apn [data-ap=meer]"); ok(await pg.isVisible("#apm .apmg button"), "Meer opent niet"); await pg.click("#apmb", { position: { x: 20, y: 20 } });
       ok(!errs.length, errs.join(" | "));
     });
     await check("App: Personeel vraagt om inloggen, daarna dienst en overstap invoeren", async () => {

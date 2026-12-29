@@ -819,6 +819,16 @@ Apart bord met grote blokletters voor berichten, zoals de berichtenborden op Bel
 - Inhoud: dezelfde berichten als het informatiebord (storingen, stationssluiting met pendelbus, werkzaamheden, bijzondere dagen), alleen wat nu geldt. Geen berichten: "Goede reis" / "Bon voyage" / "Gute Reise".
 - Eén taal per bord (taal van het gewest of `l=`). Alleen voor HS-stations; keuze *Tekstbord* in het menu. Test: `tests/tekstbord.js`.
 
+## HS Nieuws (`hs_nieuws.html`)
+
+Nieuwspagina van de HS, in de donkere HS-stijl (keuze A uit de mockup).
+- Berichten: persbericht, net, nieuw of info, met datum en eventueel ★ uitgelicht (bovenaan). Per taal een kop en tekst; de lezer ziet zijn eigen taal, anders een taal die er wel is, met een melding.
+- Werkzaamheden en reisinformatie uit HS Net komen er vanzelf bij (van 14 dagen terug tot 21 dagen vooruit), met "uit HS Net" erbij.
+- Filters per soort, een eigen link per bericht (`hs_nieuws.html#id`) en Delen. Ook in de app onder Meer.
+- Schrijven: tegel **Nieuwsberichten** in HS-Diensten (`hs-nieuws.js`, alleen beheerder). Nieuw bericht blijft als concept op het apparaat tot je publiceert. Bij elk bericht een plaatje voor Instagram (1:1 of verhaal 9:16) in de gekozen taal.
+- Worker `?hsnieuws`: GET iedereen, POST alleen beheerder (`save`/`del`), HsKern `hsnieuws`, hoogstens 30 berichten.
+- Tests: `tests/nieuws.js`, `tests/nieuws.mjs`.
+
 ## Grensborden (HS-Diensten, alleen beheerder)
 
 Ruitvormige grensborden zoals vroeger langs het spoor, maar dan schoon: klassiek emaille, zwart op crème, met vier boutjes en een binnenrand.

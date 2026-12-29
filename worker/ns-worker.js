@@ -889,6 +889,26 @@ async function handle(req, env, ctx) {
       await audit(env, { pid: me.pid || "", a: "hsontwerp.save", x: d.id });
       return out({ ok: true, d, list: await all() });
     }
+    /* HS Nieuws (hs_nieuws.html; schrijven in HS-Diensten, alleen beheerder): nieuwsberichten in NL/FR/DE.
+       GET = iedereen leest; POST {op:"save", d} of {op:"del", id} = alleen beheerder (HsKern "hsnieuws", hoogstens 30, nieuwste eerst). */
+    if (q.has("hsnieuws")) {
+      const all = async () => { const v = (await kern(env, { op: "get", k: "hsnieuws" })).v || {}; return Object.keys(v).map((k) => v[k]).filter((x) => x && x.id).sort((a, b) => (b.d || "").localeCompare(a.d || "") || (b.t || 0) - (a.t || 0)); };
+      if (req.method === "GET") return out({ ok: true, list: await all() }, 200, 30);
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
+      const pm = await perms(env, me); if (!pm || !pm.adm) return out({ ok: false, error: "rol" }, 403);
+      if (b.op === "del") { const id = String(b.id || "").slice(0, 20); const v = (await kern(env, { op: "get", k: "hsnieuws" })).v || {};
+        if (!v[id]) return out({ ok: false, error: "weg" }, 404); await kern(env, { op: "mset", k: "hsnieuws", key: id, val: null });
+        await audit(env, { pid: me.pid || "", a: "hsnieuws.del", x: id }); return out({ ok: true, list: await all() }); }
+      if (b.op !== "save") return out({ ok: false, error: "op" }, 400);
+      const d = nieuwsClean(b.d); if (!d) return out({ ok: false, error: "bericht" }, 400);
+      const v = (await kern(env, { op: "get", k: "hsnieuws" })).v || {};
+      if (!v[d.id] && Object.keys(v).length >= 30) return out({ ok: false, error: "vol" }, 409);
+      d.t = Date.now(); d.by = me.pid || "beheer"; await kern(env, { op: "mset", k: "hsnieuws", key: d.id, val: d });
+      await audit(env, { pid: me.pid || "", a: "hsnieuws.save", x: d.id });
+      return out({ ok: true, d, list: await all() });
+    }
     /* HS Kaartjesautomaat (hs_automaat.html): kaartje "betalen" als simulatie (geen geld). Maakt echte HS-kaartjes (UIC 918.9, ondertekend)
        met een eenmalige link naar Mijn HS (zoals ?tkl). Betalen met HS-tegoed gaat via ?rk (op "buy"). Per adres maximaal 12 aankopen per dag. */
     if (q.has("hsauto")) {
@@ -3474,6 +3494,19 @@ async function rooster(env, ctx, me, b) {
    Zonder binding (lokaal testen, of als Cloudflare de koppeling mist) draait dezelfde logica direct op KV. */
 /* Treinontwerp: alleen bekende lagen en eigenschappen, kleuren als #rrggbb, getallen binnen grenzen, tekst zonder tekens die HTML/SVG breken. */
 const ONTWERP_TY = ["icng", "icng8", "tgvr", "tgvd", "nimbus", "icmm", "mr08", "mr80", "slt", "sng", "flirt", "gtw26", "gtw28", "wink"];
+/* HS Nieuws: bericht opschonen. s = soort, d = datum (JJJJ-MM-DD), per taal k = kop (120) en x = tekst (1000, met witregels); minstens één kop. */
+function nieuwsClean(d) {
+  if (!d || typeof d !== "object") return null;
+  const id = /^[a-z0-9]{4,20}$/.test(String(d.id || "")) ? String(d.id) : Math.random().toString(36).slice(2, 10);
+  const one = (t, n) => String(t || "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+  const lang = (o) => { if (!o || typeof o !== "object") return null; const k = one(o.k, 120); if (!k) return null;
+    const x = String(o.x || "").replace(/\r/g, "").replace(/[\u0000-\u0009\u000b-\u001f<>]/g, " ").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 1000);
+    return { k, x }; };
+  const L = {}; ["nl", "fr", "de"].forEach((l) => { const v = lang(d[l]); if (v) L[l] = v; });
+  if (!Object.keys(L).length) return null;
+  const dd = /^\d{4}-\d{2}-\d{2}$/.test(String(d.d || "")) && !isNaN(Date.parse(d.d)) ? d.d : new Date().toISOString().slice(0, 10);
+  return Object.assign({ id, s: ["pers", "net", "nieuw", "info"].indexOf(d.s) >= 0 ? d.s : "pers", d: dd, top: d.top ? 1 : 0 }, L);
+}
 function ontwerpClean(d) {
   if (!d || typeof d !== "object") return null;
   const col = (c, f) => (/^#[0-9a-f]{6}$/i.test(String(c || "")) ? String(c).toLowerCase() : f), num = (x, a, b, f) => { const n = Number(x); return isFinite(n) ? Math.max(a, Math.min(b, Math.round(n))) : f; };
@@ -3495,7 +3528,7 @@ function ontwerpClean(d) {
   if (!L.length) return null;
   return { id, nm, ty: one(d.ty, ONTWERP_TY, "icng"), L };
 }
-const KERN_KEYS = { dsync: "o", dwcode: "o", hsontwerp: "o", rshaak: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
+const KERN_KEYS = { dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);

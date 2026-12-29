@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060b18">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<title>HS Nieuws · Actualités CFH</title>
+<meta name="description" content="Nieuws, persberichten en reisinformatie van de Hoggynesische Spoorwegen.">
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#060b18;color:#eef3fc;font-family:Outfit,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 calc(28px + env(safe-area-inset-bottom))}
+.wrap{max-width:760px;margin:0 auto;padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;align-items:center;gap:12px;padding:4px 0 12px;border-bottom:1px solid rgba(160,182,235,.15)}
+.top .lg{background:#fff;border-radius:8px;padding:4px 7px;display:grid;place-items:center;text-decoration:none}
+.top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em;flex:1}
+.ch{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.1em;padding:3px 10px;border-radius:999px;color:#fff;text-transform:uppercase}
+.ch.pers{background:#ff4136}.ch.net{background:#4d7cff}.ch.info{background:#5b7cff}.ch.nieuw{background:#b980ff}.ch.werk{background:#ffc917;color:#060b18}
+.hero{border-radius:20px;background:linear-gradient(135deg,#14244f,#0c1630);padding:22px 22px 20px;border:1px solid rgba(160,182,235,.15);cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
+.hero h2{margin:10px 0 0;font-size:28px;line-height:1.15;letter-spacing:-.01em}.hero p{color:#cdd7ea;font-size:16.5px;line-height:1.5;margin:10px 0 0}
+.meta{display:block;margin-top:10px;color:#93a3c2;font-size:13.5px}
+.fl{display:flex;gap:8px;flex-wrap:wrap}.fl button{font:700 14px Outfit,system-ui,sans-serif;padding:7px 13px;border-radius:999px;background:#111f42;color:#bcd0ff;border:0;cursor:pointer}.fl button[aria-pressed=true]{background:#fff;color:#060b18}
+.it{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:#0c1630;border-radius:16px;padding:15px 18px;border:1px solid rgba(160,182,235,.12);cursor:pointer}
+.it:hover,.hero:hover{border-color:rgba(160,182,235,.35)}
+.it h3{font-size:19px;margin:8px 0 2px;line-height:1.25}.it p{margin:6px 0 0;color:#9fb0cf;font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+button:focus-visible,a:focus-visible{outline:2px solid #ffc917;outline-offset:2px}
+.leeg{color:#93a3c2;text-align:center;padding:40px 10px;font-size:16px}
+.art{background:#0c1630;border-radius:20px;padding:22px;border:1px solid rgba(160,182,235,.15)}
+.art h2{margin:12px 0 4px;font-size:30px;line-height:1.15}.art .tx p{font-size:17px;line-height:1.6;color:#dbe3f2;margin:14px 0 0}
+.back{align-self:flex-start;font:700 14px Outfit,system-ui,sans-serif;color:#bcd0ff;background:#111f42;border:0;border-radius:999px;padding:8px 14px;cursor:pointer}
+.sh{display:flex;gap:8px;margin-top:18px}.sh button{font:700 14px Outfit,system-ui,sans-serif;color:#eef3fc;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 14px;cursor:pointer}
+.nt{font-size:13px;color:#93a3c2;margin-top:8px}
+.stripe{display:flex;height:6px;width:180px}.stripe i{flex:1;transform:skewX(-18deg)}.stripe i:nth-child(1){background:#ff4136}.stripe i:nth-child(2){background:#4d7cff;margin-left:4px}.stripe i:nth-child(3){background:#a5a8ab;flex:.5;margin-left:4px}
+</style></head><body>
+<div class="wrap">
+ <header class="top"><a class="lg" id="lg" href="index.html" aria-label="Startpagina"></a><h1 id="ttl">HS Nieuws</h1>
+  <div class="lng" role="group" aria-label="Taal / Langue / Sprache"><button type="button" data-l="nl">NL</button><button type="button" data-l="fr">FR</button></div></header>
+ <main id="main" class="notr" aria-live="polite"><p class="leeg" id="ld">…</p></main>
+</div>
+<script src="hs-net.js?v=20261225a"></script>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},API="https://hs-trein.mitchell-middelbosch.workers.dev/",esc=HS.esc;
+var LC=HS.langCode?HS.langCode():"nl";
+var L3=function(nl,fr,de){return LC==="fr"?fr:LC==="de"?de:nl};
+var LOC=L3("nl-NL","fr-BE","de-DE");
+var SRT={pers:[ "Persbericht","Communiqué","Pressemitteilung"],net:["Net","Réseau","Netz"],nieuw:["Nieuw","Nouveau","Neu"],info:["Info","Info","Info"],werk:["Werkzaamheden","Travaux","Bauarbeiten"]};
+var FIL=[["",L3("Alles","Tout","Alle")],["pers",L3("Persberichten","Communiqués","Pressemitteilungen")],["net",L3("Net","Réseau","Netz")],["nieuw",L3("Nieuw","Nouveau","Neu")],["info",L3("Reisinformatie","Infos voyageurs","Reiseinformation")],["werk",L3("Werkzaamheden","Travaux","Bauarbeiten")]];
+var N=[],P=[],FL="",OK={n:0,p:0},ERR=0;
+$("lg").innerHTML=HS.logo(22);$("ttl").textContent=L3("HS Nieuws","Actualités CFH","HE Aktuell");document.title=L3("HS Nieuws","Actualités CFH","HE Aktuell")+" · HS";
+document.documentElement.lang=LC;
+var sl=function(s){return SRT[s]||SRT.pers};var lab=function(s){var x=sl(s);return L3(x[0],x[1],x[2])};
+/* tekst in de schermtaal; anders terugvallen (en zeggen dat het niet in deze taal is) */
+function pick(o){var ord=[LC,"nl","fr","de"];for(var i=0;i<ord.length;i++){var v=o[ord[i]];if(v&&v.k)return{k:v.k,x:v.x||"",l:ord[i]}}return null}
+function day(d){var t=typeof d==="number"?new Date(d):new Date(d+"T12:00:00");return isNaN(t)?"":t.toLocaleDateString(LOC,{day:"numeric",month:"long",year:"numeric"})}
+/* berichten uit HS Net (werkzaamheden en reisinformatie): kop = eerste regel als die los staat, anders het begin van de tekst */
+function fromPlan(p){var o={};["nl","fr","de"].forEach(function(l){var t=String(p[l]||"").trim();if(!t)return;var a=t.split(/\n\s*\n/),k,x;
+  if(a.length>1&&a[0].length<=90&&!/\n/.test(a[0])){k=a[0];x=a.slice(1).join("\n\n")}else{var m=t.match(/^(.{20,110}?[.!?])(\s|$)/);k=m?m[1]:t.slice(0,90)+(t.length>90?"…":"");x=t}o[l]={k:k,x:x}});
+  return Object.assign({id:"p-"+p.id,s:p.type==="info"?"info":"werk",d:+p.from,net:1},o)}
+function all(){var A=N.concat(P).filter(function(x){return pick(x)});return A.sort(function(a,b){var da=typeof a.d==="number"?a.d:Date.parse(a.d+"T12:00:00"),db=typeof b.d==="number"?b.d:Date.parse(b.d+"T12:00:00");return db-da})}
+function para(x){return String(x||"").split(/\n\s*\n/).filter(Boolean).map(function(p){return"<p>"+esc(p).replace(/\n/g,"<br>")+"</p>"}).join("")}
+function note(v){return v.l!==LC?'<div class="nt">'+esc(L3("Alleen beschikbaar in het ","Disponible uniquement en ","Nur verfügbar auf ")+({nl:L3("Nederlands","néerlandais","Niederländisch"),fr:L3("Frans","français","Französisch"),de:L3("Duits","allemand","Deutsch")})[v.l])+'</div>':""}
+function meta(x){return'<span class="meta">'+esc(day(x.d))+(x.net?" · "+esc(L3("uit HS Net","depuis le réseau CFH","aus dem HE-Netz")):"")+'</span>'}
+function draw(){
+ var id=decodeURIComponent((location.hash||"").slice(1)),A=all(),m=$("main");
+ if(id){var x=A.filter(function(a){return a.id===id})[0];if(x){var v=pick(x);m.innerHTML='<div style="display:flex;flex-direction:column;gap:14px"><button type="button" class="back" data-back>← '+esc(L3("Alle nieuws","Toutes les actualités","Alle Nachrichten"))+'</button><article class="art"><span class="ch '+x.s+'">'+esc(lab(x.s))+'</span><h2>'+esc(v.k)+'</h2>'+meta(x)+note(v)+'<div class="tx">'+para(v.x)+'</div><div class="sh"><button type="button" data-share>'+esc(L3("Delen","Partager","Teilen"))+'</button></div></article><div class="stripe"><i></i><i></i><i></i></div></div>';document.title=v.k+" · "+L3("HS Nieuws","Actualités CFH","HE Aktuell");window.scrollTo(0,0);return}
+  if(OK.n&&OK.p){m.innerHTML='<p class="leeg">'+esc(L3("Dit bericht bestaat niet meer.","Cette actualité n’existe plus.","Diese Meldung gibt es nicht mehr."))+'</p><button type="button" class="back" data-back>← '+esc(L3("Alle nieuws","Toutes les actualités","Alle Nachrichten"))+'</button>';return}}
+ document.title=L3("HS Nieuws","Actualités CFH","HE Aktuell")+" · HS";
+ if(!A.length){m.innerHTML='<p class="leeg">'+esc(ERR&&!OK.n?L3("Het nieuws is nu niet bereikbaar.","Les actualités sont indisponibles pour le moment.","Die Nachrichten sind gerade nicht erreichbar."):(OK.n||OK.p)?L3("Nog geen nieuws.","Pas encore d’actualités.","Noch keine Nachrichten."):"…")+'</p>';return}
+ var top=A.filter(function(a){return a.top})[0]||A.filter(function(a){return a.s==="pers"})[0]||A[0];
+ var rest=A.filter(function(a){return a!==top&&(!FL||a.s===FL)});var hv=pick(top);
+ var h=(!FL||top.s===FL)?'<button type="button" class="hero" data-id="'+esc(top.id)+'"><span class="ch '+top.s+'">'+esc(lab(top.s))+'</span><h2>'+esc(hv.k)+'</h2>'+(hv.x?'<p>'+esc(hv.x.split(/\n\s*\n/)[0].slice(0,260))+'</p>':"")+meta(top)+'</button>':"";
+ var used={};A.forEach(function(a){used[a.s]=1});
+ h+='<div class="fl" role="group" aria-label="'+esc(L3("Soort nieuws","Type","Art"))+'" style="margin:16px 0 12px">'+FIL.filter(function(f){return !f[0]||used[f[0]]}).map(function(f){return'<button type="button" data-f="'+f[0]+'" aria-pressed="'+(FL===f[0])+'">'+esc(f[1])+'</button>'}).join("")+'</div>';
+ h+='<div style="display:flex;flex-direction:column;gap:12px">'+(rest.length?rest.map(function(a){var v=pick(a);return'<button type="button" class="it" data-id="'+esc(a.id)+'"><span class="ch '+a.s+'">'+esc(lab(a.s))+'</span><h3>'+esc(v.k)+'</h3>'+(v.x?'<p>'+esc(v.x.replace(/\s+/g," ").slice(0,200))+'</p>':"")+meta(a)+'</button>'}).join(""):'<p class="leeg">'+esc(L3("Geen berichten van deze soort.","Aucune actualité de ce type.","Keine Meldungen dieser Art."))+'</p>')+'</div>';
+ m.innerHTML=h}
+document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.id!=null){location.hash=encodeURIComponent(b.dataset.id);return}
+ if(b.dataset.back!=null){history.pushState(null,"",location.pathname+location.search);draw();return}
+ if(b.dataset.f!=null){FL=b.dataset.f;draw();return}
+ if(b.dataset.share!=null){var u=location.href,t=document.title;if(navigator.share)navigator.share({title:t,url:u}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){b.textContent=L3("Link gekopieerd","Lien copié","Link kopiert")},function(){})}});
+window.addEventListener("hashchange",draw);
+fetch(API+"?hsnieuws=1").then(function(r){return r.json()}).then(function(j){N=(j&&j.list)||[];OK.n=1;draw()}).catch(function(){ERR=1;OK.n=0;draw()});
+if(HS.net)HS.net.load().then(function(n){var now=Date.now();P=((n&&n.plan)||[]).filter(function(p){return p&&+p.until>now-14*864e5&&+p.from<now+21*864e5}).map(fromPlan);OK.p=1;draw()}).catch(function(){OK.p=1;draw()});
+draw();
+window.HSNieuws={_all:all,_pick:pick,_plan:fromPlan};
+})();
+</script>
+</body></html>

@@ -12,7 +12,8 @@ Haal een punt weg als het af is. Zet nieuwe losse eindjes en ideeën erbij.
 - **Planning, vervolg**: vaste dienstbladen en een weekpatroon ("elke maandag dienst 101"); een dienst voorstellen uit de omloop van een stel; storingen koppelen ("3 collega's rijden een getroffen rit"); de Wear OS-app laten meelezen (ook aanmelden/uit dienst en meerijdritten); passagieren via een overstap (twee treinen) voorstellen als er geen directe trein is.
 - **Seinhuis- of verkeersleidingscherm** voor één knooppunt (bijv. Adlersbrunn Centraal): sporen, wissels, binnenkomende treinen volgens de dienstregeling.
 - **Kerstdienstregeling**: kerstnachttreinen, verlichte treinen op de borden, feestelijke omroep in NL, FR en DE.
-- **Nieuwssite of krant** voor Hoggynesië (bijv. "Adlersteen Courant").
+- **Nieuwssite of krant** voor Hoggynesië (bijv. "Adlersteen Courant"); HS Nieuws staat er al (persberichten van de HS zelf).
+- **HS Nieuws, vervolg**: HS Social en HS Insta laten beginnen vanuit een nieuwsbericht; foto bij een bericht.
 - **Stationsportretten**: een pagina per station met gewest, taal, lijnen en een getekend stationsgebouw.
 - **Nummerplan** voor treinnummers (vaste reeksen per soort trein).
 

@@ -1,0 +1,31 @@
+// Worker-test: HS Nieuws (?hsnieuws): iedereen leest, alleen de beheerder slaat op of verwijdert, alles opgeschoond.
+// Draaien: cat worker/hs-shim.js hs-net.js hs-abo.js worker/ns-worker.js > /tmp/worker.mjs && node tests/nieuws.mjs
+const mod = await import(process.env.WORKER || "/tmp/worker.mjs"), W = mod.default;
+const M = new Map();
+const KV = { get: async (k) => (M.has(k) ? M.get(k) : null), put: async (k, v) => { M.set(k, v); }, delete: async (k) => { M.delete(k); }, list: async ({ prefix }) => ({ keys: [...M.keys()].filter((k) => k.startsWith(prefix || "")).map((name) => ({ name })), list_complete: true }) };
+const store = () => { const D = new Map(); return { get: async (k) => (D.has(k) ? structuredClone(D.get(k)) : undefined), put: async (k, v) => { D.set(k, structuredClone(v)); }, delete: async (k) => D.delete(k), list: async () => new Map(D), setAlarm: async () => {}, getAlarm: async () => null }; };
+const ns = (Cls, e) => { const O = {}; return { idFromName: (n) => n, get: (id) => { if (!O[id]) { const o = new Cls({ storage: store() }, e); let q = Promise.resolve(); O[id] = { fetch: (u, x) => (q = q.then(() => o.fetch(new Request(u, x)))) }; } return O[id]; } }; };
+const env = { HS_KV: KV, DIENSTEN_CODE: "482915", KERN: ns(mod.HsKern, { HS_KV: KV }), TEGOED: ns(mod.HsTegoed, {}) }, ctx = { waitUntil() {} };
+globalThis.fetch = async () => new Response("{}", { status: 200 });
+const call = async (tok, body) => { const r = await W.fetch(new Request("https://x/?hsnieuws=1", { method: "POST", body: JSON.stringify(Object.assign({ token: tok }, body || {})), headers: { "cf-connecting-ip": "1.2.3.4" } }), env, ctx); const j = await r.json(); j._s = r.status; return j; };
+const get = async () => (await W.fetch(new Request("https://x/?hsnieuws=1"), env, ctx)).json();
+let fails = 0, n = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
+const ADM = (await (await W.fetch(new Request("https://x/?unlock=1", { method: "POST", body: "482915" }), env, ctx)).json()).token;
+let r = await get(); ok(r.ok && Array.isArray(r.list) && !r.list.length, "leeg begin");
+r = await call("", { op: "save", d: { nl: { k: "X" } } }); ok(r._s === 401, "zonder inlog: geweigerd");
+const d = { id: "herenig1", s: "pers", d: "2026-12-16", top: 1, nl: { k: "  Noord en <b>Zuid</b> sluiten aan ", x: "Eerste regel.\r\n\n\n\nTweede   alinea <script>" }, fr: { k: "Le Nord et le Sud", x: "Texte" }, de: { k: "" }, en: { k: "nee" } };
+r = await call(ADM, { op: "save", d });
+ok(r.ok && r.d.id === "herenig1" && r.d.nl.k === "Noord en  b Zuid /b  sluiten aan".replace(/\s+/g, " "), "opgeslagen, kop zonder < en > (" + (r.d && r.d.nl.k) + ")");
+ok(r.d.nl.x === "Eerste regel.\n\nTweede alinea  script".replace(/  +/g, " ").trim() || /^Eerste regel\.\n\nTweede alinea/.test(r.d.nl.x), "witregels blijven, hoogstens één lege regel (" + JSON.stringify(r.d.nl.x) + ")");
+ok(!r.d.de && !r.d.en && r.d.fr.k === "Le Nord et le Sud", "lege taal en onbekende taal weg");
+ok(r.d.s === "pers" && r.d.d === "2026-12-16" && r.d.top === 1 && r.d.t > 0, "soort, datum en uitgelicht bewaard");
+r = await call(ADM, { op: "save", d: { s: "raar", d: "gisteren", nl: { k: "Tweede bericht", x: "a".repeat(2000) } } });
+ok(r.ok && r.d.s === "pers" && /^\d{4}-\d{2}-\d{2}$/.test(r.d.d) && r.d.nl.x.length === 1000, "foute soort/datum: standaard; tekst hoogstens 1000");
+r = await call(ADM, { op: "save", d: { nl: { k: "" }, fr: { x: "zonder kop" } } }); ok(r._s === 400 && r.error === "bericht", "zonder kop: geweigerd");
+r = await get(); ok(r.list.length === 2 && r.list[0].d >= r.list[1].d, "iedereen leest, nieuwste eerst");
+r = await call(ADM, { op: "save", d: Object.assign({}, d, { nl: { k: "Bijgewerkt" } }) }); ok(r.ok && r.list.length === 2 && r.list.find((x) => x.id === "herenig1").nl.k === "Bijgewerkt", "zelfde id = bijwerken");
+for (let i = 0; i < 28; i++) await call(ADM, { op: "save", d: { nl: { k: "B" + i } } });
+r = await call(ADM, { op: "save", d: { nl: { k: "te veel" } } }); ok(r._s === 409 && r.error === "vol", "hoogstens 30 berichten");
+r = await call(ADM, { op: "del", id: "herenig1" }); ok(r.ok && !r.list.some((x) => x.id === "herenig1"), "verwijderen");
+r = await call(ADM, { op: "del", id: "herenig1" }); ok(r._s === 404, "al weg: 404");
+console.log("\n" + (n - fails) + " van " + n + " tests geslaagd"); process.exit(fails ? 1 : 0);
