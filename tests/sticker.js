@@ -97,6 +97,10 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   /* huisregels (NL + FR) en klantenservice (NL/FR/DE/EN), stijl C */
   { const p = await mk({ width: 1400, height: 900 }); await p.goto(base + "hs_diensten.html"); await p.waitForTimeout(1500);
     await p.evaluate(() => HSSticker.open()); await p.waitForSelector("#skpv[src]", { timeout: 8000 });
+    await p.click('#skd [data-kind="ovb"]'); await p.waitForTimeout(400);
+    { const o = await p.evaluate(() => HSSticker._svg(false).s);
+      ok(/OV-verbod/.test(o) && /HS-reglementering/.test(o) && /Interdiction de voyager/.test(o) && /#e3262b/.test(o), "OV-verbod-sticker: verbodsbord, grondslag, talen");
+      ok((await p.getAttribute("#skpv", "data-kind")) === "ovb", "OV-verbod-sticker: voorbeeld"); }
     await p.click('#skd [data-kind="hr"]'); await p.waitForTimeout(400);
     let s = await p.evaluate(() => HSSticker._svg(false).s);
     ok(/width="10cm"/.test(s) && /Welkom/.test(s) && /Bienvenue à bord/.test(s) && /Reis met een geldig kaartje/.test(s) && /Trains et gares sont non-fumeurs/.test(s), "huisregels: 10 cm breed, Nederlands groot, Frans eronder");
