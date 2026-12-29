@@ -56,6 +56,7 @@
   function open(pre) {
     if (!unl) return;
     shell(); var d = $("uv"); relang(); if (!d.open) d.showModal();
+    var nb = $("uvnew"); if (nb) nb.hidden = !(!window.PERM || PERM.adm || (PERM.can || []).indexOf("uvbw") >= 0); // alleen bekijken (uvbz): geen ＋ UvB
     netReady().then(function () { if (!HS.net || HSOK) return; return HS.net.load().then(function () { HSOK = true; var o = []; HS.net.get().st.forEach(function (s) { o.push(s.n); if (s.nf && s.nf !== s.n) o.push(s.nf); }); var dl = $("uvstl"); if (!dl) { dl = document.createElement("datalist"); dl.id = "uvstl"; document.body.appendChild(dl); } dl.innerHTML = o.map(function (x) { return '<option value="' + esc(x) + '">'; }).join(""); if (NEW) price(); }); }).catch(function () {});
     if (!ABL) api({ op: "list" }, "hsab").then(function (j) { if (j.ok) { ABL = j.list || []; if (NEW) edit(); } }).catch(function () {});
     $("uvls").innerHTML = '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>';
@@ -112,6 +113,7 @@
       return '<div class="uvm ' + (m.w === "r" ? "r" : "p") + '"><span>' + esc(t) + ' · ' + esc(when(m.t)) + '</span>' + (m.x ? '<p>' + esc(m.x) + '</p>' : '') + '</div>';
     }).join("") : '<p class="abnote">' + T("Nog geen berichten. De reiziger kan reageren in Mijn HS.", "Pas encore de messages. Le voyageur peut répondre dans Mon CFH.") + '</p>') + '</div>';
     h += '<label class="abf"><span>' + T("Antwoord of toelichting", "Réponse ou précision") + '</span><textarea id="uvtx" rows="2" maxlength="500" placeholder="' + esc(W("Komt bij de berichten van de reiziger", "Apparaît dans les messages du voyageur")) + '"></textarea></label>';
+    if (p.ro) { h = h.replace(/<label class="abf"><span>[^<]*<\/span><textarea id="uvtx"[\s\S]*$/, ""); h += '<p class="abmsg">' + T("Alleen bekijken: deze UvB is van een collega. Afhandelen doet de beheerder.", "Lecture seule : ce report est d’un collègue. L’administrateur le traite.") + '</p>'; E.innerHTML = h; return; }
     if (K) h += codeBox();
     else if (!p.gekoppeld) h += '<p class="abnote">' + (p.ab ? T("Staat vanzelf in Mijn HS van de abonnementhouder.", "Apparaît automatiquement dans Mon CFH du titulaire.") : T("De reiziger heeft de UvB nog niet in Mijn HS gezet. Maak een nieuwe code als hij die kwijt is.", "Le voyageur n’a pas encore ajouté ce report dans Mon CFH. Créez un nouveau code s’il l’a perdu.")) + '</p>';
     h += '<p class="abmsg' + (bad ? " bad" : "") + '" id="uvm" role="status">' + (msg ? esc(msg) : "") + '</p>';

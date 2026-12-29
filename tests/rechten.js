@@ -63,7 +63,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   // conducteur
   p = await page("co", "hs_diensten.html"); s = await seen(p); if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "conducteur.png") });
   ok(s.body.includes("pers"), "conducteur: pagina staat in personeelsstand");
-  ok(has(s.tiles, /Kaartje scannen/) && has(s.tiles, /UvB schrijven/) && has(s.tiles, /Meldingen in mijn trein/) && has(s.tiles, /^Storingen/) && has(s.tiles, /HS In dienst/), "conducteur: kaartje scannen, UvB schrijven, meldingen in mijn trein, storingen, HS In dienst (" + s.tiles.join(", ") + ")");
+  ok(has(s.tiles, /Kaartje scannen/) && has(s.tiles, /UvB schrijven/) && has(s.tiles, /Meldingen in mijn trein/) && has(s.tiles, /^Storingen/) && has(s.tiles, /HS In dienst/) && has(s.tiles, /UvB’s bekijken/), "conducteur: kaartje scannen, UvB schrijven, UvB's bekijken, meldingen in mijn trein, storingen, HS In dienst (" + s.tiles.join(", ") + ")");
   ok(!has(s.tiles, /Abonnementen|Tegoed|HS-personeel|Planning|HS Net|Social|Insta|Treinstat|OBIS|DMI|Reisinformatie|Lijnkaart|Spoorboekje|Vertrekstaat|Gemini|GitHub|HS Storingen/), "conducteur: geen beheertegels");
   ok(!has(s.chips, /Kaartje maken|Storing melden|Social/) && has(s.chips, /Kaartje scannen/) && has(s.chips, /UvB schrijven/), "conducteur: snelknoppen Kaartje scannen en UvB schrijven (" + s.chips.join(", ") + ")");
   ok(!s.acts.some((a) => ["ab", "ps", "rk", "sb", "pl", "uv", "oc"].includes(a)), "conducteur: geen knop naar abonnementen, personeel, tegoed, storingsbeheer, planning, UvB-beoordeling of Omloopcode (" + [...new Set(s.acts)].join(",") + ")");
@@ -120,7 +120,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   p = await page("st", "hs_diensten.html"); s = await seen(p);
   ok(has(s.tiles, /HS Reisinformatie/) && has(s.tiles, /Kaartje scannen/) && has(s.tiles, /Meldingen op mijn station/) && !has(s.tiles, /UvB|DMI/), "stationsmedewerker: borden, kaartje scannen, meldingen op mijn station (" + s.tiles.join(", ") + ")");
   p = await page("vl", "hs_diensten.html"); s = await seen(p);
-  ok(has(s.tiles, /HS Storingen/) && has(s.tiles, /^Planning/) && has(s.tiles, /Lijnkaart live/) && !has(s.tiles, /^Storingen$|Abonnementen|UvB/), "verkeersleiding: storingen zetten, planning en lijnkaart live (" + s.tiles.join(", ") + ")");
+  ok(has(s.tiles, /HS Storingen/) && has(s.tiles, /^Planning/) && has(s.tiles, /Lijnkaart live/) && !has(s.tiles, /^Storingen$|Abonnementen|UvB schrijven/) && has(s.tiles, /UvB’s bekijken/), "verkeersleiding: storingen zetten, planning, lijnkaart live en UvB's bekijken (" + s.tiles.join(", ") + ")");
   await p.evaluate(() => HSPlanning.open()); await p.waitForSelector("#pld[open]"); await p.waitForTimeout(600);
   ok(await p.locator("#pld [data-new]").count() === 0, "verkeersleiding: in de planning geen knop Dienst plannen");
   p = await page("kt", "hs_diensten.html"); s = await seen(p);

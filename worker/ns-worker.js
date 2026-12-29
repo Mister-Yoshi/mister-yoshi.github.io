@@ -1350,9 +1350,9 @@ function sesUA(req) { const u = req.headers.get("User-Agent") || "";
   return br + (os ? " op " + os : ""); }
 /* ---------- Rechten per functie ----------
    Beheerder (hoofdcode, of een account met beheerrechten): alles. Personeel: alleen wat zijn functie uit het register nodig heeft.
-   dienst = HS In dienst en jouw dienst · scan = kaartjes controleren · uvbw = UvB schrijven (en eigen UvB's zien) · mld = meldingen in je eigen trein/station
+   dienst = HS In dienst en jouw dienst · scan = kaartjes controleren · uvbw = UvB schrijven (en eigen UvB's zien) · uvbz = alle UvB's bekijken (alleen lezen) · mld = meldingen in je eigen trein/station
    stview = storingen bekijken · stset = storingen zetten · plview/plbij = planning bekijken/bijsturen · dmi · borden · lijn = lijnkaart live */
-const FN_CAN = { mc: ["dienst", "dmi", "stview"], co: ["dienst", "scan", "uvbw", "mld", "stview"], st: ["dienst", "scan", "borden", "mld", "stview"], vl: ["dienst", "stview", "stset", "plview", "plbij", "lijn"], kt: [], ov: [] };
+const FN_CAN = { mc: ["dienst", "dmi", "stview"], co: ["dienst", "scan", "uvbw", "uvbz", "mld", "stview"], st: ["dienst", "scan", "borden", "mld", "stview"], vl: ["dienst", "stview", "stset", "plview", "plbij", "lijn", "uvbz"], kt: [], ov: [] };
 async function perms(env, me) {
   if (!me) return null;
   if (me.role !== "pers") return { adm: true, fn: "adm", can: ["*"], pid: me.pid || "" };
@@ -2760,10 +2760,12 @@ async function hsUvb(req, env, q, out) {
   if (!code) return out({ ok: false, error: "nocode" }, 500);
   const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401); const pm = await perms(env, me);
   // conducteur: alleen UvB schrijven en zijn eigen UvB's zien; beoordelen, berichten en verwijderen alleen de beheerder
-  if (!pm.adm && !(can(pm, "uvbw") && ["list", "herh", "save", "link"].includes(b.op))) return out({ ok: false, error: "rol" }, 403);
+  if (!pm.adm && !(can(pm, "uvbw") && ["list", "herh", "save", "link"].includes(b.op)) && !(can(pm, "uvbz") && b.op === "list")) return out({ ok: false, error: "rol" }, 403);
   const staff = (u) => Object.assign(uvbPub(u), { by: u.by || {}, gekoppeld: !!u.sec, k: u.kc || "" });
   const link = async (u) => { if (u.kc) await KV.delete("hsuvbk:" + u.kc); u.kc = abRand(18); await KV.put("hsuvbk:" + u.kc, u.nr, { expirationTtl: 30 * 86400 }); return u.kc; };
-  if (b.op === "list") { const A = (await all()).filter((u) => pm.adm || (u.by && u.by.pid && u.by.pid === pm.pid)).map(staff).sort((x, y) => y.t - x.t); return out({ ok: true, list: A }); }
+  if (b.op === "list") { const mine = (u) => !!(u.by && u.by.pid && u.by.pid === pm.pid);
+    /* collega's met uvbz zien alle UvB's, maar die van een ander alleen lezen: zonder koppelcode voor de reiziger */
+    const A = (await all()).filter((u) => pm.adm || mine(u) || can(pm, "uvbz")).map((u) => { const o = staff(u); if (!pm.adm && !mine(u)) { o.ro = 1; o.k = ""; } return o; }).sort((x, y) => y.t - x.t); return out({ ok: true, list: A }); }
   if (b.op === "herh") { // vooraf: wordt het 50 of 70 euro?
     const ab = /^HS-AB-\d{4,6}$/.test(b.ab || "") ? b.ab : "", nm = uvbTxt(b.naam, 40).toLowerCase(), now = Date.now();
     const h = (await all()).some((u) => u.st !== "kwijt" && now - u.t < 365 * 864e5 && (ab ? u.ab === ab : !u.ab && u.naam.toLowerCase() === nm));

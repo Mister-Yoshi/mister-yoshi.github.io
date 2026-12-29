@@ -44,7 +44,13 @@ const uv = { op: "save", naam: "Reiziger A", red: "geen", rp: 500, van: "Diest",
 r = await call(T.co, "hsuvb=1", uv); const nr1 = r.uvb && r.uvb.nr;
 ok(r.ok && r.uvb.by.pid === "HS-201", "conducteur schrijft een UvB, altijd onder zijn eigen nummer (niet HS-999)");
 await call(ADM, "hsuvb=1", Object.assign({}, uv, { naam: "Reiziger B", pid: "HS-300" }));
-r = await call(T.co, "hsuvb=1", { op: "list" }); ok(r.ok && r.list.length === 1 && r.list[0].nr === nr1, "conducteur ziet alleen zijn eigen UvB");
+r = await call(T.co, "hsuvb=1", { op: "list" }); const own = r.list && r.list.find((x) => x.nr === nr1), oth = r.list && r.list.find((x) => x.nr !== nr1);
+ok(r.ok && r.list.length === 2 && own && !own.ro && oth && oth.ro === 1 && oth.k === "", "conducteur ziet alle UvB's; die van een collega alleen lezen, zonder koppelcode");
+r = await call(T.vl, "hsuvb=1", { op: "list" }); ok(r.ok && r.list.length === 2 && r.list.every((x) => x.ro === 1 && !x.k), "verkeersleiding ziet alle UvB's, alleen lezen");
+r = await call(T.vl, "hsuvb=1", uv); ok(no(r), "verkeersleiding schrijft geen UvB");
+r = await call(T.vl, "hsuvb=1", { op: "st", nr: nr1, st: "betaald" }); ok(no(r), "verkeersleiding kan een UvB niet afhandelen");
+r = await call(T.mc, "hsuvb=1", { op: "list" }); ok(no(r), "machinist ziet geen UvB's");
+r = await call(T.st, "hsuvb=1", { op: "list" }); ok(no(r), "stationsmedewerker ziet geen UvB's");
 r = await call(ADM, "hsuvb=1", { op: "list" }); ok(r.list.length === 2, "beheerder ziet alle UvB's");
 r = await call(T.co, "hsuvb=1", { op: "st", nr: nr1, st: "kwijt" }); ok(no(r), "conducteur kan een UvB niet kwijtschelden");
 r = await call(T.co, "hsuvb=1", { op: "del", nr: nr1 }); ok(no(r), "conducteur kan een UvB niet verwijderen");
