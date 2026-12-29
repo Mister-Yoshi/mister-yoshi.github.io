@@ -891,6 +891,53 @@ async function handle(req, env, ctx) {
     }
     /* HS Nieuws (hs_nieuws.html; schrijven in HS-Diensten, alleen beheerder): nieuwsberichten in NL/FR/DE.
        GET = iedereen leest; POST {op:"save", d} of {op:"del", id} = alleen beheerder (HsKern "hsnieuws", hoogstens 30, nieuwste eerst). */
+    /* OV-verbod (?hsovb): verbod op naam (genormaliseerd: geen hoofdletters, accenten of dubbele spaties), facultatief nummer.
+       GET ?hsovb=1&n=<naam> = actief verbod op die naam (iedereen: automaat, Mijn HS, scanner); POST op "claim" = reiziger dient een claim in (iedereen, max 5 per adres per dag);
+       POST met beheerder-sessie: list, save, lift, ans (claim toekennen/afwijzen/verkorten), nr (volgend vrij OVB-nummer). HsKern ovban. */
+    if (q.has("hsovb")) {
+      const all = async () => { const v = (await kern(env, { op: "get", k: "ovban" })).v || {}; return Object.keys(v).map((k) => v[k]).filter((x) => x && x.id).sort((p, r2) => ovbOrd(r2) - ovbOrd(p)); };
+      if (req.method === "GET") { const x = await ovbFind(env, q.get("n") || ""); return out({ ok: true, ban: x ? ovbPub(x) : null }, 200, 15); }
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      const cl = (v, n) => String(v == null ? "" : v).replace(/[<>\u0000-\u001f]/g, " ").trim().slice(0, n);
+      if (b.op === "claim") {
+        const x = await ovbFind(env, b.n || ""); if (!x) return out({ ok: false, error: "geen" }, 404);
+        if (x.claim && x.claim.st === "open") return out({ ok: false, error: "open" }, 409);
+        const txt = cl(b.txt, 600); if (txt.length < 5) return out({ ok: false, error: "tekst" }, 400);
+        const rl = await rlTake(env, "ovbc:" + (await rlIp(req)) + ":" + hsToday(), { max: 5, ttl: 864e5 }); if (!rl.go) return out({ ok: false, error: "veel" }, 429);
+        x.claim = { t: Date.now(), txt, ct: cl(b.ct, 80), st: "open" }; await kern(env, { op: "mset", k: "ovban", key: x.id, val: x });
+        await audit(env, { pid: "", a: "ovban.claim", x: x.id });
+        return out({ ok: true, ban: ovbPub(x) });
+      }
+      const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
+      const pm = await perms(env, me); if (!pm || !pm.adm) return out({ ok: false, error: "rol" }, 403);
+      const nextNr = async () => { let m = 0; (await all()).forEach((x) => { const k = /^OVB-(\d+)$/.exec(x.nr || ""); if (k) m = Math.max(m, +k[1]); }); return "OVB-" + String(m + 1).padStart(4, "0"); };
+      if (b.op === "list") return out({ ok: true, list: await all(), next: await nextNr() });
+      if (b.op === "nr") return out({ ok: true, nr: await nextNr() });
+      if (b.op === "save") {
+        const nm = cl(b.nm, 60), key = ovbKey(nm); if (!key) return out({ ok: false, error: "naam" }, 400);
+        const until = +b.until; if (!(until > Date.now())) return out({ ok: false, error: "tot" }, 400);
+        const nr = cl(b.nr, 20); if (nr && !/^[A-Za-z0-9-]{1,20}$/.test(nr)) return out({ ok: false, error: "nr" }, 400);
+        const L = await all(); if (L.some((x) => x.k === key && !x.lift && x.until > Date.now() && x.id !== b.id)) return out({ ok: false, error: "dubbel" }, 409);
+        if (nr && L.some((x) => x.nr === nr && x.id !== b.id)) return out({ ok: false, error: "nrbezet" }, 409);
+        const old = b.id ? L.filter((x) => x.id === b.id)[0] : null; if (b.id && !old) return out({ ok: false, error: "weg" }, 404);
+        const x = Object.assign(old || { id: "ovb" + Date.now().toString(36) + abRand(3), t: Date.now(), by: me.pid || "beheer" }, { nm, k: key, nr, why: cl(b.why, 60), x: cl(b.x, 300), until });
+        delete x.lift; await kern(env, { op: "mset", k: "ovban", key: x.id, val: x });
+        await audit(env, { pid: me.pid || "", a: "ovban.save", x: x.id + " " + (nr || "") });
+        return out({ ok: true, d: x, list: await all() });
+      }
+      const x = (await all()).filter((y) => y.id === b.id)[0]; if (!x) return out({ ok: false, error: "weg" }, 404);
+      if (b.op === "lift") { x.lift = Date.now(); await kern(env, { op: "mset", k: "ovban", key: x.id, val: x }); await audit(env, { pid: me.pid || "", a: "ovban.lift", x: x.id }); return out({ ok: true, list: await all() }); }
+      if (b.op === "ans") {
+        if (!x.claim) return out({ ok: false, error: "geen" }, 404); const k = ["ok", "nee", "kort"].includes(b.st) ? b.st : ""; if (!k) return out({ ok: false, error: "st" }, 400);
+        if (k === "kort") { const u = +b.until; if (!(u > Date.now() && u < x.until)) return out({ ok: false, error: "tot" }, 400); x.until = u; }
+        x.claim.st = k; x.claim.ans = cl(b.ans, 300); x.claim.at = Date.now();
+        if (k === "ok") x.lift = Date.now();
+        await kern(env, { op: "mset", k: "ovban", key: x.id, val: x }); await audit(env, { pid: me.pid || "", a: "ovban.ans", x: x.id + " " + k });
+        return out({ ok: true, list: await all() });
+      }
+      return out({ ok: false, error: "op" }, 400);
+    }
     if (q.has("hsnieuws")) {
       const all = async () => { const v = (await kern(env, { op: "get", k: "hsnieuws" })).v || {}; return Object.keys(v).map((k) => v[k]).filter((x) => x && x.id).sort((a, b) => (b.d || "").localeCompare(a.d || "") || (b.t || 0) - (a.t || 0)); };
       if (req.method === "GET") return out({ ok: true, list: await all() }, 200, 30);
@@ -2570,6 +2617,7 @@ async function hsAbo(req, env, q, out) {
     if (!a || !a.sec) return out({ ok: false, error: "onbekend" });
     if (m[3] !== await abMac(a.sec, "HSAB1." + a.nr + "." + s0)) return out({ ok: false, error: "mac" });
     if (Math.abs(st - s0) > 2) return out({ ok: false, error: "oud", pass: abPub(a), leeftijd: Math.round((now - s0 * 30000) / 1000) });
+    const ob = await ovbFind(env, a.naam); if (ob) return out({ ok: true, pass: abPub(a), nu: false, ovb: ovbPub(ob), code: s0 * 30000 });
     return out({ ok: true, pass: abPub(a), nu: abGeldig(a, now), code: s0 * 30000 });
   }
   if (req.method !== "POST") return out({ ok: false }, 405);
@@ -2592,7 +2640,8 @@ async function hsAbo(req, env, q, out) {
     if (!a.sec || Math.abs(Math.floor(Date.now() / 30000) - st) > 4 || b.m !== await abMac(a.sec, "HSAB1." + a.nr + "." + st)) return out({ ok: false, error: "ontkoppeld" });
     let cal = []; try { const n = JSON.parse((await KV.get("hsnet-v1")) || "null"); cal = ((n && n.cal) || []).map((c) => ({ d: c.d, d2: c.d2 || "", n: c.n || "" })); } catch (e) {}
     const tk = JSON.parse((await KV.get("hsabtk:" + a.nr)) || "[]").map((x) => (x.c ? { id: x.id, c: x.c } : { id: x.id, s: x.s }));
-    return out({ ok: true, pass: abPub(a), nu: abGeldig(a, Date.now()), cal, tk, push: (a.push || []).map((x) => x.endpoint) });
+    const ob = await ovbFind(env, a.naam);
+    return out({ ok: true, pass: abPub(a), nu: ob ? false : abGeldig(a, Date.now()), ovb: ob ? ovbPub(ob) : null, cal, tk, push: (a.push || []).map((x) => x.endpoint) });
   }
   // houder zet pushmeldingen aan of uit voor dit abonnement (zelfde bewijs als ?hsabs)
   if (q.has("hsabp")) {
@@ -2624,6 +2673,7 @@ async function hsAbo(req, env, q, out) {
     const prod = [...new Set((b.prod || []).filter((x) => ABPROD.includes(x)))];
     if (!naam) return out({ ok: false, error: "naam" }, 400);
     if (!prod.length) return out({ ok: false, error: "prod" }, 400);
+    { const ob = await ovbFind(env, naam); if (ob) return out({ ok: false, error: "ovb", ovb: ovbPub(ob) }, 409); } // OV-verbod op deze naam
     const van = ymd(b.van), tot = ymd(b.tot);
     if (!van || !tot || tot < van) return out({ ok: false, error: "periode" }, 400);
     let a = b.nr ? await get(b.nr) : null, kc = "";
@@ -2882,11 +2932,18 @@ async function rkTicket(env, tt) {
   return { id, b: b64u(HSUIC.frame(l1, HSUIC.rawToDer(raw))), t };
 }
 /* Kaartjesautomaat, simulatie: b = {f, t, d, c, ret, p: [categorie per reiziger], n}. Geeft per kaartje een eenmalige code c (tkc:<c>, zoals ?tkl). */
+/* OV-verbod: naam vergelijken zonder hoofdletters, accenten, leestekens en dubbele spaties */
+function ovbKey(n) { return String(n || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
+function ovbOrd(x) { return x ? (x.claim && x.claim.st === "open" ? 2e13 : 0) + (x.lift || x.until < Date.now() ? 0 : 1e13) + (x.t || 0) : 0; }
+async function ovbFind(env, n) { const k = ovbKey(n); if (!k) return null; const v = (await kern(env, { op: "get", k: "ovban" })).v || {}, now = Date.now();
+  for (const id in v) { const x = v[id]; if (x && x.k === k && !x.lift && x.until > now) return x; } return null; }
+function ovbPub(x) { return { nr: x.nr || "", why: x.why || "", x: x.x || "", until: x.until, claim: x.claim ? { st: x.claim.st, t: x.claim.t, ans: x.claim.ans || "" } : null }; }
 async function autoSim(env, b, req) {
   const cl = (v, n) => String(v == null ? "" : v).replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, n);
   const d = String(b.d || ""), c = b.c === 1 ? 1 : 2, n = cl(b.n, 40) || "Reiziger", P = Array.isArray(b.p) ? b.p.slice(0, 5) : [];
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return { ok: false, error: "payload" };
   if (!P.length || P.length > 4 || P.some((x) => !["kind", "jong", "volw", "65"].includes(x))) return { ok: false, error: "reizigers" };
+  { const ob = await ovbFind(env, n); if (ob) return { ok: false, error: "ovb", ovb: ovbPub(ob) }; } // OV-verbod op deze naam
   const days = (Date.parse(d + "T00:00:00Z") - Date.parse(hsToday() + "T00:00:00Z")) / 864e5; if (!(days >= 0 && days <= 60)) return { ok: false, error: "date" };
   const net = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null"), heen = rkPrice(net, b.f, b.t, c); if (!heen) return { ok: false, error: "route" };
   const legs = b.ret ? [heen, rkPrice(net, b.t, b.f, c)] : [heen]; if (legs.some((x) => !x)) return { ok: false, error: "route" };
@@ -2970,6 +3027,7 @@ async function rkApi(env, b, req) {
   if (op === "buy") {
     const t = b.t || {}, c = t.c === 1 ? 1 : 2, n = cl(t.n, 40), d = String(t.d || ""), cat = ["kind", "jong", "volw", "65"].includes(t.cat) ? t.cat : "volw";
     if (!n || !/^[A-Za-z0-9_-]{8,40}$/.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return { ok: false, error: "payload" };
+    { const ob = await ovbFind(env, n); if (ob) return { ok: false, error: "ovb", ovb: ovbPub(ob) }; } // OV-verbod: niet kopen, niets afgeschreven
     const days = (Date.parse(d + "T00:00:00Z") - Date.parse(hsToday() + "T00:00:00Z")) / 864e5; if (!(days >= 0 && days <= 60)) return { ok: false, error: "date" };
     const prev = JSON.parse((await KV.get("rkbuy:" + nr + ":" + id)) || "null"); if (prev) return prev; // zelfde aankoop nogmaals: zelfde antwoord
     const net = JSON.parse((await KV.get("hsnet-v1")) || "null"), p = rkPrice(net, t.f, t.t, c); if (!p) return { ok: false, error: "route" };
@@ -3529,7 +3587,7 @@ function ontwerpClean(d) {
   if (!L.length) return null;
   return { id, nm, ty: one(d.ty, ONTWERP_TY, "icng"), L };
 }
-const KERN_KEYS = { dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
+const KERN_KEYS = { ovban: "o", dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);

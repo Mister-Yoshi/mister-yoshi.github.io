@@ -130,6 +130,7 @@ body.phone .kb{display:none}
 <div id="bon" aria-hidden="true"></div>
 <script src="hs-net.js?v=20261225a"></script>
 <script src="hs-qr.js?v=20261214a"></script>
+<script src="hs-ovb.js?v=20261229a"></script>
 <script>
 (function(){
 "use strict";
@@ -217,7 +218,7 @@ function step3(){var t=total(),rkOk=RK&&RKB!=null&&RKB>=t.amt;if(!S.pay)S.pay=RK
  h+='<button type="button" role="radio" data-pay="sim" aria-pressed="'+(S.pay==="sim")+'" aria-checked="'+(S.pay==="sim")+'"><i>🎟️</i><span><b>'+L("Simulatie","Simulation","Simulation")+'</b><small>'+L("Doe alsof je betaalt: geen geld, wel een echt HS-kaartje.","Paiement fictif : pas d’argent, mais un vrai billet CFH.","Nur zum Schein: kein Geld, aber eine echte HE-Fahrkarte.")+'</small></span></button></div>';
  h+='</div><div style="display:flex;flex-direction:column;gap:12px">';
  if(KIOSK)h+='<div class="ring" aria-hidden="true"><div><b>💳</b>'+esc(S.pay==="rk"?L("Tegoed van dit apparaat","Crédit de cet appareil","Guthaben dieses Geräts"):L("Simulatie: geen kaart nodig","Simulation : pas de carte","Simulation: keine Karte nötig"))+'</div></div>';
- if(S.err)h+='<p class="err" role="alert">'+esc(S.err)+'</p>';
+ if(S.ovb&&window.HSOvb)h+=HSOvb.box(S.ovb.b,S.ovb.n,LG,"koop");else if(S.err)h+='<p class="err" role="alert">'+esc(S.err)+'</p>';
  h+='<button type="button" class="go" data-k="pay"'+(S.busy||(S.pay==="rk"&&!rkOk)?" disabled":"")+'>'+esc(S.busy?L("Bezig…","En cours…","Läuft…"):(S.pay==="rk"?L("Betalen met tegoed ","Payer avec le crédit ","Mit Guthaben zahlen ")+eur(t.amt):L("Simulatie: betaal ","Simulation : payer ","Simulation: zahlen ")+eur(t.amt)))+'</button>';
  h+='<p class="note">'+L("Er wordt nooit echt geld afgeschreven en de automaat vraagt nooit om bankgegevens.","Aucun argent réel n’est débité et le distributeur ne demande jamais de données bancaires.","Es wird nie echtes Geld abgebucht und der Automat fragt nie nach Bankdaten.")+'</p>';
  if(KIOSK)h+='<button type="button" class="gh" data-k="back">'+L("Terug","Retour","Zurück")+'</button>';
@@ -259,7 +260,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("button");i
  if(k==="pickfrom"){S.pick="from";S.q="";draw();return}
  if(k==="cancelfrom"){S.pick="to";S.q="";draw();return}
  if(k==="back1"){S.step=1;S.pick="to";draw();return}
- if(k==="back"){S.step=Math.max(1,S.step-1);S.err="";draw();return}
+ if(k==="back"){S.step=Math.max(1,S.step-1);S.err="";S.ovb=null;draw();return}
  if(k==="to3"){if(!total())return;S.step=3;S.err="";draw();rkBal();return}
  if(k==="pay"){pay();return}
  if(k==="bon"){bon();return}
@@ -279,7 +280,7 @@ function toMine(o,sec,rk){try{var x=JSON.parse(new TextDecoder().decode(ub64(o))
  TK.unshift({k:x.k,b:x.b,t:x.t,add:Date.now(),sec:sec,rk:rk?1:undefined});HS.ls("hs_mijn_tk",TK.slice(0,30));HS.ls("hs_mijn_tab","tk");return x.t}catch(e){return null}}
 var OPS=null;
 function errTx(e){return e==="saldo"?L("Niet genoeg tegoed.","Crédit insuffisant.","Nicht genug Guthaben."):e==="prijs"?L("De prijs is net veranderd. Kijk de nieuwe prijs na.","Le prix vient de changer. Vérifiez le nouveau prix.","Der Preis hat sich gerade geändert. Bitte prüfen."):e==="veel"?L("Vandaag zijn er al veel kaartjes gemaakt vanaf deze verbinding. Probeer het morgen opnieuw.","Trop de billets aujourd’hui depuis cette connexion. Réessayez demain.","Heute wurden von dieser Verbindung schon viele Fahrkarten erstellt. Morgen erneut versuchen."):e==="date"?L("Kies een reisdag van vandaag tot 60 dagen vooruit.","Choisissez une date d’aujourd’hui à 60 jours.","Reisetag von heute bis 60 Tage voraus wählen."):e==="route"?L("Voor deze reis is geen prijs bekend.","Pas de prix connu pour ce trajet.","Für diese Reise ist kein Preis bekannt."):L("Er ging iets mis. Probeer het opnieuw.","Une erreur s’est produite. Réessayez.","Etwas ist schiefgelaufen. Bitte erneut versuchen.")}
-function pay(){var t=total();if(!t||S.busy)return;S.n=($("nm")&&$("nm").value||S.n).trim();S.busy=true;S.err="";draw();
+function pay(){var t=total();if(!t||S.busy)return;S.n=($("nm")&&$("nm").value||S.n).trim();S.busy=true;S.err="";S.ovb=null;draw();
  var A=H.st(S.from).n,B=H.st(S.to).n,P=paxList();
  if(S.pay==="rk"){
   /* tegoed: per kaartje één aankoop (zelfde id bij opnieuw proberen = niet dubbel betalen) */
@@ -288,10 +289,10 @@ function pay(){var t=total();if(!t||S.busy)return;S.n=($("nm")&&$("nm").value||S
   var out=[],bal=null;
   jobs.reduce(function(p,j,i){return p.then(function(){return rkCall("buy",OPS[i],{amt:j.amt,t:{n:S.n||L("Reiziger","Voyageur","Reisende/r"),f:j.f,t:j.t,d:S.d,c:S.c,cat:j.cat}}).then(function(r){if(!r.ok)throw r;bal=r.bal;var tt=toMine(r.o,r.sec,1);if(tt)out.push({t:tt})})})},Promise.resolve())
    .then(function(){OPS=null;HS.ls("hs_mijn_rkn",S.n||null);S.busy=false;S.res={tk:out,mine:true,bal:bal};S.step=4;RKB=bal;draw()})
-   .catch(function(r){S.busy=false;if(out.length){S.res={tk:out,mine:true,bal:bal};S.step=4;OPS=null;draw();return}S.err=errTx(r&&r.error);if(r&&r.error!=="saldo"&&r&&r.error!=="prijs")OPS=null;draw()});
+   .catch(function(r){S.busy=false;if(out.length){S.res={tk:out,mine:true,bal:bal};S.step=4;OPS=null;draw();return}S.err=errTx(r&&r.error);if(r&&r.error==="ovb")S.ovb={b:r.ovb,n:S.n};if(r&&r.error!=="saldo"&&r&&r.error!=="prijs")OPS=null;draw()});
   return}
  fetch(API+"?hsauto=1",{method:"POST",cache:"no-store",body:JSON.stringify({f:A,t:B,d:S.d,c:S.c,ret:S.ret?1:0,p:P,n:S.n})}).then(function(r){return r.json()}).then(function(j){
-  if(!j.ok){S.busy=false;S.err=errTx(j.error);draw();return}
+  if(!j.ok){S.busy=false;S.err=errTx(j.error);if(j.error==="ovb")S.ovb={b:j.ovb,n:S.n};draw();return}
   if(S.n)HS.ls("hs_mijn_rkn",S.n);
   if(KIOSK){S.busy=false;S.res={tk:j.tk,mine:false,sim:true};S.step=4;draw();return}
   /* telefoon: meteen ophalen in Mijn HS op deze telefoon */

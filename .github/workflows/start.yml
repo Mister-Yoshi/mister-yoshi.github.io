@@ -39,6 +39,9 @@ on:
       - "hs-tvbord.js"
       - "tests/tvapp.js"
       - "tests/plantekst.js"
+      - "tests/ovban.js"
+      - "hs-ovb.js"
+      - "hs-ovban.js"
       - "tests/ritstatus.js"
       - "tests/dsync-web.js"
       - "tests/achtergrond.js"
@@ -158,6 +161,8 @@ jobs:
         run: node tests/tvapp.js
       - name: Planning uit tekst (NS en bus nagebootst)
         run: node tests/plantekst.js
+      - name: OV-verbod (beheer, automaat, Mijn HS, claim)
+        run: node tests/ovban.js
       - name: Treinstatistieken (dashboard, vertrekbord, km)
         run: node tests/treinstats.js
       - name: Treinstatistieken met een brede reserveletter (tekst mag niet afgekapt worden)

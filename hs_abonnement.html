@@ -214,6 +214,7 @@ h2.sec{margin:4px 0 0;font-size:13px;font-weight:600;color:#9fb0cf}
 <script src="hs-aztec.js?v=20261214a"></script>
 <script src="hs-qr.js?v=20261214a"></script>
 <script src="hs-abo.js?v=20261214b"></script>
+<script src="hs-ovb.js?v=20261229a"></script>
 <script>
 "use strict";
 var $=function(i){return document.getElementById(i)},L=HS.lang(),A=HSABO,API=A.API;
@@ -304,7 +305,7 @@ function drawUv0(){var M=$("main"),fr=F();
 function ververs(){
  return Promise.all(AB.filter(function(a){return a.sec&&!a.los}).map(function(a){var st=Math.floor(Date.now()/3e4);
   return A.code(a.nr,a.sec,st).then(function(c){return fetch(API+"?hsabs=1",{method:"POST",body:JSON.stringify({nr:a.nr,s:st,m:c.mac})})}).then(function(r){return r.json()}).then(function(j){
-   if(j.ok){a.pass=j.pass;a.t=Date.now();if(j.cal){HS.ls("hs_abo_cal",j.cal);A.setCal(j.cal)}
+   if(j.ok){a.pass=j.pass;a.t=Date.now();a.ovb=j.ovb||null;if(j.cal){HS.ls("hs_abo_cal",j.cal);A.setCal(j.cal)}
     /* kaartjes die HS-personeel naar dit abonnement stuurde: elk maar één keer toevoegen (ook niet terug na verwijderen) */
     var GOT=HS.ls("hs_mijn_tkin")||[];(j.tk||[]).forEach(function(x){if(GOT.indexOf(x.id)<0){GOT.push(x.id);if(x.c)claimTk(x.c,true).then(function(){save();if(TAB==="tk")drawTk()});else if(x.s)kaartje(x.s)}});HS.ls("hs_mijn_tkin",GOT.slice(-100));
     if(PU&&PSUB&&(j.push||[]).indexOf(PSUB.endpoint)<0)puPost(a,PSUB,false)}else if(j.error==="ontkoppeld"||j.error==="weg")a.los=j.error}).catch(function(){})})).then(function(){save();if(TAB==="abo")draw()})}
@@ -316,7 +317,8 @@ function draw(){
  var nt=TK.filter(function(x){return x.t.d>=today()}).length;$("tkc").hidden=!nt;$("tkc").textContent=nt;
  uvTab();if(TAB==="uv"&&!UV.length)TAB=AB.length?"abo":"tk";document.querySelectorAll('.tabs [data-t]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===TAB)});
  ST=-1;if(TAB==="uv")return drawUv();if(TAB==="tk")return drawTk();if(TAB==="ri")return drawRi();drawAbo()}
-function drawAbo(){
+function drawAbo(){drawAbo0();var S=AB.filter(function(a){return a.nr===SEL})[0];if(S&&S.ovb&&window.HSOvb){var pa=document.querySelector("#main .pass");if(pa){HSOvb.stamp(pa,OLG());pa.insertAdjacentHTML("afterend",HSOvb.box(S.ovb,S.pass.naam,OLG(),"tk"))}}}
+function drawAbo0(){
  var M=$("main"),fr=F();
  if(ERR&&!AB.length){M.innerHTML='<div class="msg bad"><h2>'+(ERR==="link"?T("Deze link werkt niet meer","Ce lien ne fonctionne plus"):ERR==="net"?T("Geen verbinding","Pas de connexion"):T("Koppelen mislukt","Échec de la liaison"))+'</h2><p>'+
   (ERR==="link"?T("Een koppellink werkt één keer en 7 dagen lang. Vraag HS-Personeel om een nieuwe.","Un lien de liaison fonctionne une fois, pendant 7 jours. Demandez-en un nouveau au personnel CFH."):T("Probeer het straks opnieuw met dezelfde link.","Réessayez plus tard avec le même lien."))+'</p></div>';return}
@@ -359,7 +361,12 @@ function tick(){
 /* ingetrokken kaartjes (bij de Worker) en vervallen QR-kaartjes */
 var REV={},REVT=0;function revLoad(){var ids=TK.filter(function(x){return !x.q&&x.t&&x.t.id}).map(function(x){return x.t.id}).slice(0,40);REVT=Date.now();if(!ids.length)return;
  fetch(A.API+"?tkrev="+encodeURIComponent(ids.join(",")),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j.ok)return;var o=j.rev||{};if(JSON.stringify(o)!==JSON.stringify(REV)){REV=o;if(TAB==="tk")drawTk()}}).catch(function(){})}
-function tkState(t,x){if(x&&x.q)return["af",T("Vervallen","Expiré")];if(REV[t.id])return["af",T("Ingetrokken","Retiré")];var d=today();return t.d===d?["ok",T("Vandaag geldig","Valable aujourd’hui")]:t.d>d?["later",T("Op ","Le ")+esc(A.fdate(t.d,F()))]:["af",T("Verlopen","Expiré")]}
+function tkState(t,x){if(x&&x.q)return["af",T("Vervallen","Expiré")];if(OB(t))return["af",T("Ongeldig · OV-verbod","Non valable · interdiction")];if(REV[t.id])return["af",T("Ingetrokken","Retiré")];var d=today();return t.d===d?["ok",T("Vandaag geldig","Valable aujourd’hui")]:t.d>d?["later",T("Op ","Le ")+esc(A.fdate(t.d,F()))]:["af",T("Verlopen","Expiré")]}
+/* ---------- OV-verbod op naam: kaartjes en abonnementen op die naam zijn ongeldig (Worker ?hsovb, hs-ovb.js) ---------- */
+var OVB={},OVBT=0,RKOVB=null;function OLG(){return F()?"fr":window.HS&&HS.isDE&&HS.isDE()?"de":"nl"}
+function OB(t){return window.HSOvb&&t&&t.n?OVB[HSOvb.key(t.n)]||null:null}
+function ovbLoad(){if(!window.HSOvb)return;OVBT=Date.now();var N={};TK.forEach(function(x){if(x.t&&x.t.n)N[HSOvb.key(x.t.n)]=x.t.n});
+ Object.keys(N).slice(0,20).forEach(function(k){HSOvb.check(N[k]).then(function(b){var was=JSON.stringify(OVB[k]||null);OVB[k]=b;if(was!==JSON.stringify(b||null)&&TAB==="tk")drawTk()})})}
 /* ---------- HS-tegoed: rekening op deze telefoon, saldo op de Worker (Durable Object) ---------- */
 var RK=HS.ls("hs_mijn_rk")||null,RKNE=false,RKD=null,RKF=null,RKE="",RKOP="",RKC={};
 function rkSave(){HS.ls("hs_mijn_rk",RK)}
@@ -381,7 +388,7 @@ function rkBlock(){var fr=F();
  if(RKF){var o=HSOK2()?HS.net.get().st.slice().sort(function(a,b){return a.n<b.n?-1:1}).map(function(x){return '<option value="'+esc(x.n)+'">'}).join(""):"";
   h+='<datalist id="rkst">'+o+'</datalist><div class="rkfm"><label>'+T("Van","De")+'<input id="rkf" list="rkst" value="'+esc(RKF.f)+'" autocomplete="off"></label><label>'+T("Naar","À")+'<input id="rkt" list="rkst" value="'+esc(RKF.t)+'" autocomplete="off"></label>'+
    '<label>'+T("Reisdag","Date")+'<input id="rkd" type="date" value="'+esc(RKF.d)+'"></label><label>'+T("Klasse","Classe")+'<select id="rkk"><option value="2"'+(RKF.c===2?" selected":"")+'>'+esc(F()?"2e classe":"2e klas")+'</option><option value="1"'+(RKF.c===1?" selected":"")+'>'+esc(F()?"1re classe":"1e klas")+'</option></select></label>'+
-   '<label class="w">'+T("Naam op het kaartje","Nom sur le billet")+'<input id="rkn" value="'+esc(RKF.n)+'" maxlength="40" autocomplete="name"></label></div><div class="rkp" id="rkp">'+(RKF.amt?T("Prijs","Prix")+' <b>'+eur(RKF.amt)+'</b> · '+RKF.km+' km':T("Kies twee HS-stations.","Choisissez deux gares CFH."))+'</div>'+(RKE?'<p class="rke">'+RKE+'</p>':'')+
+   '<label class="w">'+T("Naam op het kaartje","Nom sur le billet")+'<input id="rkn" value="'+esc(RKF.n)+'" maxlength="40" autocomplete="name"></label></div><div class="rkp" id="rkp">'+(RKF.amt?T("Prijs","Prix")+' <b>'+eur(RKF.amt)+'</b> · '+RKF.km+' km':T("Kies twee HS-stations.","Choisissez deux gares CFH."))+'</div>'+(RKOVB&&window.HSOvb?HSOvb.box(RKOVB.b,RKOVB.n,OLG(),"koop"):'')+(RKE?'<p class="rke">'+RKE+'</p>':'')+
    '<div class="rka"><button type="button" class="rkgo" id="rkbuy" style="flex:1"'+(RKF.amt?"":" disabled")+'>'+(RKF.amt?T("Kopen voor ","Acheter pour ")+eur(RKF.amt):T("Kopen","Acheter"))+'</button><button type="button" class="ghost" id="rkx">'+T("Annuleren","Annuler")+'</button></div>';
  }else h+='<button type="button" class="rkgo" id="rkopen">'+T("Kaartje kopen","Acheter un billet")+'</button><a class="rkau" href="hs_automaat.html">🎟️ '+T("Of via de kaartjesautomaat","Ou via le distributeur de billets")+'</a>';
  var L=d&&d.log||[];if(L.length)h+='<details><summary class="rkn" style="cursor:pointer">'+T("Afschrift","Relevé")+'</summary><div class="rkl">'+L.slice(0,20).map(function(x){var w=RKW[x.k]||[x.k,x.k];return '<div><span>'+esc(fr?w[1]:w[0])+(x.x?'<small>'+esc(x.x)+' · '+esc(new Date(x.t).toLocaleDateString(fr?"fr-BE":"nl-NL",{day:"numeric",month:"short"}))+'</small>':'')+'</span><b class="'+(x.a<0?"rkmi":"rkpl")+'">'+(x.a<0?"−":"+")+eur(Math.abs(x.a))+'</b></div>'}).join("")+'</div></details>';
@@ -390,11 +397,11 @@ function HSOK2(){return !!(window.HS&&HS.net&&HS.net.get&&HS.net.get()&&HS.net.g
 var RKPT=0;function rkPrice(){if(!RKF)return;RKF.f=$("rkf").value;RKF.t=$("rkt").value;RKF.d=$("rkd").value;RKF.c=+$("rkk").value;RKF.n=$("rkn").value;var pk=RKF.f+"|"+RKF.t+"|"+RKF.c;if(pk===RKF.pk&&RKF.amt)return;RKF.pk=pk;RKF.amt=0;var b0=$("rkbuy");if(b0)b0.disabled=true;
  clearTimeout(RKPT);RKPT=setTimeout(function(){fetch(A.API+"?rk=1",{method:"POST",cache:"no-store",body:JSON.stringify({op:"price",f:RKF.f,t:RKF.t,c:RKF.c})}).then(function(r){return r.json()}).then(function(j){if(!RKF)return;RKF.amt=j.ok?j.amt:0;RKF.km=j.km||0;
   var p=$("rkp"),b=$("rkbuy");if(p)p.innerHTML=j.ok?T("Prijs","Prix")+' <b>'+eur(j.amt)+'</b> · '+j.km+' km':T("Kies twee HS-stations.","Choisissez deux gares CFH.");if(b){b.disabled=!j.ok;b.innerHTML=j.ok?T("Kopen voor ","Acheter pour ")+eur(j.amt):T("Kopen","Acheter")}}).catch(function(){})},350)}
-function rkBuy(b){if(!RKF||!RKF.amt)return;RKE="";if(!RKF.n.trim()){RKE=T("Vul een naam in.","Indiquez un nom.");drawTk();return}if(RKD&&RKD.bal<RKF.amt){RKE=T("Niet genoeg tegoed. Vraag HS-Personeel om op te waarderen.","Crédit insuffisant. Demandez une recharge au personnel CFH.");drawTk();return}
+function rkBuy(b){if(!RKF||!RKF.amt)return;RKE="";RKOVB=null;if(!RKF.n.trim()){RKE=T("Vul een naam in.","Indiquez un nom.");drawTk();return}if(RKD&&RKD.bal<RKF.amt){RKE=T("Niet genoeg tegoed. Vraag HS-Personeel om op te waarderen.","Crédit insuffisant. Demandez une recharge au personnel CFH.");drawTk();return}
  b.disabled=true;b.innerHTML=T("Bezig…","En cours…");if(!RKOP)RKOP=rkRand();
  rkCall("buy",RKOP,{amt:RKF.amt,t:{n:RKF.n.trim(),f:RKF.f,t:RKF.t,d:RKF.d,c:RKF.c}}).then(function(j){
   if(!j.ok){RKE=j.error==="saldo"?T("Niet genoeg tegoed. Vraag HS-Personeel om op te waarderen.","Crédit insuffisant. Demandez une recharge au personnel CFH."):j.error==="prijs"?T("De prijs is net veranderd. Controleer de nieuwe prijs.","Le prix vient de changer. Vérifiez le nouveau prix."):j.error==="date"?T("Kies een reisdag van vandaag tot 60 dagen vooruit.","Choisissez une date d’aujourd’hui à 60 jours.") :T("Kopen lukte niet. Probeer het opnieuw.","Achat impossible. Réessayez.");
-   if(j.error==="prijs"){RKF.amt=j.amt}if(j.error!=="saldo"&&j.error!=="prijs")RKOP="";drawTk();return}
+   if(j.error==="ovb"){RKE="";RKOVB={b:j.ovb,n:RKF.n.trim()}}if(j.error==="prijs"){RKF.amt=j.amt}if(j.error!=="saldo"&&j.error!=="prijs")RKOP="";drawTk();return}
   HS.ls("hs_mijn_rkn",RKF.n.trim());RKOP="";RKF=null;RKE="";if(RKD)RKD.bal=j.bal;kaartje(j.o,j.sec);var x=TK[0];if(x){x.rk=1;OPEN[x.t.id]=1}save();rkLoad();drawTk()}).catch(function(){RKE=T("Geen verbinding. Tik nogmaals: je betaalt maar één keer.","Pas de connexion. Touchez encore : vous ne payez qu’une fois.");drawTk()})}
 function rkTkActs(x){if(!x.rk||!RK)return "";var t=x.t,d=today(),c=(RKD&&RKD.comps||[]).filter(function(y){return y.tid===t.id})[0],h='<div class="rkc">';
  if(c)h+='<div class="rkcs">'+(c.st==="open"?T("Compensatie aangevraagd: HS-Personeel bekijkt het.","Compensation demandée : le personnel CFH l’examine."):c.st==="ok"?T("Compensatie toegekend: ","Compensation accordée : ")+eur(c.amt2||0):T("Compensatie afgewezen","Compensation refusée")+(c.why2?": "+esc(c.why2):""))+'</div>';
@@ -419,7 +426,10 @@ function rkWire(M){var g=function(id){return $(id)};
  M.querySelectorAll("[data-rkcx]").forEach(function(b){b.onclick=function(){delete RKC[b.dataset.rkcx];drawTk()}});
  M.querySelectorAll("[data-rkcs]").forEach(function(b){b.onclick=function(){var id=b.dataset.rkcs,w=M.querySelector('[data-rkw="'+id+'"]').value,tx=M.querySelector('[data-rkt="'+id+'"]').value;b.disabled=true;
   rkCall("comp","",{tid:id,why:w,txt:tx}).then(function(j){b.disabled=false;if(!j.ok){toast(j.error==="al"?W("Je hebt al compensatie aangevraagd","Compensation déjà demandée"):W("Aanvragen lukte niet","Demande impossible"));return}delete RKC[id];toast(W("Aangevraagd: HS-Personeel bekijkt het","Demandé : le personnel CFH l’examine"));rkLoad()}).catch(function(){b.disabled=false})}})}
-function drawTk(){drawTk0();puAdd()}
+function drawTk(){drawTk0();ovbMark();puAdd()}
+/* kaartjes op een naam met OV-verbod: stempel ONGELDIG, en bij een geopend kaartje het rode blok met Claim indienen */
+function ovbMark(){if(Date.now()-OVBT>6e4)setTimeout(ovbLoad,0);if(!window.HSOvb)return;TK.forEach(function(x){var b=OB(x.t);if(!b)return;var bt=document.querySelector('#main .tk [data-id="'+(window.CSS&&CSS.escape?CSS.escape(x.t.id):x.t.id)+'"]'),ar=bt&&bt.closest("article");if(!ar)return;
+  var az=ar.querySelector(".az");if(az)HSOvb.stamp(az,OLG());if(OPEN[x.t.id]&&!ar.querySelector(".hsovb"))bt.insertAdjacentHTML("afterend",HSOvb.box(b,x.t.n,OLG(),"tk"))})}
 function drawTk0(){
  var M=$("main"),fr=F(),d=today();if(Date.now()-REVT>6e4)setTimeout(revLoad,0);if(RK&&!RKD)setTimeout(rkLoad,0);
  if(!TK.length){M.innerHTML=rkBlock()+'<div class="msg"><h2>'+T("Nog geen kaartjes","Pas encore de billets")+'</h2><p>'+T("Maakt HS een kaartje voor je, dan krijg je een link ‘Naar Mijn HS’. Open die op je telefoon, dan staat het kaartje hier.","Quand la CFH crée un billet pour vous, vous recevez un lien « Vers Mon CFH ». Ouvrez-le sur votre téléphone et le billet apparaîtra ici.")+'</p></div>';rkWire(M);return}

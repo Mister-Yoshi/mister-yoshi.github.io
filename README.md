@@ -952,3 +952,9 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 - **Op het bord**: OK of terug = menu, ◀ ▶ = ander soort bord. Zijbalk en band (alleen op het Winkelscherm) en de nachtstand komen uit `hs-tvbord.js` (gedeeld: `hs-tvapp.js`); het bord krijgt het overgebleven vak via `window.HSFitBox`. Geen knoppen of muis; het scherm blijft aan; het beeld schuift af en toe een paar pixels (tegen inbranden); 's nachts en na een weggevallen verbinding herlaadt het bord.
 - **Automatisch starten** met de tv: zet het aan in het kiesscherm en geef één keer toestemming: `adb shell appops set nl.hs.tv SYSTEM_ALERT_WINDOW allow`.
 - Het bord is gewoon de pagina van de site: verbeteringen aan de borden staan meteen ook op de tv, zonder nieuwe app.
+
+## OV-verbod (HS-Diensten, alleen beheerder)
+- Tegel **OV-verbod** (`hs-ovban.js`): iemand **op naam** blokkeren, met een facultatief nummer (eigen nummer, of ↻ HS geeft het volgende `OVB-`nummer), reden, toelichting voor de reiziger en einddatum.
+- Zolang het verbod loopt: kopen op die naam lukt niet (automaat, ook simulatie, HS-tegoed in Mijn HS, abonnement maken), en kaartjes en abonnementen op die naam zijn ongeldig, ook al gekochte (Mijn HS toont een stempel ONGELDIG, HS Ticketing zegt "Ongeldig · OV-verbod"). De Worker controleert zelf (`?hsovb`, HsKern `ovban`).
+- De naam telt zonder hoofdletters, accenten en dubbele spaties. Een andere schrijfwijze ("J. de Vries") is een andere naam.
+- De reiziger kan vanuit het rode blok een **claim** indienen (één tegelijk). In het tabblad Claims: toekennen (verbod eraf, kaartjes weer geldig), afwijzen met antwoord of verkorten. Alles staat in het logboek.
