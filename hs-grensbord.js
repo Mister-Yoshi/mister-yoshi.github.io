@@ -9,16 +9,15 @@
   /* merken: [code, NL-naam, FR-naam, DE-naam, vorm] — vorm: logo | tekst | ovaal | cirkel */
   var MERK = [
     ["hs", "HS-logo", "Logo CFH", "HE-Logo", "logo"],
-    ["HS", "HS (letters)", "HS (lettres)", "HS (Buchstaben)", "tekst"],
-    ["CFH", "CFH", "CFH", "CFH", "tekst"],
-    ["HE", "HE", "HE", "HE", "tekst"],
+    ["HS", "HS · CFH · HE (letters)", "HS · CFH · HE (lettres)", "HS · CFH · HE (Buchstaben)", "tekst"],
     ["SHB", "SHB · Südhoggynesische Bundesbahnen", "SHB · Südhoggynesische Bundesbahnen", "SHB · Südhoggynesische Bundesbahnen", "ovaal"],
     ["CFN", "CFN · Chemins de fer nationaux du Nord-Hoggynesiën", "CFN · Chemins de fer nationaux du Nord-Hoggynesiën", "CFN · Chemins de fer nationaux du Nord-Hoggynesiën", "cirkel"],
     ["HSInfra", "HSInfra", "CFH Infra", "HE Infra", "tekst"],
     ["eigen", "Eigen tekst…", "Texte libre…", "Eigener Text…", "tekst"]
   ];
-  var S = { a: "hs", b: "SHB", ea: "", eb: "", n: "2", paal: "1" }, FB = null, FL = null;
+  var S = { a: "hs", b: "SHB", ea: "", eb: "", n: "2", paal: "1", hl: "HS" }, FB = null, FL = null;
   try { var o = JSON.parse(localStorage.getItem("hs_grens") || "{}"); if (o && typeof o === "object") Object.keys(S).forEach(function (k) { if (typeof o[k] === "string") S[k] = o[k]; }); } catch (e) {}
+  ["a", "b"].forEach(function (k) { if (S[k] === "CFH" || S[k] === "HE") { S.hl = S[k]; S[k] = "HS"; } }); if (["HS", "CFH", "HE"].indexOf(S.hl) < 0) S.hl = "HS";
   function keep() { try { localStorage.setItem("hs_grens", JSON.stringify(S)); } catch (e) {} }
   function adm() { return !!(window.PERM && PERM.adm); }
   function de() { return !!(window.HS && HS.langCode && HS.langCode() === "de"); }
@@ -44,6 +43,7 @@
     var m = mk(code), f = m[4];
     if (code === "eigen") { var t = String(eig || "").trim().slice(0, 14) || "?"; return txt(cx, cy, t.toUpperCase(), fit(t, R * 1.05, R * .34)); }
     if (f === "logo") { var sc = R * .0105, w = 48 * sc, h = 30 * sc; return '<g transform="translate(' + (cx - w / 2) + "," + (cy - h / 2) + ") scale(" + sc + ')" fill="' + INK + '"><path d="M10 2h12L14 28H2z"/><path d="M24 2h12l-8 26H16z"/><path d="M38 2h8l-8 26h-8z"/></g><rect x="' + (cx - R * .5) + '" y="' + (cy - R * .27) + '" width="' + R + '" height="' + R * .54 + '" rx="' + R * .27 + '" fill="none" stroke="' + INK + '" stroke-width="' + R * .05 + '"/>'; }
+    if (code === "HS") return txt(cx, cy, S.hl, R * .4); /* CFH en HE zijn de HS in het Frans en Duits: één merk, de taal kies je */
     var lab = code === "HSInfra" ? (de() ? "HE Infra" : TX("HSInfra", "CFH Infra")) : code;
     if (f === "ovaal") return '<rect x="' + (cx - R * .5) + '" y="' + (cy - R * .24) + '" width="' + R + '" height="' + R * .48 + '" rx="' + R * .24 + '" fill="none" stroke="' + INK + '" stroke-width="' + R * .055 + '"/>' + txt(cx, cy, lab, R * .3, R * .01);
     if (f === "cirkel") return '<circle cx="' + cx + '" cy="' + cy + '" r="' + R * .36 + '" fill="none" stroke="' + INK + '" stroke-width="' + R * .055 + '"/>' + txt(cx, cy, lab, R * .25);
@@ -97,7 +97,7 @@
     $("grdx").onclick = function () { d.close(); };
     d.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b || !d.contains(b)) return; var x = b.dataset;
-      if (x.gn) S.n = x.gn; else if (x.gp) S.paal = x.gp;
+      if (x.hl) S.hl = x.hl; else if (x.gn) S.n = x.gn; else if (x.gp) S.paal = x.gp;
       else if (x.gr === "wis") { var t = S.a, te = S.ea; S.a = S.b; S.ea = S.eb; S.b = t; S.eb = te; }
       else if (x.gr === "png") { png().then(function (bl) { dl(bl, fname("png")); toast(TX("PNG gedownload", "PNG téléchargé")); }, function () { toast(TX("Lukt niet", "Impossible")); }); return; }
       else if (x.gr === "svg") { dl(new Blob([svg(true).s], { type: "image/svg+xml" }), fname("svg")); toast(TX("SVG gedownload", "SVG téléchargé")); return; }
@@ -117,6 +117,7 @@
     var A = $("grl"), B = $("grr"); if (!A) return;
     A.innerHTML = pick("gra", S.a, "grea", S.ea, L3("Houdt op (doorgestreept, boven)", "S’arrête (barré, en haut)", "Endet (durchgestrichen, oben)")) +
       pick("grb", S.b, "greb", S.eb, L3("Begint (onder)", "Commence (en bas)", "Beginnt (unten)")) +
+      (S.a === "HS" || S.b === "HS" ? '<div><h4>' + esc(L3("HS in de taal van het gewest", "La CFH dans la langue de la région", "HE in der Sprache der Region")) + "</h4>" + seg([["HS", "HS"], ["CFH", "CFH"], ["HE", "HE"]], S.hl, "hl") + "</div>" : "") +
       '<div class="seg"><button type="button" data-gr="wis">⇅ ' + esc(L3("Omdraaien (andere kant van de grens)", "Inverser (l’autre côté)", "Umdrehen (andere Seite)")) + "</button></div>" +
       '<div><h4>' + esc(L3("Borden", "Panneaux", "Schilder")) + "</h4>" + seg([["2", L3("Allebei", "Les deux", "Beide")], ["a", L3("Alleen boven", "Haut seul", "Nur oben")], ["b", L3("Alleen onder", "Bas seul", "Nur unten")]], S.n, "gn") + "</div>" +
       '<div><h4>' + esc(L3("Paal", "Poteau", "Mast")) + "</h4>" + seg([["1", L3("Met paal", "Avec poteau", "Mit Mast")], ["0", L3("Zonder", "Sans", "Ohne")]], S.paal, "gp") + "</div>" +

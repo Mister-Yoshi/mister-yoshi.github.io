@@ -32,6 +32,10 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(!/#ff4136|#4d7cff/.test(s), "klassiek: alleen zwart op crème, geen kleur");
   await p.selectOption("#grb", "CFN"); await p.waitForTimeout(200);
   s = await p.evaluate(() => HSGrens._svg(true).s); ok(/>CFN</.test(s) && /<circle [^>]*fill="none"/.test(s), "CFN in een cirkel");
+  ok(await p.evaluate(() => [...document.querySelectorAll("#grb option")].every((o) => !/^(CFH|HE)$/.test(o.value))), "CFH en HE geen eigen merk (zijn de HS)");
+  await p.selectOption("#grb", "HS"); await p.waitForTimeout(150); await p.click('#grd [data-hl="HE"]'); await p.waitForTimeout(150);
+  s = await p.evaluate(() => HSGrens._svg(true).s); ok(/>HE</.test(s), "HS-letters in het Duits: HE");
+  await p.selectOption("#grb", "CFN"); await p.waitForTimeout(150);
   await p.click('[data-gr="wis"]'); await p.waitForTimeout(200); st = await p.evaluate(() => HSGrens._state());
   ok(st.a === "CFN" && st.b === "hs", "omdraaien: andere kant van de grens");
   await p.selectOption("#gra", "eigen"); await p.waitForTimeout(150); await p.fill("#grea", "snh"); await p.waitForTimeout(200);

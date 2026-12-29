@@ -823,7 +823,7 @@ Apart bord met grote blokletters voor berichten, zoals de berichtenborden op Bel
 
 Ruitvormige grensborden zoals vroeger langs het spoor, maar dan schoon: klassiek emaille, zwart op crème, met vier boutjes en een binnenrand.
 - Boven: het spoorwegbedrijf dat ophoudt, doorgestreept. Onder: het bedrijf dat begint. ⇅ draait het om (de andere kant van de grens).
-- Merken: HS-logo, HS, CFH, HE, **SHB** (Südhoggynesische Bundesbahnen, in een ovaal), **CFN** (Chemins de fer nationaux du Nord-Hoggynesiën, in een cirkel), HSInfra of eigen tekst. Bedoeld voor de oude grensovergangen van vóór de hereniging.
+- Merken: HS-logo, HS-letters (HS, CFH of HE: dat is hetzelfde bedrijf, je kiest de taal), **SHB** (Südhoggynesische Bundesbahnen, in een ovaal), **CFN** (Chemins de fer nationaux du Nord-Hoggynesiën, in een cirkel), HSInfra of eigen tekst. Bedoeld voor de oude grensovergangen van vóór de hereniging.
 - Allebei, alleen boven of alleen onder; met of zonder paal. PNG (transparant, 3× groot), SVG (letter erin) of kopiëren.
 - `hs-grensbord.js` (`HSGrens.open`). Test: `tests/grensbord.js`.
 
