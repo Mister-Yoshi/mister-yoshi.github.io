@@ -100,6 +100,8 @@
       "#pld .plnet{display:flex;gap:4px;background:#0c1630;border:1px solid var(--ln);border-radius:14px;padding:4px}#pld .plnet button{flex:1;border:0;border-radius:10px;min-height:38px;font-weight:800;background:transparent;color:#9fb0cf;display:flex;gap:7px;align-items:center;justify-content:center}" +
       "#pld .plnet button[data-net=hs][aria-pressed=true]{background:#4d7cff;color:#fff}#pld .plnet button[data-net=ns][aria-pressed=true]{background:#ffc917;color:#060b18}#pld .plnet button[data-net=ns][aria-pressed=true] img{filter:brightness(0)}" +
       "#pld .plnet.sm{display:inline-flex;padding:2px;border-radius:9px;vertical-align:middle;margin-left:6px}#pld .plnet.sm button{min-height:24px;padding:0 9px;font-size:11.5px;border-radius:7px}" +
+      "#pld #pltx{width:100%;box-sizing:border-box;background:#040814;color:#cdd7ea;border:1px solid var(--ln,#1d2c52);border-radius:12px;padding:10px 12px;font:500 13px/1.7 'IBM Plex Mono',ui-monospace,monospace;resize:vertical;margin:6px 0}#pld .pltxs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;font-weight:700;font-size:13px}#pld .pltxs span{padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.06)}#pld .pltxs .ok,#pld .pltxr.ok .ic{background:rgba(31,211,138,.16);color:#1fd38a}#pld .pltxs .wa,#pld .pltxr.kies .ic{background:rgba(255,201,23,.16);color:#ffc917}#pld .pltxs .no,#pld .pltxr.no .ic{background:rgba(255,65,54,.16);color:#ff6b62}" +
+      "#pld .pltxl{display:flex;flex-direction:column;gap:3px}#pld .pltxr{display:grid;grid-template-columns:22px 92px auto minmax(0,1fr) minmax(0,1.1fr) 26px;gap:8px;align-items:center;padding:5px 8px;border-radius:10px;font-size:13px}#pld .pltxr:nth-child(odd){background:rgba(255,255,255,.025)}#pld .pltxr .ic{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;background:rgba(255,255,255,.06)}#pld .pltxr .tm{font:600 12px 'IBM Plex Mono',ui-monospace,monospace}#pld .pltxr .rt,#pld .pltxr .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pld .pltxr .lb{color:var(--dm,#93a3c2);font-size:12px}#pld .pltxr.ok .lb{color:#1fd38a}#pld .pltxr.kies{outline:1px solid rgba(255,201,23,.5)}#pld .pltxr.kies .lb{color:#ffc917}#pld .pltxr.no{outline:1px solid rgba(255,65,54,.4)}#pld .pltxr.no .lb{color:#ff6b62;white-space:normal}#pld .pltxr button{background:none;border:0;color:var(--dm,#93a3c2);cursor:pointer;font-size:13px}#pld .pltxk{margin:0 0 4px 30px}" +
       "#pld .plnsl{background:#ffc917;color:#060b18;border-radius:5px;padding:0 6px;font-weight:800}" +
       "#pld ol.pli li.dn{opacity:.5}#pld ol.pli li.nw{box-shadow:inset 3px 0 #ffc917}#pld ol.pli li.pz{color:#ffcf70}#pld ol.pli li.rs{color:#cfd9ef;font-style:italic}#pld ol.pli .tm{font:600 12.5px 'IBM Plex Mono',ui-monospace,monospace;color:#cfd9ef}" +
       "#pld ol.pli .x{width:30px;height:30px;padding:0;border-radius:9px;font-size:13px}#pld .pc .pa{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}#pld .pc .pa button{font-size:13.5px}" +
@@ -126,7 +128,7 @@
     d.addEventListener("close", function () { clearInterval(POLL); POLL = 0; });
     $("plm").addEventListener("click", click);
     $("plm").addEventListener("change", change);
-    $("plm").addEventListener("input", function (e) { if (e.target.id === "plx" && ED) ED.x = e.target.value; if (e.target.id === "plbh" && ADD) { ADD.bstop = null; ADD.bdeps = null; ADD.bpick = null; btmFind(e.target.value); } });
+    $("plm").addEventListener("input", function (e) { if (e.target.id === "pltx") TX.s = e.target.value; if (e.target.id === "plx" && ED) ED.x = e.target.value; if (e.target.id === "plbh" && ADD) { ADD.bstop = null; ADD.bdeps = null; ADD.bpick = null; btmFind(e.target.value); } });
   }
   function open() {
     if (!unl) return;
@@ -475,6 +477,108 @@
     return h + (D.length ? '<div class="pldp">' + D.map(function (e) { var i = ADD.bdeps.indexOf(e); return '<button type="button" data-bdep="' + i + '"' + (e.x ? ' class="x"' : '') + '><span class="tm">' + hm(e.pt) + '</span><span>' + btmChip(e.line, e.col) + ' ' + esc(e.dir) + '<small style="display:block;color:var(--dm)">' + esc((e.op ? e.op + " · " : "") + W(BTMC[e.bt][0], BTMC[e.bt][1]).toLowerCase()) + (e.x ? ' · ' + esc(W("rijdt niet", "supprimé")) : '') + '</small></span>' + (e.tr ? '<span class="sp">' + esc(e.tr) + '</span>' : '<span></span>') + '</button>'; }).join("") + '</div>'
       : '<p class="abnote' + (ADD.bErr ? ' bad' : '') + '">' + esc(ADD.bErr ? W("Geen live data: de dienstregeling kon niet geladen worden.", "Pas de données en direct : horaires indisponibles.") : W("Geen vertrekken gevonden rond deze tijd.", "Aucun départ trouvé vers cette heure.")) + '</p>');
   }
+  /* ---------- ritten uit tekst: één rit per regel ("S61 Assen - Meppel | 09:52 - 10:21", "BUS 99 (Perron B) Sneek Busstation - Harlingen Havenplein | 12:46 - 13:39").
+     Elke regel wordt opgezocht in de echte dienstregeling: treinen bij NS (?station + ?journey), bus/tram/metro/veer via Transitous (?bushalte, ?btmdep, ?bustrip),
+     stations die alleen in HS Net bestaan in HS Net. Niets verzonnen: niet gevonden = rood, meerdere = kiezen. ---------- */
+  var TX = { s: "", rows: null, pg: 1, busy: 0 }, TXMODE = { BUS: "bus", TRAM: "tram", METRO: "metro", VEER: "veer", BOOT: "veer", FERRY: "veer", PONT: "veer" };
+  function txNorm(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.,'’()\/]/g, " ").replace(/\s+/g, " ").trim(); }
+  function txSame(a, b) { a = txNorm(a); b = txNorm(b); return !!a && !!b && (a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0 || (" " + a + " ").indexOf(" " + b + " ") >= 0 || (" " + b + " ").indexOf(" " + a + " ") >= 0); }
+  function txParse(line) {
+    var L = String(line || "").replace(/\s+/g, " ").trim(); if (!L) return null;
+    var m = L.match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})\s*$/); if (!m) return { raw: L, bad: W("Geen tijden gevonden (vertrek - aankomst).", "Pas d’horaires trouvés (départ - arrivée).") };
+    var t0 = at(String(m[1]).padStart(2, "0") + ":" + m[2]), t1 = at(String(m[3]).padStart(2, "0") + ":" + m[4]); if (t1 < t0) t1 += 864e5; // na middernacht
+    var rest = L.slice(0, m.index).replace(/[|\s]+$/, "").trim(), w = rest.split(" "), mode = "", code = "", note = "";
+    if (TXMODE[(w[0] || "").toUpperCase()]) { mode = TXMODE[w.shift().toUpperCase()]; if (w.length && !/^\(/.test(w[0])) code = w.shift(); }
+    else if (/^[A-Za-z]{0,4}\d{1,4}[a-z]?$/.test(w[0] || "") || /^(IC|ICE|ICD|SPR|ST|S|RS|RE|SNG|TGV|HST|EC|EN|NJ)$/i.test(w[0] || "")) code = w.shift();
+    rest = w.join(" "); var n = rest.match(/^\(([^)]*)\)\s*/); if (n) { note = n[1]; rest = rest.slice(n[0].length); }
+    var p = rest.split(/\s+(?:-|–|→|->|naar)\s+/); if (p.length < 2) return { raw: L, bad: W("Van en naar niet gevonden (gebruik “van - naar”).", "Départ et arrivée introuvables (utilise « de - à »).") };
+    var tr = (note.match(/(?:perron|spoor|platform|quai|voie)\s*([0-9A-Za-z]{1,3})/i) || [])[1] || "";
+    return { raw: L, mode: mode, code: code, note: note, tr: tr, a: p[0].trim(), b: p.slice(1).join(" - ").trim(), t0: t0, t1: t1 };
+  }
+  function txJ(u) { return fetch(TRAIN_API + u).then(function (r) { return r.json(); }); }
+  /* trein bij NS: vertrekken rond de tijd, dan per kandidaat de rit ophalen en kijken of hij bij "naar" aankomt */
+  function txNs(R) {
+    var A = nsFind(R.a), B = nsFind(R.b);
+    if (!A || !B) { var hA = stFind(R.a), hB = stFind(R.b); if (hA && hB) return Promise.resolve(txHs(R, hA, hB)); R.st = "no"; R.why = W((A ? R.b : R.a) + " staat niet in de NS-stationslijst.", (A ? R.b : R.a) + " n’est pas dans la liste des gares NS."); return Promise.resolve(); }
+    return txJ("?station=" + encodeURIComponent(A.c) + "&n=30&stock=0&dateTime=" + encodeURIComponent(nsIso(R.t0 - 3 * 6e4))).then(function (j) {
+      var D = j && j.payload && j.payload.departures; if (!Array.isArray(D)) { R.st = "no"; R.why = W("Geen live data van NS.", "Pas de données NS en direct."); return; }
+      var C = D.map(function (d) { var p = d.product || {}; return { ns: 1, st: A, pt: nsT(d.plannedDateTime), nr: String(p.number || ""), ln: p.lineNumber || p.categoryCode || "", cat: p.shortCategoryName || p.categoryCode || "", op: p.operatorName || "NS", dest: d.direction || "", tr: d.plannedTrack || "", x: !!d.cancelled }; })
+        .filter(function (e) { return e.nr && Math.abs(e.pt - R.t0) <= 2 * 6e4; });
+      var cd = txNorm(R.code).replace(/\s/g, ""); if (cd) C.sort(function (p, q) { var a = txNorm(p.ln).replace(/\s/g, "") === cd || txNorm(p.cat).replace(/\s/g, "") === cd ? 0 : 1, b = txNorm(q.ln).replace(/\s/g, "") === cd || txNorm(q.cat).replace(/\s/g, "") === cd ? 0 : 1; return a - b || Math.abs(p.pt - R.t0) - Math.abs(q.pt - R.t0); });
+      C = C.slice(0, 4); if (!C.length) { R.st = "no"; R.why = W("Geen trein rond " + hhmm(R.t0) + " in " + A.n + ".", "Aucun train vers " + hhmm(R.t0) + " à " + A.n + "."); return; }
+      return Promise.all(C.map(function (e) { return txJ("?journey=" + encodeURIComponent(e.nr) + "&dateTime=" + encodeURIComponent(nsIso(e.pt))).then(function (jj) {
+        var S = (jj && jj.stops) || [], i0 = -1, hit = null; S.forEach(function (x, i) { if (i0 < 0 && (x.uic && x.uic === A.u || txSame(x.n, A.n))) i0 = i; });
+        if (i0 >= 0) for (var i = i0 + 1; i < S.length && !hit; i++) { var x = S[i]; if (x.pa && (x.uic && x.uic === B.u || txSame(x.n, B.n))) hit = { n: x.n, c: B.c, arr: nsT(x.pa), tr: x.ptr || "", x: x.x }; }
+        return hit ? { e: e, x: hit } : null; }).catch(function () { return null; }); })).then(function (H) {
+        H = H.filter(Boolean).filter(function (h) { return Math.abs(h.x.arr - R.t1) <= 5 * 6e4; });
+        if (!H.length) { R.st = "no"; R.why = W("Geen trein " + A.n + " → " + B.n + " rond " + hhmm(R.t0) + ".", "Aucun train " + A.n + " → " + B.n + " vers " + hhmm(R.t0) + "."); return; }
+        R.opts = H.map(function (h) { var e = h.e, x = h.x; return { lab: (e.ln || e.cat) + " " + e.nr + (e.tr ? " · " + W("spoor ", "voie ") + e.tr : ""), it: { k: "ns", nr: e.nr, c: e.ln || e.cat, op: e.op, a: "NS:" + A.c, an: A.n, anf: A.n, b: "NS:" + B.c, bn: B.n, bnf: B.n, t0: e.pt, t1: x.arr, sp: e.tr, sp2: x.tr }, x: e.x || x.x }; });
+        R.ch = 0; R.st = R.opts.length > 1 && !(cd && R.opts.filter(function (o) { return txNorm(o.it.c).replace(/\s/g, "") === cd; }).length === 1) ? "kies" : "ok";
+        if (R.st === "ok" && cd) R.ch = Math.max(0, R.opts.map(function (o) { return txNorm(o.it.c).replace(/\s/g, "") === cd; }).indexOf(true));
+      }); });
+  }
+  function txHs(R, A, B) { var rr = ride(A.id, B.id, R.t0 - 2 * 6e4); if (!rr || Math.abs(rr.e.pt - R.t0) > 2 * 6e4) { R.st = "no"; R.why = W("Geen HS-rit rond " + hhmm(R.t0) + ".", "Aucun train CFH vers " + hhmm(R.t0) + "."); return; }
+    var it = psItem(rr); R.opts = [{ lab: (it.c + " " + it.nr).trim() + (it.sp ? " · " + W("spoor ", "voie ") + it.sp : ""), it: it, hs: 1 }]; R.ch = 0; R.st = "ok"; }
+  /* bus/tram/metro/veer: halte zoeken, vertrekken van die lijn rond de tijd, dan de rit en de halte "naar" */
+  function txBtm(R) {
+    return txJ("?bushalte=" + encodeURIComponent(R.a)).then(function (j) {
+      var H = ((j && j.stops) || []).filter(function (x) { return txSame(x.n, R.a); }).slice(0, 3); if (!H.length) H = ((j && j.stops) || []).slice(0, 2);
+      if (!H.length) { R.st = "no"; R.why = W("Halte “" + R.a + "” niet gevonden.", "Arrêt « " + R.a + " » introuvable."); return; }
+      return Promise.all(H.map(function (h) { return txJ("?btmdep=" + encodeURIComponent(h.id) + "&time=" + encodeURIComponent(new Date(R.t0 - 3 * 6e4).toISOString())).then(function (jd) {
+        return ((jd && jd.deps) || []).map(function (d) { return { pt: Date.parse(d.pt), line: d.line, dir: d.dir, op: d.op, col: d.col, t: d.t, tr: d.tr, sn: d.sn || h.n, x: d.x, bt: BTMM[String(d.mode || "BUS").toUpperCase()] || "bus" }; }); }).catch(function () { return []; }); })).then(function (DD) {
+        var seen = {}, C = [].concat.apply([], DD).filter(function (e) { var k = e.t + "|" + e.pt; if (seen[k]) return false; seen[k] = 1; return Math.abs(e.pt - R.t0) <= 2 * 6e4 && (!R.code || txNorm(e.line) === txNorm(R.code)); }).slice(0, 4);
+        if (!C.length) { R.st = "no"; R.why = W((R.code ? "Lijn " + R.code + " niet" : "Niets") + " gevonden rond " + hhmm(R.t0) + " in " + H[0].n + ".", (R.code ? "Ligne " + R.code + " introuvable" : "Rien trouvé") + " vers " + hhmm(R.t0) + " à " + H[0].n + "."); return; }
+        return Promise.all(C.map(function (e) { return txJ("?bustrip=" + encodeURIComponent(e.t)).then(function (jt) {
+          var S = (jt && jt.stops) || [], i0 = -1, hit = null; S.forEach(function (x, i) { var pd = Date.parse(x.pd || x.pt || ""); if (i0 < 0 && (pd === e.pt || x.n === e.sn)) i0 = i; });
+          if (i0 >= 0) for (var i = i0 + 1; i < S.length && !hit; i++) { var x = S[i]; if (!x.x && txSame(x.n, R.b)) hit = { n: x.n, arr: Date.parse(x.pa || x.pt || ""), tr: x.ptr || x.tr || "" }; }
+          return hit && hit.arr > 0 ? { e: e, x: hit } : null; }).catch(function () { return null; }); })).then(function (HH) {
+          HH = HH.filter(Boolean).filter(function (h) { return Math.abs(h.x.arr - R.t1) <= 6 * 6e4; });
+          if (R.tr && HH.length > 1) { var pt = HH.filter(function (h) { return String(h.e.tr || "").toUpperCase() === R.tr.toUpperCase(); }); if (pt.length) HH = pt; }
+          if (!HH.length) { R.st = "no"; R.why = W("Geen rit naar “" + R.b + "” rond " + hhmm(R.t0) + ".", "Aucun trajet vers « " + R.b + " » vers " + hhmm(R.t0) + "."); return; }
+          R.opts = HH.map(function (h) { var e = h.e, x = h.x, bt = e.bt || R.mode || "bus"; return { lab: W(BTMC[bt][0], BTMC[bt][1]) + " " + e.line + (e.op ? " · " + e.op : "") + ((e.tr || R.tr) ? " · " + W("perron ", "quai ") + (e.tr || R.tr) : ""), col: btmCol(e.col),
+            it: { k: "ns", pg: 1, bt: bt, nr: String(e.line).slice(0, 12), c: BTMC[bt][0], op: e.op, dir: e.dir, col: btmCol(e.col), a: "", an: e.sn, anf: e.sn, b: "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr || R.tr, sp2: x.tr }, x: e.x }; });
+          R.ch = 0; R.st = R.opts.length > 1 ? "kies" : "ok";
+        }); }); }).catch(function () { R.st = "no"; R.why = W("Geen live data: de dienstregeling kon niet geladen worden.", "Pas de données en direct : horaires indisponibles."); });
+  }
+  function txRun() {
+    var el = $("pltx"); if (el) TX.s = el.value; var lines = TX.s.split(/\r?\n/).map(txParse).filter(Boolean);
+    TX.rows = lines.map(function (R) { if (R.bad) { R.st = "no"; R.why = R.bad; } else R.st = "zoek"; return R; }); TX.busy = 1; draw();
+    var todo = TX.rows.filter(function (R) { return R.st === "zoek"; }), i = 0;
+    function next() { if (i >= todo.length) return Promise.resolve(); var R = todo[i++]; return (R.mode ? txBtm(R) : txNs(R)).catch(function () { R.st = "no"; R.why = W("Geen live data.", "Pas de données en direct."); }).then(function () { if (R.st === "zoek") R.st = "no"; keepTx(); }).then(next); }
+    return nsStations().then(function () { return Promise.all([next(), next(), next()]); }).then(function () { TX.busy = 0; draw(); });
+  }
+  function keepTx() { var e = $("pltxr"); if (e) e.innerHTML = txRes(); else draw(); }
+  function txRes() {
+    if (!TX.rows) return "";
+    var n = { ok: 0, kies: 0, no: 0, zoek: 0 }; TX.rows.forEach(function (R) { n[R.st] = (n[R.st] || 0) + 1; });
+    var h = '<div class="pltxs"><span class="ok">✓ ' + n.ok + ' ' + esc(W("gevonden", "trouvés")) + '</span>' + (n.kies ? '<span class="wa">? ' + n.kies + ' ' + esc(W("kiezen", "à choisir")) + '</span>' : '') + (n.no ? '<span class="no">✕ ' + n.no + ' ' + esc(W("niet gevonden", "introuvables")) + '</span>' : '') + (n.zoek ? '<span>' + n.zoek + ' ' + esc(W("zoeken…", "recherche…")) + '</span>' : '') + '</div>';
+    h += '<div class="pltxl">' + TX.rows.map(function (R, i) { var o = R.opts && R.opts[R.ch], it = o && o.it, bus = !!R.mode || (it && it.bt);
+      var cc = R.code || (it && it.c) || "", chip = it && it.bt ? btmChip(it.nr, it.col) : R.mode && cc ? btmChip(cc, "") : cc ? '<b class="plnsl">' + esc(cc) + '</b>' : '';
+      var h2 = '<div class="pltxr ' + R.st + '" data-txi="' + i + '"><span class="ic">' + (R.st === "ok" ? "✓" : R.st === "kies" ? "?" : R.st === "no" ? "✕" : "…") + '</span><span class="tm">' + (R.t0 ? hhmm(it ? it.t0 : R.t0) + "–" + hhmm(it ? it.t1 : R.t1) : "") + '</span><span>' + chip + '</span><span class="rt">' + esc(it ? (it.an + " → " + it.bn) : R.a ? R.a + " → " + R.b : R.raw) + '</span><span class="lb">' + esc(R.st === "no" ? R.why || "" : R.st === "zoek" ? W("zoeken…", "recherche…") : o ? o.lab + (o.x ? " · " + W("rijdt niet", "supprimé") : "") : "") + '</span>' + (R.st !== "zoek" && R.st !== "no" ? '<button type="button" data-txx="' + i + '" aria-label="' + esc(W("Overslaan", "Ignorer")) + '">✕</button>' : '<span></span>') + '</div>';
+      if (R.st === "kies") h2 += '<div class="plch pltxk">' + R.opts.map(function (q, k) { return '<button type="button" data-txc="' + i + ':' + k + '" aria-pressed="' + (k === R.ch) + '">' + hm(q.it.t0) + " " + esc(q.lab) + '</button>'; }).join("") + '</div>';
+      return h2; }).join("") + '</div>';
+    var go = TX.rows.filter(function (R) { return R.st === "ok" || R.st === "kies"; }).length;
+    if (!TX.busy && go) h += '<div class="plrow" style="margin-top:8px"><button type="button" class="abnew" data-txadd="1">' + esc(W(go + (go === 1 ? " rit" : " ritten") + " toevoegen", "Ajouter " + go + (go === 1 ? " trajet" : " trajets"))) + '</button>' + (n.kies ? '<span class="abnote" style="margin:0">' + esc(W("Bij de gele regels geldt de gekozen rit.", "Pour les lignes jaunes, le trajet choisi compte.")) + '</span>' : '') + '</div>';
+    return h;
+  }
+  function txH() {
+    return '<p class="abmsg">' + esc(W("Plak of typ je ritten, één per regel: lijn van - naar | vertrek - aankomst. Treinen zoek ik bij NS, bus/tram/metro (begin met BUS, TRAM of METRO) in de echte OV-dienstregeling.", "Colle ou tape tes trajets, un par ligne : ligne de - à | départ - arrivée. Les trains sont cherchés chez NS, bus/tram/métro (commence par BUS, TRAM ou METRO) dans les horaires réels.")) + '</p>' +
+      '<textarea id="pltx" rows="8" spellcheck="false" placeholder="S61 Assen - Meppel | 09:52 - 10:21&#10;BUS 99 (Perron B) Sneek Busstation - Harlingen Havenplein | 12:46 - 13:39">' + esc(TX.s) + '</textarea>' +
+      '<div class="plrow"><div class="pltab" role="group">' + [[1, W("Passagieren", "Voyager")], [0, W("Rit (dienst)", "Train (service)")]].map(function (x) { return '<button type="button" data-txpg="' + x[0] + '" aria-pressed="' + (TX.pg === x[0]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div><button type="button" class="abnew" data-txgo="1"' + (TX.busy ? " disabled" : "") + '>' + esc(TX.busy ? W("Zoeken…", "Recherche…") : W("Opzoeken", "Rechercher")) + '</button></div>' +
+      '<div id="pltxr">' + txRes() + '</div>';
+  }
+  function txAdd() {
+    var n = 0; TX.rows.forEach(function (R) { if (R.st !== "ok" && R.st !== "kies") return; var it = Object.assign({}, R.opts[R.ch].it); if (!it.bt && !R.opts[R.ch].hs) { if (TX.pg) it.pg = 1; else delete it.pg; } if (R.opts[R.ch].hs && !TX.pg) it.k = "rit"; ED.items.push(it); n++; });
+    ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); TX.rows = null; MSG = W(n + (n === 1 ? " rit" : " ritten") + " toegevoegd. Vergeet niet op te slaan.", n + (n === 1 ? " trajet ajouté" : " trajets ajoutés") + ". N’oublie pas d’enregistrer."); BAD = false; draw();
+  }
+  function txClick(ds) {
+    if (ds.txgo) { txRun(); return true; }
+    if ("txpg" in ds) { TX.pg = +ds.txpg; draw(); return true; }
+    if (ds.txc) { var p = ds.txc.split(":"), R = TX.rows[+p[0]]; if (R) { R.ch = +p[1]; } keepTx(); return true; }
+    if (ds.txx) { var R2 = TX.rows[+ds.txx]; if (R2) { R2.st = "no"; R2.why = W("Overgeslagen.", "Ignoré."); } keepTx(); return true; }
+    if (ds.txadd) { txAdd(); return true; }
+    return false;
+  }
   function addNs(k) {
     var p = ADD.pick, e = p.e, x = p.stops[k]; if (!x) return;
     ED.items.push({ k: "ns", pg: ADD.k === "ps" ? 1 : 0, nr: e.nr, c: e.ln, op: e.op, a: "NS:" + e.st.c, an: e.st.n, anf: e.st.n, b: x.c ? "NS:" + x.c : "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr, sp2: x.tr });
@@ -513,9 +617,9 @@
       (ED.items.length ? endRow("b", ED.beg) + rows(ED.items, v && ED.bij ? v.items : null, "ed", ED.beg, ED.end) + checks() + endRow("e", ED.end) : '<p class="abnote">' + esc(W("Nog leeg. Voeg hieronder ritten, pauzes of reserve toe. Aanmelden en uit dienst komen dan vanzelf op de standplaats.", "Encore vide. Ajoute ci-dessous des trains, des pauses ou de la réserve. La prise et la fin de service se mettent sur la résidence.")) + '</p>') + '</section>';
     // toevoegen
     var net0 = window.HS && HS.net && HS.net.get(), S = net0 ? (net0.st || []) : [];
-    h += '<section class="plsec"><h4>' + esc(W("Toevoegen", "Ajouter")) + '</h4><div class="pltab" role="group">' + [["rit", W("Rit", "Train")], ["ps", W("Passagieren", "Voyager")], ["btm", W("Bus/tram/metro", "Bus/tram/métro")], ["pz", W("Pauze", "Pause")], ["res", W("Reserve", "Réserve")]].concat(ADM() ? [["tp", W("Reisdag inlezen", "Importer une journée")]] : []).map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (ADD.k === x[0]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div>' +
+    h += '<section class="plsec"><h4>' + esc(W("Toevoegen", "Ajouter")) + '</h4><div class="pltab" role="group">' + [["rit", W("Rit", "Train")], ["ps", W("Passagieren", "Voyager")], ["btm", W("Bus/tram/metro", "Bus/tram/métro")], ["tx", W("✎ Uit tekst", "✎ Depuis un texte")], ["pz", W("Pauze", "Pause")], ["res", W("Reserve", "Réserve")]].concat(ADM() ? [["tp", W("Reisdag inlezen", "Importer une journée")]] : []).map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (ADD.k === x[0]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div>' +
       (ADD.k === "ps" ? '<p class="abmsg">' + esc(W("Meerijden als reiziger om op je plek te komen. Telt niet als dienstrit.", "Voyager comme passager pour rejoindre ton poste. Ne compte pas comme train de service.")) + '</p>' : '') + (ED.items.length ? '' : '<datalist id="plstl">' + S.map(function (s) { return '<option value="' + esc(F() ? s.nf || s.n : s.n) + '">'; }).join("") + '</datalist>') +
-      (ADD.k !== "tp" && ADD.k !== "btm" ? '<div class="plnet" role="group" aria-label="' + esc(W("Stations", "Gares")) + '">' + netBtns("", ADD.net).replace('>' + esc(W("HS", "CFH")) + '<', '>' + esc(W("HS-stations", "Gares CFH")) + '<').replace('>NS<', '><img src="images/ns-logo-wit.png" alt="" height="12"> ' + esc(W("NS-stations", "Gares NS")) + '<') + '</div>' : '');
+      (ADD.k !== "tp" && ADD.k !== "btm" && ADD.k !== "tx" ? '<div class="plnet" role="group" aria-label="' + esc(W("Stations", "Gares")) + '">' + netBtns("", ADD.net).replace('>' + esc(W("HS", "CFH")) + '<', '>' + esc(W("HS-stations", "Gares CFH")) + '<').replace('>NS<', '><img src="images/ns-logo-wit.png" alt="" height="12"> ' + esc(W("NS-stations", "Gares NS")) + '<') + '</div>' : '');
     if (ADD.k === "tp") {
       if (TPD) h += '<div class="pltpd"><b>' + esc(W(TPD.list.length + " echte treinen van " + dayTx(TPD.d), TPD.list.length + " vrais trains du " + dayTx(TPD.d))) + '</b><small>' + esc(TPD.list.slice(0, 4).map(function (x) { return x.t0 + " " + x.an + " → " + x.bn; }).join(" · ") + (TPD.list.length > 4 ? " …" : "")) + '</small>' +
         '<div class="plrow">' + (tpPast() && !ED.had ? tpPick() : '') + '<button type="button" class="abnew" data-tp="1">' + esc(W("Dienst maken", "Créer le service")) + '</button><button type="button" data-tpx="1">' + esc(W("Weggooien", "Abandonner")) + '</button></div></div>';
@@ -523,6 +627,7 @@
         '<div class="plrow"><a class="pltpbm" href="' + esc(BM) + '" draggable="true">📥 ' + esc(W("HS reisdag", "CFH journée")) + '</a><button type="button" data-tpc="1">' + esc(W("Code kopiëren", "Copier le code")) + '</button></div>' +
         '<p class="abnote" style="margin:0">' + esc(W("De ritten worden in je eigen browser gelezen; er gaat niets naar een server en de deelcode wordt niet gebruikt. Op een telefoon: kopieer de code en maak er zelf een bladwijzer van.", "Les trajets sont lus dans ton propre navigateur ; rien ne part vers un serveur et le code de partage n’est pas utilisé. Sur téléphone : copie le code et crée toi-même un favori.")) + '</p>';
     } else if (ADD.k === "btm") h += btmH();
+    else if (ADD.k === "tx") h += txH();
     else if (ADD.net === "ns" && !NSST) h += '<p class="abnote">' + esc(W("NS-stations laden…", "Chargement des gares NS…")) + '</p>';
     else if (ADD.net === "ns" && !NSST.length) h += '<p class="abnote bad">' + esc(W("Geen live data: de NS-stations konden niet geladen worden.", "Pas de données en direct : impossible de charger les gares NS.")) + '</p>';
     else if (ADD.net === "ns" && (ADD.k === "rit" || ADD.k === "ps")) {
@@ -646,6 +751,7 @@
     if (ds.fixe) { var l0 = endSt(last()); ED.end = { a: l0.id, an: l0.n, anf: l0.nf, t: ED.end ? Math.max(ED.end.t, last().t1) : last().t1 + 10 * 6e4 }; ED.eAuto = false; draw(); return; }
     if (ds.enet) { ED[ds.enet + "Net"] = ds.net; if (ds.net === "ns") nsStations(); draw(); return; }
     if (ds.net && !ds.enet) { if (ADD.net !== ds.net) { ADD.net = ds.net; ADD.st = ""; ADD.deps = null; ADD.pick = null; if (ds.net === "ns") nsStations(); } draw(); return; }
+    if (txClick(ds)) return;
     if (ds.k === "btm") { ADD.k = "btm"; var lb = last(); if (lb && !ADD.bstop) { ADD.tm = hhmm(lb.t1); } else if (!ADD.tm) ADD.tm = DAY === today() ? hhmm(Date.now() + 10 * 6e4) : "06:00"; draw(); var fb = $("plbh"); if (fb && !ADD.bstop) fb.focus(); return; }
     if (ds.k) { ADD.k = ds.k; if (ds.k !== "rit" && ds.k !== "ps") { var l = last(); ADD.st = ds.k === "pz" ? "" : l ? iName(l, true) : ADD.st; if (l && endSt(l).id) ADD.net = isNs(endSt(l).id) ? "ns" : "hs"; ADD.tm = l ? hhmm(l.t1) : ADD.tm; ADD.t1 = l ? hhmm(l.t1 + 2 * 36e5) : ""; } else addDefaults(); draw(); return; }
     if (ds.dep) { var dp = ADD.deps[+ds.dep]; if (dp && dp.ns) { nsPick(dp); return; } ADD.pick = dp; draw(); return; }
