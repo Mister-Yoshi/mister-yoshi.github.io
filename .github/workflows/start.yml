@@ -47,6 +47,8 @@ on:
       - "tests/tekstbord.js"
       - "hs-halbord.js"
       - "tests/halbord.js"
+      - "hs-grensbord.js"
+      - "tests/grensbord.js"
       - "tests/reisdag-dienst.js"
       - "hs-reisdag.js"
       - "tests/kop-ui.js"
@@ -123,6 +125,8 @@ jobs:
         run: node tests/tekstbord.js
       - name: Halbord (HS Reisinformatie)
         run: node tests/halbord.js
+      - name: Grensborden (HS-Diensten)
+        run: node tests/grensbord.js
       - name: HS In dienst – reisdag van treinposities.nl inladen
         run: node tests/reisdag-dienst.js
       - name: Kaartjesautomaat (pc en telefoon)
