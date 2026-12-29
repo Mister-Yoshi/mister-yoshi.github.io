@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=IBM+Plex+Mono:wght@700&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261225a"></script><script src="hs-impact.js?v=20261225a"></script><script src="hs-dotmatrix.js?v=20261224e"></script><script src="hs-tekstbord.js?v=20261226a"></script><script src="hs-halbord.js?v=20261228d"></script><script src="hs-sneeuw.js?v=20261224a"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261225a"></script><script src="hs-impact.js?v=20261225a"></script><script src="hs-dotmatrix.js?v=20261224e"></script><script src="hs-tekstbord.js?v=20261226a"></script><script src="hs-halbord.js?v=20261228d"></script><script src="hs-tvapp.js?v=20261229a"></script><script src="hs-sneeuw.js?v=20261224a"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -565,7 +565,9 @@ function ownDeps(st){var out=[],now=new Date(),base=new Date(now.getFullYear(),n
  return out.sort(function(a,b){return new Date(a.plannedDateTime)-new Date(b.plannedDateTime)})}
 
 /* ---------- schalen ---------- */
-function fit(){var st=$("stage"),k=Math.min(innerWidth/1600,innerHeight/900);st.style.transform="translate("+(-800*k)+"px,"+(-450*k)+"px) scale("+k+")"}
+/* tv-stand met zijbalk/band: window.HSFitBox = {x,y,w,h} is het vak voor het bord */
+function fit(){var st=$("stage"),B=window.HSFitBox,W=B?B.w:innerWidth,H=B?B.h:innerHeight,k=Math.min(W/1600,H/900);st.style.left=B?(B.x+W/2)+"px":"";st.style.top=B?(B.y+H/2)+"px":"";st.style.transform="translate("+(-800*k)+"px,"+(-450*k)+"px) scale("+k+")"}
+window.HSFit=fit;
 addEventListener("resize",fit);
 
 /* ---------- gegevens ---------- */
@@ -1166,7 +1168,7 @@ try{document.fonts.ready.then(function(){if(onBoard())draw()});document.fonts.ad
  function go(m){var q=new URLSearchParams(location.search);q.set("m",m);if(m!=="pq")q.delete("t");else if(!q.get("t"))q.set("t","1");
   try{var C=JSON.parse(localStorage.getItem("hs_tv")||"{}");C.m=m;C.t=q.get("t")||"";localStorage.setItem("hs_tv",JSON.stringify(C))}catch(e){} /* het kiesscherm en het opstarten onthouden het nieuwe bord */
   location.replace("hs_reisinformatie.html?"+q.toString())}
- document.addEventListener("keydown",function(e){if(e.keyCode===23||e.keyCode===66)Object.defineProperty(e,"key",{value:"Enter"});if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopImmediatePropagation();location.href="hs_tv.html?menu=1";return}
+ document.addEventListener("keydown",function(e){if(window.HSTVApp&&HSTVApp.key(e)){e.preventDefault();e.stopImmediatePropagation();return}if(e.keyCode===23||e.keyCode===66||e.key==="Escape"||e.key==="Backspace"||e.key==="GoBack"||e.key==="BrowserBack")Object.defineProperty(e,"key",{value:"Enter"});if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopImmediatePropagation();location.href="hs_tv.html?menu=1";return}
   if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();var i=M.indexOf(P.get("m")||"ov");go(M[(i+(e.key==="ArrowRight"?1:M.length-1))%M.length])}},true);
  setInterval(function(){document.body.style.transform="translate("+(Math.round(Math.random()*8)-4)+"px,"+(Math.round(Math.random()*8)-4)+"px)"},3*6e4);
  var day=new Date().getDate();setInterval(function(){var d=new Date();if(d.getHours()===4&&d.getDate()!==day)location.reload()},5*6e4);
@@ -1174,5 +1176,6 @@ try{document.fonts.ready.then(function(){if(onBoard())draw()});document.fonts.ad
  window.HSTvBoard={go:go};
 })();
 </script>
+<script src="hs-tvbord.js?v=20261229a"></script>
 </body>
 </html>

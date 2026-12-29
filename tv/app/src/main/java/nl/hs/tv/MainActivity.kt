@@ -38,7 +38,7 @@ class MainActivity : Activity() {
     inner class Bridge {
         @JavascriptInterface fun setAuto(on: Boolean) { prefs(this@MainActivity).edit().putBoolean("auto", on).apply() }
         @JavascriptInterface fun getAuto(): Boolean = prefs(this@MainActivity).getBoolean("auto", false)
-        @JavascriptInterface fun version(): String = "1.0"
+        @JavascriptInterface fun version(): String = "1.1"
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -96,11 +96,25 @@ class MainActivity : Activity() {
     override fun onResume() { super.onResume(); immersive(); web.onResume() }
     override fun onPause() { web.onPause(); super.onPause() }
 
-    /* terug: vorige pagina (bord → kiesscherm); op het kiesscherm: app dicht */
+    /* CH+/CH− gaan naar de pagina (volgend/vorig kanaal); de WebView geeft ze anders niet altijd door */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val k = event.keyCode
+        if (!failed && (k == KeyEvent.KEYCODE_CHANNEL_UP || k == KeyEvent.KEYCODE_CHANNEL_DOWN)) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0)
+                web.evaluateJavascript("window.HSTVApp&&HSTVApp.stepCh(" + (if (k == KeyEvent.KEYCODE_CHANNEL_UP) "1" else "-1") + ")", null)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    /* terug: op een bord → menu; in het menu eerst de pagina (deelscherm → menu), op het hoofdmenu: app dicht */
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
             val u = Uri.parse(web.url ?: "")
-            if (!failed && u.path?.endsWith("hs_tv.html") != true) { web.loadUrl(SITE + "hs_tv.html?menu=1"); return true }
+            if (failed) return super.onKeyDown(keyCode, event)
+            if (u.path?.endsWith("hs_tv.html") != true) { web.loadUrl(SITE + "hs_tv.html?menu=1"); return true }
+            web.evaluateJavascript("(window.HSTVback&&HSTVback())?1:0") { r -> if (r != "1") finish() }
+            return true
         }
         return super.onKeyDown(keyCode, event)
     }

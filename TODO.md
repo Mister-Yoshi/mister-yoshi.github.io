@@ -13,6 +13,7 @@ Haal een punt weg als het af is. Zet nieuwe losse eindjes en ideeën erbij.
 - **Seinhuis- of verkeersleidingscherm** voor één knooppunt (bijv. Adlersbrunn Centraal): sporen, wissels, binnenkomende treinen volgens de dienstregeling.
 - **Kerstdienstregeling**: kerstnachttreinen, verlichte treinen op de borden, feestelijke omroep in NL, FR en DE.
 - **Nieuwssite of krant** voor Hoggynesië (bijv. "Adlersteen Courant"); HS Nieuws staat er al (persberichten van de HS zelf).
+- **HS TV, vervolg**: geluid (omroep bij vertrek), kanalen tussen tv’s delen, een kanaal met twee borden naast elkaar.
 - **HS Nieuws, vervolg**: HS Social en HS Insta laten beginnen vanuit een nieuwsbericht; foto bij een bericht.
 - **Stationsportretten**: een pagina per station met gewest, taal, lijnen en een getekend stationsgebouw.
 - **Nummerplan** voor treinnummers (vaste reeksen per soort trein).

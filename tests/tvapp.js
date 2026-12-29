@@ -1,0 +1,101 @@
+// HS TV: menu met kanalen, Indeling, Reizigersinfo, HS Nieuws op tv, en op het bord in tv-stand de zijbalk, band, nachtstand en kanaaltoetsen.
+const http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright");
+const ROOT = path.join(__dirname, "..");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webmanifest": "application/json" };
+const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html"); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r); });
+let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
+const NJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8")), NET = NJ.net || NJ;
+const now = Date.now(); NET.plan = [{ id: "w1", type: "werk", from: now - 36e5, until: now + 864e5, nl: "Werkzaamheden Rutledge – Turnhout\n\nEr rijden bussen tussen Rutledge en Turnhout.", fr: "Travaux Rutledge – Turnhout\n\nDes bus remplacent les trains." },
+  { id: "w2", type: "info", from: now + 3 * 864e5, until: now + 4 * 864e5, nl: "Extra treinen naar het Lentefeest\n\nOp zaterdag rijden er extra treinen." }];
+const NWS = { ok: true, list: [{ id: "n1", s: "pers", d: "2026-12-28", top: 1, nl: { k: "Nieuwe HST-treinen rijden vanaf maart", x: "De nieuwe treinen komen in maart.\n\nZe rijden eerst tussen Rutledge en Adlersbrunn." } }, { id: "n2", s: "nieuw", d: "2026-12-20", nl: { k: "Nieuwe app voor reizigers", x: "Alles in één app." } }] };
+(async () => {
+  await new Promise((res) => srv.listen(0, res)); const base = "http://127.0.0.1:" + srv.address().port + "/";
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
+  await ctx.addInitScript(() => { window.HSTV = { setAuto: () => {}, getAuto: () => false, version: () => "test" }; });
+  await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url(), J = (x) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(x) });
+    if (/fonts\.(googleapis|gstatic)/.test(u)) return r.fulfill({ status: 200, contentType: "text/css", body: "" });
+    if (!/workers\.dev/.test(u)) return r.fulfill({ status: 200, contentType: "text/plain", body: "" });
+    if (/hsnet=/.test(u)) return J({ ok: true, net: NET }); if (/hsstatus/.test(u)) return J({ ok: true, status: { type: "operationeel", nl: "", fr: "" } });
+    if (/hsnieuws/.test(u)) return J(NWS); if (/disruptions/.test(u)) return J({ disruptions: [{ title: "Assen – Zwolle: geen treinen", active: true, st: ["ASN", "ZL"] }] }); return J({ ok: true }); });
+  const p = await ctx.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  const k = async (key, times = 1) => { for (let i = 0; i < times; i++) { await p.keyboard.press(key); await p.waitForTimeout(40); } };
+  const F = () => p.evaluate(() => { const f = document.querySelector(".f"); return f ? JSON.stringify(f.dataset) : ""; });
+  /* begin: een gekozen bord, nog geen kanalen */
+  await p.goto(base + "hs_tv.html"); await p.evaluate(() => localStorage.setItem("hs_tv", JSON.stringify({ k: "hs", hs: "s2", n: "Rutledge Centraal", m: "ov", l: "nl" })));
+  await p.goto(base + "hs_tv.html?app=1&menu=1"); await p.waitForSelector("#vh [data-v2]");
+  ok(await p.evaluate(() => HSTv.view()) === "h" && await p.isVisible("[data-vk]"), "menu is het beginscherm, met Verder kijken");
+  ok(/Rutledge Centraal/.test(await p.textContent("[data-vk]")), "Verder kijken: het laatste bord (Rutledge Centraal)");
+  ok(await p.locator('[data-v2]').count() === 4, "Meer: Borden, Reizigersinfo, HS Nieuws, Indeling");
+  await p.waitForFunction(() => /rijdt normaal|bericht/.test(document.getElementById("hbar").textContent));
+  if (process.env.SHOTS) await p.screenshot({ path: "/tmp/tv-menu0.png" });
+  ok(/1 bericht op het net/.test(await p.textContent("#hbar")), "statusbalk: 1 bericht op het net (werkzaamheden van nu)");
+  /* kanaal toevoegen met de afstandsbediening */
+  await p.evaluate(() => { document.querySelectorAll(".f").forEach((e) => e.classList.remove("f")); document.querySelector("[data-chadd]").classList.add("f"); }); await k("Enter");
+  let C = await p.evaluate(() => JSON.parse(localStorage.getItem("hs_tv")));
+  ok(C.ch.length === 1 && C.ch[0].hs === "s2" && C.ch[0].m === "ov" && !C.ch[0].ch, "＋ Kanaal: het laatste bord wordt kanaal 1");
+  await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("hs_tv")); c.ch.push({ k: "hs", hs: "s25", n: "Turnhout", m: "pq", t: "1", l: "nl" }); localStorage.setItem("hs_tv", JSON.stringify(c)); }); await p.reload(); await p.waitForSelector("[data-chi]");
+  ok(await p.locator("[data-chi]").count() === 2 && /Turnhout/.test(await p.textContent('[data-chi="1"]')), "twee kanalen in Jouw kanalen");
+  /* Indeling */
+  if (process.env.SHOTS) await p.screenshot({ path: "/tmp/tv-menu.png" });
+  await p.click('[data-v2="l"]'); await p.waitForSelector("[data-lz]");
+  ok(await p.evaluate(() => HSTv.view()) === "l" && /Wat wil je zien/.test(await p.textContent("#vl h1")), "Indeling: Wat wil je zien?");
+  await p.click('[data-lz="zb"]'); await p.click('[data-lz="sto"]'); await p.click('[data-lz="band"]'); await p.click('[data-lv="bw=b"]'); await p.click('[data-lv="leeg=n"]'); await p.click('[data-lv="nx=s25"]');
+  C = await p.evaluate(() => JSON.parse(localStorage.getItem("hs_tv")));
+  ok(C.lay.zb === 1 && C.lay.sto === 1 && C.lay.band === 1 && C.lay.bw === "b" && C.lay.leeg === "n" && C.lay.nx === "s25", "schakelaars en keuzes bewaard (zijbalk, storingen, band, allebei, volgende trein vanaf Turnhout)");
+  if (process.env.SHOTS) await p.screenshot({ path: "/tmp/tv-indeling.png" });
+  ok(await p.locator("#pvw .z").count() === 1 && await p.locator("#pvw .k").count() === 1, "voorbeeldje toont zijbalk en band");
+  await k("Escape"); ok(await p.evaluate(() => HSTv.view()) === "h", "Terug: naar het menu");
+  /* Reizigersinfo */
+  await p.click('[data-v2="i"]'); await p.waitForSelector("#vi .it");
+  ok(/Werkzaamheden Rutledge/.test(await p.textContent("#vi")), "Reizigersinfo Nu: de werkzaamheden uit HS Net");
+  ok(await p.evaluate(() => document.querySelector(".f") && document.querySelector(".f").dataset.itb === "nu"), "focus op de tab Nu");
+  await k("ArrowDown"); await k("Enter"); await p.waitForSelector("#vi .dlg");
+  ok(/bussen tussen Rutledge/.test(await p.textContent("#vi .dlg")), "OK: bericht lezen");
+  if (process.env.SHOTS) { await k("Enter"); await p.screenshot({ path: "/tmp/tv-info.png" }); await k("Enter"); await p.screenshot({ path: "/tmp/tv-info2.png" }); }
+  await k("Enter"); ok(await p.locator("#vi .dlg").count() === 0, "OK/Terug: bericht weer dicht");
+  await p.click('[data-itb="kom"]'); ok(/Lentefeest/.test(await p.textContent("#vi")), "tab Komende dagen");
+  await p.click('[data-itb="ns"]'); await p.waitForTimeout(100); ok(/Assen – Zwolle/.test(await p.textContent("#vi")), "tab NS: echte NS-storingen (apart)");
+  await k("Escape"); await k("Escape"); ok(await p.evaluate(() => HSTv.view()) === "h", "Terug: menu");
+  /* HS Nieuws */
+  await p.click('[data-v2="n"]'); await p.waitForSelector("#vn .art");
+  ok(/Nieuwe HST-treinen/.test(await p.textContent("#vn h2")), "HS Nieuws: uitgelicht bericht groot");
+  if (process.env.SHOTS) await p.screenshot({ path: "/tmp/tv-nieuws.png" });
+  await k("ArrowRight"); ok(/Nieuwe app/.test(await p.textContent("#vn h2")), "▶ volgend bericht");
+  await k("ArrowLeft"); ok(/Nieuwe HST/.test(await p.textContent("#vn h2")), "◀ vorig bericht");
+  await k("Escape");
+  /* kanaal 2 met de cijfertoets */
+  await k("2"); await p.waitForURL(/hs_reisinformatie\.html/);
+  let u = new URL(p.url()); ok(u.searchParams.get("hs") === "s25" && u.searchParams.get("m") === "pq" && u.searchParams.get("ch") === "2" && u.searchParams.get("tv") === "1", "toets 2: kanaal 2 (Turnhout, perronbord)");
+  await p.waitForSelector("#tvz"); await p.waitForFunction(() => document.getElementById("tvb") && !document.getElementById("tvb").hidden);
+  const L = await p.evaluate(() => { const z = document.getElementById("tvz").getBoundingClientRect(), b = document.getElementById("tvb").getBoundingClientRect(), s = document.getElementById("stage").getBoundingClientRect(); return { zl: z.left, zw: z.width, bt: b.top, sr: s.right, sb: s.bottom, vw: innerWidth, vh: innerHeight, txt: document.getElementById("tvz").textContent, band: document.getElementById("tvb").textContent }; });
+  if (process.env.SHOTS) { await p.waitForTimeout(1500); await p.screenshot({ path: "/tmp/tv-bord.png" }); }
+  ok(L.zl > L.vw / 2 && L.zw > 150, "zijbalk rechts (" + Math.round(L.zw) + " px)");
+  ok(L.sr <= L.zl + 1 && L.sb <= L.bt + 1, "het bord past naast de zijbalk en boven de band");
+  ok(/\d\d:\d\d/.test(L.txt) && /Werkzaamheden Rutledge/.test(L.txt), "zijbalk: klok en storingen");
+  ok(/Vanaf Turnhout/.test(L.txt) === false, "geen ‘volgende trein’ vanaf hetzelfde station");
+  ok(/LET OP|NIEUWS/.test(L.band), "band onderaan: " + L.band.slice(0, 50));
+  await k("PageUp"); await p.waitForURL(/ch=1/); u = new URL(p.url());
+  ok(u.searchParams.get("hs") === "s2" && u.searchParams.get("m") === "ov", "CH+ : van kanaal 2 rond naar kanaal 1 (Rutledge)");
+  await p.waitForSelector("#tvz .nx"); if (process.env.SHOTS) { await p.waitForTimeout(1500); await p.screenshot({ path: "/tmp/tv-bord2.png" }); } ok(/Vanaf Turnhout/.test(await p.textContent("#tvz")), "zijbalk: volgende treinen vanaf Turnhout");
+  /* links, geen band als er niets is */
+  await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("hs_tv")); c.lay.kant = "l"; c.lay.bw = "n"; c.lay.leeg = "h"; c.lay.nws = 0; localStorage.setItem("hs_tv", JSON.stringify(c)); });
+  NWS.list = []; await p.reload(); await p.waitForSelector("#tvz"); await p.waitForTimeout(600);
+  const L2 = await p.evaluate(() => ({ zl: document.getElementById("tvz").getBoundingClientRect().left, sl: document.getElementById("stage").getBoundingClientRect().left, zr: document.getElementById("tvz").getBoundingClientRect().right, bh: document.getElementById("tvb").hidden }));
+  ok(L2.zl === 0 && L2.sl >= L2.zr - 1, "zijbalk links, bord ernaast");
+  ok(L2.bh === true, "band met alleen nieuws en geen nieuws: verborgen");
+  /* nachtstand */
+  await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("hs_tv")); c.lay = { zb: 0, band: 0, nacht: 1 }; localStorage.setItem("hs_tv", JSON.stringify(c)); });
+  const night = await browser.newContext({ viewport: { width: 960, height: 540 } }); await night.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: /hsnet=/.test(r.request().url()) ? JSON.stringify({ ok: true, net: NET }) : "{}" }));
+  const d = new Date(); d.setHours(2, 30, 0, 0); await night.clock.setFixedTime(d);
+  const q = await night.newPage(); q.on("pageerror", (e) => errs.push("nacht: " + e.message));
+  await q.goto(base + "hs_tv.html"); await q.evaluate(() => localStorage.setItem("hs_tv", JSON.stringify({ lay: { nacht: 1 } })));
+  await q.goto(base + "hs_reisinformatie.html?hs=s2&n=Rutledge%20Centraal&m=ov&l=nl&tv=1"); await q.waitForTimeout(1500);
+  const nt = await q.evaluate(() => { const e = document.getElementById("tvn"); return e ? e.textContent : ""; });
+  ok(/\d\d:\d\d/.test(nt) && /Rutledge Centraal/.test(nt), "nachtstand om 02:30: zachte klok en station (" + nt.replace(/\s+/g, " ").slice(0, 80) + ")");
+  ok(/Eerste trein \d\d:\d\d|Geen treinen/.test(nt), "nachtstand: eerste trein uit HS Net");
+  if (process.env.SHOTS) await q.screenshot({ path: "/tmp/tv-nacht.png" });
+  await night.close();
+  ok(!errs.length, "geen fouten" + (errs.length ? ": " + errs.join(" | ") : ""));
+  await browser.close(); srv.close(); console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

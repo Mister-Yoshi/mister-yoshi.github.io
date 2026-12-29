@@ -19,7 +19,7 @@ const NJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json
     if (/stations=1/.test(u)) return J({ stations: [{ c: "ASN", n: "Assen", l: "NL" }, { c: "ASD", n: "Amsterdam Centraal", l: "NL" }, { c: "ZL", n: "Zwolle", l: "NL" }, { c: "ANTW", n: "Antwerpen-Centraal", l: "B" }].concat(Array.from({ length: 24 }, (_, i) => ({ c: "B" + i, n: "Beekdorp " + String(i + 1).padStart(2, "0"), l: "NL" }))) });
     if (/hsnet=/.test(u)) return J({ ok: true, net: NET }); if (/hsstatus/.test(u)) return J({ ok: true, status: { type: "operationeel", nl: "", fr: "" } }); return J({ ok: true }); });
   const p = await ctx.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto(base + "hs_tv.html?app=1"); await p.waitForSelector("[data-st]");
+  await p.goto(base + "hs_tv.html?app=1&v=borden"); await p.waitForSelector("[data-st]");
   const S = () => p.evaluate(() => HSTv.state()), foc = () => p.evaluate(() => { const f = document.querySelector(".f"); return f ? (f.dataset.st ? "st:" + f.dataset.st : f.dataset.ab ? "ab:" + f.dataset.ab : f.dataset.m ? "m:" + f.dataset.m : f.dataset.l ? "l:" + f.dataset.l : f.dataset.t ? "t:" + f.dataset.t : f.hasAttribute("data-au") ? "au" : f.hasAttribute("data-go") ? "go" : "?") : ""; });
   const k = async (key, times = 1) => { for (let i = 0; i < times; i++) { await p.keyboard.press(key); await p.waitForTimeout(40); } };
   ok((await p.$$("[data-ab]")).length >= 5, "beginletters van de stations");
@@ -44,13 +44,13 @@ const NJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json
   ok(await p.evaluate(() => getComputedStyle(document.getElementById("tools")).display) === "none", "tv-stand: geen knoppen");
   ok(await p.locator("#tvh").count() === 1 && /menu/.test(await p.textContent("#tvh")), "melding ‘OK menu · ◀ ▶’");
   await k("ArrowRight"); await p.waitForURL(/m=pq/); ok(/m=pq/.test(p.url()) && /t=1/.test(p.url()), "▶ = volgend soort bord (perron, spoor 1)");
-  await p.waitForTimeout(1200); await k("Enter"); await p.waitForURL(/hs_tv\.html/); ok(/menu=1/.test(p.url()), "OK = terug naar het kiesscherm");
-  await p.waitForSelector("[data-st]"); C = await S(); ok(C.hs && C.m === "pq" && C.l === "fr" && C.auto, "keuze onthouden");
-  ok(await foc() === "go", "kiesscherm opent met de focus op Start");
+  await p.waitForTimeout(1200); await k("Enter"); await p.waitForURL(/hs_tv\.html/); ok(/menu=1/.test(p.url()), "OK = terug naar het menu");
+  await p.waitForSelector("#vh [data-vk]"); C = await S(); ok(C.hs && C.m === "pq" && C.l === "fr" && C.auto, "keuze onthouden (Reprendre in het menu)");
+  await p.click('[data-v2="b"]'); await p.waitForSelector("[data-st]"); ok(await foc() === "go", "menu → Écrans: kiesscherm met de focus op Start");
   /* opstarten met de tv: meteen het laatste bord */
   await p.goto(base + "hs_tv.html?app=1&boot=1"); await p.waitForURL(/hs_reisinformatie\.html/); ok(/tv=1/.test(p.url()) && /m=pq/.test(p.url()), "boot=1 met automatisch starten: meteen het laatste bord");
   /* lange lijst: bladzijden met ▲ en ▼ */
-  { await p.goto(base + "hs_tv.html?app=1"); await p.waitForSelector("[data-k]"); await p.click('[data-k="ns"]'); await p.waitForSelector('[data-ab="B"]');
+  { await p.goto(base + "hs_tv.html?app=1&v=borden"); await p.waitForSelector("[data-k]"); await p.click('[data-k="ns"]'); await p.waitForSelector('[data-ab="B"]');
     await p.click('[data-ab="B"]'); await p.waitForTimeout(100);
     const s1 = await p.evaluate(() => ({ n: document.querySelectorAll("[data-st]").length, np: +document.getElementById("st").dataset.np, dn: !!document.querySelector('[data-pg="1"]'), up: !!document.querySelector('[data-pg="-1"]'), fit: (() => { const b = document.querySelector(".sts").getBoundingClientRect(), l = document.querySelector("#st").lastElementChild.getBoundingClientRect(); return l.bottom <= b.bottom + 1; })() }));
     ok(s1.np >= 2 && s1.n >= 4 && s1.n < 24 && s1.dn && !s1.up && s1.fit, "lange lijst (B, 24 stations): " + s1.n + " per bladzijde, " + s1.np + " bladzijden, ▼ onderaan, alles in beeld");
@@ -69,7 +69,7 @@ const NJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json
     await p.evaluate(() => { const b = document.querySelector('[data-pg="-1"]'); if (b) { document.querySelectorAll(".f").forEach((o) => o.classList.remove("f")); b.classList.add("f"); } }); await k("Enter"); await p.waitForTimeout(100);
     ok(await p.evaluate(() => document.querySelector(".f") && !!document.querySelector(".f").dataset.st), "▲ OK: vorige bladzijde, markering op een station"); }
   /* NS-stations: echte NS-borden */
-  await p.goto(base + "hs_tv.html?app=1"); await p.waitForSelector("[data-k]");
+  await p.goto(base + "hs_tv.html?app=1&v=borden"); await p.waitForSelector("[data-k]");
   await p.click('[data-k="ns"]'); await p.waitForSelector('[data-ab="A"]');
   ok(await p.locator('[data-ab="Z"]').count() === 1 && await p.locator("[data-k='ns'][aria-pressed='true']").count() === 1, "NS gekozen: letters van de NS-stations");
   await p.click('[data-ab="A"]'); const ns = await p.$$eval("[data-st]", (E) => E.map((e) => e.dataset.st));
@@ -79,11 +79,11 @@ const NJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json
   C = await S(); ok(C.k === "ns" && C.ns === "ASN" && C.nsn === "Assen" && C.t === "2", "NS: Assen, perronbord, spoor 2 met + ");
   await p.click('[data-l="nl"]'); await p.click("[data-go]"); await p.waitForURL(/hs_reisinformatie\.html/);
   const u2 = new URL(p.url()); ok(u2.searchParams.get("s") === "ASN" && u2.searchParams.get("n") === "Assen" && u2.searchParams.get("m") === "pq" && u2.searchParams.get("t") === "2" && u2.searchParams.get("tv") === "1" && !u2.searchParams.get("hs"), "Start: echt NS-bord (s=ASN, spoor 2, tv=1)");
-  await p.goto(base + "hs_tv.html?app=1"); await p.waitForSelector("[data-st]"); C = await S();
+  await p.goto(base + "hs_tv.html?app=1&v=borden"); await p.waitForSelector("[data-st]"); C = await S();
   ok(C.k === "ns" && await p.locator('[data-st="ASN"][aria-pressed="true"]').count() === 1, "terug in het kiesscherm: NS en Assen staan nog gekozen");
   await p.click('[data-k="hs"]'); await p.waitForSelector("[data-st]"); C = await S(); ok(C.k === "hs" && C.hs, "terug naar HS: het HS-station staat er nog");
   if (process.env.SHOTS) { await p.click('[data-k="ns"]'); await p.waitForTimeout(500); await p.screenshot({ path: "/tmp/tv-ns.png" }); }
-  if (process.env.SHOTS) { await p.goto(base + "hs_tv.html?app=1"); await p.waitForTimeout(800); await p.screenshot({ path: "/tmp/tv-kies.png" }); }
+  if (process.env.SHOTS) { await p.goto(base + "hs_tv.html?app=1&v=borden"); await p.waitForTimeout(800); await p.screenshot({ path: "/tmp/tv-kies.png" }); }
   ok(!errs.length, "geen fouten" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close(); srv.close(); console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

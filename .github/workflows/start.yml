@@ -35,6 +35,9 @@ on:
       - "hs-ritstatus.js"
       - "hs_tv.html"
       - "tests/tv.js"
+      - "hs-tvapp.js"
+      - "hs-tvbord.js"
+      - "tests/tvapp.js"
       - "tests/ritstatus.js"
       - "tests/dsync-web.js"
       - "tests/achtergrond.js"
@@ -150,6 +153,8 @@ jobs:
         run: node tests/ritstatus.js
       - name: HS Reisinformatie op tv (kiesscherm en tv-stand)
         run: node tests/tv.js
+      - name: HS TV (menu, kanalen, indeling, reizigersinfo, nieuws, zijbalk, band, nachtstand)
+        run: node tests/tvapp.js
       - name: Treinstatistieken (dashboard, vertrekbord, km)
         run: node tests/treinstats.js
       - name: Treinstatistieken met een brede reserveletter (tekst mag niet afgekapt worden)
