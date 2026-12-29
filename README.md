@@ -956,5 +956,6 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 ## OV-verbod (HS-Diensten, alleen beheerder)
 - Tegel **OV-verbod** (`hs-ovban.js`): iemand **op naam** blokkeren, met een facultatief nummer (eigen nummer, of ↻ HS geeft het volgende `OVB-`nummer), reden, toelichting voor de reiziger en einddatum.
 - Zolang het verbod loopt: kopen op die naam lukt niet (automaat, ook simulatie, HS-tegoed in Mijn HS, abonnement maken), en kaartjes en abonnementen op die naam zijn ongeldig, ook al gekochte (Mijn HS toont een stempel ONGELDIG, HS Ticketing zegt "Ongeldig · OV-verbod"). De Worker controleert zelf (`?hsovb`, HsKern `ovban`).
+- Grondslag: het verbod volgt uit de **HS-reglementering**. Dat staat op het rode scherm, bij de claim en in HS Ticketing; de huisregels-sticker (Treinstickers) heeft een regel "Wie de regels overtreedt, kan een OV-verbod krijgen" (NL + FR).
 - De naam telt zonder hoofdletters, accenten en dubbele spaties. Een andere schrijfwijze ("J. de Vries") is een andere naam.
 - De reiziger kan vanuit het rode blok een **claim** indienen (één tegelijk). In het tabblad Claims: toekennen (verbod eraf, kaartjes weer geldig), afwijzen met antwoord of verkorten. Alles staat in het logboek.

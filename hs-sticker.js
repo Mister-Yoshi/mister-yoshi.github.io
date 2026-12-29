@@ -144,12 +144,12 @@
     fi: function (c) { return '<circle cx="26" cy="64" r="15" fill="none" stroke="' + c + '" stroke-width="6"/><circle cx="74" cy="64" r="15" fill="none" stroke="' + c + '" stroke-width="6"/><path d="M26 64l16-26h26l6 26M42 38l14 26 12-26M38 30h12M64 32l8-6" fill="none" stroke="' + c + '" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>'; },
     rk: function () { return '<circle cx="50" cy="50" r="38" fill="#fff" stroke="#e3262b" stroke-width="8"/><rect x="22" y="47" width="46" height="10" fill="#333"/><rect x="68" y="47" width="10" height="10" fill="#e8a33a"/><path d="M76 40q-6-8 0-16" stroke="#888" stroke-width="3" fill="none"/><path d="M24 24l52 52" stroke="#e3262b" stroke-width="8"/>'; } };
   var HR = {
-    nl: { t1: "Welkom", t2: "aan boord", s: "Met deze huisregels maken we er samen een fijne reis van.", cam: "Camera’s waken over je veiligheid.", camw: "Alles over je privacy: {web}",
+    nl: { t1: "Welkom", t2: "aan boord", s: "Met deze huisregels maken we er samen een fijne reis van.", ob: ["Wie de regels overtreedt, kan een OV-verbod krijgen", "Op grond van de HS-reglementering. Zolang het verbod loopt, gelden kaartjes en abonnementen op je naam niet."], cam: "Camera’s waken over je veiligheid.", camw: "Alles over je privacy: {web}",
       r: [["tk", "Reis met een geldig kaartje", "Een HS-kaartje, abonnement of je kaartje in Mijn HS. Zonder kaartje betaal je een toeslag."], ["dr", "Na het fluitsignaal stap je niet meer in", "Zo raakt niemand bekneld en vertrekt de trein op tijd."],
         ["bg", "Bagage in het rek of onder je stoel", "Gangpaden, deuren en blussers blijven vrij."], ["af", "Afval in de bak, voeten van de bank", "Zo blijft de trein schoon voor iedereen."],
         ["st", "Geef je plek aan wie hem nodig heeft", "Ouderen, zwangeren en reizigers met een beperking gaan voor."], ["sl", "Stil in de stiltecoupé", "En ook elders: geen geluid uit je speaker, niet luid bellen."],
         ["fi", "Je fiets op de fietsplek", "Met een fietskaartje en als er plek is. Opgevouwen vouwfietsen mogen gratis mee."], ["rk", "Trein en station zijn rookvrij", "Ook vapen en e-sigaretten."]] },
-    fr: { t1: "Bienvenue à bord", s: "Grâce à ce règlement, voyageons ensemble dans de bonnes conditions.", cam: "Des caméras veillent à votre sécurité.", camw: "Votre vie privée : {web}",
+    fr: { t1: "Bienvenue à bord", s: "Grâce à ce règlement, voyageons ensemble dans de bonnes conditions.", ob: "Qui enfreint le règlement peut recevoir une interdiction de voyager, en vertu de la réglementation CFH. Pendant l’interdiction, les billets et abonnements à son nom ne sont pas valables.", cam: "Des caméras veillent à votre sécurité.", camw: "Votre vie privée : {web}",
       r: ["Voyagez avec un titre valable : billet CFH, abonnement ou billet dans Mon CFH. Sans titre, vous payez un supplément.", "Pas de montée après le coup de sifflet : personne ne reste coincé et le train part à l’heure.",
         "Bagages dans les porte-bagages ou sous votre siège : couloirs, portes et extincteurs restent libres.", "Déchets à la poubelle, pieds hors des sièges.",
         "Cédez votre place aux personnes âgées, aux femmes enceintes et aux voyageurs handicapés.", "Silence dans la voiture silence ; ailleurs, ni haut-parleur ni appels bruyants.",
@@ -176,6 +176,10 @@
       wrapT(r[2], 500, 14.5, twd).forEach(function (l) { g += txt(tx, ty, l, 500, 14.5, INK); ty += 18; }); ty += 3;
       wrapT(F.r[i], 500, 11.5, twd).forEach(function (l) { g += txt(tx, ty, l, 500, 11.5, SUB); ty += 14; });
       y = Math.max(y + 102, ty + 20); });
+    /* OV-verbod (HS-reglementering) */
+    g += '<g transform="translate(28 ' + y + ') skewX(-8)"><rect width="84" height="60" fill="#ff4136"/></g><circle cx="70" cy="' + (y + 30) + '" r="19" fill="none" stroke="#fff" stroke-width="5"/><path d="M57 ' + (y + 30) + 'h26" stroke="#fff" stroke-width="6" stroke-linecap="round"/>';
+    var oy = y + 17; wrapT(N.ob[0], 700, 16, twd).forEach(function (l) { g += txt(tx, oy, l, 700, 16, INK); oy += 19; }); wrapT(N.ob[1], 500, 12.5, twd).forEach(function (l) { g += txt(tx, oy, l, 500, 12.5, INK); oy += 15; }); oy += 2;
+    wrapT(F.ob, 500, 10.5, twd).forEach(function (l) { g += txt(tx, oy, l, 500, 10.5, SUB); oy += 13; }); y = Math.max(y + 76, oy + 18);
     g += '<rect x="28" y="' + y + '" width="' + (W - 56) + '" height="3" fill="#ff4136"/>'; y += 22;
     g += '<g transform="translate(24 ' + (y - 6) + ') scale(.32)">' + cam() + "</g>";
     var cy = y + 13; g += txt(104, cy, N.cam, 700, 14.5, INK); cy += 18; g += txt(104, cy, orgF(N.camw, o), 500, 13, INK); cy += 17;

@@ -18,7 +18,7 @@
 <meta property="og:locale" content="nl_NL"><meta property="og:locale:alternate" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <!-- og:end -->
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261225a"></script><script src="hs-abo.js?v=20261214b"></script><script src="hs-ovb.js?v=20261229a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261225a"></script><script src="hs-abo.js?v=20261214b"></script><script src="hs-ovb.js?v=20261229b"></script>
 
 <link rel="manifest" href="manifest-controle.json">
 <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
@@ -2172,7 +2172,7 @@ function verifyUIC(u){function chk(k){return crypto.subtle.importKey("jwk",k.jwk
 function revGet(ids){var c=new AbortController(),tm=setTimeout(function(){c.abort()},3000);return fetch(API+"?tkrev="+encodeURIComponent(ids.join(",")),{cache:"no-store",signal:c.signal}).then(function(r){return r.json()}).then(function(j){clearTimeout(tm);if(!j.ok)throw 0;return j.rev||{}})}
 function revTxt(at){var d=new Date(at);return T("Echt HS-kaartje, maar HS-Personeel heeft het ingetrokken op "+esc(fdate(d.toISOString().slice(0,10)))+". Het is niet meer geldig.","Billet CFH authentique, mais retiré par le personnel CFH le "+esc(fdate(d.toISOString().slice(0,10)))+". Il n’est plus valable.")}
 /* OV-verbod op de naam van het kaartje: dan ongeldig (online gecontroleerd; zonder internet beslist de gewone controle) */
-function ovbTxt(b){var d=new Date(b.until).toISOString().slice(0,10);return T("Echt HS-kaartje, maar op deze naam staat een OV-verbod tot en met "+esc(fdate(d))+(b.why?" ("+esc(b.why)+")":"")+(b.nr?". Verbodsnummer "+esc(b.nr):"")+". Kaartjes en abonnementen op deze naam gelden niet.","Billet CFH authentique, mais ce nom fait l’objet d’une interdiction de voyager jusqu’au "+esc(fdate(d))+(b.why?" ("+esc(b.why)+")":"")+(b.nr?". Numéro "+esc(b.nr):"")+". Les billets et abonnements à ce nom ne sont pas valables.")}
+function ovbTxt(b){var d=new Date(b.until).toISOString().slice(0,10);return T("Echt HS-kaartje, maar op deze naam staat een OV-verbod tot en met "+esc(fdate(d))+(b.why?" ("+esc(b.why)+")":"")+(b.nr?". Verbodsnummer "+esc(b.nr):"")+". Kaartjes en abonnementen op deze naam gelden niet (HS-reglementering).","Billet CFH authentique, mais ce nom fait l’objet d’une interdiction de voyager jusqu’au "+esc(fdate(d))+(b.why?" ("+esc(b.why)+")":"")+(b.nr?". Numéro "+esc(b.nr):"")+". Les billets et abonnements à ce nom ne sont pas valables (réglementation CFH).")}
 function judge(t,src,dn){if(!dn&&window.HSOvb&&t&&t.n&&src!=="off"){return HSOvb.check(t.n).then(function(b){if(b)return result("bad",T("Ongeldig · OV-verbod","Non valable · interdiction"),ovbTxt(b),t);judge(t,src,1)})}
  return judge0(t,src)}
 function judge0(t,src){var d=today();if(t.d<d)return result("warn",T("Verlopen","Expiré"),T("Dit kaartje gold op "+esc(fdate(t.d))+".","Ce billet était valable le "+esc(fdate(t.d))+"."),t);
