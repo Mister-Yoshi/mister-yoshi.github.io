@@ -44,6 +44,8 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   let r = await (await W.fetch(new Request("https://x/?btmdep=stA&time=2026-12-29T13:00:00.000Z"), env, wctx)).json();
   ok(Array.isArray(r.deps) && r.deps.length === 3 && !r.deps.some((d) => d.line === "IC") && r.deps[0].line === "300" && r.deps[0].col === "e30613" && r.deps[0].tr === "D" && r.deps[0].mode === "BUS", "Worker ?btmdep: bus/tram/metro-vertrekken, zonder treinen");
   ok(SEEN.some((u) => /stoptimes/.test(u) && /time=2026-12-29T13%3A00%3A00\.000Z/.test(u) && /mode=BUS%2CTRAM%2CSUBWAY%2CFERRY/.test(u)), "Worker vraagt Transitous op de gekozen tijd, met bus, tram, metro en veer");
+  r = await (await W.fetch(new Request("https://x/?btmdep=stA&rail=1&time=2026-12-29T13:00:00.000Z"), env, wctx)).json();
+  ok(Array.isArray(r.deps) && r.deps.length === 1 && r.deps[0].line === "IC" && SEEN.some((u) => /stoptimes/.test(u) && /mode=RAIL/.test(u)), "Worker ?btmdep&rail=1: alleen treinen (terugval als NS een trein niet kent)");
 
   /* 1. beheerder plant een busrit */
   const cA = await browser.newContext({ viewport: { width: 1300, height: 900 } });

@@ -969,19 +969,20 @@ async function handle(req, env, ctx) {
       });
       return out({ deps }, 200, 20);
     }
-    /* Bus, tram, metro en veer voor de Planning (?btmdep=<stopId>&time=<ISO>): geplande vertrekken op een gekozen dag en tijd (Transitous) */
+    /* Bus, tram, metro en veer voor de Planning (?btmdep=<stopId>&time=<ISO>): geplande vertrekken op een gekozen dag en tijd (Transitous).
+       Met &rail=1 juist alleen treinen: terugval voor ritten uit tekst als NS een trein niet kent (bijv. Duitse stations). */
     if (q.has("btmdep")) {
-      const id = q.get("btmdep") || "", tm = q.get("time") || "";
+      const id = q.get("btmdep") || "", tm = q.get("time") || "", rail = q.get("rail") === "1";
       if (!id) return out({ deps: [] });
-      const u = new URLSearchParams({ stopId: id, n: "30", mode: "BUS,TRAM,SUBWAY,FERRY,COACH", radius: "120" });
+      const u = new URLSearchParams({ stopId: id, n: "30", mode: rail ? "RAIL" : "BUS,TRAM,SUBWAY,FERRY,COACH", radius: "120" });
       if (/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(tm)) u.set("time", new Date(tm).toISOString());
       const r = await xf(TRX + "/v5/stoptimes?" + u, TH);
       if (!r.ok) return bron(out, r);
       const j = await rjson(r);
-      const deps = (j.stopTimes || []).filter((s) => s.tripId && !/RAIL|TRAIN/i.test(s.mode || "")).map((s) => {
+      const deps = (j.stopTimes || []).filter((s) => s.tripId && (rail ? /RAIL|TRAIN/i.test(s.mode || "") : !/RAIL|TRAIN/i.test(s.mode || ""))).map((s) => {
         const p = s.place || {};
         return { pt: p.scheduledDeparture || p.departure || null, sn: p.name || "", sid: p.stopId || "", line: s.routeShortName || s.displayName || "", dir: s.headsign || "",
-          x: !!s.cancelled, tr: p.scheduledTrack || p.track || "", op: s.agencyName || "", col: s.routeColor || "", t: s.tripId, mode: s.mode || "BUS" };
+          x: !!s.cancelled, tr: p.scheduledTrack || p.track || "", op: s.agencyName || "", col: s.routeColor || "", t: s.tripId, mode: s.mode || "BUS", nr: s.tripShortName || "" };
       });
       return out({ deps }, 200, 60);
     }

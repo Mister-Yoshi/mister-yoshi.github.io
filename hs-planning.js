@@ -520,13 +520,19 @@
   function txHs(R, A, B) { var rr = ride(A.id, B.id, R.t0 - 2 * 6e4); if (!rr || Math.abs(rr.e.pt - R.t0) > 2 * 6e4) { R.st = "no"; R.why = W("Geen HS-rit rond " + hhmm(R.t0) + ".", "Aucun train CFH vers " + hhmm(R.t0) + "."); return; }
     var it = psItem(rr); R.opts = [{ lab: (it.c + " " + it.nr).trim() + (it.sp ? " · " + W("spoor ", "voie ") + it.sp : ""), it: it, hs: 1 }]; R.ch = 0; R.st = "ok"; }
   /* bus/tram/metro/veer: halte zoeken, vertrekken van die lijn rond de tijd, dan de rit en de halte "naar" */
-  function txBtm(R) {
+  /* NS eerst; vindt NS de trein niet (station niet bij NS, geen trein, geen data), dan Transitous (ook Duitse treinen) */
+  function txTrain(R) {
+    return txNs(R).then(function () { if (R.st !== "no" || (R.opts && R.opts[0] && R.opts[0].hs)) return; var why = R.why;
+      return txBtm(R, 1).then(function () { if (R.st === "no") R.why = why + " " + W("Ook niet bij Transitous.", "Pas non plus chez Transitous."); }); });
+  }
+  function txBtm(R, rail) {
     return txJ("?bushalte=" + encodeURIComponent(R.a)).then(function (j) {
       var H = ((j && j.stops) || []).filter(function (x) { return txSame(x.n, R.a); }).slice(0, 3); if (!H.length) H = ((j && j.stops) || []).slice(0, 2);
       if (!H.length) { R.st = "no"; R.why = W("Halte “" + R.a + "” niet gevonden.", "Arrêt « " + R.a + " » introuvable."); return; }
-      return Promise.all(H.map(function (h) { return txJ("?btmdep=" + encodeURIComponent(h.id) + "&time=" + encodeURIComponent(new Date(R.t0 - 3 * 6e4).toISOString())).then(function (jd) {
-        return ((jd && jd.deps) || []).map(function (d) { return { pt: Date.parse(d.pt), line: d.line, dir: d.dir, op: d.op, col: d.col, t: d.t, tr: d.tr, sn: d.sn || h.n, x: d.x, bt: BTMM[String(d.mode || "BUS").toUpperCase()] || "bus" }; }); }).catch(function () { return []; }); })).then(function (DD) {
-        var seen = {}, C = [].concat.apply([], DD).filter(function (e) { var k = e.t + "|" + e.pt; if (seen[k]) return false; seen[k] = 1; return Math.abs(e.pt - R.t0) <= 2 * 6e4 && (!R.code || txNorm(e.line) === txNorm(R.code)); }).slice(0, 4);
+      return Promise.all(H.map(function (h) { return txJ("?btmdep=" + encodeURIComponent(h.id) + "&time=" + encodeURIComponent(new Date(R.t0 - 3 * 6e4).toISOString()) + (rail ? "&rail=1" : "")).then(function (jd) {
+        return ((jd && jd.deps) || []).map(function (d) { return { pt: Date.parse(d.pt), line: d.line, nr: d.nr || "", dir: d.dir, op: d.op, col: d.col, t: d.t, tr: d.tr, sn: d.sn || h.n, x: d.x, bt: rail ? "" : BTMM[String(d.mode || "BUS").toUpperCase()] || "bus" }; }); }).catch(function () { return []; }); })).then(function (DD) {
+        var seen = {}, C = [].concat.apply([], DD).filter(function (e) { var k = e.t + "|" + e.pt; if (seen[k]) return false; seen[k] = 1; return Math.abs(e.pt - R.t0) <= 2 * 6e4 && (rail || !R.code || txNorm(e.line) === txNorm(R.code)); });
+        if (rail && R.code) C.sort(function (p, q) { return (txNorm(p.line) === txNorm(R.code) ? 0 : 1) - (txNorm(q.line) === txNorm(R.code) ? 0 : 1); }); C = C.slice(0, 4);
         if (!C.length) { R.st = "no"; R.why = W((R.code ? "Lijn " + R.code + " niet" : "Niets") + " gevonden rond " + hhmm(R.t0) + " in " + H[0].n + ".", (R.code ? "Ligne " + R.code + " introuvable" : "Rien trouvé") + " vers " + hhmm(R.t0) + " à " + H[0].n + "."); return; }
         return Promise.all(C.map(function (e) { return txJ("?bustrip=" + encodeURIComponent(e.t)).then(function (jt) {
           var S = (jt && jt.stops) || [], i0 = -1, hit = null; S.forEach(function (x, i) { var pd = Date.parse(x.pd || x.pt || ""); if (i0 < 0 && (pd === e.pt || x.n === e.sn)) i0 = i; });
@@ -535,6 +541,10 @@
           HH = HH.filter(Boolean).filter(function (h) { return Math.abs(h.x.arr - R.t1) <= 6 * 6e4; });
           if (R.tr && HH.length > 1) { var pt = HH.filter(function (h) { return String(h.e.tr || "").toUpperCase() === R.tr.toUpperCase(); }); if (pt.length) HH = pt; }
           if (!HH.length) { R.st = "no"; R.why = W("Geen rit naar “" + R.b + "” rond " + hhmm(R.t0) + ".", "Aucun trajet vers « " + R.b + " » vers " + hhmm(R.t0) + "."); return; }
+          if (rail) { R.opts = HH.map(function (h) { var e = h.e, x = h.x, ln = e.line || R.code || ""; return { tr: 1, lab: (ln + " " + (e.nr || "")).trim() + (e.op ? " · " + e.op : "") + (e.tr ? " · " + W("spoor ", "voie ") + e.tr : "") + " · Transitous",
+              it: { k: "ns", nr: String(e.nr || ln).slice(0, 12), c: ln, op: e.op, dir: e.dir, src: "tr", a: "", an: e.sn, anf: e.sn, b: "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr, sp2: x.tr }, x: e.x }; });
+            if (R.code && R.opts.length > 1) { var cc = R.opts.filter(function (o) { return txNorm(o.it.c) === txNorm(R.code); }); if (cc.length === 1) R.opts = cc; }
+            R.ch = 0; R.st = R.opts.length > 1 ? "kies" : "ok"; delete R.why; return; }
           R.opts = HH.map(function (h) { var e = h.e, x = h.x, bt = e.bt || R.mode || "bus"; return { lab: W(BTMC[bt][0], BTMC[bt][1]) + " " + e.line + (e.op ? " · " + e.op : "") + ((e.tr || R.tr) ? " · " + W("perron ", "quai ") + (e.tr || R.tr) : ""), col: btmCol(e.col),
             it: { k: "ns", pg: 1, bt: bt, nr: String(e.line).slice(0, 12), c: BTMC[bt][0], op: e.op, dir: e.dir, col: btmCol(e.col), a: "", an: e.sn, anf: e.sn, b: "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr || R.tr, sp2: x.tr }, x: e.x }; });
           R.ch = 0; R.st = R.opts.length > 1 ? "kies" : "ok";
@@ -544,7 +554,7 @@
     var el = $("pltx"); if (el) TX.s = el.value; var lines = TX.s.split(/\r?\n/).map(txParse).filter(Boolean);
     TX.rows = lines.map(function (R) { if (R.bad) { R.st = "no"; R.why = R.bad; } else R.st = "zoek"; return R; }); TX.busy = 1; draw();
     var todo = TX.rows.filter(function (R) { return R.st === "zoek"; }), i = 0;
-    function next() { if (i >= todo.length) return Promise.resolve(); var R = todo[i++]; return (R.mode ? txBtm(R) : txNs(R)).catch(function () { R.st = "no"; R.why = W("Geen live data.", "Pas de données en direct."); }).then(function () { if (R.st === "zoek") R.st = "no"; keepTx(); }).then(next); }
+    function next() { if (i >= todo.length) return Promise.resolve(); var R = todo[i++]; return (R.mode ? txBtm(R) : txTrain(R)).catch(function () { R.st = "no"; R.why = W("Geen live data.", "Pas de données en direct."); }).then(function () { if (R.st === "zoek") R.st = "no"; keepTx(); }).then(next); }
     return nsStations().then(function () { return Promise.all([next(), next(), next()]); }).then(function () { TX.busy = 0; draw(); });
   }
   function keepTx() { var e = $("pltxr"); if (e) e.innerHTML = txRes(); else draw(); }
