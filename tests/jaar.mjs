@@ -1,0 +1,34 @@
+// Worker-test: Jaaroverzicht (?hsjaar): storingen/werkzaamheden tellen uit Beheer (?hsstatus) en HS Net (NET.plan), aanvullen door de beheerder.
+// Draaien: cat worker/hs-shim.js hs-net.js hs-abo.js worker/ns-worker.js > /tmp/worker.mjs && node tests/jaar.mjs
+const mod = await import(process.env.WORKER || "/tmp/worker.mjs"), W = mod.default;
+const M = new Map();
+const KV = { get: async (k) => (M.has(k) ? M.get(k) : null), put: async (k, v) => { M.set(k, v); }, delete: async (k) => { M.delete(k); }, list: async ({ prefix }) => ({ keys: [...M.keys()].filter((k) => k.startsWith(prefix || "")).map((name) => ({ name })), list_complete: true }) };
+const store = () => { const D = new Map(); return { get: async (k) => (D.has(k) ? structuredClone(D.get(k)) : undefined), put: async (k, v) => { D.set(k, structuredClone(v)); }, delete: async (k) => D.delete(k), list: async () => new Map(D), setAlarm: async () => {}, getAlarm: async () => null }; };
+const ns = (Cls, e) => { const O = {}; return { idFromName: (n) => n, get: (id) => { if (!O[id]) { const o = new Cls({ storage: store() }, e); let q = Promise.resolve(); O[id] = { fetch: (u, x) => (q = q.then(() => o.fetch(new Request(u, x)))) }; } return O[id]; } }; };
+const env = { HS_KV: KV, DIENSTEN_CODE: "482915", KERN: ns(mod.HsKern, { HS_KV: KV }), TEGOED: ns(mod.HsTegoed, {}) }, ctx = { waitUntil() {} };
+const post = async (q, tok, body) => { const r = await W.fetch(new Request("https://x/?" + q + "=1", { method: "POST", body: JSON.stringify(Object.assign({ token: tok }, body || {})), headers: { "cf-connecting-ip": "1.2.3.4" } }), env, ctx); const j = await r.json(); j._s = r.status; return j; };
+const get = async (y) => (await W.fetch(new Request("https://x/?hsjaar=" + y), env, ctx)).json();
+let fails = 0, n = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
+const ADM = (await (await W.fetch(new Request("https://x/?unlock=1", { method: "POST", body: "482915" }), env, ctx)).json()).token;
+const Y = new Date().getUTCFullYear();
+let r = await get(Y); ok(r.ok && r.n.storing === 0 && r.u === 0 && r.sinds === null, "leeg begin");
+r = await get(1999); ok(r.ok === false && r.error === "jaar", "raar jaar geweigerd");
+const st = (b) => post("hsstatus", ADM, Object.assign({ nl: "x", fr: "x" }, b));
+r = await st({ type: "storing", dis: [{ a: "s1", b: "s2" }] }); ok(r.ok, "storing gezet");
+r = await get(Y); ok(r.n.storing === 1 && r.sinds > 0, "storing telt");
+await st({ type: "storing", nl: "aangepast" }); r = await get(Y); ok(r.n.storing === 1, "aanpassen telt niet opnieuw");
+await st({ type: "staking" }); r = await get(Y); ok(r.n.storing === 1 && r.n.staking === 1, "andere soort = nieuwe telling");
+await st({ type: "operationeel", now: 1 }); await st({ type: "informatie" }); await st({ type: "nacht" });
+r = await get(Y); ok(r.n.storing === 1 && r.n.staking === 1 && r.n.werkzaamheden === 0, "operationeel, informatie en nacht tellen niet");
+await st({ type: "storing" }); r = await get(Y); ok(r.n.storing === 2, "na operationeel weer een nieuwe storing");
+const D = Date.now(), plan = [{ id: "pw1", type: "werkzaamheden", from: D + 864e5, until: D + 2 * 864e5, nl: "Werk" }, { id: "pi1", type: "info", from: D, until: D + 864e5, nl: "Info" }];
+r = await post("hsnet", ADM, { net: { st: [], sp: [], ln: [], plan } }); ok(r.ok, "HS Net opgeslagen met geplande werkzaamheden");
+r = await get(Y); const werk = new Date(D + 864e5).getUTCFullYear() === Y ? 1 : 0; ok(r.n.werkzaamheden === werk, "geplande werkzaamheden tellen, info niet (" + r.n.werkzaamheden + ")");
+await post("hsnet", ADM, { net: { st: [], sp: [], ln: [], plan } }); r = await get(Y); ok(r.n.werkzaamheden === werk, "opnieuw opslaan telt niet dubbel");
+r = await post("hsjaar", "", { op: "extra", y: Y, n: { storing: 5 } }); ok(r._s === 401, "aanvullen zonder inlog geweigerd");
+r = await post("hsjaar", ADM, { op: "extra", y: Y, n: { storing: 5, werkzaamheden: 3, staking: -2, raar: 9 }, u: 40 });
+ok(r.ok && r.n.storing === 7 && r.n.werkzaamheden === 3 + werk && r.n.staking === 1 && r.m.u === 40 && r.u >= 40, "beheerder vult aan (negatief = 0, onbekend weg)");
+r = await get(Y); ok(r.n.storing === 7 && r.m && r.m.n.storing === 5, "aanvulling zit in de telling");
+r = await post("hsjaar", ADM, { op: "extra", y: Y, n: {}, u: 0 }); r = await get(Y); ok(r.n.storing === 2 && !r.m, "lege aanvulling = weg");
+r = await get(Y - 1); ok(r.n.storing === 0, "ander jaar los");
+console.log("\n" + (n - fails) + " van " + n + " tests geslaagd"); process.exit(fails ? 1 : 0);

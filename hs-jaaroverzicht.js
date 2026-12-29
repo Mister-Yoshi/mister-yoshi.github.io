@@ -1,13 +1,15 @@
 /* HS-Diensten – Jaaroverzicht (alleen beheerder).
    Eén poster "HS in <jaar>" (ontwerp B: tegels zoals HS-Diensten) met alleen HS-cijfers, niets persoonlijks.
-   De cijfers worden in de browser berekend met de rekenmotor (hs-net.js, wordt hier zelf geladen): elke dag van het jaar
+   Storingen, werkzaamheden en stakingen telt de Worker (?hsjaar, vanaf het moment van inbouwen; de beheerder kan eerdere aanvullen).
+   De rittencijfers worden in de browser berekend met de rekenmotor (hs-net.js, wordt hier zelf geladen): elke dag van het jaar
    met de dienstregeling uit HS Net (dus doorgerekend, niet gemeten). Nieuwsberichten komen uit ?hsnieuws.
-   Formaat 4:5 (1080×1350) of 9:16 (1080×1920), één taal (NL/FR/DE), PNG uit een canvas. Niets naar de Worker.
+   Formaat 4:5 (1080×1350) of 9:16 (1080×1920), één taal (NL/FR/DE), PNG uit een canvas. Alleen het aanvullen gaat naar de Worker.
    Nodig op de pagina: $, TX, esc, HS, TRAIN_API. */
 (function () {
   "use strict";
   function de() { return !!(window.HS && HS.langCode && HS.langCode() === "de"); }
   function L3(nl, fr, d) { return de() ? d : TX(nl, fr); }
+  function tok() { return typeof TOK !== "undefined" ? TOK : ""; }
   var FMT = { p: [1080, 1350], s: [1080, 1920] };
   var S = { y: null, f: "p", l: null }, CACHE = {}, NETP = null, RUN = 0;
   try { var o = JSON.parse(localStorage.getItem("hs_jaar") || "null"); if (o) { if (FMT[o.f]) S.f = o.f; if (/^(nl|fr|de)$/.test(o.l)) S.l = o.l; } } catch (e) { /* geen opslag */ }
@@ -18,11 +20,11 @@
   /* ---------- teksten op de poster (één taal) ---------- */
   var TT = {
     nl: { h: "HS in", sub: "Een jaar Hoggynesische Spoorwegen in cijfers", tr: "treinritten gereden", hst: "hogesnelheidsritten", hl: "HST", tkm: "treinkilometers", st: "stations · {n} lijnen",
-      km: "km spoor, {h} km HSL", fl: "voertuigen in {n} typen", top: "drukste station", nw: "nieuwsberichten", src: "Uit HS Net · dienstregeling {y}", mo: "JFMAMJJASOND", mln: "mln", mld: "mld" },
+      km: "km spoor, {h} km HSL", fl: "voertuigen in {n} typen", top: "drukste station", nw: "nieuwsberichten", sto: "storingen", stu: "{u} uur hinder", stk: "{n} stakingen", stk1: "1 staking", wk: "werkzaamheden", sl: "{n} stationssluitingen", sl1: "1 stationssluiting", src: "Uit HS Net · dienstregeling {y}", mo: "JFMAMJJASOND", mln: "mln", mld: "mld" },
     fr: { h: "La CFH en", sub: "Une année de Chemin de Fer Hoggynesiéns en chiffres", tr: "trajets en train", hst: "trajets à grande vitesse", hl: "TGV", tkm: "trains-kilomètres", st: "gares · {n} lignes",
-      km: "km de voies, dont {h} km de LGV", fl: "véhicules de {n} types", top: "gare la plus fréquentée", nw: "actualités", src: "Données CFH · horaire {y}", mo: "JFMAMJJASOND", mln: "M", mld: "Md" },
+      km: "km de voies, dont {h} km de LGV", fl: "véhicules de {n} types", top: "gare la plus fréquentée", nw: "actualités", sto: "perturbations", stu: "{u} heures de gêne", stk: "{n} grèves", stk1: "1 grève", wk: "travaux", sl: "{n} fermetures de gare", sl1: "1 fermeture de gare", src: "Données CFH · horaire {y}", mo: "JFMAMJJASOND", mln: "M", mld: "Md" },
     de: { h: "HE", sub: "Ein Jahr Hoggynesische Eisenbahnen in Zahlen", tr: "Zugfahrten", hst: "Hochgeschwindigkeitsfahrten", hl: "TGV", tkm: "Zugkilometer", st: "Bahnhöfe · {n} Linien",
-      km: "km Strecke, davon {h} km SFS", fl: "Fahrzeuge in {n} Baureihen", top: "meistfrequentierter Bahnhof", nw: "Nachrichten", src: "Aus HS Net · Fahrplan {y}", mo: "JFMAMJJASOND", mln: "Mio.", mld: "Mrd." } };
+      km: "km Strecke, davon {h} km SFS", fl: "Fahrzeuge in {n} Baureihen", top: "meistfrequentierter Bahnhof", nw: "Nachrichten", sto: "Störungen", stu: "{u} Stunden Einschränkungen", stk: "{n} Streiks", stk1: "1 Streik", wk: "Bauarbeiten", sl: "{n} Bahnhofsschließungen", sl1: "1 Bahnhofsschließung", src: "Aus HS Net · Fahrplan {y}", mo: "JFMAMJJASOND", mln: "Mio.", mld: "Mrd." } };
   var LOC = { nl: "nl-NL", fr: "fr-BE", de: "de-DE" };
   function nf(v, l) { return Math.round(v).toLocaleString(LOC[l]); }
   function big(v, l) { var T = TT[l], d = function (x) { return x.toLocaleString(LOC[l], { maximumFractionDigits: 2, minimumFractionDigits: 2 }); };
@@ -43,6 +45,10 @@
     if (typeof TRAIN_API === "undefined") return Promise.resolve(null);
     return fetch(TRAIN_API + "?hsnieuws=1", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok) return null; return (j.list || []).filter(function (x) { return x && String(x.d || "").slice(0, 4) === String(y); }).length; }, function () { return null; });
+  }
+  function jaar(y) {
+    if (typeof TRAIN_API === "undefined") return Promise.resolve(null);
+    return fetch(TRAIN_API + "?hsjaar=" + y, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { return j && j.ok ? j : null; }, function () { return null; });
   }
   /* telt het hele jaar door, in stukjes zodat de pagina blijft reageren; prog(fractie) */
   function compute(y, prog) {
@@ -75,7 +81,7 @@
         step();
       }).then(function () {
         var top = Object.keys(R.dep).sort(function (a, b) { return R.dep[b] - R.dep[a]; })[0]; R.top = top ? HS.net.st(top) : null; R.topN = top ? R.dep[top] : 0; delete R.dep;
-        return nieuws(y).then(function (n) { R.nw = n; CACHE[y] = R; return R; });
+        return Promise.all([nieuws(y), jaar(y)]).then(function (a) { R.nw = a[0]; R.sj = a[1]; CACHE[y] = R; return R; });
       });
     });
   }
@@ -97,7 +103,7 @@
     var sy = hy + tp + (tall ? 44 : 30) * k; ["#ff4136", "#4d7cff", "#a5a8ab"].forEach(function (col, i) { x.fillStyle = col; x.fillRect(i * W / 3, sy, W / 3 + 1, 5 * k); });
     /* tegels: één brede (ritten + maanden), dan 2 × 3 */
     var gx = 22 * k, gy = sy + 5 * k + 18 * k, gap = 10 * k, foot = 34 * k, cw = (W - 2 * gx - gap) / 2, avail = H - gy - foot - 8 * k;
-    var hW = avail * 0.27, hT = (avail - hW - 3 * gap) / 3;
+    var rows = 4, hW = avail * (tall ? 0.24 : 0.29), hT = (avail - hW - rows * gap) / rows;
     function tile(X, Y, w, h) { rr(x, X, Y, w, h, 16 * k); x.fillStyle = "#0c1630"; x.fill(); x.strokeStyle = "rgba(160,182,235,.15)"; x.lineWidth = 1.2 * k; x.stroke(); }
     function num(X, Y, w, v, col, px) { px = fitTx(x, v, 900, px || 34 * k, w - 32 * k); x.fillStyle = col; if ("letterSpacing" in x) x.letterSpacing = (-1 * k) + "px"; x.fillText(v, X + 16 * k, Y); if ("letterSpacing" in x) x.letterSpacing = "0px"; return px; }
     function lab(X, Y, w, t) { fitTx(x, t, 600, 13 * k, w - 32 * k); x.fillStyle = "#9fb0cf"; x.fillText(t, X + 16 * k, Y); }
@@ -116,6 +122,10 @@
       [nf(R.km, l), rp(T.km, { h: nf(R.hsl, l) }), "#eef3fc"],
       [nf(R.fl, l), rp(T.fl, { n: nf(R.typ, l) }), "#ffc917"],
       R.top ? [(l === "fr" ? R.top.nf || R.top.n : R.top.n) || "?", T.top, "#eef3fc", "№ 1", "#ff4136", 1] : [R.nw == null ? "–" : nf(R.nw, l), T.nw, "#eef3fc"]];
+    /* storingen en werkzaamheden (Worker-telling); zonder telling een streepje */
+    var J = R.sj, sn = J ? J.n : null, sx = function (a) { return a.filter(Boolean).join(" · "); };
+    cells.push([sn ? nf(sn.storing, l) : "–", sx([T.sto, J && J.u ? rp(T.stu, { u: nf(J.u, l) }) : ""]), "#ff4136", "!", "#ff4136"]);
+    cells.push([sn ? nf(sn.werkzaamheden, l) : "–", sx([T.wk, sn && sn.staking ? (sn.staking === 1 ? T.stk1 : rp(T.stk, { n: nf(sn.staking, l) })) : "", sn && sn.stationssluiting ? (sn.stationssluiting === 1 ? T.sl1 : rp(T.sl, { n: nf(sn.stationssluiting, l) })) : ""]), "#ffc917", "⚒", "#b8860b"]);
     cells.forEach(function (cl, i) { var X = gx + (i % 2) * (cw + gap), Yt = Y + Math.floor(i / 2) * (hT + gap); tile(X, Yt, cw, hT);
       var px = cl[5] ? 22 * k : pxN, ny = Yt + hT / 2 + px * 0.25 - 6 * k, ww = cl[5] ? cw - 40 * k : cw;
       if (cl[3]) chip(X, Yt, cw, cl[3], cl[4]);
@@ -139,6 +149,7 @@
       "#joyd canvas{height:min(64vh,620px);width:auto;max-width:100%;border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.45);background:#060b18;display:block}" +
       "#joyd .joygo{background:#ff4136!important;border-color:#ff4136!important;color:#fff!important;font-weight:800;padding:13px 22px;font-size:15px;border-radius:13px}#joyd .joygo:disabled{opacity:.5}" +
       "#joyd .joyts{min-height:18px;font-size:13px;font-weight:600}#joyd .joynote{font-size:12.5px;color:var(--dm);line-height:1.45;margin-top:6px}" +
+      "#joyd .joyx{display:grid;grid-template-columns:1fr 1fr;gap:6px}#joyd .joyx label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--dm);font-weight:600}#joyd .joyx input{padding:7px 9px;border-radius:9px;width:100%}#joyd #joxgo{margin-top:6px;border-radius:10px;padding:8px 12px;font-weight:700}" +
       "#joyd .joyp{width:min(100%,360px);height:6px;border-radius:3px;background:#1d2c52;overflow:hidden}#joyd .joyp i{display:block;height:100%;width:0;background:#ffc917}" +
       "@media(max-width:900px){#joyd .joyg{grid-template-columns:1fr}#joyd .joyl{border-right:0;border-top:1px solid var(--ln);order:2}#joyd canvas{height:min(56vh,520px)}}";
     document.head.appendChild(st);
@@ -149,14 +160,18 @@
       '<div class="joyl"><h4>' + esc(L3("Jaar", "Année", "Jahr")) + '</h4><div class="joych" id="joyy"></div>' +
       "<h4>" + esc(L3("Formaat", "Format", "Format")) + '</h4><div class="joych" id="joyf"></div>' +
       "<h4>" + esc(L3("Taal op het plaatje", "Langue de l’image", "Sprache des Bildes")) + '</h4><div class="joych" id="joyl"></div>' +
-      '<p class="joynote">' + esc(L3("Alleen HS-cijfers, niets persoonlijks. Doorgerekend met de dienstregeling uit HS Net voor elke dag van het jaar, niet gemeten. Storingen en werkzaamheden staan er niet in: HS Net bewaart die niet per jaar.",
-        "Uniquement des chiffres CFH, rien de personnel. Calculé jour par jour avec l’horaire de HS Net, pas mesuré. Les perturbations et travaux n’y figurent pas : HS Net ne les conserve pas par année.",
-        "Nur HE-Zahlen, nichts Persönliches. Für jeden Tag mit dem Fahrplan aus HS Net berechnet, nicht gemessen. Störungen und Bauarbeiten fehlen: HS Net speichert sie nicht pro Jahr.")) + "</p></div>" +
+      "<h4>" + esc(L3("Storingen aanvullen", "Compléter les perturbations", "Störungen ergänzen")) + '</h4><p class="joynote" id="joxs" style="margin:0"></p><div class="joyx">' +
+        [["storing", L3("Storingen", "Perturbations", "Störungen")], ["werkzaamheden", L3("Werkzaamheden", "Travaux", "Bauarbeiten")], ["staking", L3("Stakingen", "Grèves", "Streiks")], ["stationssluiting", L3("Stationssluitingen", "Fermetures", "Schließungen")], ["u", L3("Uren hinder", "Heures de gêne", "Stunden")]]
+          .map(function (o) { return '<label>' + esc(o[1]) + '<input type="number" min="0" max="99999" inputmode="numeric" data-x="' + o[0] + '"></label>'; }).join("") +
+        '</div><button type="button" id="joxgo">' + esc(L3("Aanvulling opslaan", "Enregistrer", "Ergänzung speichern")) + "</button>" +
+      '<p class="joynote">' + esc(L3("Alleen HS-cijfers, niets persoonlijks. De ritten zijn doorgerekend met de dienstregeling uit HS Net voor elke dag van het jaar, niet gemeten. Storingen en werkzaamheden telt de Worker sinds 30 december 2026; wat daarvoor gebeurde, vul je hierboven aan.",
+        "Uniquement des chiffres CFH, rien de personnel. Les trajets sont calculés jour par jour avec l’horaire de HS Net, pas mesurés. Le Worker compte les perturbations et travaux depuis le 30 décembre 2026 ; complète ci-dessus ce qui s’est passé avant.",
+        "Nur HE-Zahlen, nichts Persönliches. Die Fahrten sind für jeden Tag mit dem Fahrplan aus HS Net berechnet, nicht gemessen. Störungen und Bauarbeiten zählt der Worker seit dem 30. Dezember 2026; was davor war, ergänzt du oben.")) + "</p></div>" +
       '<div class="joym"><canvas id="joypv"></canvas><div class="joyp" id="joyp" hidden><i></i></div><button type="button" class="joygo" id="joydl">' + esc(L3("Opslaan als PNG", "Enregistrer en PNG", "Als PNG speichern")) + '</button><div class="joyts" id="joyts" role="status"></div></div>' +
       "</div></div>";
     document.body.appendChild(d);
     $("joydx").onclick = function () { d.close(); };
-    $("joydl").onclick = save;
+    $("joydl").onclick = save; $("joxgo").onclick = extra;
     d.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b || !d.contains(b)) return; var x = b.dataset;
       if (x.y) S.y = +x.y; else if (x.f) S.f = x.f; else if (x.l) S.l = x.l; else return;
@@ -174,7 +189,7 @@
     var bar = $("joyp"), dl = $("joydl"), y = S.y; CUR = null; dl.disabled = true;
     if (!CACHE[y]) { bar.hidden = false; bar.firstChild.style.width = "0"; toast(L3("Het jaar wordt doorgerekend…", "Calcul de l’année…", "Das Jahr wird berechnet…")); }
     compute(y, function (f) { bar.firstChild.style.width = Math.round(f * 100) + "%"; }).then(function (R) {
-      if (y !== S.y) return; bar.hidden = true; CUR = R; dl.disabled = false; $("joyts").textContent = "";
+      if (y !== S.y) return; bar.hidden = true; CUR = R; xfill(R); dl.disabled = false; $("joyts").textContent = "";
       var F = FMT[S.f], fp = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 40px Outfit'), document.fonts.load('600 13px Outfit')]).catch(function () {}) : Promise.resolve();
       return fp.then(function () { var c = draw(R, F[0], F[1], lang()), pv = $("joypv"); pv.width = c.width; pv.height = c.height; pv.getContext("2d").drawImage(c, 0, 0); });
     }).catch(function (e) { if (e && e.message === "stop") return; bar.hidden = true; toast(L3("HS Net laden lukt niet", "Impossible de charger HS Net", "HS Net konnte nicht geladen werden"), 1); });
@@ -184,6 +199,23 @@
     c.toBlob(function (bl) { if (!bl) return toast(L3("Opslaan lukt niet", "Échec de l’enregistrement", "Speichern fehlgeschlagen"), 1);
       var a = document.createElement("a"), u = URL.createObjectURL(bl); a.href = u; a.download = "hs-jaaroverzicht-" + CUR.y + "-" + lang() + "-" + F.join("x") + ".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
       toast(L3("PNG gedownload", "PNG téléchargé", "PNG heruntergeladen")); }, "image/png");
+  }
+  /* aanvulling: wat de Worker zelf niet heeft geteld (vóór het inbouwen) */
+  function xfill(R) {
+    var J = R.sj, m = J && J.m, a = J && J.sinds, ys = Date.UTC(R.y, 0, 1);
+    [].forEach.call(document.querySelectorAll("#joyd [data-x]"), function (e) { var k = e.dataset.x; e.value = m ? (k === "u" ? m.u : (m.n[k] || 0)) || "" : ""; });
+    $("joxs").textContent = !J ? L3("Telling niet geladen.", "Comptage non chargé.", "Zählung nicht geladen.") : a && a > ys
+      ? L3("De Worker telt sinds ", "Le Worker compte depuis le ", "Der Worker zählt seit ") + new Date(a).toLocaleDateString(LOC[de() ? "de" : TX("nl", "fr")], { day: "numeric", month: "long", year: "numeric" }) + L3(". Vul aan wat er daarvoor was.", ". Complète ce qui précède.", ". Ergänze, was davor war.")
+      : !a ? L3("Nog niets geteld in dit jaar. Vul aan wat je weet.", "Rien de compté cette année. Complète ce que tu sais.", "In diesem Jahr noch nichts gezählt. Ergänze, was du weißt.") : L3("Het hele jaar is geteld.", "Toute l’année est comptée.", "Das ganze Jahr ist gezählt.");
+  }
+  function extra() {
+    if (!CUR) return; var b = $("joxgo"), body = { token: tok(), op: "extra", y: CUR.y, n: {}, u: 0 };
+    [].forEach.call(document.querySelectorAll("#joyd [data-x]"), function (e) { var v = Math.max(0, Math.round(+e.value || 0)); if (e.dataset.x === "u") body.u = v; else body.n[e.dataset.x] = v; });
+    b.disabled = true;
+    fetch(TRAIN_API + "?hsjaar=1", { method: "POST", body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (j) {
+      b.disabled = false; if (!j || !j.ok) throw new Error(j && j.error);
+      var y = CUR.y; return jaar(y).then(function (J) { if (CACHE[y]) CACHE[y].sj = J; show(); setTimeout(function () { toast(L3("Aanvulling opgeslagen", "Enregistré", "Gespeichert")); }, 50); });
+    }).catch(function () { b.disabled = false; toast(L3("Opslaan lukt niet", "Échec de l’enregistrement", "Speichern fehlgeschlagen"), 1); });
   }
   function open() { shell(); if (S.y == null) S.y = years()[0]; var d = $("joyd"); if (!d.open) d.showModal(); chips(); show(); }
   window.HSJaar = { open: open, _compute: compute, _draw: draw, _state: function () { return S; } };

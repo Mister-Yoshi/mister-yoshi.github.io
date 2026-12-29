@@ -623,7 +623,7 @@ async function handle(req, env, ctx) {
         // concept ingegaan (door dit opslaan, of de app had het al toegepast): de oude dienstregeling naar het archief
         if (prev && prev.nx && prev.nx.d <= hsToday() && !nx) { if (!cfg.drf) { cfg.drf = prev.nx.d; cfg.drn = txt2(prev.nx.n, 60); cfg.drnf = txt2(prev.nx.nf, 60); } await hsArchive(env, prev, prev.nx.d); }
         const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st, sp, ln, poi, wp, cfg, plan, cal, sn, sx, td, snet, fl, ...(nx ? { nx } : {}) };
-        await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
+        await env.HS_KV.put("hsnet-v1", JSON.stringify(net)); await jaarPlan(env, plan);
         if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
         // systeembericht in Discord: wat er in de huidige en de concept-dienstregeling veranderd is (en het sein als het concept nu ingaat)
         const job = (async () => { if (!(prev && prev.nx && prev.nx.d <= hsToday() && !nx && await hsNxSein(env, prev, net))) await dcHsNet(env, prev, net); /* concept is nu ingegaan: alleen het sein */ })().catch(() => {});
@@ -658,6 +658,23 @@ async function handle(req, env, ctx) {
         await env.HS_KV.put("dc:lang", b.lang); return out({ ok: true, lang: b.lang });
       }
       return out({ ok: true, lang: (await env.HS_KV.get("dc:lang")) || "nl" });
+    }
+    // Jaaroverzicht: aantal storingen, werkzaamheden, stakingen en stationssluitingen in een jaar (+ uren hinder). Alleen tellingen, GET voor iedereen.
+    if (q.has("hsjaar")) {
+      if (req.method === "POST") { // beheerder vult een jaar aan met wat er vóór het tellen gebeurde: {op:"extra", y, n:{storing,…}, u}
+        let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+        const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
+        const pm = await perms(env, me); if (!pm || !pm.adm) return out({ ok: false, error: "rol" }, 403);
+        const yy = +b.y; if (b.op !== "extra" || !(yy >= 2020 && yy <= 2100)) return out({ ok: false, error: "op" }, 400);
+        const n = {}; JAAR_TY.forEach((t) => { n[t] = Math.max(0, Math.min(9999, Math.round(+((b.n || {})[t]) || 0))); });
+        const u = Math.max(0, Math.min(99999, Math.round(+b.u || 0))), leeg = !u && !JAAR_TY.some((t) => n[t]);
+        await kern(env, { op: "mset", k: "hsjaar", key: "m" + yy, val: leeg ? null : { n, u, a: Date.UTC(yy, 0, 1), z: Date.UTC(yy, 11, 31) } });
+        await audit(env, { pid: me.pid || "", a: "hsjaar.extra", id: String(yy) });
+        const v = (await kern(env, { op: "get", k: "hsjaar" })).v || {}, t = jaarTel(v, yy); return out({ ok: true, y: yy, n: t.n, u: t.u, m: t.m });
+      }
+      const y = +q.get("hsjaar"); if (!(y >= 2020 && y <= 2100)) return out({ ok: false, error: "jaar" }, 400);
+      const v = (await kern(env, { op: "get", k: "hsjaar" })).v || {}, t = jaarTel(v, y), first = Object.keys(v).filter((k) => k[0] !== "m").reduce((m, k) => Math.min(m, (v[k] && v[k].a) || m), Infinity);
+      return out({ ok: true, y, n: t.n, u: t.u, m: t.m, sinds: isFinite(first) ? first : null }, 200, 30);
     }
     if (q.has("hsstatus")) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
@@ -697,12 +714,12 @@ async function handle(req, env, ctx) {
         /* opgelost: niet meteen normaal, maar afbouwen (vertraging neemt af), tenzij "meteen normaal" gekozen is */
         if (b.type === "operationeel" && !b.now && prev.type !== "operationeel" && prev.type !== "nacht" && prev.type !== "informatie" && !(prev.rec && Date.now() > prev.norm)) {
           const rs = prev.rec ? prev : hsRecover(prev, Date.now());
-          await env.HS_KV.put("hs-status", JSON.stringify(rs));
+          await env.HS_KV.put("hs-status", JSON.stringify(rs)); await jaarLive(env, prev, rs);
           const sent = prev.rec ? null : await pushAll(env.HS_KV, rs, env);
           if (!prev.rec) await dcHsStatus(env, rs).catch(() => {});
           return out({ ok: true, status: rs, sent });
         }
-        await env.HS_KV.put("hs-status", JSON.stringify(st));
+        await env.HS_KV.put("hs-status", JSON.stringify(st)); await jaarLive(env, prev, st);
         let sent = null;
         if (prev.type !== st.type || prev.nl !== st.nl || prev.fr !== st.fr || (prev.de || "") !== (st.de || "") || JSON.stringify(prev.dis || []) !== JSON.stringify(st.dis || [])) { sent = await pushAll(env.HS_KV, st); await dcHsStatus(env, st, prev).catch(() => {}); }
         return out({ ok: true, status: st, sent });
@@ -3589,7 +3606,36 @@ function ontwerpClean(d) {
   if (!L.length) return null;
   return { id, nm, ty: one(d.ty, ONTWERP_TY, "icng"), L };
 }
-const KERN_KEYS = { ovban: "o", dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
+/* ---------- Jaaroverzicht: storingen en werkzaamheden per jaar tellen (HsKern "hsjaar") ----------
+   s<tijd> = live storing uit Beheer (?hsstatus), p<id> = gepland in HS Net (NET.plan). Waarde {ty, a: begin, z: einde (0 = nog open), o: 1 = live en nog open}.
+   Een live storing telt één keer, ook als hij wordt aangepast; pas bij een andere soort of na operationeel telt een nieuwe. Ouder dan 3 jaar valt weg. */
+const JAAR_TY = ["storing", "werkzaamheden", "staking", "stationssluiting"];
+async function jaarLive(env, prev, st) {
+  try {
+    const now = Date.now(), was = prev && !prev.rec && JAAR_TY.includes(prev.type) && !(prev.until && now > prev.until), is = JAAR_TY.includes(st.type) && !st.rec;
+    if (!was && !is) return; const v = (await kern(env, { op: "get", k: "hsjaar" })).v || {}, open = Object.keys(v).filter((k) => v[k] && v[k].o);
+    const close = async () => { for (const k of open) { const e = v[k]; await kern(env, { op: "mset", k: "hsjaar", key: k, val: { ty: e.ty, a: e.a, z: Math.max(e.a, e.z && e.z < now ? e.z : now) } }); } };
+    if (is && was && prev.type === st.type && open.length) { const k = open[open.length - 1]; await kern(env, { op: "mset", k: "hsjaar", key: k, val: { ty: st.type, a: v[k].a, z: st.until || 0, o: 1 } }); return; }
+    await close();
+    if (is) await kern(env, { op: "mset", k: "hsjaar", key: "s" + now.toString(36), val: { ty: st.type, a: st.from || now, z: st.until || 0, o: 1 } });
+  } catch (e) { /* tellen mag een storing nooit tegenhouden */ }
+}
+async function jaarPlan(env, plan) {
+  try {
+    const v = (await kern(env, { op: "get", k: "hsjaar" })).v || {}, old = Date.now() - 3 * 365 * 864e5;
+    for (const p of plan || []) { if (!p.id || p.type === "info" || !JAAR_TY.includes(p.type)) continue; const k = "p" + String(p.id).slice(0, 30), e = v[k];
+      if (!e || e.a !== +p.from || e.z !== +p.until || e.ty !== p.type) await kern(env, { op: "mset", k: "hsjaar", key: k, val: { ty: p.type, a: +p.from, z: +p.until } }); }
+    for (const k of Object.keys(v)) if (v[k] && (v[k].z || v[k].a) < old) await kern(env, { op: "mset", k: "hsjaar", key: k, val: null });
+  } catch (e) { /* idem */ }
+}
+function jaarTel(v, y) {
+  const a0 = Date.UTC(y, 0, 1) - 36e5, a1 = Date.UTC(y + 1, 0, 1) - 36e5, now = Date.now(), n = { storing: 0, werkzaamheden: 0, staking: 0, stationssluiting: 0 }; let ms = 0;
+  const m = (v || {})["m" + y]; if (m && m.n) { Object.keys(n).forEach((t) => { n[t] += Math.max(0, +m.n[t] || 0); }); ms += Math.max(0, +m.u || 0) * 36e5; }
+  Object.keys(v || {}).forEach((k) => { const e = v[k]; if (!e || !(e.ty in n)) return; const z = e.z ? Math.min(e.z, e.o ? now : e.z) : now;
+    if (e.a < a1 && z > a0) { if (e.a >= a0) n[e.ty]++; if (e.ty !== "werkzaamheden") ms += Math.max(0, Math.min(z, a1) - Math.max(e.a, a0)); } });
+  return { n, u: Math.round(ms / 36e5), m: m && m.n ? { n: m.n, u: +m.u || 0 } : null };
+}
+const KERN_KEYS = { hsjaar: "o", ovban: "o", dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);

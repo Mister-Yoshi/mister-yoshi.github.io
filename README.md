@@ -963,6 +963,7 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 ## Jaaroverzicht (HS-Diensten, alleen beheerder)
 - Tegel **Jaaroverzicht** (`hs-jaaroverzicht.js`): één plaatje "HS in 2026" voor sociale media, met alleen HS-cijfers (niets persoonlijks).
 - Cijfers: treinritten (met een staafje per maand), HST-ritten, treinkilometers, stations en lijnen, km spoor en HSL, voertuigen en typen, drukste station, en het aantal nieuwsberichten van dat jaar.
-- De ritten zijn **doorgerekend** met de dienstregeling uit HS Net voor elke dag van het jaar, niet gemeten. Storingen en werkzaamheden staan er niet in: HS Net bewaart die niet per jaar.
+- De ritten zijn **doorgerekend** met de dienstregeling uit HS Net voor elke dag van het jaar, niet gemeten.
+- **Storingen en werkzaamheden** telt de Worker sinds 30 december 2026 (`?hsjaar`, HsKern `hsjaar`): een storing uit Beheer telt één keer, ook als je hem aanpast (een andere soort of na operationeel telt opnieuw); geplande werkzaamheden uit HS Net tellen per stuk; uren hinder = duur van storingen, stakingen en stationssluitingen. Wat er eerder in het jaar gebeurde, vult de beheerder aan in het venster ("Storingen aanvullen").
 - Formaat 4:5 (bericht) of 9:16 (verhaal), taal NL, FR of DE, opslaan als PNG. Link: `hs_diensten.html#jaaroverzicht`.
 
