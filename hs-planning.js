@@ -482,7 +482,11 @@
      stations die alleen in HS Net bestaan in HS Net. Niets verzonnen: niet gevonden = rood, meerdere = kiezen. ---------- */
   var TX = { s: "", rows: null, pg: 1, busy: 0 }, TXMODE = { BUS: "bus", TRAM: "tram", METRO: "metro", VEER: "veer", BOOT: "veer", FERRY: "veer", PONT: "veer" };
   function txNorm(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.,'’()\/]/g, " ").replace(/\s+/g, " ").trim(); }
-  function txSame(a, b) { a = txNorm(a); b = txNorm(b); return !!a && !!b && (a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0 || (" " + a + " ").indexOf(" " + b + " ") >= 0 || (" " + b + " ").indexOf(" " + a + " ") >= 0); }
+  /* zelfde halte/station: precies dezelfde naam, alleen woorden als "station" of "bahnhof" tellen niet mee. Geen voorvoegsel:
+     "Delfzijl" is niet "Delfzijl West", "Groningen" niet "Groningen Europapark". */
+  function txKey(x) { return txNorm(x).replace(/\b(station|stn|bahnhof|bhf|bf|hbf|hauptbahnhof|gare|centraal|busstation)\b/g, function (w) { return w === "busstation" ? "bus" : ""; }).replace(/\s+/g, " ").trim(); }
+  function txEq(a, b) { var x = txKey(a), y = txKey(b); return !!x && x === y; }
+  function txLoose(a, b) { a = txNorm(a); b = txNorm(b); return !!a && !!b && (a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0); }
   function txParse(line) {
     var L = String(line || "").replace(/\s+/g, " ").trim(); if (!L) return null;
     var m = L.match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})\s*$/); if (!m) return { raw: L, bad: W("Geen tijden gevonden (vertrek - aankomst).", "Pas d’horaires trouvés (départ - arrivée).") };
@@ -507,8 +511,8 @@
       var cd = txNorm(R.code).replace(/\s/g, ""); if (cd) C.sort(function (p, q) { var a = txNorm(p.ln).replace(/\s/g, "") === cd || txNorm(p.cat).replace(/\s/g, "") === cd ? 0 : 1, b = txNorm(q.ln).replace(/\s/g, "") === cd || txNorm(q.cat).replace(/\s/g, "") === cd ? 0 : 1; return a - b || Math.abs(p.pt - R.t0) - Math.abs(q.pt - R.t0); });
       C = C.slice(0, 4); if (!C.length) { R.st = "no"; R.why = W("Geen trein rond " + hhmm(R.t0) + " in " + A.n + ".", "Aucun train vers " + hhmm(R.t0) + " à " + A.n + "."); return; }
       return Promise.all(C.map(function (e) { return txJ("?journey=" + encodeURIComponent(e.nr) + "&dateTime=" + encodeURIComponent(nsIso(e.pt))).then(function (jj) {
-        var S = (jj && jj.stops) || [], i0 = -1, hit = null; S.forEach(function (x, i) { if (i0 < 0 && (x.uic && x.uic === A.u || txSame(x.n, A.n))) i0 = i; });
-        if (i0 >= 0) for (var i = i0 + 1; i < S.length && !hit; i++) { var x = S[i]; if (x.pa && (x.uic && x.uic === B.u || txSame(x.n, B.n))) hit = { n: x.n, c: B.c, arr: nsT(x.pa), tr: x.ptr || "", x: x.x }; }
+        var S = (jj && jj.stops) || [], i0 = -1, hit = null; S.forEach(function (x, i) { if (i0 < 0 && (x.uic && x.uic === A.u || txEq(x.n, A.n))) i0 = i; });
+        if (i0 >= 0) for (var i = i0 + 1; i < S.length && !hit; i++) { var x = S[i]; if (x.pa && (x.uic && x.uic === B.u || txEq(x.n, B.n))) hit = { n: x.n, c: B.c, arr: nsT(x.pa), tr: x.ptr || "", x: x.x }; }
         return hit ? { e: e, x: hit } : null; }).catch(function () { return null; }); })).then(function (H) {
         H = H.filter(Boolean).filter(function (h) { return Math.abs(h.x.arr - R.t1) <= 5 * 6e4; });
         if (!H.length) { R.st = "no"; R.why = W("Geen trein " + A.n + " → " + B.n + " rond " + hhmm(R.t0) + ".", "Aucun train " + A.n + " → " + B.n + " vers " + hhmm(R.t0) + "."); return; }
@@ -523,11 +527,11 @@
   /* NS eerst; vindt NS de trein niet (station niet bij NS, geen trein, geen data), dan Transitous (ook Duitse treinen) */
   function txTrain(R) {
     return txNs(R).then(function () { if (R.st !== "no" || (R.opts && R.opts[0] && R.opts[0].hs)) return; var why = R.why;
-      return txBtm(R, 1).then(function () { if (R.st === "no") R.why = why + " " + W("Ook niet bij Transitous.", "Pas non plus chez Transitous."); }); });
+      return txBtm(R, 1).then(function () { if (R.st === "no") R.why = why + " " + W("Ook niet bij Transitous.", "Pas non plus chez Transitous."); else R.nsWhy = why; }); });
   }
   function txBtm(R, rail) {
     return txJ("?bushalte=" + encodeURIComponent(R.a)).then(function (j) {
-      var H = ((j && j.stops) || []).filter(function (x) { return txSame(x.n, R.a); }).slice(0, 3); if (!H.length) H = ((j && j.stops) || []).slice(0, 2);
+      var A0 = (j && j.stops) || [], H = A0.filter(function (x) { return txEq(x.n, R.a); }).slice(0, 3); if (!H.length) H = A0.filter(function (x) { return txLoose(x.n, R.a); }).slice(0, 2);
       if (!H.length) { R.st = "no"; R.why = W("Halte “" + R.a + "” niet gevonden.", "Arrêt « " + R.a + " » introuvable."); return; }
       return Promise.all(H.map(function (h) { return txJ("?btmdep=" + encodeURIComponent(h.id) + "&time=" + encodeURIComponent(new Date(R.t0 - 3 * 6e4).toISOString()) + (rail ? "&rail=1" : "")).then(function (jd) {
         return ((jd && jd.deps) || []).map(function (d) { return { pt: Date.parse(d.pt), line: d.line, nr: d.nr || "", dir: d.dir, op: d.op, col: d.col, t: d.t, tr: d.tr, sn: d.sn || h.n, x: d.x, bt: rail ? "" : BTMM[String(d.mode || "BUS").toUpperCase()] || "bus" }; }); }).catch(function () { return []; }); })).then(function (DD) {
@@ -536,7 +540,7 @@
         if (!C.length) { R.st = "no"; R.why = W((R.code ? "Lijn " + R.code + " niet" : "Niets") + " gevonden rond " + hhmm(R.t0) + " in " + H[0].n + ".", (R.code ? "Ligne " + R.code + " introuvable" : "Rien trouvé") + " vers " + hhmm(R.t0) + " à " + H[0].n + "."); return; }
         return Promise.all(C.map(function (e) { return txJ("?bustrip=" + encodeURIComponent(e.t)).then(function (jt) {
           var S = (jt && jt.stops) || [], i0 = -1, hit = null; S.forEach(function (x, i) { var pd = Date.parse(x.pd || x.pt || ""); if (i0 < 0 && (pd === e.pt || x.n === e.sn)) i0 = i; });
-          if (i0 >= 0) for (var i = i0 + 1; i < S.length && !hit; i++) { var x = S[i]; if (!x.x && txSame(x.n, R.b)) hit = { n: x.n, arr: Date.parse(x.pa || x.pt || ""), tr: x.ptr || x.tr || "" }; }
+          if (i0 >= 0) for (var i = i0 + 1; i < S.length && !hit; i++) { var x = S[i]; if (!x.x && txEq(x.n, R.b)) hit = { n: x.n, arr: Date.parse(x.pa || x.pt || ""), tr: x.ptr || x.tr || "" }; }
           return hit && hit.arr > 0 ? { e: e, x: hit } : null; }).catch(function () { return null; }); })).then(function (HH) {
           HH = HH.filter(Boolean).filter(function (h) { return Math.abs(h.x.arr - R.t1) <= 6 * 6e4; });
           if (R.tr && HH.length > 1) { var pt = HH.filter(function (h) { return String(h.e.tr || "").toUpperCase() === R.tr.toUpperCase(); }); if (pt.length) HH = pt; }
@@ -564,7 +568,7 @@
     var h = '<div class="pltxs"><span class="ok">✓ ' + n.ok + ' ' + esc(W("gevonden", "trouvés")) + '</span>' + (n.kies ? '<span class="wa">? ' + n.kies + ' ' + esc(W("kiezen", "à choisir")) + '</span>' : '') + (n.no ? '<span class="no">✕ ' + n.no + ' ' + esc(W("niet gevonden", "introuvables")) + '</span>' : '') + (n.zoek ? '<span>' + n.zoek + ' ' + esc(W("zoeken…", "recherche…")) + '</span>' : '') + '</div>';
     h += '<div class="pltxl">' + TX.rows.map(function (R, i) { var o = R.opts && R.opts[R.ch], it = o && o.it, bus = !!R.mode || (it && it.bt);
       var cc = R.code || (it && it.c) || "", chip = it && it.bt ? btmChip(it.nr, it.col) : R.mode && cc ? btmChip(cc, "") : cc ? '<b class="plnsl">' + esc(cc) + '</b>' : '';
-      var h2 = '<div class="pltxr ' + R.st + '" data-txi="' + i + '"><span class="ic">' + (R.st === "ok" ? "✓" : R.st === "kies" ? "?" : R.st === "no" ? "✕" : "…") + '</span><span class="tm">' + (R.t0 ? hhmm(it ? it.t0 : R.t0) + "–" + hhmm(it ? it.t1 : R.t1) : "") + '</span><span>' + chip + '</span><span class="rt">' + esc(it ? (it.an + " → " + it.bn) : R.a ? R.a + " → " + R.b : R.raw) + '</span><span class="lb">' + esc(R.st === "no" ? R.why || "" : R.st === "zoek" ? W("zoeken…", "recherche…") : o ? o.lab + (o.x ? " · " + W("rijdt niet", "supprimé") : "") : "") + '</span>' + (R.st !== "zoek" && R.st !== "no" ? '<button type="button" data-txx="' + i + '" aria-label="' + esc(W("Overslaan", "Ignorer")) + '">✕</button>' : '<span></span>') + '</div>';
+      var h2 = '<div class="pltxr ' + R.st + '" data-txi="' + i + '"><span class="ic">' + (R.st === "ok" ? "✓" : R.st === "kies" ? "?" : R.st === "no" ? "✕" : "…") + '</span><span class="tm">' + (R.t0 ? hhmm(it ? it.t0 : R.t0) + "–" + hhmm(it ? it.t1 : R.t1) : "") + '</span><span>' + chip + '</span><span class="rt">' + esc(it ? (it.an + " → " + it.bn) : R.a ? R.a + " → " + R.b : R.raw) + '</span><span class="lb">' + esc(R.st === "no" ? R.why || "" : R.st === "zoek" ? W("zoeken…", "recherche…") : o ? o.lab + (o.x ? " · " + W("rijdt niet", "supprimé") : "") + (R.nsWhy ? " (NS: " + R.nsWhy + ")" : "") : "") + '</span>' + (R.st !== "zoek" && R.st !== "no" ? '<button type="button" data-txx="' + i + '" aria-label="' + esc(W("Overslaan", "Ignorer")) + '">✕</button>' : '<span></span>') + '</div>';
       if (R.st === "kies") h2 += '<div class="plch pltxk">' + R.opts.map(function (q, k) { return '<button type="button" data-txc="' + i + ':' + k + '" aria-pressed="' + (k === R.ch) + '">' + hm(q.it.t0) + " " + esc(q.lab) + '</button>'; }).join("") + '</div>';
       return h2; }).join("") + '</div>';
     var go = TX.rows.filter(function (R) { return R.st === "ok" || R.st === "kies"; }).length;
