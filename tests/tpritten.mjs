@@ -15,8 +15,10 @@ let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
 const ADM = (await (await W.fetch(new Request("https://x/?unlock=1", { method: "POST", body: "482915" }), env, ctx)).json()).token;
 await kern({ op: "mset", k: "hspers", key: "HS-102", val: { nm: "HS-Personeel", fn: "co", tr: 1 } });
-const save = async (items, rev) => (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify({ token: ADM, op: "save", d: "2026-12-28", pid: "HS-102", rev: rev || 0, items, beg: { a: "", an: "Assen", anf: "Assen", t: T - 15 * 6e4 }, end: { a: "", an: "Zwolle", anf: "Zwolle", t: T + 49 * 6e4 } }) }), env, ctx)).json();
-const T = Date.parse("2026-12-28T08:05:00+01:00"), it = { k: "ns", nr: "1726", c: "IC17", op: "NS Intercity", an: "Assen", bn: "Zwolle", t0: T, t1: T + 39 * 6e4, sp: "1", sp2: "3", mat: "ICNG 3221", x: "<b>weg</b>" };
+/* morgen (Amsterdam): de Worker weigert dagen in het verleden */
+const DAG = new Date(Date.now() + 864e5).toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" });
+const save = async (items, rev) => (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify({ token: ADM, op: "save", d: DAG, pid: "HS-102", rev: rev || 0, items, beg: { a: "", an: "Assen", anf: "Assen", t: T - 15 * 6e4 }, end: { a: "", an: "Zwolle", anf: "Zwolle", t: T + 49 * 6e4 } }) }), env, ctx)).json();
+const T = Date.parse(DAG + "T08:05:00+01:00"), it = { k: "ns", nr: "1726", c: "IC17", op: "NS Intercity", an: "Assen", bn: "Zwolle", t0: T, t1: T + 39 * 6e4, sp: "1", sp2: "3", mat: "ICNG 3221", x: "<b>weg</b>" };
 let r = await save([Object.assign({}, it, { bn: "" })]);
 ok(r.error === "items", "echte trein zonder eindstation: geweigerd");
 r = await save([it]);
