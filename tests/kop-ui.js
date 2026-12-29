@@ -40,7 +40,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await kern({ op: "mset", k: "hspers", key: "HS-109", val: { nm: "Ali Vraag", fn: "co", tr: 1 } });
   const P103 = (await kern({ op: "sesNew", via: "pin", pid: "HS-103", role: "pers" })).token, P104 = (await kern({ op: "sesNew", via: "pin", pid: "HS-104", role: "pers" })).token;
   const api = async (tok, b) => (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify(Object.assign({ token: tok }, b)) }), env, wctx)).json();
-  const td = new Date(), today = td.getFullYear() + "-" + String(td.getMonth() + 1).padStart(2, "0") + "-" + String(td.getDate()).padStart(2, "0"), now = Date.now(), min = 6e4;
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" }), /* altijd de Amsterdamse dag, ook op GitHub (UTC) rond middernacht */ now = Date.now(), min = 6e4;
   const rit = (nr, a, b, t0, t1) => ({ k: "rit", nr, a: a.toLowerCase(), an: a, anf: a, b: b.toLowerCase(), bn: b, bnf: b, t0, t1, sp: "1" });
   const DI = [rit("2310", "Adlersteen", "Rutledge", now + 60 * min, now + 120 * min), rit("2312", "Rutledge", "Adlersteen", now + 140 * min, now + 200 * min)];
   for (const p of ["HS-102", "HS-103"]) await api(ADM, { op: "save", d: today, pid: p, rev: 0, items: DI });
@@ -53,7 +53,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
     const q = r.request(), res = await W.fetch(new Request("https://x/" + u.slice(u.indexOf("?")), { method: q.method(), body: q.method() === "POST" ? q.postData() : undefined }), env, wctx);
     return r.fulfill({ status: res.status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: await res.text() }); };
   const errs = [];
-  const page = async (tok, role, vp, ls) => { const c = await browser.newContext({ viewport: vp || { width: 1300, height: 900 } });
+  const page = async (tok, role, vp, ls) => { const c = await browser.newContext({ viewport: vp || { width: 1300, height: 900 }, timezoneId: "Europe/Amsterdam" });
     await c.addInitScript((a) => { try { sessionStorage.setItem("hs_tok", a[0]); sessionStorage.setItem("hs_role", a[1]); if (a[2]) localStorage.setItem("hsdienst", a[2]); } catch (e) {} }, [tok, role, ls || ""]);
     await c.route(/^(?!http:\/\/127\.0\.0\.1)/, route); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); return p; };
 

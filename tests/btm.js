@@ -48,7 +48,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(Array.isArray(r.deps) && r.deps.length === 1 && r.deps[0].line === "IC" && SEEN.some((u) => /stoptimes/.test(u) && /mode=RAIL/.test(u)), "Worker ?btmdep&rail=1: alleen treinen (terugval als NS een trein niet kent)");
 
   /* 1. beheerder plant een busrit */
-  const cA = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  const cA = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
   await cA.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); } catch (e) {} }, ADM);
   await cA.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const A = await cA.newPage(); A.on("pageerror", (e) => errs.push("diensten: " + e.message));
@@ -94,7 +94,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(day.items.filter((i) => i.k === "pz").length === 2 && day.items.some((i) => i.k === "pz" && !i.an && i.t1 - i.t0 === 300 * 6e4) && day.items.some((i) => i.k === "pz" && i.an === "Groningen, Hoofdstation" && !i.a), "Worker bewaart beide pauzes");
 
   /* 2. HS In dienst */
-  const cB = await browser.newContext({ viewport: { width: 400, height: 860 }, isMobile: true, hasTouch: true });
+  const cB = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 400, height: 860 }, isMobile: true, hasTouch: true });
   await cB.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); localStorage.setItem("hsdienst", JSON.stringify({ S: { on: true, t: Date.now() - 36e5, nr: "HS-102", nm: "Jules Martin", fn: 0, s0: "Diest", log: [] }, lang: "nl", rev: 1 })); } catch (e) {} }, P102);
   await cB.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const B = await cB.newPage(); B.on("pageerror", (e) => errs.push("in dienst: " + e.message));

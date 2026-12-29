@@ -11,7 +11,9 @@ const NWS = { ok: true, list: [{ id: "n1", s: "pers", d: "2026-12-28", top: 1, n
 (async () => {
   await new Promise((res) => srv.listen(0, res)); const base = "http://127.0.0.1:" + srv.address().port + "/";
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
+  const ctx = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 960, height: 540 }, deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
+  /* vaste tijd overdag (Amsterdam, 13:00), anders zijn er na middernacht geen vertrekken op het Winkelscherm; de klok loopt daarna gewoon door */
+  { const d = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" }); await ctx.clock.install({ time: new Date(d + "T12:00:00Z") }); }
   await ctx.addInitScript(() => { window.HSTV = { setAuto: () => {}, getAuto: () => false, version: () => "test" }; });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url(), J = (x) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(x) });
     if (/fonts\.(googleapis|gstatic)/.test(u)) return r.fulfill({ status: 200, contentType: "text/css", body: "" });

@@ -42,7 +42,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   };
   const errs = [];
   const page = async (f, url, vp) => {
-    const c = await browser.newContext({ viewport: vp || { width: 1300, height: 900 } });
+    const c = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: vp || { width: 1300, height: 900 } });
     await c.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); } catch (e) {} }, TOK[f]);
     await c.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
     const p = await c.newPage(); p.on("pageerror", (e) => errs.push(f + ": " + e.message));

@@ -31,13 +31,13 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
     return r.fulfill({ status: res.status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: await res.text() }); };
   const errs = [];
   /* 1. reiziger koopt (simulatie, telefoon) een kaartje op naam Jan de Vries: komt in Mijn HS */
-  const cP = await browser.newContext({ viewport: { width: 390, height: 844 } }); await cP.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
+  const cP = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 390, height: 844 } }); await cP.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const P = await cP.newPage(); P.on("pageerror", (e) => errs.push("tel: " + e.message));
   const buy = async (nm) => { await P.goto(base + "hs_automaat.html?van=" + encodeURIComponent(A0.n) + "&naar=" + encodeURIComponent(B0.n)); await P.waitForSelector(".pax"); await P.click('[data-k="to3"]'); await P.click('[data-pay="sim"]'); await P.fill("#nm", nm); await P.click('[data-k="pay"]'); await P.waitForSelector(".tk, .hsovb", { timeout: 10000 }); };
   await buy("Jan de Vries");
   ok(await P.locator(".tk").count() > 0 && (await P.evaluate(() => JSON.parse(localStorage.getItem("hs_mijn_tk") || "[]").length)) === 1, "voor het verbod: kaartje gekocht en in Mijn HS");
   /* 2. beheerder stelt het verbod in */
-  const cA = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  const cA = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
   await cA.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); } catch (e) {} }, ADM);
   await cA.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const D = await cA.newPage(); D.on("pageerror", (e) => errs.push("diensten: " + e.message));

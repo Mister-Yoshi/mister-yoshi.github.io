@@ -48,7 +48,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   const errs = [], shot = async (pg, f) => { if (process.env.SHOTS) await pg.screenshot({ path: path.join(process.env.SHOTS, f) }); };
 
   // ---------- 1. beheerder plant (HS-Diensten, computer) ----------
-  const cA = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  const cA = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
   await cA.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); } catch (e) {} }, ADM);
   await cA.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const A = await cA.newPage(); A.on("pageerror", (e) => errs.push("diensten: " + e.message));
@@ -78,7 +78,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(/Jules Martin/.test(await A.locator("#pld .pc").first().innerText()), "kaart van de collega in het overzicht (variant B)");
 
   // ---------- 2. collega ziet zijn dienst (HS In dienst, telefoon) ----------
-  const cB = await browser.newContext({ viewport: { width: 400, height: 860 }, isMobile: true, hasTouch: true });
+  const cB = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 400, height: 860 }, isMobile: true, hasTouch: true });
   await cB.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); localStorage.setItem("hsdienst", JSON.stringify({ S: { on: true, t: Date.now() - 36e5, nr: "HS-102", nm: "Jules Martin", fn: 0, s0: "Diest", log: [] }, lang: "nl", rev: 1 })); } catch (e) {} }, P102);
   await cB.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const B = await cB.newPage(); B.on("pageerror", (e) => errs.push("in dienst: " + e.message));
@@ -143,14 +143,14 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await B.click("#bn"); await B.waitForTimeout(1200);
 
   // ---------- 7. personeel ziet geen planning ----------
-  const cC = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  const cC = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
   await cC.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "pers"); } catch (e) {} }, P102);
   await cC.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const C = await cC.newPage(); await C.goto(base + "hs_diensten.html"); await C.waitForTimeout(1500);
   ok(await C.evaluate(() => [...document.querySelectorAll('[data-act="pl"]')].every((e) => !e.offsetParent)), "personeel ziet de tegel Planning niet");
 
   // ---------- Duits in het planningsvenster ----------
-  const cD = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  const cD = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
   await cD.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); localStorage.setItem("hsstart4", JSON.stringify({ nl: true, fr: false, de: true })); } catch (e) {} }, ADM);
   await cD.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const D = await cD.newPage(); D.on("pageerror", (e) => errs.push("diensten DE: " + e.message));
@@ -159,15 +159,15 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(/Planung/.test(dt) && /Dienst planen/.test(dt) && /Heute/.test(dt) && /Disponieren/.test(dt) && !/Bijsturen|Vandaag/.test(dt), "Duits in het planningsvenster (Planung, Heute, Disponieren)");
 
   // ---------- reisdag van treinposities.nl via de bladwijzerknop (echte treinen) ----------
-  const D3 = new Date(Date.now() + 3 * 864e5), d3 = D3.getFullYear() + "-" + String(D3.getMonth() + 1).padStart(2, "0") + "-" + String(D3.getDate()).padStart(2, "0");
-  const cT = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  const d3 = new Date(Date.now() + 3 * 864e5).toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" });
+  const cT = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
   await cT.route("https://treinposities.nl/**", (r) => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: TPH }));
   const TP = await cT.newPage(); await TP.goto("https://treinposities.nl/rittenvan/HSPersoneel/" + d3 + "/?sharecode=abc123");
   const bm = await A.evaluate(() => HSPlanning.bm);
   ok(/^javascript:/.test(bm) && bm.length < 4000, "bladwijzerknop: javascript-bladwijzer (" + bm.length + " tekens)");
   const opened = await TP.evaluate((code) => { let u = ""; window.open = (x) => { u = x; }; (0, eval)(code.slice("javascript:".length)); return u; }, bm);
   ok(/^https:\/\/mister-yoshi\.github\.io\/hs_diensten\.html#reisdag=[A-Za-z0-9_-]+$/.test(opened) && !opened.includes("abc123"), "knop opent HS-Diensten met de ritten in het hekje, zonder deelcode");
-  const cE = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  const cE = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
   await cE.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); } catch (e) {} }, ADM);
   await cE.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const E = await cE.newPage(); E.on("pageerror", (e) => errs.push("reisdag: " + e.message));
@@ -188,7 +188,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(await E.evaluate(() => !sessionStorage.getItem("hs_tp")), "reisdag na gebruik opgeruimd");
 
   // ---------- vrij en verlof ----------
-  const dK = (k) => { const x = new Date(Date.now() + k * 864e5); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+  const dK = (k) => new Date(Date.now() + k * 864e5).toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" }); /* Amsterdamse dag, ook op GitHub (UTC) */
   await E.evaluate(() => HSPlanning.open()); await E.waitForSelector("#pld [data-vr]", { timeout: 8000 });
   if (await E.locator('#pld [data-day="0"]').count()) { await E.click('#pld [data-day="0"]'); await E.waitForTimeout(400); }
   for (let i = 0; i < 5; i++) await E.click('#pld [data-day="1"]');
@@ -207,7 +207,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   const v3 = (await (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify({ token: ADM, op: "list", d: dK(3) }) }), env, wctx)).json()).list.find((x) => x.pid === "HS-102");
   ok(v3 && v3.vrij === "verlof" && !v3.items.length, "B: de dag met de reisdag is nu verlof");
   // bij de collega: Mijn planning
-  const cF = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  const cF = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
   await cF.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "pers"); } catch (e) {} }, P102);
   await cF.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const F = await cF.newPage(); F.on("pageerror", (e) => errs.push("mijn planning vrij: " + e.message));
@@ -217,7 +217,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(/Vrij/.test(mv) && /Kerstavond/.test(mv) && !/Akkoord, ik accepteer/.test(mv), "Mijn planning: vrije dag met notitie, zonder Akkoord-knop");
 
   // ---------- 7. NS-stations in de planning: los van HS-net, met (nep-)NS-gegevens via de Worker-routes ----------
-  const dN = dK(12), iso = (hm) => { const d = new Date(dN + "T" + hm + ":00"), o = -d.getTimezoneOffset(), z = (n) => String(Math.abs(n)).padStart(2, "0"); return dN + "T" + hm + ":00" + (o < 0 ? "-" : "+") + z(Math.floor(Math.abs(o) / 60)) + z(Math.abs(o) % 60); };
+  const dN = dK(12), iso = (hm) => { const d = new Date(dN + "T12:00:00Z"), o = Math.round((Date.parse(d.toLocaleString("sv-SE", { timeZone: "Europe/Amsterdam" }).replace(" ", "T") + "Z") - d) / 6e4), /* Amsterdamse offset, ook op GitHub (UTC) */ z = (n) => String(Math.abs(n)).padStart(2, "0"); return dN + "T" + hm + ":00" + (o < 0 ? "-" : "+") + z(Math.floor(Math.abs(o) / 60)) + z(Math.abs(o) % 60); };
   const NSQ = [];
   const routeNS = async (r) => { const u = r.request().url();
     if (/workers\.dev/.test(u) && /[?&](stations=1|station=|journey=)/.test(u) && !/hsrooster|hspers/.test(u)) { NSQ.push(u);
@@ -226,7 +226,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
         : { payload: { departures: [{ plannedDateTime: iso("07:37"), direction: "Rotterdam Centraal", plannedTrack: "2", product: { number: "537", lineNumber: "IC5", categoryCode: "IC", operatorName: "NS" } }] } };
       return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) }); }
     return route(r); };
-  const cG = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  const cG = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
   await cG.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); } catch (e) {} }, ADM);
   await cG.route(/^(?!http:\/\/127\.0\.0\.1)/, routeNS);
   const G = await cG.newPage(); G.on("pageerror", (e) => errs.push("planning NS: " + e.message));
