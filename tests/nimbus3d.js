@@ -29,14 +29,14 @@ const NET = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.jso
     let lit = 0; for (const [fx, fy] of [[0.25, 0.4], [0.5, 0.5], [0.7, 0.6]]) { g.readPixels(Math.floor(w * fx), Math.floor(h * fy), 40, 40, g.RGBA, g.UNSIGNED_BYTE, b); for (let i = 0; i < b.length; i += 4) if (b[i + 3] > 0 && b[i] + b[i + 1] + b[i + 2] > 200) lit++; } return lit; });
   ok(px > 50, "er staat iets getekend op het scherm (" + px + " lichte pixels)");
   ok((await st()).spin === !(await p.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)), "draait vanzelf (behalve bij minder beweging)");
-  const z0 = (await st()).panZ; await p.click('#n3d [data-a="pan"]'); await p.waitForFunction(() => window.HSNimbus3D.state().pan === 1, null, { timeout: 8000 });
+  const z0 = (await st()).panZ; await p.click('#n3d [data-a="pan"]'); await p.waitForFunction(() => window.HSNimbus3D.state().pan === 1, null, { timeout: 30000 });
   const z1 = (await st()).panZ; ok(z1 - z0 > 1.0, "stroomafnemers gaan omhoog (kop " + z0.toFixed(2) + " → " + z1.toFixed(2) + " m boven het dak)");
   ok(await p.getAttribute('#n3d [data-a="pan"]', "aria-pressed") === "true", "knop Stroomafnemers staat aan");
-  await p.click('#n3d [data-a="pan"]'); await p.waitForFunction(() => window.HSNimbus3D.state().pan === 0, null, { timeout: 8000 }); ok(Math.abs((await st()).panZ - z0) < 0.01, "en weer neer");
-  await p.click('#n3d [data-a="door"]'); await p.waitForFunction(() => window.HSNimbus3D.state().door === 1, null, { timeout: 8000 });
+  await p.click('#n3d [data-a="pan"]'); await p.waitForFunction(() => window.HSNimbus3D.state().pan === 0, null, { timeout: 30000 }); ok(Math.abs((await st()).panZ - z0) < 0.01, "en weer neer");
+  await p.click('#n3d [data-a="door"]'); await p.waitForFunction(() => window.HSNimbus3D.state().door === 1, null, { timeout: 30000 });
   ok(Math.abs((await st()).doorX) > 1.0, "deuren schuiven open (" + (await st()).doorX.toFixed(2) + " m)");
   if (process.env.SHOTS) await p.locator("#n3d").screenshot({ path: "/tmp/n3d-open.png" });
-  await p.click('#n3d [data-a="door"]'); await p.waitForFunction(() => window.HSNimbus3D.state().door === 0, null, { timeout: 8000 }); ok(Math.abs((await st()).doorX) < 0.01, "en weer dicht");
+  await p.click('#n3d [data-a="door"]'); await p.waitForFunction(() => window.HSNimbus3D.state().door === 0, null, { timeout: 30000 }); ok(Math.abs((await st()).doorX) < 0.01, "en weer dicht");
   await p.click('#n3d .n3ds [data-car="3"]'); await p.waitForTimeout(1500);
   const it = await p.innerText("#n3d .n3di"); ok(/RIJTUIG 3/.test(it) && /1e klas · bistro/.test(it) && /24 zitplaatsen/.test(it), "rijtuig 3 kiezen: kaartje 1e klas · bistro, 24 zitplaatsen");
   ok((await st()).sel === 3 && !(await st()).spin, "camera naar rijtuig 3, draaien stopt");

@@ -245,7 +245,7 @@ export function mount(el, opt) {
   if ("IntersectionObserver" in window) new IntersectionObserver((es) => { vis = es[0].isIntersecting; if (vis && !raf) loop(); }).observe(el);
   let last = performance.now();
   function loop() {
-    raf = 0; if (!vis) return; const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+    raf = 0; if (!vis) return; const now = performance.now(), dt = Math.min(0.5, (now - last) / 1000); last = now;
     const k = RM ? 1 : dt / 1.6;
     if (S.pan !== S.panT) { S.pan = S.panT > S.pan ? Math.min(S.panT, S.pan + k) : Math.max(S.panT, S.pan - k); setPan(t, smooth(S.pan)); }
     if (S.door !== S.doorT) { S.door = S.doorT > S.door ? Math.min(S.doorT, S.door + k * 1.3) : Math.max(S.doorT, S.door - k * 1.3); setDoors(t, smooth(S.door)); }
