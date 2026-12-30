@@ -43,7 +43,8 @@ const NET = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.jso
   if (process.env.SHOTS) await p.locator("#n3d").screenshot({ path: "/tmp/n3d-car3.png" });
   await p.click('#n3d .n3di [data-car="4"]'); await p.waitForTimeout(300); ok(/RIJTUIG 4/.test(await p.innerText("#n3d .n3di")), "→ volgende rijtuig");
   await p.click('#n3d .n3di [data-car="0"]'); await p.waitForTimeout(300); ok((await st()).sel === 0 && await p.isHidden("#n3d .n3di"), "Hele stel: kaartje weg");
-  await p.click('#n3d [data-a="in"]'); ok(await p.isVisible("#n3d .n3dlb img"), "Binnenkijken: foto van het interieur");
+  await p.click('#n3d [data-a="in"]'); await p.waitForFunction(() => { const i = document.querySelector("#n3d .n3dlb img"); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 30000 }).catch(() => {});
+  ok(await p.isVisible("#n3d .n3dlb img") && /nimbus-tgv-2\.jpg/.test(await p.getAttribute("#n3d .n3dlb img", "src")), "Binnenkijken: foto van het interieur");
   await p.keyboard.press("Escape"); ok(await p.isHidden("#n3d .n3dlb"), "Esc sluit de foto");
   await p.evaluate(() => document.getElementById("bfr").click()); await p.waitForTimeout(300); ok(/Pantographes/.test(await p.innerText('#n3d [data-a="pan"]')) && await p.locator("#n3d canvas").count() === 1 && (await st()).ready, "Frans: knoppen in het Frans, viewer blijft staan");
   ok(!OUT.some((u) => /three|jsdelivr|unpkg/.test(u)), "three.js komt uit de eigen repo (lib/three), niet van een CDN");
