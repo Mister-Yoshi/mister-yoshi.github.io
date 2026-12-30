@@ -197,7 +197,7 @@ export function mount(el, o) {
   let raf = 0;
   function loop(now) {
     if (Math.abs(S.pt - S.pan) > 1e-3) { S.pan = S.pt; setPan(train, S.pan); }
-    if (S.door !== S.dt) { const st = RM ? 1 : Math.min(0.5, (now - (S.dl || now)) / 1000) * 0.8 || 0.04; S.door = S.door < S.dt ? Math.min(S.dt, S.door + st) : Math.max(S.dt, S.door - st); setDoors(train, S.door); }
+    if (S.door !== S.dt) { const st = RM ? 1 : Math.min(2, (now - (S.dl || now)) / 1000) * 0.8 || 0.04; /* op de klok: 1,25 s voor open of dicht, ook bij weinig beelden per seconde */ S.door = S.door < S.dt ? Math.min(S.dt, S.door + st) : Math.max(S.dt, S.door - st); setDoors(train, S.door); }
     S.dl = now; signals(S.pos, S.dep); place(); boardsUpdate(cam.position.x);
     r.render(sc, cam); css.render(sc, cam); S.frames++; raf = requestAnimationFrame(loop); }
   setDoors(train, 1); S.ready = true; raf = requestAnimationFrame(loop);

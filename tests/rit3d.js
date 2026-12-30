@@ -18,7 +18,8 @@ A.sp = 16; B.sp = 22; { const l = N.ln.find((x) => x.id === "L1"); l.stops.find(
   const browser = await chromium.launch(o);
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const OUT = [];
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url(); if (!/fonts\.g/.test(u)) OUT.push(u); r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/hsnet/.test(u) ? { ok: true, net: N } : { ok: true }) }); });
-  const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|AudioContext/.test(m.text())) errs.push(m.text()); });
+  const p = await ctx.newPage(); const errs = [];
+  if (+process.env.SLOW > 1) { const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: +process.env.SLOW }); console.log("(processor " + process.env.SLOW + "× trager, zoals op GitHub)"); } p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|AudioContext/.test(m.text())) errs.push(m.text()); });
   await p.goto(base + "hs_rit3d.html?r3dtest=1");
   await p.waitForFunction(() => { const s = window.HSRit3D && window.HSRit3D.state(); return s && s.phase === "board" && s.world && s.world.ready && s.world.frames > 3; }, null, { timeout: 120000 });
   const S = () => p.evaluate(() => window.HSRit3D.state());
@@ -51,28 +52,33 @@ A.sp = 16; B.sp = 22; { const l = N.ln.find((x) => x.id === "L1"); l.stops.find(
   if (process.env.SHOTS) await p.screenshot({ path: "/tmp/r3d-start.png" });
   /* hendel op vol gas vóór Vertrek: de trein blijft staan */
   await p.locator("#lv").fill("100"); await p.waitForTimeout(800); s = await S(); ok(s.dmi.v < 0.5 && s.world.door === 1, "vóór Vertrek: deuren open, trein rijdt niet weg");
-  await p.frameLocator("#dmi").locator("#mu").selectOption("5").catch(() => {});
-  await p.evaluate(() => { const d = document.getElementById("dmi").contentDocument.getElementById("mu"); d.value = "5"; });
+  await p.frameLocator("#dmi").locator("#mu").selectOption("1").catch(() => {});
+  await p.evaluate(() => { const d = document.getElementById("dmi").contentDocument.getElementById("mu"); d.value = "1"; });
   await p.click("#go"); await p.waitForFunction(() => window.HSRit3D.state().phase === "run", null, { timeout: 10000 });
-  await p.waitForTimeout(300); s = await S(); ok(s.world.door < 0.05 && s.world.signals[0].a === "g", "Vertrek: deuren dicht, vertreksein op groen");
+  /* niet op een vaste tijd: wachten tot de wereld het getekend heeft (op GitHub tekent SwiftShader maar een paar beelden per seconde) */
+  await p.waitForFunction(() => { const w = window.HSRit3D.state().world; return w.door < 0.05 && w.signals[0].a !== "r"; }, null, { timeout: 120000 }).catch(() => {});
+  s = await S(); ok(s.world.door < 0.05 && s.world.signals[0].a === "g", "Vertrek: deuren dicht, vertreksein op groen");
   await p.waitForFunction(() => { const s = window.HSRit3D.state(); return s.dmi.pos > 70; }, null, { timeout: 60000 });
   s = await S(); ok(s.dmi.v > 5 && s.world.pos > 70 && Math.abs(s.world.pos - s.dmi.pos) < 30, "trein rijdt op de plek die de DMI doorgeeft (" + s.dmi.v.toFixed(0) + " km/h)");
 
   ok(s.world.signals[0].a === "r", "vertreksein achter de trein weer rood (blok bezet)");
   ok(s.dmi.pp >= 0.99 && s.world.pan > 0.99, "stroomafnemer omhoog (3 kV)");
   if (process.env.SHOTS) { await p.click("#cm"); await p.waitForTimeout(500); await p.screenshot({ path: "/tmp/r3d-buiten.png" }); await p.click("#cm"); }
-  /* zelf rijden tot het stopbord: remmen zodra de remweg het verlangt (volle rem van de Nimbus, tijd ×5) */
+  /* zelf rijden tot het stopbord: remmen zodra de remweg het verlangt (volle rem van de Nimbus, echte tijd) */
   const L = s.world.L;
   const B = await p.evaluate(() => document.getElementById("dmi").contentWindow.eval("TRAINS.nimbus.b"));
   ok(B >= 1.2, "Nimbus remt stevig: volle bedrijfsrem " + B + " m/s²");
-  await p.evaluate(([L, B]) => { const l = document.getElementById("lv"); window.__drv = setInterval(() => { const s = window.HSRit3D.state(); if (!s.dmi) return; const d = L - s.dmi.pos, u = s.dmi.v / 3.6, need = (u * u) / (2 * B) + 2;
-    const v = s.phase !== "run" ? 0 : d <= need ? -100 : s.dmi.v < 72 ? 100 : 0; if (+l.value !== v) { l.value = v; l.dispatchEvent(new Event("input")); } if (s.dmi.eb && s.dmi.v < 0.5) { window.__eb = (window.__eb || 0) + 1; document.getElementById("ack").click(); } }, 10); }, [L, B]);
-  let maxH = 0; const tH = Date.now(); while (Date.now() - tH < 150000) { const q = await S(); maxH = Math.max(maxH, Math.abs(q.world.heading)); if (/end|over/.test(q.phase)) break; await p.waitForTimeout(150); }
+  /* de bestuurder kijkt vooruit: hoeveel meter de DMI per beeld verder rekent (bij weinig beelden per seconde meer) komt bij de remweg */
+  await p.evaluate(([L, B]) => { const l = document.getElementById("lv"); let last = null, adv = 0; window.__drv = setInterval(() => { const s = window.HSRit3D.state(); if (!s.dmi) return;
+    if (last && s.dmi !== last) adv = Math.max(adv * 0.9, s.dmi.pos - last.pos); last = s.dmi; const d = L - s.dmi.pos, u = s.dmi.v / 3.6, need = (u * u) / (2 * B) + 2 + 1.5 * adv;
+    const v = s.phase !== "run" ? 0 : d <= need ? -100 : Math.max(0, Math.min(100, Math.round((65 - s.dmi.v) / 3) * 10));   /* geleidelijk gas tot ±65 km/h */ if (+l.value !== v) { l.value = v; l.dispatchEvent(new Event("input")); } if (s.dmi.eb && s.dmi.v < 0.5) { window.__eb = (window.__eb || 0) + 1; document.getElementById("ack").click(); } }, 10); }, [L, B]);
+  let maxH = 0; const tH = Date.now(); while (Date.now() - tH < 900000) { const q = await S(); maxH = Math.max(maxH, Math.abs(q.world.heading)); if (/end|over/.test(q.phase)) break; await p.waitForTimeout(150); }
   await p.evaluate(() => clearInterval(window.__drv));
+  const nEB = await p.evaluate(() => window.__eb || 0); ok(nEB === 0, "netjes gereden: geen noodrem onderweg" + (nEB ? " (" + nEB + "×)" : ""));
   ok(maxH > 0.005, "in de wisselstraat naar spoor 10 staat de trein schuin (tot " + (maxH * 180 / Math.PI).toFixed(1) + "°)");
   s = await S(); if (process.env.DBG) console.log("DBG", JSON.stringify(s.dmi), s.phase, await p.evaluate(() => window.__eb || 0)); const dd = s.dmi.pos - L; ok(s.phase === "end", "aangekomen in Rutledge Airport (" + (dd >= 0 ? "+" : "") + dd.toFixed(1) + " m van het stopbord)");
   ok(s.world.boards[1].live, "perronbord van Rutledge Airport is geladen");
-  if (Math.abs(dd) <= 20) { await p.waitForTimeout(2500); ok((await S()).world.door > 0.9, "goed gestopt: deuren gaan open"); }
+  if (Math.abs(dd) <= 20) { await p.waitForFunction(() => window.HSRit3D.state().world.door > 0.9, null, { timeout: 120000 }).catch(() => {}); ok((await S()).world.door > 0.9, "goed gestopt: deuren gaan open"); }
   ok(/Rutledge Airport, spoor 10/.test(await p.innerText("#msg")), "melding met het station, het spoor en de afstand tot het stopbord");
   ok(Math.abs((await S()).world.y - Y.b.y) < 0.01, "de trein staat op spoor 10");
   if (process.env.SHOTS) await p.screenshot({ path: "/tmp/r3d-eind.png" });

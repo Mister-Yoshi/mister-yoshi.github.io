@@ -482,8 +482,10 @@ const N=new Proxy({},{get:(_,k)=>T[lang].st[k]});
 document.addEventListener('pointerdown',()=>{try{ac&&ac.resume()}catch(e){}});
 let prev='NS';
 function loop(ts){
-  const dt=Math.min(.1,(ts-last)/1000||0)*$('mu').value;last=ts;
-  step(dt);rtStep(dt);const c=calc();
+  const raw=(ts-last)/1000||0,mu=+$('mu').value;last=ts;
+  if(H3){let r=Math.min(2,raw)*mu;while(r>1e-6){const d=Math.min(.05,r);step(d);rtStep(d);r-=d}} /* 3D-rit: op de klok, ook bij weinig beelden per seconde (in stapjes van hoogstens 0,05 s) */
+  else{const dt=Math.min(.1,raw)*mu;step(dt);rtStep(dt)}
+  const c=calc();
   if(c.st!=prev){if(c.st=='WS')msg(['ovw'],1);if(c.st=='OS'&&!c.htc)play('s1');prev=c.st}
   if(c.htc&&!c.bd&&!eb){if(v>c.vp)ov=cab;else if(ov!=null){if(ov==cab)trings();ov=null}}else ov=null;
   draw(c);if(H3)h3Post(c);
