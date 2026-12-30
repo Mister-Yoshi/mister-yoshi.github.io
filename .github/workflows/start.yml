@@ -126,6 +126,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # Browser van Playwright bewaren tussen runs: de download duurde soms meer dan 15 minuten
+      - name: Playwright-browser uit de cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-chromium-${{ hashFiles('.github/workflows/start.yml') }}
+          restore-keys: pw-${{ runner.os }}-chromium-
       - name: Playwright installeren
         run: |
           npm install --no-save --no-package-lock playwright@1
@@ -207,7 +214,7 @@ jobs:
   # zodat de gewone rooktest ruim binnen zijn 15 minuten blijft.
   smoke3d:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -215,6 +222,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # Browser van Playwright bewaren tussen runs: de download duurde soms meer dan 15 minuten
+      - name: Playwright-browser uit de cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-chromium-${{ hashFiles('.github/workflows/start.yml') }}
+          restore-keys: pw-${{ runner.os }}-chromium-
       - name: Playwright installeren
         run: |
           npm install --no-save --no-package-lock playwright@1
