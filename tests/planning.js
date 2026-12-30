@@ -7,6 +7,10 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { chromium } = require("playwright");
+/* Vaste testtijd in elke browser: vandaag 13:00 Amsterdam, en de klok loopt vanaf daar gewoon door (de Worker-code in Node houdt de echte tijd).
+   Zonder dit valt de geplande dienst ’s avonds laat al in het verleden en kan er niet meer bijgestuurd worden. */
+const T0 = Date.parse(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" }) + "T12:00:00Z"), SHIFT = T0 - Date.now(), RealDate = Date;
+const testNow = () => RealDate.now() + SHIFT;
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
@@ -49,6 +53,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
 
   // ---------- 1. beheerder plant (HS-Diensten, computer) ----------
   const cA = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
+  await cA.clock.install({ time: new Date(testNow()) });
   await cA.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); } catch (e) {} }, ADM);
   await cA.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const A = await cA.newPage(); A.on("pageerror", (e) => errs.push("diensten: " + e.message));
@@ -59,6 +64,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await A.click('#pld [data-pid="HS-102"]');
   await A.waitForSelector("#plst", { timeout: 8000 });
   const first = (net.net || net).st[0];
+  if (await A.locator("#pltm").count()) { await A.fill("#pltm", "14:00"); await A.dispatchEvent("#pltm", "change"); } /* vaste tijd na "nu" (13:00), ook ’s avonds */
   await A.fill("#plst", first.n); await A.dispatchEvent("#plst", "change");
   await A.waitForSelector("#pld [data-dep]", { timeout: 8000 });
   ok(await A.locator("#pld [data-dep]").count() > 0, "vertrekken uit het HS-net om een rit te kiezen (" + first.n + ")");
@@ -79,6 +85,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
 
   // ---------- 2. collega ziet zijn dienst (HS In dienst, telefoon) ----------
   const cB = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 400, height: 860 }, isMobile: true, hasTouch: true });
+  await cB.clock.install({ time: new Date(testNow()) });
   await cB.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); localStorage.setItem("hsdienst", JSON.stringify({ S: { on: true, t: Date.now() - 36e5, nr: "HS-102", nm: "Jules Martin", fn: 0, s0: "Diest", log: [] }, lang: "nl", rev: 1 })); } catch (e) {} }, P102);
   await cB.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const B = await cB.newPage(); B.on("pageerror", (e) => errs.push("in dienst: " + e.message));
@@ -144,6 +151,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
 
   // ---------- 7. personeel ziet geen planning ----------
   const cC = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
+  await cC.clock.install({ time: new Date(testNow()) });
   await cC.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "pers"); } catch (e) {} }, P102);
   await cC.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const C = await cC.newPage(); await C.goto(base + "hs_diensten.html"); await C.waitForTimeout(1500);
@@ -151,6 +159,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
 
   // ---------- Duits in het planningsvenster ----------
   const cD = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
+  await cD.clock.install({ time: new Date(testNow()) });
   await cD.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); localStorage.setItem("hsstart4", JSON.stringify({ nl: true, fr: false, de: true })); } catch (e) {} }, ADM);
   await cD.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const D = await cD.newPage(); D.on("pageerror", (e) => errs.push("diensten DE: " + e.message));
@@ -161,6 +170,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   // ---------- reisdag van treinposities.nl via de bladwijzerknop (echte treinen) ----------
   const d3 = new Date(Date.now() + 3 * 864e5).toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" });
   const cT = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
+  await cT.clock.install({ time: new Date(testNow()) });
   await cT.route("https://treinposities.nl/**", (r) => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: TPH }));
   const TP = await cT.newPage(); await TP.goto("https://treinposities.nl/rittenvan/HSPersoneel/" + d3 + "/?sharecode=abc123");
   const bm = await A.evaluate(() => HSPlanning.bm);
@@ -168,6 +178,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   const opened = await TP.evaluate((code) => { let u = ""; window.open = (x) => { u = x; }; (0, eval)(code.slice("javascript:".length)); return u; }, bm);
   ok(/^https:\/\/mister-yoshi\.github\.io\/hs_diensten\.html#reisdag=[A-Za-z0-9_-]+$/.test(opened) && !opened.includes("abc123"), "knop opent HS-Diensten met de ritten in het hekje, zonder deelcode");
   const cE = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
+  await cE.clock.install({ time: new Date(testNow()) });
   await cE.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); } catch (e) {} }, ADM);
   await cE.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const E = await cE.newPage(); E.on("pageerror", (e) => errs.push("reisdag: " + e.message));
@@ -208,6 +219,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(v3 && v3.vrij === "verlof" && !v3.items.length, "B: de dag met de reisdag is nu verlof");
   // bij de collega: Mijn planning
   const cF = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
+  await cF.clock.install({ time: new Date(testNow()) });
   await cF.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "pers"); } catch (e) {} }, P102);
   await cF.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const F = await cF.newPage(); F.on("pageerror", (e) => errs.push("mijn planning vrij: " + e.message));
@@ -227,6 +239,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
       return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) }); }
     return route(r); };
   const cG = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
+  await cG.clock.install({ time: new Date(testNow()) });
   await cG.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); } catch (e) {} }, ADM);
   await cG.route(/^(?!http:\/\/127\.0\.0\.1)/, routeNS);
   const G = await cG.newPage(); G.on("pageerror", (e) => errs.push("planning NS: " + e.message));
