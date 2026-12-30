@@ -147,6 +147,7 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **Snelkoppelingen**: lang drukken op het app-icoon geeft direct Vertrek, Grens, Kaartjes of In dienst
 - **Updatemelding**: staat er een nieuwe versie op GitHub, dan verschijnt onderin *Nieuwe versie beschikbaar · Verversen*
 - **Pushmeldingen bij HS-storingen**: met *Meld storingen* in de statustegel op Start krijg je een melding zodra de HS-status verandert (in jouw taal). Op iPhone werkt dit alleen vanuit de app op het beginscherm. De Worker versleutelt en verstuurt de meldingen zelf (Web Push met VAPID; sleutels en abonnementen in KV `HS_KV`)
+- **Icoontje in de statusbalk**: Android tekent het kleine meldingsicoon in één kleur (alleen de doorzichtigheid telt). Daarom heeft elke melding `badge: images/hs-badge.png` (de drie HS-blokjes in wit op doorzichtig, 96 × 96); het grote icoon blijft `icon-192.png`.
 - **Worker in de repo**: `worker/ns-worker.js` gaat bij elke push automatisch naar Cloudflare (`.github/workflows/worker.yml`). Eenmalig nodig: de geheimen `CF_API_TOKEN` (recht *Workers Scripts: Edit*) en `CF_ACCOUNT_ID`. Geheimen en koppelingen in Cloudflare (NS_KEY, DIENSTEN_CODE, HS_KV) blijven daarbij staan
 - **Gedeelde basis**: `hs.css` (merkkleuren en NL/FR-wissel) en `hs.js` (`T()`, `esc()`, `ls()`, `HS.lang()`, `HS.logo()`) worden gebruikt door de startpagina, HS Ticketing, HS Bijstand en In dienst
 
