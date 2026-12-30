@@ -19,3 +19,4 @@ Haal een punt weg als het af is. Zet nieuwe losse eindjes en ideeën erbij.
 - **Nummerplan** voor treinnummers (vaste reeksen per soort trein).
 
 - Horloge gekoppeld (stap 2): de planning op het horloge (volgende rit, aanmeldstation, pauzes, overstappen volgens planning).
+- 3D-demo Rutledge Centraal – Rutledge Airport: route uit HS Net, bovenleiding en portalen, seinen gekoppeld aan de DMI, stations met de bestaande schermen; het Nimbus-model (`hs-nimbus3d.js`) is de eerste bouwsteen.

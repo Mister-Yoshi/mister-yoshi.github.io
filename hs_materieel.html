@@ -86,6 +86,26 @@ h3.sec{margin:30px 0 12px;font-size:14px;letter-spacing:.08em;text-transform:upp
  .hero{min-height:220px}.gal{grid-template-columns:1fr 1fr}.top h1 small{display:none}
 }
 @media(prefers-reduced-motion:no-preference){main.sw{animation:mIn .35s ease}@keyframes mIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+/* Nimbus TGV in 3D (hs-nimbus3d.js): studio met draaiplateau */
+.n3dw{position:relative;height:min(68vh,560px);min-height:380px;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(120% 90% at 60% 35%,#1a2f63 0%,#0a142e 45%,#060b18 80%)}
+.n3dw:fullscreen{height:100vh;border-radius:0}
+.n3dc,.n3dc canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.n3dld{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-weight:600}
+.n3db{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;background:rgba(12,22,48,.85);border:1px solid rgba(160,182,235,.18);border-radius:999px;padding:6px;max-width:calc(100% - 20px);overflow-x:auto}
+.n3db button,.n3di button{font:inherit;font-weight:700;font-size:13.5px;color:var(--ink);background:transparent;border:0;padding:9px 14px;border-radius:999px;white-space:nowrap;cursor:pointer}
+.n3db button.on{background:var(--red);color:#fff}.n3db button:focus-visible,.n3ds button:focus-visible,.n3di button:focus-visible{outline:3px solid #ffc917;outline-offset:2px}
+.n3ds{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);display:flex;gap:4px;max-width:calc(100% - 20px);overflow-x:auto}
+.n3ds button{font:inherit;min-width:62px;height:34px;border-radius:6px;background:rgba(12,22,48,.85);border:1px solid rgba(160,182,235,.25);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer;padding:0 8px}
+.n3ds button{white-space:nowrap}.n3ds button b{font-size:14px}.n3ds button span{color:var(--dim)}.n3ds button.k1{border-color:#ffc917}.n3ds button.e0{border-radius:16px 6px 6px 6px}.n3ds button.e1{border-radius:6px 16px 6px 6px}
+.n3ds button.on{background:var(--red);border-color:var(--red)}.n3ds button.on span{color:#fff}
+.n3di{position:absolute;right:14px;top:14px;width:min(300px,calc(100% - 28px));background:rgba(12,22,48,.9);border:1px solid #ffc917;border-radius:18px;padding:14px 16px}
+.n3dk{font-size:12px;color:#ffc917;font-weight:800;letter-spacing:.08em}.n3dh{font-size:21px;font-weight:900;margin:3px 0 6px}.n3di p{color:var(--dim);font-size:13.5px;line-height:1.45;margin:0}
+.n3dn{display:flex;gap:6px;margin-top:10px}.n3dn button{background:rgba(255,255,255,.08);border-radius:10px;padding:7px 11px}.n3dn button:disabled{opacity:.35;cursor:default}
+.n3dlb{position:absolute;inset:0;background:rgba(4,8,20,.88);display:grid;place-items:center;padding:18px}.n3dlb[hidden]{display:none}
+.n3dlb figure{margin:0;max-width:min(92%,760px)}.n3dlb img{width:100%;border-radius:14px;display:block}.n3dlb figcaption{color:var(--dim);font-size:13px;margin-top:8px;text-align:center}
+.n3dlb .n3dx{position:absolute;top:12px;right:12px;font:inherit;font-size:18px;background:rgba(255,255,255,.1);color:var(--ink);border:0;border-radius:999px;width:40px;height:40px;cursor:pointer}
+.n3dh2{font-size:12.5px;color:var(--dim);margin:6px 2px 0}
+@media(max-width:700px){.n3dw{height:62vh}.n3ds{bottom:68px}.n3ds button{min-width:52px}.n3ds button span{display:none}.n3di{top:auto;bottom:112px;right:10px}}
 </style></head>
 <body>
 <header class="top">
@@ -120,6 +140,7 @@ function draw(){var k=cur(),m=D.M[k],t=TY[k],fr=F(),i=D.order.indexOf(k);nav();d
   '<div class="cap"><h2>'+esc(t.n)+'</h2><p>'+T(esc(m.s[0]),esc(m.s[1]))+'</p><div class="tags"><span class="tag">'+T(D.G[m.g][0],D.G[m.g][1])+'</span>'+(m.own?'<span class="tag own">'+T("Eigen HS-ontwerp","Conception CFH")+'</span>':'')+(t.hs?'<span class="tag">'+T("Omgebouwd voor het HS-net","Adapté au réseau CFH")+'</span>':'')+'</div></div></section>';
  h+='<div class="vmax"><b>'+t.v+'</b><span>'+T("km/u · topsnelheid","km/h · vitesse maximale")+'</span></div><p class="lead">'+T(esc(m.d[0]),esc(m.d[1]))+'</p>';
  if(k==="nimbus")h+='<p class="note">'+T("450 km/u haalt hij alleen op HSL die daarvoor is ingericht; elders rijdt hij zo snel als het spoor toelaat.","Il n’atteint 450 km/h que sur les LGV équipées pour cela ; ailleurs, il roule aussi vite que la voie le permet.")+'</p>';
+ if(k==="nimbus")h+='<h3 class="sec">'+T("In 3D","En 3D")+'</h3><div id="n3dp"></div><p class="n3dh2">'+T("Sleep om te draaien, knijp of scroll om te zoomen, tik op een rijtuig. Model gebouwd naar de foto’s; de indeling per rijtuig is een voorstel.","Glissez pour tourner, pincez ou faites défiler pour zoomer, touchez une voiture. Modèle d’après les photos ; la répartition par voiture est une proposition.")+'</p>';
  h+='<h3 class="sec">'+T("Specificaties","Caractéristiques")+'</h3><div class="specs">';
  h+=sp(T("Topsnelheid","Vitesse maximale"),t.v+" km/u".replace("u",fr?"h":"u"));
  h+=sp(T("Spanning","Tension"),volt(t.e));
@@ -138,7 +159,12 @@ function draw(){var k=cur(),m=D.M[k],t=TY[k],fr=F(),i=D.order.indexOf(k);nav();d
  if(m.gal)h+='<h3 class="sec">'+T("Beelden","Images")+'</h3><div class="gal">'+m.gal.map(function(u){return '<img src="'+u+'" alt="'+esc(t.n)+'" loading="lazy">'}).join("")+'</div>';
  var p=D.order[(i-1+D.order.length)%D.order.length],n=D.order[(i+1)%D.order.length];
  h+='<div class="prv"><a href="#'+p+'"><small>‹ '+T("Vorige","Précédent")+'</small>'+esc(TY[p].n)+'</a><a href="#'+n+'"><small>'+T("Volgende","Suivant")+' ›</small>'+esc(TY[n].n)+'</a></div>';
- var M=$("m");M.innerHTML=h;M.classList.remove("sw");void M.offsetWidth;M.classList.add("sw")}
+ var M=$("m");if(N3D&&N3D.parentNode)N3D.parentNode.removeChild(N3D);M.innerHTML=h;M.classList.remove("sw");void M.offsetWidth;M.classList.add("sw");if(k==="nimbus")n3d()}
+/* Nimbus TGV in 3D: viewer één keer bouwen (pas als hij in beeld komt) en daarna bij elke herteken terugzetten */
+var N3D=null,N3DP=null;
+function n3d(){var p=$("n3dp");if(!p)return;if(N3D){p.parentNode.replaceChild(N3D,p);return}N3D=document.createElement("div");N3D.className="n3dw";N3D.id="n3d";p.parentNode.replaceChild(N3D,p);
+ var go=function(){if(N3DP)return;N3DP=import("./hs-nimbus3d.js?v=20261230b").then(function(mod){window.HSNimbus3D=mod.mount(N3D,{T:T,fr:F,keep:/[?&]n3dtest/.test(location.search)})}).catch(function(){N3D.innerHTML='<div class="n3dld">'+T("3D lukt niet in deze browser.","La 3D ne fonctionne pas dans ce navigateur.")+'</div>'})};
+ if("IntersectionObserver"in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){io.disconnect();go()}},{rootMargin:"200px"});io.observe(N3D)}else go()}
 function live(k){var fr=F(),fl=(NET.fl||[]).filter(function(f){return f.mt===k}),nrs=fl.map(function(f){return f.nr}).sort(function(a,b){return(+a||0)-(+b||0)||String(a).localeCompare(b)});
  var uses=function(l){return l.mt===k||l.mt2===k||(!l.mt&&false)},cur=(NET.ln||[]).filter(uses),nx=NET.nx&&NET.nx.ln?NET.nx.ln.filter(uses):[],ids={};cur.forEach(function(l){ids[l.id]=1});
  var chip=function(l,c){return '<span class="ln" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(HS.net.lab(l,fr))+(l.n?' <span>'+esc(l.n)+'</span>':'')+(c?' <span>· '+(fr?"dès le ":"vanaf ")+esc(new Date(NET.nx.d+"T12:00").toLocaleDateString(fr?"fr-BE":"nl-NL",{day:"numeric",month:"short"}))+'</span>':'')+'</span>'};

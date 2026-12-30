@@ -961,6 +961,12 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 - De naam telt zonder hoofdletters, accenten en dubbele spaties. Een andere schrijfwijze ("J. de Vries") is een andere naam.
 - De reiziger kan vanuit het rode blok een **claim** indienen (één tegelijk). In het tabblad Claims: toekennen (verbod eraf, kaartjes weer geldig), afwijzen met antwoord of verkorten. Alles staat in het logboek.
 
+## HS Materieel: Nimbus TGV in 3D
+- Op de pagina van de Nimbus TGV staat het hele stel in 3D (`hs-nimbus3d.js`): 8 rijtuigen, 202 m, gebouwd in code naar de foto’s (neus met zwarte kap en ledstrip, zilver met donkerblauwe onderrand, rood-blauw blok, logo). Per rijtuig losse ramen, deuren, rijtuignummer en klasse; 1e klas met gele lijn, bistro in rijtuig 3, stiltecoupé in rijtuig 5.
+- Bediening: slepen om te draaien, zoomen, tikken op een rijtuig of de strook 1–8 (camera vliegt ernaartoe, met een kaartje), knoppen **Stroomafnemers** en **Deuren** (bewegen echt), Draaien, Binnenkijken (foto van het interieur), Volledig scherm. Bij "minder beweging" draait hij niet vanzelf en springen de bewegingen meteen naar hun eindstand.
+- three.js r160 staat in `lib/three/` (MIT), zodat het zonder CDN werkt. De viewer laadt pas als hij in beeld komt en tekent alleen zolang hij zichtbaar is.
+- Later (demo Rutledge Centraal – Rutledge Airport): `buildNimbus()`, `setPan()`, `setDoors()` en `buildTrack()` zijn los te gebruiken.
+
 ## HS Ticketing: kaartjes die alleen een link zijn
 - Sommige kaartjes bevatten geen reisgegevens maar alleen een link, zoals Zwitserse kaartjes met `https://www.ticketcontrol.ch?ID=…`. De scanner herkent die (`linkTk` in `hs_qr_ticketing_styled.html`, tabel `LINKTK`) en toont soort, land, controlenummer en site, met het oordeel **Online controleren** en een knop naar de controlesite. Groen of rood geeft hij niet: dat kan alleen die site.
 - Een andere link wordt **Link, geen kaartje**, met de site erbij. De knop staat er alleen bij https; de scanner opent nooit zelf iets en bewaart niets. Nieuwe soorten komen erbij als regel in `LINKTK`.

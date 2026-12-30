@@ -4,6 +4,13 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  /* HS Materieel: Nimbus TGV in 3D */
+  "In 3D": "In 3D", "3D-model wordt gebouwd…": "3D-Modell wird gebaut…", "3D lukt niet in deze browser.": "3D funktioniert in diesem Browser nicht.", "Draaien": "Drehen", "Stroomafnemers": "Stromabnehmer", "Deuren": "Türen", "dicht": "schließen", "open": "öffnen",
+  "Binnenkijken": "Innenansicht", "Volledig scherm": "Vollbild", "Hele stel": "Ganzer Zug", "1e": "1.", "2e": "2.", "stilte": "Ruhe", "1e klas": "1. Klasse", "2e klas": "2. Klasse", "stiltecoupé": "Ruhebereich", "RIJTUIG ": "WAGEN ",
+  "1e klas, direct achter de cabine.": "1. Klasse, direkt hinter dem Führerstand.", "1e klas met ruime stoelen in een 2+1-opstelling.": "1. Klasse mit breiten Sitzen in 2+1-Anordnung.", "1e klas en de bistro met zes statafels.": "1. Klasse und das Bistro mit sechs Stehtischen.",
+  "2e klas.": "2. Klasse.", "2e klas met een stiltecoupé.": "2. Klasse mit Ruhebereich.", "2e klas, direct achter de cabine.": "2. Klasse, direkt hinter dem Führerstand.",
+  "Impressie van het interieur (2e klas)": "Eindruck vom Innenraum (2. Klasse)",
+  "Sleep om te draaien, knijp of scroll om te zoomen, tik op een rijtuig. Model gebouwd naar de foto’s; de indeling per rijtuig is een voorstel.": "Ziehen zum Drehen, zum Zoomen kneifen oder scrollen, auf einen Wagen tippen. Modell nach den Fotos gebaut; die Aufteilung pro Wagen ist ein Vorschlag.",
   /* HS Ticketing: kaartjes die alleen een link zijn */
   "Online controleren": "Online prüfen", "Zwitsers OV-kaartje": "Schweizer ÖV-Ticket", "Zwitserland": "Schweiz", "Soort": "Art", "Land": "Land", "Controlenummer": "Kontrollnummer", "Site": "Website", "Adres": "Adresse",
   "Dit is een Zwitsers kaartje met alleen een controlenummer erin. Route, datum en reiziger staan op ticketcontrol.ch: controleer daar of het geldig is.": "Das ist ein Schweizer Ticket, das nur eine Kontrollnummer enthält. Strecke, Datum und Reisende stehen auf ticketcontrol.ch: Prüfe dort, ob es gültig ist.",
@@ -1071,6 +1078,7 @@ x: {
 "Stationssluiting":"Bahnhofsschließung","Kaartjesautomaat":"Fahrkartenautomat","Automaat":"Automat","Pendelbus":"Pendelbus","Station gesloten":"Bahnhof geschlossen","station gesloten":"Bahnhof geschlossen","Rijdt niet":"Fährt nicht","Vertraging":"Verspätung","Op tijd":"Pünktlich","Overstappen":"Umsteigen","overstap":"Umstieg","overstappen":"Umstiege","Rechtstreeks":"Direkt","Geldig":"Gültig","Ongeldig":"Ungültig","Verlopen":"Abgelaufen","Volwassene":"Erwachsener","Kind":"Kind","Senior":"Senior","Enkele reis":"Einfache Fahrt","Retour":"Hin und zurück","Dagkaart":"Tageskarte"
 },
 p: [
+[/^(\d+) zitplaatsen\.$/,"$1 Sitzplätze."],
 [/^Controleren op (\S+) ↗$/,"Prüfen auf $1 ↗"],[/^Openen: (\S+) ↗$/,"Öffnen: $1 ↗"],
 [/^(.+) · perron (.+)$/,"$1 · Steig $2"],[/^(Bus|Tram) (.+) · (.+)$/,"$1 $2 · $3"],[/^Metro (\S+)$/,"U-Bahn $1"],[/^Veer (\S+)$/,"Fähre $1"],
 [/^Wil aanhaken bij (.+) vanaf (.+) om (\d\d:\d\d) in (.+) \(gekoppeld met een code, heeft vandaag geen dienst\)$/,"Will bei $1 ab $2 um $3 in $4 einsteigen (per Code gekoppelt, heute kein Dienst)"],[/^(.+) haakt aan bij (.+) en is gekoppeld\. De dienst staat in HS In dienst\.$/,"$1 steigt bei $2 ein und ist gekoppelt. Der Dienst steht in HE Im Dienst."],
