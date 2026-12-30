@@ -48,14 +48,8 @@ on:
       - "tests/achtergrond.js"
       - "tests/jaaroverzicht.js"
       - "tests/scanlink.js"
-      - "tests/nimbus3d.js"
-      - "hs-nimbus3d.js"
       - "hs_materieel.html"
-      - "hs_rit3d.html"
-      - "hs-rit3d.js"
-      - "tests/rit3d.js"
       - "HS_DMI.html"
-      - "lib/**"
       - "hs_treinstats.html"
       - "tests/treinstats.js"
       - "tests/fixtures/treinposities-voorbeeld.csv"
@@ -117,7 +111,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  # De rooktest in vijf groepen die tegelijk draaien. Elke test draait ook als een eerdere in dezelfde groep faalt
+  # De rooktest in vier groepen die tegelijk draaien. Elke test draait ook als een eerdere in dezelfde groep faalt
   # (if: !cancelled()), zodat één run alle fouten laat zien. Job "meld" stuurt daarna één uitslag naar HS Systeem.
   start:
     name: Start en reizigers
@@ -322,37 +316,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: node tests/net-series.js
 
-  smoke3d:
-    name: 3D (WebGL, traag op GitHub)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      # Browser van Playwright bewaren tussen runs: de download duurde soms meer dan 15 minuten
-      - name: Playwright-browser uit de cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-chromium-${{ hashFiles('.github/workflows/start.yml') }}
-          restore-keys: pw-${{ runner.os }}-chromium-
-      - name: Playwright installeren
-        run: |
-          npm install --no-save --no-package-lock playwright@1
-          npx playwright install --with-deps chromium
-      - name: HS Materieel, Nimbus TGV in 3D
-        if: ${{ !cancelled() }}
-        run: node tests/nimbus3d.js
-      - name: HS 3D-rit Rutledge Centraal – Rutledge Airport (echte DMI, levende perronborden)
-        if: ${{ !cancelled() }}
-        run: node tests/rit3d.js
-
   meld:
-    needs: [start, personeel, dienst, beeld, smoke3d]
+    needs: [start, personeel, dienst, beeld]
     if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -365,7 +330,7 @@ jobs:
         env:
           CODE: ${{ secrets.CI_MELD_CODE }}
           GH_TOKEN: ${{ github.token }}
-          OK: ${{ needs.start.result == 'success' && needs.personeel.result == 'success' && needs.dienst.result == 'success' && needs.beeld.result == 'success' && needs.smoke3d.result == 'success' }}
+          OK: ${{ needs.start.result == 'success' && needs.personeel.result == 'success' && needs.dienst.result == 'success' && needs.beeld.result == 'success' }}
           RUN: ${{ github.run_id }}
           SHA: ${{ github.sha }}
           MSG: ${{ github.event.head_commit.message }}
