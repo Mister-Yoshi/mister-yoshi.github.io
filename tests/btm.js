@@ -48,7 +48,10 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(Array.isArray(r.deps) && r.deps.length === 1 && r.deps[0].line === "IC" && SEEN.some((u) => /stoptimes/.test(u) && /mode=RAIL/.test(u)), "Worker ?btmdep&rail=1: alleen treinen (terugval als NS een trein niet kent)");
 
   /* 1. beheerder plant een busrit */
+  /* vaste tijd overdag (vandaag 13:00 Amsterdam), anders ligt de bus ’s avonds laat al in het verleden en is er geen volgende rit */
+  const NOW = Date.parse(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" }) + "T12:00:00Z");
   const cA = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 1300, height: 900 } });
+  await cA.clock.install({ time: new Date(NOW) });
   await cA.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); sessionStorage.setItem("hs_role", "adm"); } catch (e) {} }, ADM);
   await cA.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const A = await cA.newPage(); A.on("pageerror", (e) => errs.push("diensten: " + e.message));
@@ -59,7 +62,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(/Bus\/tram\/metro/.test(await A.locator('#pld [data-k="btm"]').innerText()), "Planning: tabblad Bus/tram/metro bij Toevoegen");
   await A.click('#pld [data-k="btm"]'); await A.waitForSelector("#plbh");
   ok(/altijd mee als passagier/.test(await A.locator("#pld").innerText()) && !(await A.locator("#pld .plnet [data-net]").count()), "uitleg: altijd passagier; geen keuze HS/NS-stations");
-  const now = new Date(), hh = Math.min(22, now.getHours() + 1), tm = String(hh).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  const tm = "14:00";
   await A.fill("#pltm", tm); await A.dispatchEvent("#pltm", "change");
   await A.evaluate(() => { document.getElementById("plbh").__keep = 1; }); await A.focus("#plbh");
   await A.keyboard.type("assen bus", { delay: 60 }); await A.waitForSelector('#pld [data-bhs="0"]', { timeout: 8000 });
@@ -95,6 +98,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
 
   /* 2. HS In dienst */
   const cB = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 400, height: 860 }, isMobile: true, hasTouch: true });
+  await cB.clock.install({ time: new Date(NOW) });
   await cB.addInitScript((t) => { try { sessionStorage.setItem("hs_tok", t); localStorage.setItem("hsdienst", JSON.stringify({ S: { on: true, t: Date.now() - 36e5, nr: "HS-102", nm: "Jules Martin", fn: 0, s0: "Diest", log: [] }, lang: "nl", rev: 1 })); } catch (e) {} }, P102);
   await cB.route(/^(?!http:\/\/127\.0\.0\.1)/, route);
   const B = await cB.newPage(); B.on("pageerror", (e) => errs.push("in dienst: " + e.message));
