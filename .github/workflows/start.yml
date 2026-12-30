@@ -110,6 +110,8 @@ on:
       - "hs_dienstkaart.html"
       - "hs-de.js"
       - "tests/fixtures/**"
+      - "sw.js"
+      - "tests/sw-laadt.js"
       - ".github/workflows/start.yml"
   pull_request:
   workflow_dispatch:
@@ -139,6 +141,9 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1
           npx playwright install --with-deps chromium
+      - name: Service worker laadt (sw.js)
+        if: ${{ !cancelled() }}
+        run: node tests/sw-laadt.js
       - name: JavaScript-syntax van de startpagina
         if: ${{ !cancelled() }}
         run: for f in start/*.js; do node --check "$f" || exit 1; done
