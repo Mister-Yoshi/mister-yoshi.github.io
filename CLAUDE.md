@@ -50,7 +50,7 @@ Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedee
 - Rate limits (foute hoofdcode per adres, pincode per account, dienstkaart-links, meldingen, tegoedrekeningen) via HsKern `rlTake` (tellen en controleren in één stap, adressen gehasht), niet via KV. Test: `tests/rl.mjs`.
 - Geheimen (alleen in Cloudflare, type Secret): `NS_KEY`, `DIENSTEN_CODE`, `GH_TOKEN`, `CI_MELD_CODE` (ook als GitHub Actions-secret), Discord-sleutels, VAPID.
 
-**Workflows** (`.github/workflows`): `worker.yml` (deploy), `tests.yml` (rekenmotor + Worker-tests), `start.yml` (rooktest, popups, dienst-sync, planning), `wissel-proef.yml`, `hs-backup.yml` (nachtelijke back-up HS Net), `ov-btm.yml` (OV-haltes, `scripts/ov_btm.py`), `wearos.yml` (horloge-app bouwen), `tv.yml` (tv-app bouwen).
+**Workflows** (`.github/workflows`): `worker.yml` (deploy), `tests.yml` (rekenmotor + Worker-tests), `start.yml` (rooktest, popups, dienst-sync, planning; de 3D-tests `nimbus3d.js` en `rit3d.js` in een eigen job `smoke3d` die tegelijk draait; job `meld` stuurt daarna één uitslag naar HS Systeem), `wissel-proef.yml`, `hs-backup.yml` (nachtelijke back-up HS Net), `ov-btm.yml` (OV-haltes, `scripts/ov_btm.py`), `wearos.yml` (horloge-app bouwen), `tv.yml` (tv-app bouwen).
 
 **Overig**: `data/hsr-geo.json` (gewesten uit Azgaar, `data/azgaar-extract.py`), `scripts/og.mjs` (linkvoorbeelden), `images/og/`, `achtergronden/`.
 

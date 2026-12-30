@@ -166,10 +166,6 @@ jobs:
         run: node tests/jaaroverzicht.js
       - name: HS Ticketing, kaartjes die alleen een link zijn
         run: node tests/scanlink.js
-      - name: HS Materieel, Nimbus TGV in 3D
-        run: node tests/nimbus3d.js
-      - name: HS 3D-rit Rutledge Centraal – Rutledge Airport (echte DMI, levende perronborden)
-        run: node tests/rit3d.js
       - name: HS In dienst en een gekoppeld horloge gelijk (echte Worker-code)
         run: node tests/dsync-web.js
       - name: HS In dienst, stand van je ritten (HS Net, NS live, bus)
@@ -206,15 +202,44 @@ jobs:
         run: node tests/social-ui.js
       - name: Sneeuw op de borden (ingepland in HS Net)
         run: node tests/sneeuw.js
-      # Altijd als laatste: uitslag naar HS Systeem (persoonlijk Discord-bericht). Alleen met het geheim CI_MELD_CODE
-      # (zelfde waarde als het Cloudflare-secret van de Worker); ontbreekt het, dan slaat deze stap zichzelf over.
+
+  # 3D-tests (WebGL via SwiftShader, traag op GitHub) in een eigen job die naast de rest draait,
+  # zodat de gewone rooktest ruim binnen zijn 15 minuten blijft.
+  smoke3d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Playwright installeren
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: HS Materieel, Nimbus TGV in 3D
+        run: node tests/nimbus3d.js
+      - name: HS 3D-rit Rutledge Centraal – Rutledge Airport (echte DMI, levende perronborden)
+        run: node tests/rit3d.js
+
+  # Altijd als laatste, na beide jobs: één uitslag naar HS Systeem (persoonlijk Discord-bericht).
+  meld:
+    needs: [smoke, smoke3d]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
       - name: Uitslag melden aan HS Systeem
-        if: always() && github.event_name != 'pull_request'
         continue-on-error: true
         env:
           CODE: ${{ secrets.CI_MELD_CODE }}
           GH_TOKEN: ${{ github.token }}
-          OK: ${{ job.status == 'success' }}
+          OK: ${{ needs.smoke.result == 'success' && needs.smoke3d.result == 'success' }}
           RUN: ${{ github.run_id }}
           SHA: ${{ github.sha }}
           MSG: ${{ github.event.head_commit.message }}
