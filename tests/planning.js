@@ -7,10 +7,12 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { chromium } = require("playwright");
-/* Vaste testtijd in elke browser: vandaag 13:00 Amsterdam, en de klok loopt vanaf daar gewoon door (de Worker-code in Node houdt de echte tijd).
+/* Vaste testtijd in elke browser: vandaag 13:00 Amsterdam, en de klok loopt vanaf daar gewoon door (ook voor de Worker-code in Node).
    Zonder dit valt de geplande dienst ’s avonds laat al in het verleden en kan er niet meer bijgestuurd worden. */
 const T0 = Date.parse(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" }) + "T12:00:00Z"), SHIFT = T0 - Date.now(), RealDate = Date;
 const testNow = () => RealDate.now() + SHIFT;
+/* ook de Worker-code in Node op dezelfde vaste tijd, anders lopen de tijden van de Worker (bv. wanneer de collega akkoord gaf) en de browser uit elkaar */
+global.Date = class extends RealDate { constructor(...a) { a.length ? super(...a) : super(testNow()); } static now() { return testNow(); } };
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
