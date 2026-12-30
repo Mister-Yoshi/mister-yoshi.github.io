@@ -619,7 +619,7 @@ cv.addEventListener('pointerdown',e=>{
 });
 setInterval(()=>{const t=$('tv');if(t)t.textContent=Math.round(set)+' km/h';railUp();$('tak').classList.toggle('need',!$('ack').disabled)},250);
 /* ---- HS 3D-rit (hs_rit3d.html, ?hs3d=1): de DMI zit in een iframe en praat via postMessage met de 3D-wereld ----
-   In: start {line, dir, from, to, train, lang}, lv (hendel -1..1), hold (vertrek nog niet vrij), ack, lang.
+   In: start {line, dir, from, to, train, lang, lim: [{a, b, v}] = lagere snelheid over wissels}, lv (hendel -1..1), hold (vertrek nog niet vrij), ack, lang.
    Uit: ready, err, route {segs, stops, next, train} en elk beeld st {v, pos, on, lvl, cab, st, eb, sb, pp, vs, ack}. Alleen met de eigen pagina (zelfde origin). */
 function h3Say(m){try{if(parent!==window)parent.postMessage(m,location.origin)}catch(e){}}
 function h3Post(c){const C=CAB[cab];if(RT&&!RT.on)H3.end=1;h3Say({hs3d:'st',v,pos:RT?RT.pos:0,on:RT?RT.on:0,lvl,cab:{v:C.v,c:C.c,t:C.t,bd:!!C.bd},st:c.st,eb,sb,pp,vs,ack:!$('ack').disabled})}
@@ -628,6 +628,8 @@ function h3Start(m){const H=window.HS&&HS.net,l=H&&H.line(m.line);if(!l)return h
   const r=rtBuild(l,m.dir==-1?-1:1),i=r.stops.findIndex(z=>z.id==m.from),j=r.stops.findIndex((z,k)=>k>i&&z.id==m.to);if(i<0||j<0)return h3Say({hs3d:'err',why:'route'});
   const p0=r.stops[i].pos,p1=r.stops[j].pos,nx=r.segs.find(g=>g.a>=p1-.5);
   r.segs=r.segs.filter(g=>g.b>p0+.5&&g.a<p1-.5).map(g=>({a:g.a-p0,b:g.b-p0,v:g.v,e:g.e,p:g.p}));r.stops=r.stops.slice(i,j+1).map(z=>({pos:z.pos-p0,id:z.id}));if(!r.segs.length)return h3Say({hs3d:'err',why:'route'});
+  /* lagere snelheid over afbuigende wissels (wisselstraat bij vertrek en aankomst): spoorstukken op die plek opknippen */
+  if(Array.isArray(m.lim))m.lim.forEach(z=>{if(!(z.b>z.a)||!(z.v>0))return;const o=[];r.segs.forEach(g=>{if(z.b<=g.a||z.a>=g.b||z.v>=g.v){o.push(g);return}if(z.a>g.a)o.push(Object.assign({},g,{b:z.a}));o.push(Object.assign({},g,{a:Math.max(g.a,z.a),b:Math.min(g.b,z.b),v:z.v}));if(z.b<g.b)o.push(Object.assign({},g,{a:z.b}))});r.segs=o});
   if(m.lang&&T[m.lang])setLang(m.lang);$('rta').checked=false;H3.lv=0;H3.hold=1;H3.end=0;H3.on=1;eb=false;sb=false;tb=false;v=0;rtGo(l,r);
   h3Say({hs3d:'route',segs:r.segs,stops:r.stops,next:nx?{e:nx.e,p:nx.p,v:nx.v,len:nx.b-nx.a}:null,train:TR().n,etcs:!!TR().etcs})}
 const H3=/[?&]hs3d=1/.test(location.search)?{lv:0,on:0,hold:1,end:0}:null;

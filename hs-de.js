@@ -1085,9 +1085,10 @@ x: {
 "Stationssluiting":"Bahnhofsschließung","Kaartjesautomaat":"Fahrkartenautomat","Automaat":"Automat","Pendelbus":"Pendelbus","Station gesloten":"Bahnhof geschlossen","station gesloten":"Bahnhof geschlossen","Rijdt niet":"Fährt nicht","Vertraging":"Verspätung","Op tijd":"Pünktlich","Overstappen":"Umsteigen","overstap":"Umstieg","overstappen":"Umstiege","Rechtstreeks":"Direkt","Geldig":"Gültig","Ongeldig":"Ungültig","Verlopen":"Abgelaufen","Volwassene":"Erwachsener","Kind":"Kind","Senior":"Senior","Enkele reis":"Einfache Fahrt","Retour":"Hin und zurück","Dagkaart":"Tageskarte"
 },
 p: [
-[/^Instappen in (.+)\. Druk op Vertrek als iedereen binnen is\.$/,"Einsteigen in $1. Drücke auf Abfahrt, wenn alle eingestiegen sind."],
-[/^Aangekomen in (.+): (\S+) m van het stopbord, rit in (\S+)\. Deuren links open\.$/,"Angekommen in $1: $2 m von der Haltetafel, Fahrt in $3. Türen links offen."],
-[/^Aangekomen in (.+), maar (\S+) m van het stopbord: de deuren blijven dicht\.$/,"Angekommen in $1, aber $2 m von der Haltetafel: die Türen bleiben zu."],
+[/^Instappen in (.+), spoor (\S+)\. Druk op Vertrek als iedereen binnen is\.$/,"Einsteigen in $1, Gleis $2. Drücke auf Abfahrt, wenn alle eingestiegen sind."],
+[/^Aangekomen in (.+), spoor (\S+): (\S+) m van het stopbord, rit in (\S+)\. Deuren links open\.$/,"Angekommen in $1, Gleis $2: $3 m von der Haltetafel, Fahrt in $4. Türen links offen."],
+[/^Aangekomen in (.+), spoor (\S+): (\S+) m van het stopbord, rit in (\S+)\. Deuren rechts open\.$/,"Angekommen in $1, Gleis $2: $3 m von der Haltetafel, Fahrt in $4. Türen rechts offen."],
+[/^Aangekomen in (.+), spoor (\S+), maar (\S+) m van het stopbord: de deuren blijven dicht\.$/,"Angekommen in $1, Gleis $2, aber $3 m von der Haltetafel: die Türen bleiben zu."],
 [/^Geen HS-lijn rijdt rechtstreeks van (.+) naar (.+)\.$/,"Keine HE-Linie fährt direkt von $1 nach $2."],
 [/^Perronbord (.+)$/,"Bahnsteiganzeiger $1"],
 [/^(\d+) zitplaatsen\.$/,"$1 Sitzplätze."],
