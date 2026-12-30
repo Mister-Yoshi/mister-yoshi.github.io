@@ -5,7 +5,8 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html"); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r); });
 let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
 const NJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8")), NET = NJ.net || NJ;
-const now = Date.now(); NET.plan = [{ id: "w1", type: "werk", from: now - 36e5, until: now + 864e5, nl: "Werkzaamheden Rutledge – Turnhout\n\nEr rijden bussen tussen Rutledge en Turnhout.", fr: "Travaux Rutledge – Turnhout\n\nDes bus remplacent les trains." },
+/* vaste testtijd: vandaag 13:00 Amsterdam; de browserklok staat hierop, dus ook de werkzaamheden in het net gaan hiervan uit */
+const now = Date.parse(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" }) + "T12:00:00Z"); NET.plan = [{ id: "w1", type: "werk", from: now - 36e5, until: now + 864e5, nl: "Werkzaamheden Rutledge – Turnhout\n\nEr rijden bussen tussen Rutledge en Turnhout.", fr: "Travaux Rutledge – Turnhout\n\nDes bus remplacent les trains." },
   { id: "w2", type: "info", from: now + 3 * 864e5, until: now + 4 * 864e5, nl: "Extra treinen naar het Lentefeest\n\nOp zaterdag rijden er extra treinen." }];
 const NWS = { ok: true, list: [{ id: "n1", s: "pers", d: "2026-12-28", top: 1, nl: { k: "Nieuwe HST-treinen rijden vanaf maart", x: "De nieuwe treinen komen in maart.\n\nZe rijden eerst tussen Rutledge en Adlersbrunn." } }, { id: "n2", s: "nieuw", d: "2026-12-20", nl: { k: "Nieuwe app voor reizigers", x: "Alles in één app." } }] };
 (async () => {
@@ -13,7 +14,7 @@ const NWS = { ok: true, list: [{ id: "n1", s: "pers", d: "2026-12-28", top: 1, n
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const ctx = await browser.newContext({ timezoneId: "Europe/Amsterdam", viewport: { width: 960, height: 540 }, deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
   /* vaste tijd overdag (Amsterdam, 13:00), anders zijn er na middernacht geen vertrekken op het Winkelscherm; de klok loopt daarna gewoon door */
-  { const d = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" }); await ctx.clock.install({ time: new Date(d + "T12:00:00Z") }); }
+  await ctx.clock.install({ time: new Date(now) });
   await ctx.addInitScript(() => { window.HSTV = { setAuto: () => {}, getAuto: () => false, version: () => "test" }; });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url(), J = (x) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(x) });
     if (/fonts\.(googleapis|gstatic)/.test(u)) return r.fulfill({ status: 200, contentType: "text/css", body: "" });
