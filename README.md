@@ -465,6 +465,7 @@ Zelf rijden met de **Nimbus TGV** van **Rutledge Centraal** naar **Rutledge Airp
 - **Nimbus in de DMI**: optrekken tot 1,0 m/s², volle bedrijfsrem 1,3 m/s² (hendel op −100 %), noodrem 1,6 m/s² (`TRAINS.nimbus.b` / `.eb`; andere treinen remmen met de hendel zoals voorheen).
 - **Rijden**: hendel ±100 % (pijltjes, `0` = nul), *Vertrek* sluit de deuren en zet het vertreksein op groen, `A` = ACK, `V` = cabine/buiten. Stop je binnen 20 m van het stopbord, dan gaan de deuren links open en zie je je afwijking en rittijd. Meer dan 150 m voorbij het stopbord = opnieuw.
 - Test: `tests/rit3d.js` (WebGL via SwiftShader, rijdt de hele rit met de echte DMI).
+- **Unreal Engine 5** (repo `Mister-Yoshi/hs-sim`): daar is de DMI de bovenste pagina in een Web Browser-widget. Berichten gaan dan naar `window.ue.hsdmi.bericht(json)` (BindUObject "hsdmi"), en Unreal stuurt zijn berichten met `ExecuteJavascript("window.postMessage({...}, location.origin)")`.
 
 ## HS Net: locaties (luchthavens en andere POI's)
 
