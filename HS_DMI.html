@@ -623,7 +623,7 @@ setInterval(()=>{const t=$('tv');if(t)t.textContent=Math.round(set)+' km/h';rail
 /* ---- HS 3D-rit (hs_rit3d.html, ?hs3d=1): de DMI zit in een iframe en praat via postMessage met de 3D-wereld ----
    In: start {line, dir, from, to, train, lang, lim: [{a, b, v}] = lagere snelheid over wissels}, lv (hendel -1..1), hold (vertrek nog niet vrij), ack, lang.
    Uit: ready, err, route {segs, stops, next, train} en elk beeld st {v, pos, on, lvl, cab, st, eb, sb, pp, vs, ack}. Alleen met de eigen pagina (zelfde origin). */
-function h3Say(m){try{if(parent!==window)parent.postMessage(m,location.origin)}catch(e){}try{if(window.ue&&ue.hsdmi&&ue.hsdmi.bericht)ue.hsdmi.bericht(JSON.stringify(m))}catch(e){}} /* Unreal Engine (hs-sim): Web Browser-widget met BindUObject("hsdmi"), functie Bericht(string) */
+function h3Say(m){try{if(parent!==window)parent.postMessage(m,location.origin)}catch(e){}}
 function h3Post(c){const C=CAB[cab];if(RT&&!RT.on)H3.end=1;h3Say({hs3d:'st',v,pos:RT?RT.pos:0,on:RT?RT.on:0,lvl,cab:{v:C.v,c:C.c,t:C.t,bd:!!C.bd},st:c.st,eb,sb,pp,vs,ack:!$('ack').disabled})}
 function h3Start(m){const H=window.HS&&HS.net,l=H&&H.line(m.line);if(!l)return h3Say({hs3d:'err',why:'lijn'});if(v>=.5)return;
   if(m.train&&TRAINS[m.train]&&trn!=m.train){trn=m.train;$('trn').value=trn;if(set>TR().vmax)setSpd(TR().vmax)} /* niet bewaren: de gewone DMI houdt zijn eigen trein */
@@ -637,7 +637,7 @@ function h3Start(m){const H=window.HS&&HS.net,l=H&&H.line(m.line);if(!l)return h
 const H3=/[?&]hs3d=1/.test(location.search)?{lv:0,on:0,hold:1,end:0}:null;
 if(H3){document.body.classList.add('hs3d','hide');document.body.prepend(cv);$('rta').checked=false;
   const st=document.createElement('style');st.textContent='body.hs3d{margin:0;background:#031122;overflow:hidden;height:100vh}body.hs3d>:not(#c):not(style):not(script){display:none!important}body.hs3d #c{position:absolute;inset:0;margin:auto;display:block;width:min(100vw,133.333vh);height:min(75vw,100vh);touch-action:none}';document.head.appendChild(st);
-  addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent)return; /* in UE is parent === window: ExecuteJavascript("window.postMessage({hs3d:'lv',lv:0.5},location.origin)") */const m=e.data||{};
+  addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent)return;const m=e.data||{};
     if(m.hs3d=='start')h3Start(m);else if(m.hs3d=='lv')H3.lv=clamp(+m.lv||0,-1,1);else if(m.hs3d=='hold')H3.hold=m.on?1:0;else if(m.hs3d=='ack'){play('k');$('ack').onclick()}else if(m.hs3d=='lang'&&T[m.lang])setLang(m.lang);else if(m.hs3d=='snd'&&ac&&ac.resume)ac.resume();else if(m.hs3d=='ping'&&window.HS&&HS.net&&HS.net.get())h3Say({hs3d:'ready'})})}
 load();if(!H3)try{const k=localStorage.getItem('hsdmi_trn');if(k&&TRAINS[k]){trn=k;$('trn').value=k;if(!TRAINS[k].etcs){lvl='HTC'}}}catch(e){}requestAnimationFrame(loop);
 </script>
