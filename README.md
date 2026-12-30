@@ -461,6 +461,7 @@ Zelf rijden met de **Nimbus TGV** van **Rutledge Centraal** naar **Rutledge Airp
 - **Seinen** (HTC, links van het spoor, vorm nog voorlopig): vertreksein (rood tot *Vertrek*), blokseinen om de ~1,6 km en een inrijsein. Een sein toont wat het cabinesein erna wordt (groen = 140, geel met het cijfer op het bovenpaneel: 6, 8, 13) en staat rood zolang de trein in het blok staat.
 - **Grens HTC ⇄ HCTS** na het eindstation (bij Rutledge Airport: de HSL naar Adlersbrunn): bord in **ontwerp B** (zwart vierkant met witte rand; bovenaan CAB of HTC, eronder het oude systeem wit doorgestreept), **Eurobalise**-groep BG 1 500 m ervoor (aankondiging) en BG 2 bij het bord (wissel), telkens twee balises.
 - **Stations**: perron links, kap, naamborden (taal van het gewest) en een **levend perronbord**: het echte `hs_reisinformatie.html?hs=<id>&m=pq&tv=1` in een iframe, in 3D gezet met CSS3D (`lib/three/CSS3DRenderer.js`) achter een "gat" in het WebGL-beeld. Laadt pas binnen 900 m.
+- **Nimbus in de DMI**: optrekken tot 1,0 m/s², volle bedrijfsrem 1,3 m/s² (hendel op −100 %), noodrem 1,6 m/s² (`TRAINS.nimbus.b` / `.eb`; andere treinen remmen met de hendel zoals voorheen).
 - **Rijden**: hendel ±100 % (pijltjes, `0` = nul), *Vertrek* sluit de deuren en zet het vertreksein op groen, `A` = ACK, `V` = cabine/buiten. Stop je binnen 20 m van het stopbord, dan gaan de deuren links open en zie je je afwijking en rittijd. Meer dan 150 m voorbij het stopbord = opnieuw.
 - Test: `tests/rit3d.js` (WebGL via SwiftShader, rijdt de hele rit met de echte DMI).
 

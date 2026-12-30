@@ -52,10 +52,12 @@ const KM = Math.hypot(A.x - B.x, A.y - B.y) * (+N.cfg.scale || 3) * 1000;
   ok(s.world.signals[0].a === "r", "vertreksein achter de trein weer rood (blok bezet)");
   ok(s.dmi.pp >= 0.99 && s.world.pan > 0.99, "stroomafnemer omhoog (3 kV)");
   if (process.env.SHOTS) { await p.click("#cm"); await p.waitForTimeout(500); await p.screenshot({ path: "/tmp/r3d-buiten.png" }); await p.click("#cm"); }
-  /* zelf rijden tot het stopbord: remmen zodra de remweg het verlangt (rem = 0,7 m/s², tijd ×5) */
+  /* zelf rijden tot het stopbord: remmen zodra de remweg het verlangt (volle rem van de Nimbus, tijd ×5) */
   const L = s.world.L;
-  await p.evaluate((L) => { const l = document.getElementById("lv"); window.__drv = setInterval(() => { const s = window.HSRit3D.state(); if (!s.dmi) return; const d = L - s.dmi.pos, u = s.dmi.v / 3.6, need = (u * u) / (2 * 0.7) + 2;
-    const v = s.phase !== "run" ? 0 : d <= need ? -100 : s.dmi.v < 110 ? 100 : 0; if (+l.value !== v) { l.value = v; l.dispatchEvent(new Event("input")); } }, 10); }, L);
+  const B = await p.evaluate(() => document.getElementById("dmi").contentWindow.eval("TRAINS.nimbus.b"));
+  ok(B >= 1.2, "Nimbus remt stevig: volle bedrijfsrem " + B + " m/s²");
+  await p.evaluate(([L, B]) => { const l = document.getElementById("lv"); window.__drv = setInterval(() => { const s = window.HSRit3D.state(); if (!s.dmi) return; const d = L - s.dmi.pos, u = s.dmi.v / 3.6, need = (u * u) / (2 * B) + 2;
+    const v = s.phase !== "run" ? 0 : d <= need ? -100 : s.dmi.v < 110 ? 100 : 0; if (+l.value !== v) { l.value = v; l.dispatchEvent(new Event("input")); } }, 10); }, [L, B]);
   await p.waitForFunction(() => /end|over/.test(window.HSRit3D.state().phase), null, { timeout: 120000 }); await p.evaluate(() => clearInterval(window.__drv));
   s = await S(); const dd = s.dmi.pos - L; ok(s.phase === "end", "aangekomen in Rutledge Airport (" + (dd >= 0 ? "+" : "") + dd.toFixed(1) + " m van het stopbord)");
   ok(s.world.boards[1].live, "perronbord van Rutledge Airport is geladen");
