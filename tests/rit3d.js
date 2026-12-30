@@ -1,0 +1,83 @@
+// HS 3D-rit (hs_rit3d.html + hs-rit3d.js, de echte HS DMI in een iframe). Draait echt in de browser (WebGL via SwiftShader).
+// Lokaal: node tests/rit3d.js   (SHOTS=1 bewaart schermafbeeldingen in /tmp)
+const http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright");
+const ROOT = path.join(__dirname, "..");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webmanifest": "application/json" };
+const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html");
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r); });
+let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
+const NET = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8"));
+const N = NET.net || NET, st = (nm) => N.st.find((s) => s.n === nm), A = st("Rutledge Centraal"), B = st("Rutledge Airport");
+const KM = Math.hypot(A.x - B.x, A.y - B.y) * (+N.cfg.scale || 3) * 1000;
+(async () => {
+  await new Promise((res) => srv.listen(0, res)); const base = "http://127.0.0.1:" + srv.address().port + "/";
+  const o = { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] }; if (process.env.CHROME) o.executablePath = process.env.CHROME;
+  const browser = await chromium.launch(o);
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const OUT = [];
+  await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url(); if (!/fonts\.g/.test(u)) OUT.push(u); r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/hsnet/.test(u) ? { ok: true, net: N } : { ok: true }) }); });
+  const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|AudioContext/.test(m.text())) errs.push(m.text()); });
+  await p.goto(base + "hs_rit3d.html?r3dtest=1");
+  await p.waitForFunction(() => { const s = window.HSRit3D && window.HSRit3D.state(); return s && s.phase === "board" && s.world && s.world.ready && s.world.frames > 3; }, null, { timeout: 120000 });
+  const S = () => p.evaluate(() => window.HSRit3D.state());
+  let s = await S();
+  ok(s.line === "L1", "HS Net: lijn L1 (HST) rijdt rechtstreeks Rutledge Centraal → Rutledge Airport");
+  ok(Math.abs(s.world.L - KM) < 1, "routelengte uit HS Net: " + s.world.L.toFixed(0) + " m (km() × schaal = " + KM.toFixed(0) + " m)");
+  ok(s.route.segs.length === 1 && s.route.segs[0].p === "htc" && s.route.segs[0].e === "3" && s.route.segs[0].v === 160, "spoorstuk: gewoon spoor, 3 kV DC, HTC, 160 km/h");
+  ok(s.route.next && s.route.next.p === "hcts" && s.route.next.e === "25", "daarna (HSL naar Adlersbrunn): 25 kV AC en HCTS");
+  ok(s.dmi && s.dmi.lvl === "HTC" && s.dmi.cab.v === 140 && s.dmi.cab.c === "g", "de echte DMI rijdt onder HTC, cabinesein 140 (groen)");
+  ok(await p.frameLocator("#dmi").locator("body.hs3d #c").count() === 1, "DMI in het iframe toont alleen het cabinescherm");
+  ok(Math.abs(s.world.TL - 202) < 0.6, "trein: het Nimbus-stel van 202 m");
+  const sg = s.world.signals; ok(sg.length >= 2 && sg[0].k === "dep" && sg[0].a === "r", "vertreksein " + sg[0].n + " staat op rood zolang er wordt ingestapt");
+  ok(sg.slice(1).every((x) => x.a === "g" && !x.t), "de andere seinen op groen, zonder cijfer (cabinesein 140)");
+  ok(s.world.border === s.world.L + 150, "grens HTC → HCTS 150 m voorbij het stopbord van Rutledge Airport");
+  const bg = s.world.balises; ok(bg.length === 4 && bg.filter((b) => b.n === "BG 1").every((b) => Math.abs(b.x - (s.world.border - 500)) <= 3) && bg.filter((b) => b.n === "BG 2").every((b) => Math.abs(b.x - s.world.border) <= 3), "Eurobalises: BG 1 500 m vóór de grens, BG 2 bij het CAB-bord, telkens twee");
+  ok(s.world.wire > 4.8 && s.world.wire < 6.5, "rijdraad op de hoogte van de opgezette stroomafnemer (" + s.world.wire + " m)");
+  await p.waitForFunction(() => window.HSRit3D.state().world.boards[0].live, null, { timeout: 20000 });
+  s = await S(); ok(/hs_reisinformatie\.html\?hs=s2&m=pq&tv=1/.test(s.world.boards[0].src), "levend perronbord in Rutledge Centraal: hs_reisinformatie.html?hs=s2&m=pq");
+  ok(!s.world.boards[1].live, "het bord van Rutledge Airport laadt pas als je in de buurt komt");
+  const fr = p.frameLocator(".r3dpb iframe").first(); await fr.locator("body").waitFor({ timeout: 20000 }); ok(await fr.locator("body").count() === 1, "het perronbord draait echt (eigen pagina in het iframe)");
+  const px = await p.evaluate(() => { const c = document.querySelector(".r3dgl"), g = c.getContext("webgl2") || c.getContext("webgl"), w = g.drawingBufferWidth, h = g.drawingBufferHeight, b = new Uint8Array(4 * 40 * 40);
+    let lit = 0; for (const [fx, fy] of [[0.3, 0.7], [0.5, 0.5], [0.7, 0.3]]) { g.readPixels(Math.floor(w * fx), Math.floor(h * fy), 40, 40, g.RGBA, g.UNSIGNED_BYTE, b); for (let i = 0; i < b.length; i += 4) if (b[i + 3] > 0 && b[i] + b[i + 1] + b[i + 2] > 120) lit++; } return lit; });
+  ok(px > 50, "er staat iets getekend (" + px + " lichte pixels)");
+  if (process.env.SHOTS) await p.screenshot({ path: "/tmp/r3d-start.png" });
+  /* hendel op vol gas vóór Vertrek: de trein blijft staan */
+  await p.locator("#lv").fill("100"); await p.waitForTimeout(800); s = await S(); ok(s.dmi.v < 0.5 && s.world.door === 1, "vóór Vertrek: deuren open, trein rijdt niet weg");
+  await p.frameLocator("#dmi").locator("#mu").selectOption("5").catch(() => {});
+  await p.evaluate(() => { const d = document.getElementById("dmi").contentDocument.getElementById("mu"); d.value = "5"; });
+  await p.click("#go"); await p.waitForFunction(() => window.HSRit3D.state().phase === "run", null, { timeout: 10000 });
+  await p.waitForTimeout(300); s = await S(); ok(s.world.door < 0.05 && s.world.signals[0].a === "g", "Vertrek: deuren dicht, vertreksein op groen");
+  await p.waitForFunction(() => { const s = window.HSRit3D.state(); return s.dmi.pos > 70; }, null, { timeout: 60000 });
+  s = await S(); ok(s.dmi.v > 5 && s.world.pos > 70 && Math.abs(s.world.pos - s.dmi.pos) < 30, "trein rijdt op de plek die de DMI doorgeeft (" + s.dmi.v.toFixed(0) + " km/h)");
+  ok(s.world.signals[0].a === "r", "vertreksein achter de trein weer rood (blok bezet)");
+  ok(s.dmi.pp >= 0.99 && s.world.pan > 0.99, "stroomafnemer omhoog (3 kV)");
+  if (process.env.SHOTS) { await p.click("#cm"); await p.waitForTimeout(500); await p.screenshot({ path: "/tmp/r3d-buiten.png" }); await p.click("#cm"); }
+  /* zelf rijden tot het stopbord: remmen zodra de remweg het verlangt (rem = 0,7 m/s², tijd ×5) */
+  const L = s.world.L;
+  await p.evaluate((L) => { const l = document.getElementById("lv"); window.__drv = setInterval(() => { const s = window.HSRit3D.state(); if (!s.dmi) return; const d = L - s.dmi.pos, u = s.dmi.v / 3.6, need = (u * u) / (2 * 0.7) + 2;
+    const v = s.phase !== "run" ? 0 : d <= need ? -100 : s.dmi.v < 110 ? 100 : 0; if (+l.value !== v) { l.value = v; l.dispatchEvent(new Event("input")); } }, 10); }, L);
+  await p.waitForFunction(() => /end|over/.test(window.HSRit3D.state().phase), null, { timeout: 120000 }); await p.evaluate(() => clearInterval(window.__drv));
+  s = await S(); const dd = s.dmi.pos - L; ok(s.phase === "end", "aangekomen in Rutledge Airport (" + (dd >= 0 ? "+" : "") + dd.toFixed(1) + " m van het stopbord)");
+  ok(s.world.boards[1].live, "perronbord van Rutledge Airport is geladen");
+  if (Math.abs(dd) <= 20) { await p.waitForTimeout(2500); ok((await S()).world.door > 0.9, "goed gestopt: deuren gaan open"); }
+  ok(/Rutledge Airport/.test(await p.innerText("#msg")), "melding met het station en de afstand tot het stopbord");
+  if (process.env.SHOTS) await p.screenshot({ path: "/tmp/r3d-eind.png" });
+  ok(!(await p.isDisabled("#rs")), "Opnieuw kan na de rit");
+  await p.click("#rs"); await p.waitForFunction(() => window.HSRit3D.state().phase === "board", null, { timeout: 15000 }); s = await S();
+  ok(Math.abs(s.dmi.pos) < 1 && s.world.signals[0].a === "r", "Opnieuw: terug in Rutledge Centraal, vertreksein rood");
+  ok(!OUT.some((u) => /three|jsdelivr|unpkg/.test(u)), "three.js komt uit de eigen repo (lib/three)");
+  /* Frans */
+  await p.evaluate(() => localStorage.setItem("hsstart4", JSON.stringify({ nl: false, fr: true }))); await p.reload();
+  await p.waitForFunction(() => { const s = window.HSRit3D && window.HSRit3D.state(); return s && s.phase === "board"; }, null, { timeout: 120000 });
+  ok(/Départ/.test(await p.innerText("#go")) && /Embarquement/.test(await p.innerText("#msg")), "Frans: knoppen en meldingen in het Frans");
+  /* telefoon */
+  const mob = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }); await mob.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url(); r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/hsnet/.test(u) ? { ok: true, net: N } : { ok: true }) }); });
+  const q = await mob.newPage(); q.on("pageerror", (e) => errs.push("tel: " + e.message)); await q.goto(base + "hs_rit3d.html?r3dtest=1");
+  await q.waitForFunction(() => { const s = window.HSRit3D && window.HSRit3D.state(); return s && s.phase === "board"; }, null, { timeout: 120000 });
+  const lev = await q.locator("#lev").boundingBox(), dm = await q.locator("#dmiw").boundingBox();
+  ok(lev.x + lev.width < dm.x && dm.x + dm.width <= 845 && lev.y >= 60 && dm.y >= 60, "telefoon (liggend): hendel en DMI passen naast elkaar in beeld");
+  if (process.env.SHOTS) await q.screenshot({ path: "/tmp/r3d-tel.png" });
+  ok(!errs.length, "geen fouten op de pagina" + (errs.length ? ": " + errs[0] : ""));
+  await browser.close(); srv.close();
+  console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

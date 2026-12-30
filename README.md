@@ -451,6 +451,19 @@ Op de vertrekborden (HS Reisinformatie, startpagina → Vertrek → HS) en het g
 - **HCTS/HTC-overgangen** en **spanningswissels** (25 kV AC ⇄ 3 kV DC, met scheidingssectie) worden 2 km vooraf aangekondigd. Ligt een wissel bij een halte, dan gebeurt het tijdens het halteren (geen scheidingssectie op het perron)
 - **Haltes**: remcurve naar 0 bij de volgende halte, stoppen binnen 40 m = aangekomen, 30 s halteren, dan vertrek naar de volgende halte. Locatievak toont de volgende halte en afstand. Halte voorbij gereden (>150 m): melding, rit gaat door. Eindpunt: rit klaar
 
+## HS 3D-rit (`hs_rit3d.html`)
+
+Zelf rijden met de **Nimbus TGV** van **Rutledge Centraal** naar **Rutledge Airport** (andere stations: `?van=<id of naam>&naar=<id of naam>`, als een HS-lijn daar rechtstreeks rijdt). Link vanaf HS Materieel bij de Nimbus. Ontwerp A: cabinezicht over de lange neus, de DMI rechtsonder, de rijremhendel links.
+
+- **De echte DMI rijdt de rit.** `HS_DMI.html?hs3d=1` zit in een iframe en praat via `postMessage` (alleen met de eigen origin) met de pagina: in `start` (lijn, richting, van, naar, trein `nimbus`, taal), `lv` (hendel −1..1), `hold` (vertrek nog niet vrij), `ack`; uit `ready`, `route` (spoorstukken en haltes precies zoals de DMI ze uit HS Net opbouwt, plus het spoorstuk erna) en per beeld `st` (snelheid, positie, niveau, cabinesein, bewaking, stroomafnemer). Snelheid, bewaking (waarschuwing, remingrijpen, noodrem + ACK) en het cabinesein komen dus uit de DMI; de 3D-wereld zet de trein alleen op die plek. In de 3D-rit staat ATO uit en vervangt de hendel de gewenste snelheid; bij aankomst springt de positie niet naar het stopbord. De gewone DMI bewaart de Nimbus niet als zijn trein.
+- **Route uit HS Net**: lengte met `km()` × schaal, per spoorstuk snelheid, netspanning (`sp.e`) en beveiliging (`sp.p`).
+- **Bovenleiding**: portaal om de 60 m, rijdraad op de hoogte van de opgezette stroomafnemer; 3 kV DC = zwaardere portalen en twee rijdraden, 25 kV AC = één rijdraad, niet geëlektrificeerd = geen draad.
+- **Seinen** (HTC, links van het spoor, vorm nog voorlopig): vertreksein (rood tot *Vertrek*), blokseinen om de ~1,6 km en een inrijsein. Een sein toont wat het cabinesein erna wordt (groen = 140, geel met het cijfer op het bovenpaneel: 6, 8, 13) en staat rood zolang de trein in het blok staat.
+- **Grens HTC ⇄ HCTS** na het eindstation (bij Rutledge Airport: de HSL naar Adlersbrunn): bord in **ontwerp B** (zwart vierkant met witte rand; bovenaan CAB of HTC, eronder het oude systeem wit doorgestreept), **Eurobalise**-groep BG 1 500 m ervoor (aankondiging) en BG 2 bij het bord (wissel), telkens twee balises.
+- **Stations**: perron links, kap, naamborden (taal van het gewest) en een **levend perronbord**: het echte `hs_reisinformatie.html?hs=<id>&m=pq&tv=1` in een iframe, in 3D gezet met CSS3D (`lib/three/CSS3DRenderer.js`) achter een "gat" in het WebGL-beeld. Laadt pas binnen 900 m.
+- **Rijden**: hendel ±100 % (pijltjes, `0` = nul), *Vertrek* sluit de deuren en zet het vertreksein op groen, `A` = ACK, `V` = cabine/buiten. Stop je binnen 20 m van het stopbord, dan gaan de deuren links open en zie je je afwijking en rittijd. Meer dan 150 m voorbij het stopbord = opnieuw.
+- Test: `tests/rit3d.js` (WebGL via SwiftShader, rijdt de hele rit met de echte DMI).
+
 ## HS Net: locaties (luchthavens en andere POI's)
 
 - Knop **＋ Locatie** boven de kaart: tik ergens en er komt een locatie, met een voorgestelde naam naar de dichtstbijzijnde plaats en gekoppeld aan het dichtstbijzijnde station. In de pop-up: naam NL/FR, soort (✈ luchthaven, ⚓ haven, 🏟 stadion, 🏥 ziekenhuis, 🎓 universiteit, 🎡 attractie, 🏛 overheid, 📍 overig) en het station. Tik in *Bekijken* op een locatie om haar te bewerken

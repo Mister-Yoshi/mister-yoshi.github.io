@@ -105,6 +105,7 @@ h3.sec{margin:30px 0 12px;font-size:14px;letter-spacing:.08em;text-transform:upp
 .n3dlb figure{margin:0;max-width:min(92%,760px)}.n3dlb img{width:100%;border-radius:14px;display:block}.n3dlb figcaption{color:var(--dim);font-size:13px;margin-top:8px;text-align:center}
 .n3dlb .n3dx{position:absolute;top:12px;right:12px;font:inherit;font-size:18px;background:rgba(255,255,255,.1);color:var(--ink);border:0;border-radius:999px;width:40px;height:40px;cursor:pointer}
 .n3dh2{font-size:12.5px;color:var(--dim);margin:6px 2px 0}
+.r3dl{display:inline-block;margin-top:6px;color:#fff;background:var(--red);border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;text-decoration:none}
 @media(max-width:700px){.n3dw{height:62vh}.n3ds{bottom:68px}.n3ds button{min-width:52px}.n3ds button span{display:none}.n3di{top:auto;bottom:112px;right:10px}}
 </style></head>
 <body>
@@ -140,7 +141,7 @@ function draw(){var k=cur(),m=D.M[k],t=TY[k],fr=F(),i=D.order.indexOf(k);nav();d
   '<div class="cap"><h2>'+esc(t.n)+'</h2><p>'+T(esc(m.s[0]),esc(m.s[1]))+'</p><div class="tags"><span class="tag">'+T(D.G[m.g][0],D.G[m.g][1])+'</span>'+(m.own?'<span class="tag own">'+T("Eigen HS-ontwerp","Conception CFH")+'</span>':'')+(t.hs?'<span class="tag">'+T("Omgebouwd voor het HS-net","Adapté au réseau CFH")+'</span>':'')+'</div></div></section>';
  h+='<div class="vmax"><b>'+t.v+'</b><span>'+T("km/u · topsnelheid","km/h · vitesse maximale")+'</span></div><p class="lead">'+T(esc(m.d[0]),esc(m.d[1]))+'</p>';
  if(k==="nimbus")h+='<p class="note">'+T("450 km/u haalt hij alleen op HSL die daarvoor is ingericht; elders rijdt hij zo snel als het spoor toelaat.","Il n’atteint 450 km/h que sur les LGV équipées pour cela ; ailleurs, il roule aussi vite que la voie le permet.")+'</p>';
- if(k==="nimbus")h+='<h3 class="sec">'+T("In 3D","En 3D")+'</h3><div id="n3dp"></div><p class="n3dh2">'+T("Sleep om te draaien, knijp of scroll om te zoomen, tik op een rijtuig. Model gebouwd naar de foto’s; de indeling per rijtuig is een voorstel.","Glissez pour tourner, pincez ou faites défiler pour zoomer, touchez une voiture. Modèle d’après les photos ; la répartition par voiture est une proposition.")+'</p>';
+ if(k==="nimbus")h+='<h3 class="sec">'+T("In 3D","En 3D")+'</h3><div id="n3dp"></div><p class="n3dh2">'+T("Sleep om te draaien, knijp of scroll om te zoomen, tik op een rijtuig. Model gebouwd naar de foto’s; de indeling per rijtuig is een voorstel.","Glissez pour tourner, pincez ou faites défiler pour zoomer, touchez une voiture. Modèle d’après les photos ; la répartition par voiture est une proposition.")+'</p>'+'<p class="n3dh2"><a class="r3dl" href="hs_rit3d.html">'+T("Zelf rijden: Rutledge Centraal → Rutledge Airport, met de echte DMI ›","Conduire soi-même : Rutledge Centraal → Rutledge Airport, avec le vrai DMI ›")+'</a></p>';
  h+='<h3 class="sec">'+T("Specificaties","Caractéristiques")+'</h3><div class="specs">';
  h+=sp(T("Topsnelheid","Vitesse maximale"),t.v+" km/u".replace("u",fr?"h":"u"));
  h+=sp(T("Spanning","Tension"),volt(t.e));

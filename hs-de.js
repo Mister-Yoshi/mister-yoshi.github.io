@@ -4,6 +4,13 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  /* HS 3D-rit (hs_rit3d.html) */
+  "HS 3D-rit": "HE 3D-Fahrt", "GAS / REM": "FAHREN / BREMSEN", "Vertrek": "Abfahrt", "Buiten": "Außen", "Cabine": "Führerstand", "Opnieuw": "Neu starten", "nul": "null",
+  "HS Net en de DMI worden geladen…": "HE-Netz und DMI werden geladen…", "Nimbus TGV wordt gebouwd…": "Nimbus TGV wird gebaut…", "HS Net is niet bereikbaar.": "HE-Netz ist nicht erreichbar.",
+  "Station niet gevonden in HS Net.": "Bahnhof im HE-Netz nicht gefunden.", "Deze rit kan de DMI niet opbouwen.": "Diese Fahrt kann das DMI nicht aufbauen.", "Deuren sluiten…": "Türen schließen…",
+  "Vertreksein op groen. Goede rit!": "Abfahrsignal auf Grün. Gute Fahrt!", "Stopbord voorbij! Remmen en opnieuw beginnen.": "Haltetafel überfahren! Bremsen und neu starten.", "geen bovenleiding": "keine Oberleitung",
+  "Rijremhendel: boven nul gas, onder nul remmen": "Fahr-Brems-Hebel: über null fahren, unter null bremsen", "Uitzicht uit de cabine van de Nimbus TGV": "Blick aus dem Führerstand des Nimbus TGV",
+  "Zelf rijden: Rutledge Centraal → Rutledge Airport, met de echte DMI ›": "Selbst fahren: Rutledge Centraal → Rutledge Airport, mit dem echten DMI ›",
   /* HS Materieel: Nimbus TGV in 3D */
   "In 3D": "In 3D", "3D-model wordt gebouwd…": "3D-Modell wird gebaut…", "3D lukt niet in deze browser.": "3D funktioniert in diesem Browser nicht.", "Draaien": "Drehen", "Stroomafnemers": "Stromabnehmer", "Deuren": "Türen", "dicht": "schließen", "open": "öffnen",
   "Binnenkijken": "Innenansicht", "Volledig scherm": "Vollbild", "Hele stel": "Ganzer Zug", "1e": "1.", "2e": "2.", "stilte": "Ruhe", "1e klas": "1. Klasse", "2e klas": "2. Klasse", "stiltecoupé": "Ruhebereich", "RIJTUIG ": "WAGEN ",
@@ -1078,6 +1085,11 @@ x: {
 "Stationssluiting":"Bahnhofsschließung","Kaartjesautomaat":"Fahrkartenautomat","Automaat":"Automat","Pendelbus":"Pendelbus","Station gesloten":"Bahnhof geschlossen","station gesloten":"Bahnhof geschlossen","Rijdt niet":"Fährt nicht","Vertraging":"Verspätung","Op tijd":"Pünktlich","Overstappen":"Umsteigen","overstap":"Umstieg","overstappen":"Umstiege","Rechtstreeks":"Direkt","Geldig":"Gültig","Ongeldig":"Ungültig","Verlopen":"Abgelaufen","Volwassene":"Erwachsener","Kind":"Kind","Senior":"Senior","Enkele reis":"Einfache Fahrt","Retour":"Hin und zurück","Dagkaart":"Tageskarte"
 },
 p: [
+[/^Instappen in (.+)\. Druk op Vertrek als iedereen binnen is\.$/,"Einsteigen in $1. Drücke auf Abfahrt, wenn alle eingestiegen sind."],
+[/^Aangekomen in (.+): (\S+) m van het stopbord, rit in (\S+)\. Deuren links open\.$/,"Angekommen in $1: $2 m von der Haltetafel, Fahrt in $3. Türen links offen."],
+[/^Aangekomen in (.+), maar (\S+) m van het stopbord: de deuren blijven dicht\.$/,"Angekommen in $1, aber $2 m von der Haltetafel: die Türen bleiben zu."],
+[/^Geen HS-lijn rijdt rechtstreeks van (.+) naar (.+)\.$/,"Keine HE-Linie fährt direkt von $1 nach $2."],
+[/^Perronbord (.+)$/,"Bahnsteiganzeiger $1"],
 [/^(\d+) zitplaatsen\.$/,"$1 Sitzplätze."],
 [/^Controleren op (\S+) ↗$/,"Prüfen auf $1 ↗"],[/^Openen: (\S+) ↗$/,"Öffnen: $1 ↗"],
 [/^(.+) · perron (.+)$/,"$1 · Steig $2"],[/^(Bus|Tram) (.+) · (.+)$/,"$1 $2 · $3"],[/^Metro (\S+)$/,"U-Bahn $1"],[/^Veer (\S+)$/,"Fähre $1"],

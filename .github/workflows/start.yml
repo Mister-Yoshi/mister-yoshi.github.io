@@ -51,6 +51,10 @@ on:
       - "tests/nimbus3d.js"
       - "hs-nimbus3d.js"
       - "hs_materieel.html"
+      - "hs_rit3d.html"
+      - "hs-rit3d.js"
+      - "tests/rit3d.js"
+      - "HS_DMI.html"
       - "lib/**"
       - "hs_treinstats.html"
       - "tests/treinstats.js"
@@ -164,6 +168,8 @@ jobs:
         run: node tests/scanlink.js
       - name: HS Materieel, Nimbus TGV in 3D
         run: node tests/nimbus3d.js
+      - name: HS 3D-rit Rutledge Centraal – Rutledge Airport (echte DMI, levende perronborden)
+        run: node tests/rit3d.js
       - name: HS In dienst en een gekoppeld horloge gelijk (echte Worker-code)
         run: node tests/dsync-web.js
       - name: HS In dienst, stand van je ritten (HS Net, NS live, bus)

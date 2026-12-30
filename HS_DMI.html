@@ -168,7 +168,7 @@ body.cab .topb{display:none}
 </div>
 <aside>
   <div class="ph"><b id="pt"></b><button id="px" aria-label="Sluiten">✕</button></div>
-  <div class="card"><h1 id="ttl">HS DMI</h1><div class="mu" id="sub"></div><div class="row">Taal / Langue / Language <select id="lg"><option value="nl">Nederlands</option><option value="fr">Français</option><option value="en">English</option></select></div><div class="row">Trein / Train <select id="trn"><option value="icng">ICNG (HCTS + HTC, 200 km/h)</option><option value="tgvr">TGV Réseau (HCTS + HTC, 320 km/h)</option><option value="tgvd">TGV Duplex (HCTS + HTC, 320 km/h)</option><option value="icmm">ICMm (alleen HTC, 140 km/h)</option></select></div></div>
+  <div class="card"><h1 id="ttl">HS DMI</h1><div class="mu" id="sub"></div><div class="row">Taal / Langue / Language <select id="lg"><option value="nl">Nederlands</option><option value="fr">Français</option><option value="en">English</option></select></div><div class="row">Trein / Train <select id="trn"><option value="icng">ICNG (HCTS + HTC, 200 km/h)</option><option value="tgvr">TGV Réseau (HCTS + HTC, 320 km/h)</option><option value="tgvd">TGV Duplex (HCTS + HTC, 320 km/h)</option><option value="icmm">ICMm (alleen HTC, 140 km/h)</option><option value="nimbus">Nimbus TGV (HCTS + HTC, 450 km/h)</option></select></div></div>
 
   <div class="card"><h2>HCTS permitted speed (km/h)</h2>
     <div class="row"><input type="range" id="lr" min="0" max="400" step="5" aria-label="Permitted speed"><input type="number" id="ln" min="0" max="400" step="5"></div>
@@ -252,7 +252,7 @@ body.cab .topb{display:none}
 const $=i=>document.getElementById(i),cv=$('c'),x=cv.getContext('2d');x.scale(2,2);
 const BG='#031122',PN='#020c18',G='#c3c3c3',Y='#dfdf00',O='#ea9100',R='#bf0002',DEC=.7,CX=193,CY=163;
 /* treintypes: vmax km/h, a0 aanzetversnelling m/s², k vermogen/massa (a=k/u), r0+r2·u² rijweerstand; benaderingen */
-const TRAINS={icng:{n:'ICNG',vmax:200,a0:1.2,k:23.33,r0:.01,r2:.00004,etcs:1},tgvr:{n:'TGV Réseau',vmax:320,a0:.55,k:22.8,r0:.006,r2:.00003,etcs:1},tgvd:{n:'TGV Duplex',vmax:320,a0:.5,k:20.8,r0:.006,r2:.0000275,etcs:1},icmm:{n:'ICMm',vmax:140,a0:.7,k:8,r0:.012,r2:.00006,etcs:0}};
+const TRAINS={icng:{n:'ICNG',vmax:200,a0:1.2,k:23.33,r0:.01,r2:.00004,etcs:1},tgvr:{n:'TGV Réseau',vmax:320,a0:.55,k:22.8,r0:.006,r2:.00003,etcs:1},tgvd:{n:'TGV Duplex',vmax:320,a0:.5,k:20.8,r0:.006,r2:.0000275,etcs:1},icmm:{n:'ICMm',vmax:140,a0:.7,k:8,r0:.012,r2:.00006,etcs:0},nimbus:{n:'Nimbus TGV',vmax:450,a0:.6,k:24,r0:.006,r2:.000025,etcs:1}};
 TRAINS.icng8=Object.assign({},TRAINS.icng,{n:'ICNG 8'}); /* HS Net kent ICNG 5 (icng) en ICNG 8 */
 let trn='icng';const TR=()=>TRAINS[trn];
 let lang='nl',lvl='HCTS',cab=2,hn=null,hd=0,vs=25,pp=1,pg=1,tc=null,nr=0,tr=null,tb=false,ow=0,ov=null,lim=140,set=0,v=0,nl=null,nd=0,sb=false,eb=false,msgs=[],last=0,ac,warn=null;const buf={};
@@ -353,6 +353,7 @@ function step(dt){
   }
   if(eb)v=Math.max(0,v-1.2*3.6*dt);
   else if(sb||tb)v=Math.max(0,v-DEC*3.6*dt);
+  else if(H3&&H3.on){/* 3D-rit: rijremhendel (-1 = volle rem, +1 = vol vermogen) in plaats van de gewenste snelheid */const pw=pp>=1&&!(tc&&tc.ph==1),u=v/3.6,P=TR(),rr=P.r0+P.r2*u*u,l=H3.hold||H3.end?Math.min(0,H3.lv):H3.lv,a=(l>0?(pw?l*Math.min(P.a0,P.k/Math.max(u,1)):0):l*DEC)-(v>0?rr:0);v=clamp(v+a*3.6*dt,0,P.vmax)}
   else{const k=.6*3.6*dt,pw=pp>=1&&!(tc&&tc.ph==1),u=v/3.6,P=TR(),rr=P.r0+P.r2*u*u,tgt=Math.min(set,P.vmax);v=v<tgt?(pw?Math.min(tgt,v+Math.max(0,Math.min(P.a0,P.k/Math.max(u,1))-rr)*3.6*dt):Math.max(0,v-rr*3.6*dt)):Math.max(tgt,v-k)}
   if(lvl=='HCTS'&&nl!=null){nd-=v/3.6*dt;if(nd<=0){const n=nl;nl=null;setLim(n)}}
   if(tr){tr.d-=v/3.6*dt;if(!tr.w&&tr.d<=300){tr.w=1;msg(['ack'])}if(tr.d<=0)doTr()}
@@ -485,7 +486,7 @@ function loop(ts){
   step(dt);rtStep(dt);const c=calc();
   if(c.st!=prev){if(c.st=='WS')msg(['ovw'],1);if(c.st=='OS'&&!c.htc)play('s1');prev=c.st}
   if(c.htc&&!c.bd&&!eb){if(v>c.vp)ov=cab;else if(ov!=null){if(ov==cab)trings();ov=null}}else ov=null;
-  draw(c);
+  draw(c);if(H3)h3Post(c);
   const wk=c.htc?'d':'s2',want=$('snd').checked&&(c.htc?'OS WS SB EB':'WS SB EB').includes(c.st);if(want&&warn&&warn.k!=wk){warn.stop();warn=null}if(want&&!warn){warn=play(wk,true);if(warn)warn.k=wk}if(!want&&warn){warn.stop();warn=null}
   $('ack').disabled=!((eb&&v<.5)||(tr&&tr.w&&!tr.ack)||tb);
   {const mv=v>=.5;$('lE').disabled=mv||lvl=='HCTS';$('lH').disabled=mv||lvl=='HTC';$('lE').classList.toggle('p',lvl=='HCTS');$('lH').classList.toggle('p',lvl=='HTC');$('lm').textContent=(lvl=='HTC'?'Nu in HTC':'Nu in HCTS niveau 2')+(mv?' \u2013 omschakelen kan alleen bij stilstand':' \u2013 trein staat stil, omschakelen mogelijk')}
@@ -520,7 +521,7 @@ $('hid').onclick=()=>setHide(!document.body.classList.contains('hide'));
 function lvlTap(){if(v>=.5){msg(['lvst'],1);return}swLvl(lvl=='HTC'?'HCTS':'HTC')}
 /* ---- rit uit HS Net: het spoor van een lijn als route (snelheden, beveiliging, netspanning, haltes) ---- */
 let RT=null,RTL=0;
-(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261225a';sc.onload=()=>HS.net.load().then(rtFill).catch(()=>{$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'});sc.onerror=()=>{$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'};document.head.appendChild(sc)})();
+(function(){const sc=document.createElement('script');sc.src='hs-net.js?v=20261225a';sc.onload=()=>HS.net.load().then(n=>{rtFill(n);if(H3)h3Say({hs3d:'ready'})}).catch(()=>{if(H3)h3Say({hs3d:'err',why:'net'});$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'});sc.onerror=()=>{$('rtl').innerHTML='<option value="">HS Net niet bereikbaar</option>'};document.head.appendChild(sc)})();
 function rtFill(n){const L=n.ln.filter(l=>l.stops.length>1);$('rtl').innerHTML=L.length?L.map(l=>`<option value="${l.id}">${HS.net.lab(l,lang=='fr')}${l.n?' · '+l.n:''}</option>`).join(''):'<option value="">Nog geen HS-lijnen</option>';rtDirs()}
 function rtDirs(){const H=HS.net,l=H.line($('rtl').value);if(!l){$('rtd').innerHTML='';return}const nm=id=>H.name(H.st(id),lang=='fr'),a=nm(l.stops[0].s),b=nm(l.stops[l.stops.length-1].s);$('rtd').innerHTML=`<option value="1">${a} → ${b}</option><option value="-1">${b} → ${a}</option>`}
 $('rtl').onchange=rtDirs;
@@ -536,10 +537,12 @@ const rtName=id=>HS.net.name(HS.net.st(id),lang=='fr');
 $('rts').onclick=()=>{if($('rta').checked){$('pau').checked=true}if(!window.HS||!HS.net)return;if(v>=.5){msg(['lvst'],1);return}const l=HS.net.line($('rtl').value);if(!l)return;
   const r=rtBuild(l,+$('rtd').value);if(!r.segs.length)return;
   if(l.mt&&TRAINS[l.mt]&&l.mt!=trn)setTrain(l.mt);
+  rtGo(l,r)};
+function rtGo(l,r){
   tr=null;hn=null;nl=null;tc=null;tb=false;const s0=r.segs[0],L0=s0.p=='hcts'&&TR().etcs?'HCTS':'HTC';if(lvl!=L0)swLvl(L0);
   if(s0.e=='25'||s0.e=='3'){vs=+s0.e;pg=1}
   RT=r;setLim(Math.min(s0.v,TR().vmax));if(lvl=='HTC')setCab(cabFor(Math.min(s0.v,TR().vmax)));
-  msg(['rtstart',HS.net.lab(l,lang=='fr')]);rtInfo(true)};
+  msg(['rtstart',HS.net.lab(l,lang=='fr')]);rtInfo(true)}
 $('rtx').onclick=()=>{if(RT){RT=null;nl=null;hn=null;msg(['rtstop'],1);$('loc').value=DL[lang];$('rtm').textContent='Gestopt.'}};
 function rtInfo(force){if(!RT)return;const now=performance.now();if(!force&&now-RTL<400)return;RTL=now;const s=RT.stops[RT.ni];if(!s)return;
   const d=Math.max(0,s.pos-RT.pos),txt=rtName(s.id)+' '+(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m');$('loc').value=RT.dw>0?rtName(RT.stops[RT.ni-1].id):'→ '+txt;
@@ -550,7 +553,7 @@ function rtStep(dt){if(!RT||!RT.on)return;const P=TR(),cap=s=>Math.min(s,P.vmax)
   const g=RT.segs[RT.si],s=RT.stops[RT.ni];
   /* halte: aankomen, halteren, vertrekken */
   if(RT.dw>0){RT.dw-=dt;if(RT.dw<=0){RT.dw=0;if(s){msg(['rtdep',rtName(s.id)]);setLim(cap(g.v))}}}
-  else if(s){if(v<.5&&RT.pos>=s.pos-40){const last=RT.ni==RT.stops.length-1;msg([last?'rtend':'rtarr',rtName(s.id)]);RT.pos=Math.max(RT.pos,s.pos);while(RT.si<RT.segs.length-1&&RT.pos>=RT.segs[RT.si].b)RT.si++;RT.ni++;nl=null;
+  else if(s){if(v<.5&&RT.pos>=s.pos-40){const last=RT.ni==RT.stops.length-1;msg([last?'rtend':'rtarr',rtName(s.id)]);if(!H3)RT.pos=Math.max(RT.pos,s.pos);while(RT.si<RT.segs.length-1&&RT.pos>=RT.segs[RT.si].b)RT.si++;RT.ni++;nl=null;
       if(last){RT.on=0;rtInfo(true);$('rtm').textContent='Eindpunt bereikt.';return}RT.dw=30;
       /* netspanning wisselt bij deze halte: omschakelen tijdens het halteren (geen scheidingssectie op het perron) */
       const nx=RT.segs.find(z=>z.a>=RT.pos-600&&z.a<=RT.pos+600&&(z.e=='25'||z.e=='3')&&+z.e!=vs);if(nx){tc=null;vs=+nx.e;pg=1;msg(['sys',vs,vs==3?'DC':'AC'],1)}
@@ -615,7 +618,24 @@ cv.addEventListener('pointerdown',e=>{
  e.preventDefault();
 });
 setInterval(()=>{const t=$('tv');if(t)t.textContent=Math.round(set)+' km/h';railUp();$('tak').classList.toggle('need',!$('ack').disabled)},250);
-load();try{const k=localStorage.getItem('hsdmi_trn');if(k&&TRAINS[k]){trn=k;$('trn').value=k;if(!TRAINS[k].etcs){lvl='HTC'}}}catch(e){}requestAnimationFrame(loop);
+/* ---- HS 3D-rit (hs_rit3d.html, ?hs3d=1): de DMI zit in een iframe en praat via postMessage met de 3D-wereld ----
+   In: start {line, dir, from, to, train, lang}, lv (hendel -1..1), hold (vertrek nog niet vrij), ack, lang.
+   Uit: ready, err, route {segs, stops, next, train} en elk beeld st {v, pos, on, lvl, cab, st, eb, sb, pp, vs, ack}. Alleen met de eigen pagina (zelfde origin). */
+function h3Say(m){try{if(parent!==window)parent.postMessage(m,location.origin)}catch(e){}}
+function h3Post(c){const C=CAB[cab];if(RT&&!RT.on)H3.end=1;h3Say({hs3d:'st',v,pos:RT?RT.pos:0,on:RT?RT.on:0,lvl,cab:{v:C.v,c:C.c,t:C.t,bd:!!C.bd},st:c.st,eb,sb,pp,vs,ack:!$('ack').disabled})}
+function h3Start(m){const H=window.HS&&HS.net,l=H&&H.line(m.line);if(!l)return h3Say({hs3d:'err',why:'lijn'});if(v>=.5)return;
+  if(m.train&&TRAINS[m.train]&&trn!=m.train){trn=m.train;$('trn').value=trn;if(set>TR().vmax)setSpd(TR().vmax)} /* niet bewaren: de gewone DMI houdt zijn eigen trein */
+  const r=rtBuild(l,m.dir==-1?-1:1),i=r.stops.findIndex(z=>z.id==m.from),j=r.stops.findIndex((z,k)=>k>i&&z.id==m.to);if(i<0||j<0)return h3Say({hs3d:'err',why:'route'});
+  const p0=r.stops[i].pos,p1=r.stops[j].pos,nx=r.segs.find(g=>g.a>=p1-.5);
+  r.segs=r.segs.filter(g=>g.b>p0+.5&&g.a<p1-.5).map(g=>({a:g.a-p0,b:g.b-p0,v:g.v,e:g.e,p:g.p}));r.stops=r.stops.slice(i,j+1).map(z=>({pos:z.pos-p0,id:z.id}));if(!r.segs.length)return h3Say({hs3d:'err',why:'route'});
+  if(m.lang&&T[m.lang])setLang(m.lang);$('rta').checked=false;H3.lv=0;H3.hold=1;H3.end=0;H3.on=1;eb=false;sb=false;tb=false;v=0;rtGo(l,r);
+  h3Say({hs3d:'route',segs:r.segs,stops:r.stops,next:nx?{e:nx.e,p:nx.p,v:nx.v,len:nx.b-nx.a}:null,train:TR().n,etcs:!!TR().etcs})}
+const H3=/[?&]hs3d=1/.test(location.search)?{lv:0,on:0,hold:1,end:0}:null;
+if(H3){document.body.classList.add('hs3d','hide');document.body.prepend(cv);$('rta').checked=false;
+  const st=document.createElement('style');st.textContent='body.hs3d{margin:0;background:#031122;overflow:hidden;height:100vh}body.hs3d>:not(#c):not(style):not(script){display:none!important}body.hs3d #c{position:absolute;inset:0;margin:auto;display:block;width:min(100vw,133.333vh);height:min(75vw,100vh);touch-action:none}';document.head.appendChild(st);
+  addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent)return;const m=e.data||{};
+    if(m.hs3d=='start')h3Start(m);else if(m.hs3d=='lv')H3.lv=clamp(+m.lv||0,-1,1);else if(m.hs3d=='hold')H3.hold=m.on?1:0;else if(m.hs3d=='ack'){play('k');$('ack').onclick()}else if(m.hs3d=='lang'&&T[m.lang])setLang(m.lang);else if(m.hs3d=='snd'&&ac&&ac.resume)ac.resume();else if(m.hs3d=='ping'&&window.HS&&HS.net&&HS.net.get())h3Say({hs3d:'ready'})})}
+load();if(!H3)try{const k=localStorage.getItem('hsdmi_trn');if(k&&TRAINS[k]){trn=k;$('trn').value=k;if(!TRAINS[k].etcs){lvl='HTC'}}}catch(e){}requestAnimationFrame(loop);
 </script>
 </body>
 </html>
