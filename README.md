@@ -961,6 +961,10 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 - De naam telt zonder hoofdletters, accenten en dubbele spaties. Een andere schrijfwijze ("J. de Vries") is een andere naam.
 - De reiziger kan vanuit het rode blok een **claim** indienen (één tegelijk). In het tabblad Claims: toekennen (verbod eraf, kaartjes weer geldig), afwijzen met antwoord of verkorten. Alles staat in het logboek.
 
+## HS Ticketing: kaartjes die alleen een link zijn
+- Sommige kaartjes bevatten geen reisgegevens maar alleen een link, zoals Zwitserse kaartjes met `https://www.ticketcontrol.ch?ID=…`. De scanner herkent die (`linkTk` in `hs_qr_ticketing_styled.html`, tabel `LINKTK`) en toont soort, land, controlenummer en site, met het oordeel **Online controleren** en een knop naar de controlesite. Groen of rood geeft hij niet: dat kan alleen die site.
+- Een andere link wordt **Link, geen kaartje**, met de site erbij. De knop staat er alleen bij https; de scanner opent nooit zelf iets en bewaart niets. Nieuwe soorten komen erbij als regel in `LINKTK`.
+
 ## Jaaroverzicht (HS-Diensten, alleen beheerder)
 - Tegel **Jaaroverzicht** (`hs-jaaroverzicht.js`): één plaatje "HS in 2026" voor sociale media, met alleen HS-cijfers (niets persoonlijks).
 - Cijfers: treinritten (met een staafje per maand), HST-ritten, treinkilometers, stations en lijnen, km spoor en HSL, voertuigen en typen, drukste station, en het aantal nieuwsberichten van dat jaar.

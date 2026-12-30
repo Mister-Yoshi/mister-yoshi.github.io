@@ -202,6 +202,7 @@ body:not(.only-nl):not(.only-fr) .tkh .cl .fr{display:none}
 @media (max-width:520px){.wrap{padding-left:14px;padding-right:14px}.card{padding:18px}.f{grid-template-columns:1fr}.route{grid-template-columns:1fr}.sw{justify-content:center}.swb{transform:rotate(90deg)}.tkd{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .uvbtn{background:#c8102e!important;border-color:#e0556b!important;color:#fff!important;font-weight:700}
 .abto[hidden],.w[hidden]{display:none!important}.abto{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}.abto select{font:inherit;background:#0a1430;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 11px;max-width:100%}#abtm{font-size:13.5px;color:#5fe5ad}
+.lkd{margin-top:4px}.lkd .tkd{margin:0 0 14px}.lkd .tkd span{overflow-wrap:anywhere}.lkbtn{display:inline-flex;align-items:center;gap:6px;background:#4d7cff;color:#fff;font-weight:700;text-decoration:none;padding:10px 16px;border-radius:12px}.lkbtn:focus-visible{outline:3px solid #ffc917;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -2240,8 +2241,8 @@ function foreignResult(x){var s=x.s||UICSUM(x.t,x.k&&x.k.n),C=s.issuerName?esc(s
 var ACX=null;
 function beep(ok){try{var a=ACX||(ACX=new(window.AudioContext||window.webkitAudioContext)());if(a.state==="suspended")a.resume();var o=a.createOscillator(),g=a.createGain();o.frequency.value=ok?880:220;o.type=ok?"sine":"square";g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+(ok?.18:.45));o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.5)}catch(e){}
  try{navigator.vibrate&&navigator.vibrate(ok?60:[120,80,120])}catch(e){}}
-function result(kind,title,sub,t,uv){var ic=kind==="ok"?CHK:kind==="bad"?XX:WW;if(kind==="rev")kind="warn";
- $("sres").innerHTML='<div class="res '+kind+'" role="status"><div class="st"><div class="ic">'+ic+'</div><div><h2 class="il">'+title+'</h2><p>'+sub+'</p></div></div>'+
+function result(kind,title,sub,t,uv,ex){var ic=kind==="ok"?CHK:kind==="bad"?XX:WW;if(kind==="rev")kind="warn";
+ $("sres").innerHTML='<div class="res '+kind+'" role="status"><div class="st"><div class="ic">'+ic+'</div><div><h2 class="il">'+title+'</h2><p>'+sub+'</p></div></div>'+(ex||'')+
  (t?'<div class="rt">'+esc(t.f)+' <i>→</i> '+esc(t.t)+'</div><div class="tkd"><div><small class="il">'+T("Reiziger","Voyageur")+'</small><span>'+esc(t.n)+'</span></div><div><small class="il">'+T("Datum","Date")+'</small><span>'+esc(fdate(t.d))+'</span></div><div><small class="il">'+T("Klasse","Classe")+'</small><span class="il">'+cls(t.c)+'</span></div><div><small class="il">'+T("Trein","Train")+'</small><span>'+(t.tr?esc(t.tr):"—")+'</span></div><div><small>Ticket</small><span class="mono">'+esc(t.id)+'</span></div>'+(t.cat?'<div><small class="il">'+T("Categorie","Catégorie")+'</small><span class="il">'+catTxt(t.cat)+'</span></div>':'')+(t.ab?'<div><small class="il">'+T("Abonnement","Abonnement")+'</small><span class="il">'+aboTxt(t.ab)+'</span></div>':'')+'</div>':'')+
  '<div class="scanacts il">'+(kind!=="ok"&&!/Kan niet controleren|Kan dit kaartje niet lezen|Onleesbaar/.test(title)?'<button class="uvbtn" id="uvw">🧾 '+T("UvB schrijven","Établir un report")+'</button>':'')+'<button class="ghost" id="nxt">'+T("Volgende scannen","Scanner le suivant")+'</button></div></div>';
  if($("uvw"))$("uvw").onclick=function(){var o=uv||{},q=new URLSearchParams({na:"uvb",red:o.red||"geen"});if(o.ab)q.set("ab",o.ab);if(t){if(t.f)q.set("van",t.f);if(t.t)q.set("naar",t.t);if(t.tr)q.set("tr",t.tr);if(t.c===1||t.c==="1")q.set("kl","1")}window.open("hs_diensten.html?"+q.toString(),"_blank")}; /* UvB schrijven in HS Diensten, met wat de scan al weet */
@@ -2282,7 +2283,21 @@ function tkCheck(code){var m=/^HSTK1\.([A-Za-z0-9-]{4,40})\.(\d{1,12})\.([A-Za-z
     if(j.error==="mac")return result("bad",T("Vervalst","Falsifié"),T("De wisselende code klopt niet: nagemaakt of van een andere telefoon.","Le code changeant ne correspond pas : falsifié ou d’un autre téléphone."),t);
     return result("bad",T("Onbekend kaartje","Billet inconnu"),T("Dit kaartje staat niet (meer) in een Mijn HS.","Ce billet n’est pas (plus) dans un Mon CFH."),t)}
    judge(t,"mhs")},function(){var st=Math.floor(Date.now()/3e4);if(Math.abs(st-(+m[2]))>2)return result("bad",T("Code verlopen","Code expiré"),T("Deze code is te oud: waarschijnlijk een screenshot. Vraag de reiziger Mijn HS te openen.","Ce code est trop ancien : probablement une capture d’écran. Demandez au voyageur d’ouvrir Mon CFH."),t);judge(t,"off")})}).catch(keyMissing)}
-function handle2(txt){if(/^HSTK1\./.test(String(txt||"").trim()))return tkCheck(String(txt).trim());if(/^HSAB1\.HS-AB-\d{4,6}\.\d+\.[A-Za-z0-9_-]{16}$/.test(String(txt||"").trim()))return abCheck(String(txt).trim());var q=parseQR(txt);
+/* Kaartjes die alleen een link zijn (bv. Zwitserse kaartjes met ticketcontrol.ch?ID=…): in de code staan geen reisgegevens en geen handtekening,
+   dus de scanner kan offline niets controleren. Hij toont wat erin staat en een knop naar de controlesite; hij opent niets zelf en bewaart niets. */
+var LINKTK=[{h:/^(www\.)?ticketcontrol\.ch$/,id:function(u){return u.searchParams.get("ID")||u.searchParams.get("id")},land:["Zwitserland","Suisse"],nm:["Zwitsers OV-kaartje","Billet suisse"],
+  uit:["Dit is een Zwitsers kaartje met alleen een controlenummer erin. Route, datum en reiziger staan op ticketcontrol.ch: controleer daar of het geldig is.","C’est un billet suisse qui ne contient qu’un numéro de contrôle. Trajet, date et voyageur se trouvent sur ticketcontrol.ch : vérifiez-y sa validité."]}];
+function linkTk(txt){var s=String(txt||"").trim(),u;if(!/^https?:\/\/[^\s]+$/i.test(s)||s.length>600)return false;try{u=new URL(s)}catch(e){return false}
+ var host=u.hostname.toLowerCase(),k=LINKTK.filter(function(x){return x.h.test(host)})[0],safe=u.protocol==="https:";
+ var btn=function(lab){return safe?'<a class="lkbtn" href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">'+lab+' ↗</a>':''};
+ var row=function(a,b,m){return '<div><small class="il">'+a+'</small><span'+(m?' class="mono"':'')+'>'+b+'</span></div>'};
+ if(k){var id=k.id(u)||"";
+  result("warn",T("Online controleren","Contrôle en ligne"),T(k.uit[0],k.uit[1]),null,null,'<div class="lkd"><div class="tkd">'+row(T("Soort","Type"),T(k.nm[0],k.nm[1]))+row(T("Land","Pays"),T(k.land[0],k.land[1]))+(id?row(T("Controlenummer","Numéro de contrôle"),esc(id),1):'')+row(T("Site","Site"),esc(host),1)+'</div>'+btn(T("Controleren op ","Vérifier sur ")+esc(host))+'</div>');
+  return true}
+ result("warn",T("Link, geen kaartje","Lien, pas un billet"),T("Deze code is een link naar een website, geen treinkaartje met reisgegevens. Open hem alleen als je de site vertrouwt.","Ce code est un lien vers un site web, pas un billet avec des données de voyage. Ne l’ouvrez que si vous faites confiance au site."),null,null,
+  '<div class="lkd"><div class="tkd">'+row(T("Site","Site"),esc(host),1)+row(T("Adres","Adresse"),esc(s.length>90?s.slice(0,90)+"…":s),1)+'</div>'+btn(T("Openen: ","Ouvrir : ")+esc(host))+'</div>');
+ return true}
+function handle2(txt){if(/^HSTK1\./.test(String(txt||"").trim()))return tkCheck(String(txt).trim());if(/^HSAB1\.HS-AB-\d{4,6}\.\d+\.[A-Za-z0-9_-]{16}$/.test(String(txt||"").trim()))return abCheck(String(txt).trim());if(linkTk(txt))return;var q=parseQR(txt);
  if(q){var to=null;try{to=q.old?null:dec(q.p)}catch(e){} /* QR-kaartjes zijn vervallen */
   return result("old",T("Oud kaartje","Ancien billet"),T("QR-kaartjes zijn vervallen. De reiziger kan bij HS een nieuw kaartje aanvragen.","Les billets QR ne sont plus valables. Le voyageur peut demander un nouveau billet à la CFH."),to||undefined)}
  if(!q){ /* UIC-kaartje: de lezer geeft de bytes als tekens 0..255 (ISO-8859-1) */

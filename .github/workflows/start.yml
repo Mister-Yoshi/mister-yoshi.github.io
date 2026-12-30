@@ -47,6 +47,7 @@ on:
       - "tests/dsync-web.js"
       - "tests/achtergrond.js"
       - "tests/jaaroverzicht.js"
+      - "tests/scanlink.js"
       - "hs_treinstats.html"
       - "tests/treinstats.js"
       - "tests/fixtures/treinposities-voorbeeld.csv"
@@ -155,6 +156,8 @@ jobs:
         run: node tests/achtergrond.js
       - name: Jaaroverzicht (HS-Diensten, alleen beheerder)
         run: node tests/jaaroverzicht.js
+      - name: HS Ticketing, kaartjes die alleen een link zijn
+        run: node tests/scanlink.js
       - name: HS In dienst en een gekoppeld horloge gelijk (echte Worker-code)
         run: node tests/dsync-web.js
       - name: HS In dienst, stand van je ritten (HS Net, NS live, bus)

@@ -4,6 +4,11 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  /* HS Ticketing: kaartjes die alleen een link zijn */
+  "Online controleren": "Online prüfen", "Zwitsers OV-kaartje": "Schweizer ÖV-Ticket", "Zwitserland": "Schweiz", "Soort": "Art", "Land": "Land", "Controlenummer": "Kontrollnummer", "Site": "Website", "Adres": "Adresse",
+  "Dit is een Zwitsers kaartje met alleen een controlenummer erin. Route, datum en reiziger staan op ticketcontrol.ch: controleer daar of het geldig is.": "Das ist ein Schweizer Ticket, das nur eine Kontrollnummer enthält. Strecke, Datum und Reisende stehen auf ticketcontrol.ch: Prüfe dort, ob es gültig ist.",
+  "Link, geen kaartje": "Link, keine Fahrkarte",
+  "Deze code is een link naar een website, geen treinkaartje met reisgegevens. Open hem alleen als je de site vertrouwt.": "Dieser Code ist ein Link zu einer Website, keine Fahrkarte mit Reisedaten. Öffne ihn nur, wenn du der Website vertraust.",
   /* Planning: bus, tram, metro en veer */
   "Bus/tram/metro": "Bus/Tram/U-Bahn", "Plaats (mag leeg)": "Ort (optional)", "geen station of halte nodig": "kein Bahnhof und keine Haltestelle nötig", "Halte": "Haltestelle", "Andere halte": "Andere Haltestelle", "Ander vertrek": "Andere Abfahrt", "Alle lijnen": "Alle Linien",
   "Echte dienstregeling van bus, tram, metro en veer. Je reist altijd mee als passagier.": "Echter Fahrplan von Bus, Tram, U-Bahn und Fähre. Du fährst immer als Fahrgast mit.",
@@ -1066,6 +1071,7 @@ x: {
 "Stationssluiting":"Bahnhofsschließung","Kaartjesautomaat":"Fahrkartenautomat","Automaat":"Automat","Pendelbus":"Pendelbus","Station gesloten":"Bahnhof geschlossen","station gesloten":"Bahnhof geschlossen","Rijdt niet":"Fährt nicht","Vertraging":"Verspätung","Op tijd":"Pünktlich","Overstappen":"Umsteigen","overstap":"Umstieg","overstappen":"Umstiege","Rechtstreeks":"Direkt","Geldig":"Gültig","Ongeldig":"Ungültig","Verlopen":"Abgelaufen","Volwassene":"Erwachsener","Kind":"Kind","Senior":"Senior","Enkele reis":"Einfache Fahrt","Retour":"Hin und zurück","Dagkaart":"Tageskarte"
 },
 p: [
+[/^Controleren op (\S+) ↗$/,"Prüfen auf $1 ↗"],[/^Openen: (\S+) ↗$/,"Öffnen: $1 ↗"],
 [/^(.+) · perron (.+)$/,"$1 · Steig $2"],[/^(Bus|Tram) (.+) · (.+)$/,"$1 $2 · $3"],[/^Metro (\S+)$/,"U-Bahn $1"],[/^Veer (\S+)$/,"Fähre $1"],
 [/^Wil aanhaken bij (.+) vanaf (.+) om (\d\d:\d\d) in (.+) \(gekoppeld met een code, heeft vandaag geen dienst\)$/,"Will bei $1 ab $2 um $3 in $4 einsteigen (per Code gekoppelt, heute kein Dienst)"],[/^(.+) haakt aan bij (.+) en is gekoppeld\. De dienst staat in HS In dienst\.$/,"$1 steigt bei $2 ein und ist gekoppelt. Der Dienst steht in HE Im Dienst."],
 [/^Laten aanhaken bij (.+)$/,"Bei $1 einsteigen lassen"],[/^dienst (\d\d:\d\d)–(\d\d:\d\d)$/,"Dienst $1–$2"],[/^(\d+) aangehaakt bij (.+) en gekoppeld(.*)\.$/,"$1 bei $2 eingestiegen und gekoppelt$3."],
