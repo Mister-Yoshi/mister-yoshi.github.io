@@ -1,7 +1,7 @@
 /* Interieur en cabine van de HS-treinen (versie 2, bij hs-treinen3d.js). Maten in meters, x langs de trein, z hoogte boven de rail.
    zones per bak: ["s", van, tot, rijen, klasse] stoelen 2+2, ["f", van, tot, plaatsen per kant] klapstoelen met fietsplek, ["wc", van, tot] toilet. Schermen: beelden van de echte HS OBIS en HS DMI. */
 import { THREE, mat, tex, mk, box, samen, soft, kus, buis, plane, rr, iron, rub, alu, yel, logo } from "./hs-nimbus-vorm.js?v=20261231j";
-import { X2, wandnet, ringplaat, dagkant, mm } from "./hs-treinen3d.js?v=20270101c";
+import { X2, wandnet, ringplaat, dagkant, mm } from "./hs-treinen3d.js?v=20270101d";
 const V3 = THREE.Vector3, P = Math.PI, B8 = {};
 const beeld = (k, u) => B8[k] || (B8[k] = (() => { const t = new THREE.TextureLoader().load(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return Object.assign(new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), { name: "HS_Scherm_" + k }); })());
 export const schermMat = (k) => k === "dmi" ? beeld("DMI", "images/nimbus-dmi.png?v=2") : k === "fr" ? beeld("OBIS_FR", "images/nimbus-obis-fr.png?v=1") : beeld("OBIS", "images/nimbus-obis.png?v=2");

@@ -89,9 +89,9 @@ const staaf = (a, b, r, m, p) => { const d = new V3().subVectors(b, a), o = mk(n
 
 /* =====================================================================================================================
    Versie 2: bakken met echte openingen en wanddikte, losse deurbladen, eigen draaistellen, dak en onderkant. Interieur en cabine in hs-treinen-binnen.js. */
-import { interieur, cabine2, module } from "./hs-treinen-binnen.js?v=20270101c";
-import { reseau, reseauRamen, reseauFlip, reseauDeur } from "./hs-reseau-binnen.js?v=20270101c";
-import { duplex, duplexRamen, duplexFlip, DX } from "./hs-duplex-binnen.js?v=20270101c";
+import { interieur, cabine2, module } from "./hs-treinen-binnen.js?v=20270101d";
+import { reseau, reseauRamen, reseauFlip, reseauDeur } from "./hs-reseau-binnen.js?v=20270101d";
+import { duplex, duplexRamen, duplexFlip, DX } from "./hs-duplex-binnen.js?v=20270101d";
 /* hoogte van het dak op plek x (op de neus lager) */
 const dakZ = (S, K, x) => { let lo = 1.6, hi = S.zt; if (kopX(S, K, 0, hi - 0.001, S.zt) <= x) return hi; for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; kopX(S, K, 0, m, S.zt) <= x ? (lo = m) : (hi = m); } return lo; };
 export const X2 = { yz, yk, dakZ, kopX, geo, neusplaat, zijplaat, neus, ring, KOP };

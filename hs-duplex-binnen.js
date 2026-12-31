@@ -2,8 +2,8 @@
    Alles staat in "vaste" richting: instap bij x = 0, +y = kant van de wc en de dubbele stoelen, trap aan -y. Rijtuigen met de instap aan de andere kant worden als geheel een halve slag gedraaid (flip).
    Altijd hetzelfde ?v= als hs-treinen3d.js. */
 import { THREE, mat, tex, mk, box, samen, soft, kus, buis, plane, rr, alu, logo } from "./hs-nimbus-vorm.js?v=20261231j";
-import { X2, wandnet, mm } from "./hs-treinen3d.js?v=20270101c";
-import { stijlM, schermMat } from "./hs-treinen-binnen.js?v=20270101c";
+import { X2, wandnet, mm } from "./hs-treinen3d.js?v=20270101d";
+import { stijlM, schermMat } from "./hs-treinen-binnen.js?v=20270101d";
 const V3 = THREE.Vector3, P = Math.PI;
 
 /* ---------- indeling per rijtuig: rijen van de instap naar het andere eind ----------
@@ -56,8 +56,8 @@ export function rijen(tekst, a, b, kl) { const T = tekst.split(" "), tw = kl ===
 /* ---------- onderdelen ---------- */
 /* dwarswand in de vorm van de bak, met of zonder opening */
 export function schot(q, B, x, z0, m, gat, y0 = -9, y1 = 9, dik = 0.04) { const R = X2.ring(B, 96).slice(0, 96).map((p) => [Math.max(y0, Math.min(y1, p[0])), Math.max(z0, p[1])]), sh = new THREE.Shape(R.map((p) => new THREE.Vector2(p[0], p[1]))); if (gat) sh.holes.push(rr(gat[1] - gat[0], gat[2] - z0, 0.06, (gat[0] + gat[1]) / 2, (gat[2] + z0) / 2 + 0.002, THREE.Path)); const e = new THREE.ExtrudeGeometry(sh, { depth: dik, bevelEnabled: false, curveSegments: 6 }); e.applyMatrix4(new THREE.Matrix4().set(0, 0, 1, x - dik / 2, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1)); return mk(e, m, 0, 0, 0, q); }
-/* glazen schuifdeur met twee bladen, donkere stijlen en witte stippenbanden */
-export function glasdeur(q, x, z0, w, h, wd) { const d = md(), m = mm(); [-1, 1].forEach((s) => { const y = s * w / 4, b = w / 2 - 0.012; [-1, 1].forEach((k) => box(0.035, 0.05, h - 0.02, d.donker, x, y + k * (b / 2 - 0.025), z0 + h / 2, q)); [0.03, h - 0.04].forEach((z) => box(0.035, b, 0.06, d.donker, x, y, z0 + z, q)); box(0.008, b - 0.08, h - 0.1, wd, x, y, z0 + h / 2, q).castShadow = false; [0.42, 0.72].forEach((f) => { for (let k = 0; k < 6; k++) box(0.012, 0.018, 0.05, m.wandb || d.taf, x, y - b * 0.36 + k * b * 0.144, z0 + h * f, q); }); mk(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 16).rotateZ(P / 2), d.groen, x, s * 0.03, z0 + h * 0.56, q); }); }
+/* glazen schuifdeur met twee bladen, donkere stijlen en witte stippenbanden. Elk blad is een eigen knoop (Glasdeur_…_A en _B), zodat hij open kan (HS Godot) */
+export function glasdeur(q, x, z0, w, h, wd) { const d = md(), m = mm(); [-1, 1].forEach((s) => { const y = s * w / 4, b = w / 2 - 0.012; const uitQ = q; { const g = new THREE.Group(); g.name = "Glasdeur_" + Math.round(x * 100) + "_" + Math.round(z0 * 100) + (s < 0 ? "_A" : "_B"); uitQ.add(g); q = g; } [-1, 1].forEach((k) => box(0.035, 0.05, h - 0.02, d.donker, x, y + k * (b / 2 - 0.025), z0 + h / 2, q)); [0.03, h - 0.04].forEach((z) => box(0.035, b, 0.06, d.donker, x, y, z0 + z, q)); box(0.008, b - 0.08, h - 0.1, wd, x, y, z0 + h / 2, q).castShadow = false; [0.42, 0.72].forEach((f) => { for (let k = 0; k < 6; k++) box(0.012, 0.018, 0.05, m.wandb || d.taf, x, y - b * 0.36 + k * b * 0.144, z0 + h * f, q); }); mk(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 16).rotateZ(P / 2), d.groen, x, s * 0.03, z0 + h * 0.56, q);  samen(q, q.name); q = uitQ; }); }
 /* hoog bagagerek: stijlen, drie roosters en een vol zijschot */
 export function rek(q, x0, x1, y0, y1, z0, h) { const d = md(), a = Math.abs(y0) < Math.abs(y1) ? y0 : y1, w = Math.abs(y1 - y0), ym = (y0 + y1) / 2; [x0 + 0.02, x1 - 0.02].forEach((x) => { box(0.03, w, h, d.donker, x, ym, z0 + h / 2, q); mk(new THREE.CylinderGeometry(0.02, 0.02, h + 0.04, 12).rotateX(P / 2), d.rvs, x, a, z0 + h / 2, q); }); const n = h > 1.5 ? 3 : h > 1 ? 2 : 1; for (let k = 0; k < n; k++) { const z = z0 + 0.12 + (h - 0.2) * k / n; [y0 + Math.sign(y1 - y0) * 0.02, y1 - Math.sign(y1 - y0) * 0.02].forEach((y) => mk(buis([new V3(x0 + 0.03, y, z + 0.02), new V3(x1 - 0.03, y, z + 0.02)], 0.016, false, 2, 8), d.rvs, 0, 0, 0, q)); const s = Math.max(4, Math.round(w / 0.1)); for (let j = 1; j < s; j++) box(x1 - x0 - 0.06, 0.018, 0.018, d.rek, (x0 + x1) / 2, y0 + (y1 - y0) * j / s, z, q); } }
 /* lage bagagerooster tussen twee ruggen */

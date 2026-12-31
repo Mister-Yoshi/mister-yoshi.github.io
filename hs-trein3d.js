@@ -3,8 +3,8 @@
 import { THREE } from "./hs-nimbus-vorm.js?v=20261231j";
 import { OrbitControls } from "./lib/three/OrbitControls.js";
 import { RoomEnvironment } from "./lib/three/RoomEnvironment.js";
-import { bouwTrein, SPEC, zetDeuren, zetPan, zetKop } from "./hs-treinen3d.js?v=20270101c";
-import { laadBeelden } from "./hs-treinen-binnen.js?v=20270101c";
+import { bouwTrein, SPEC, zetDeuren, zetPan, zetKop } from "./hs-treinen3d.js?v=20270101d";
+import { laadBeelden } from "./hs-treinen-binnen.js?v=20270101d";
 const V3 = THREE.Vector3, smooth = (x) => x * x * (3 - 2 * x);
 export { SPEC };
 export async function mount(el, opt) {
