@@ -432,7 +432,7 @@ function draw(c){
   /* left column */
   bx(0,98,55,192);bx(0,290,55,23);bx(0,313,55,50);bx(0,363,55,50);bx(0,413,55,25);bx(0,438,55,25);
   tx(lvl=='HTC'?'HTC':'2',27,323,lvl=='HTC'?14:12,G);x.fillStyle='#e8e8e8';x.fillRect(6,331,43,4);
-  if(lvl=='HTC')tx('SN',27,388,18,G);else{ln(12,372,12,392,G,3);ln(43,372,43,392,G,3);ln(12,382,43,382,G,3)}
+  if(lvl=='HTC')tx(RT&&RT.on&&RT.rang?'SH':'SN',27,388,18,G);else{ln(12,372,12,392,G,3);ln(43,372,43,392,G,3);ln(12,382,43,382,G,3)}
   [55,92,128,165,222,259,296].forEach((a,i,r)=>bx(a,313,(r[i+1]||335)-a,50));
   {const BX=[55,92,128,165,222,259,296];[0,1,2,4,5,6].forEach((bi,k)=>{const w=(BX[bi+1]||335)-BX[bi];cabSig(BX[bi]+w/2,338,w-2,CAB[k],lvl=='HTC'&&cab==k,48)})}
   {const f=Math.floor(Date.now()/500)%2,al=(tc&&tc.ph==0&&tc.w&&pp>.05)||nr,on=al&&f,nsec=tc&&tc.ph==1;
@@ -543,7 +543,7 @@ function rtBuild(l,dir){const H=HS.net,N=H.get(),o=H.offsets(l,dir,0),S=o.idx.ma
     stops.push({pos,id:S[i]})}
   return{l,segs:hslZones(segs,stops),stops,pos:0,si:0,ni:1,dw:0,on:1}}
 const cabFor=s=>{let k=0;CAB.forEach((c,i)=>{if(!c.bd&&c.v<=s&&c.v>=CAB[k].v)k=i});return k};
-const rtName=id=>HS.net.name(HS.net.st(id),lang=='fr');
+const rtName=id=>RT&&RT.nm&&RT.nm[id]||HS.net.name(HS.net.st(id),lang=='fr');
 $('rts').onclick=()=>{if($('rta').checked){$('pau').checked=true}if(!window.HS||!HS.net)return;if(v>=.5){msg(['lvst'],1);return}const l=HS.net.line($('rtl').value);if(!l)return;
   const r=rtBuild(l,+$('rtd').value);if(!r.segs.length)return;
   if(l.mt&&TRAINS[l.mt]&&l.mt!=trn)setTrain(l.mt);
@@ -552,7 +552,7 @@ function rtGo(l,r){
   tr=null;hn=null;nl=null;tc=null;tb=false;const s0=r.segs[0],L0=s0.p=='hcts'&&TR().etcs?'HCTS':'HTC';if(lvl!=L0)swLvl(L0);
   if(s0.e=='25'||s0.e=='3'){vs=+s0.e;pg=1}
   RT=r;setLim(Math.min(s0.v,TR().vmax));if(lvl=='HTC')setCab(cabFor(Math.min(s0.v,TR().vmax)));
-  msg(['rtstart',HS.net.lab(l,lang=='fr')]);rtInfo(true)}
+  msg(['rtstart',r.rang?(lang=='fr'?'Manœuvre (SH)':'Rangeren (SH)'):HS.net.lab(l,lang=='fr')]);rtInfo(true)}
 $('rtx').onclick=()=>{if(RT){RT=null;nl=null;hn=null;msg(['rtstop'],1);$('loc').value=DL[lang];$('rtm').textContent='Gestopt.'}};
 function rtInfo(force){if(!RT)return;const now=performance.now();if(!force&&now-RTL<400)return;RTL=now;const s=RT.stops[RT.ni];if(!s)return;
   const d=Math.max(0,s.pos-RT.pos),txt=rtName(s.id)+' '+(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m');$('loc').value=RT.dw>0?rtName(RT.stops[RT.ni-1].id):'→ '+txt;
@@ -632,16 +632,17 @@ function cvTik(px,py){
 }
 setInterval(()=>{const t=$('tv');if(t)t.textContent=Math.round(set)+' km/h';railUp();$('tak').classList.toggle('need',!$('ack').disabled)},250);
 /* ---- HS 3D-rit (hs_rit3d.html, ?hs3d=1): de DMI zit in een iframe en praat via postMessage met de 3D-wereld ----
-   In: start {line, dir, from, to, train, lang, lim: [{a, b, v}] = lagere snelheid over wissels}, lv (hendel -1..1), hold (vertrek nog niet vrij), ack, lang, beeld {fps}, tik {x, y} (0..1).
+   In: start {line, dir, from, to, train, lang, lim: [{a, b, v}] = lagere snelheid over wissels}, lv (hendel -1..1), hold (vertrek nog niet vrij), ack, lang, rang {len, van, naar} in start (rangeren, cabinesein 40), beeld {fps}, tik {x, y} (0..1).
    Uit: ready, err, route {segs, stops, next, train} en elk beeld st {v, pos, on, lvl, cab, st, eb, sb, pp, vs, ack}. Alleen met de eigen pagina (zelfde origin). */
 function h3Say(m){try{if(parent!==window)parent.postMessage(m,location.origin)}catch(e){}try{if(window.ipc&&ipc.postMessage)ipc.postMessage(JSON.stringify(m))}catch(e){}} /* ook naar een eigen webview (HS Godot, add-on Godot WRY: window.ipc.postMessage); terug via window.postMessage(m,location.origin) */
 function h3Post(c){const C=CAB[cab];if(RT&&!RT.on)H3.end=1;h3Say({hs3d:'st',v,pos:RT?RT.pos:0,on:RT?RT.on:0,lvl,cab:{v:C.v,c:C.c,t:C.t,bd:!!C.bd},st:c.st,eb,sb,pp,vs,ack:!$('ack').disabled,tc:tc?{to:tc.to,ph:tc.ph,d:Math.max(0,tc.ph?tc.l:tc.d)}:null,tr:tr?{to:tr.to,d:Math.max(0,tr.d)}:null})} /* tc = spanningswissel (ph 0: nog d m, ph 1: in het spanningsloze stuk, nog d m), tr = overgang HCTS/HTC over d m */
 /* het beeld van dit scherm als plaatje naar een eigen webview (HS Godot zet het op het scherm in de cabine): in beeld {fps} (0 = uit), uit beeld {d: jpeg als data-URL} */
 let h3B=null,h3C=null;function h3Beeld(f){clearInterval(h3B);h3B=null;if(!(f>0)||!(window.ipc&&ipc.postMessage))return;if(!h3C){h3C=document.createElement('canvas');h3C.width=1024;h3C.height=768}
   const g=h3C.getContext('2d');h3B=setInterval(()=>{try{g.drawImage(cv,0,0,1024,768);ipc.postMessage(JSON.stringify({hs3d:'beeld',d:h3C.toDataURL('image/jpeg',.86)}))}catch(e){clearInterval(h3B)}},1000/Math.min(30,f))}
-function h3Start(m){const H=window.HS&&HS.net,l=H&&H.line(m.line);if(!l)return h3Say({hs3d:'err',why:'lijn'});if(v>=.5)return;
+function h3Start(m){const H=window.HS&&HS.net,rg=m.rang&&+m.rang.len>50?m.rang:null,l=rg?{id:'rang'}:H&&H.line(m.line);if(!l)return h3Say({hs3d:'err',why:'lijn'});if(v>=.5)return;
   if(m.train&&TRAINS[m.train]&&trn!=m.train){trn=m.train;$('trn').value=trn;if(set>TR().vmax)setSpd(TR().vmax)} /* niet bewaren: de gewone DMI houdt zijn eigen trein */
-  const r=rtBuild(l,m.dir==-1?-1:1),i=r.stops.findIndex(z=>z.id==m.from),j=r.stops.findIndex((z,k)=>k>i&&z.id==m.to);if(i<0||j<0)return h3Say({hs3d:'err',why:'route'});
+  /* rangeren (SH), bijvoorbeeld van een Technicentre naar een perron: geen lijn uit HS Net maar een stuk van rang.len meter met cabinesein 40 */
+  const r=rg?{l,rang:1,nm:{a:String(rg.van||''),b:String(rg.naar||'')},segs:[{a:0,b:+rg.len,v:40,e:'3',p:'htc'}],stops:[{pos:0,id:'a'},{pos:+rg.len,id:'b'}],pos:0,si:0,ni:1,dw:0,on:1}:rtBuild(l,m.dir==-1?-1:1);if(rg){m=Object.assign({},m,{from:'a',to:'b',lim:null})}const i=r.stops.findIndex(z=>z.id==m.from),j=r.stops.findIndex((z,k)=>k>i&&z.id==m.to);if(i<0||j<0)return h3Say({hs3d:'err',why:'route'});
   const p0=r.stops[i].pos,p1=r.stops[j].pos,nx=r.segs.find(g=>g.a>=p1-.5);
   r.segs=r.segs.filter(g=>g.b>p0+.5&&g.a<p1-.5).map(g=>({a:g.a-p0,b:g.b-p0,v:g.v,e:g.e,p:g.p}));r.stops=r.stops.slice(i,j+1).map(z=>({pos:z.pos-p0,id:z.id}));if(!r.segs.length)return h3Say({hs3d:'err',why:'route'});
   /* lagere snelheid over afbuigende wissels (wisselstraat bij vertrek en aankomst): spoorstukken op die plek opknippen */
