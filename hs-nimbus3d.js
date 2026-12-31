@@ -303,11 +303,11 @@ export function mount(el, opt) {
   async function enter(kind, n) {
     if (S.busy) return;
     if (!BIN) { S.busy = true; ui(); await new Promise((r2) => setTimeout(r2, 30));
-      try { BIN = await import("./hs-nimbus-binnen.js?v=20261231c"); BIN.addBinnen(t); } catch (e) { S.busy = false; BIN = null; ui(); return; } S.busy = false; }
+      try { BIN = await import("./hs-nimbus-binnen.js?v=20261231d"); BIN.addBinnen(t); } catch (e) { S.busy = false; BIN = null; ui(); return; } S.busy = false; }
     S.inside = kind; S.sel = n; S.spin = false; fly = null; G.rotation.z = 0; G.updateMatrixWorld(true);
     const car = t.userData.cars[n - 1], { NOSE } = DIM, end = n === 1 || n === COMP.length;
     let eye, look;
-    if (kind === "cab") { eye = new THREE.Vector3(7.3 + 1.66, 0, 1.25 + 1.6); look = new THREE.Vector3(-1, 0, -0.12); }
+    if (kind === "cab") { eye = t.getObjectByName("Rijtuig_1_Cabine").userData.eye.clone(); look = new THREE.Vector3(-1, 0, -0.12); }
     else { const xa = end ? NOSE + 2.4 : 2.4, ais = COMP[n - 1].k === 1 ? 0.27 : 0; eye = new THREE.Vector3(xa + 0.25, ais, 1.25 + 1.58); look = new THREE.Vector3(1, 0, -0.18); }
     const w = car.localToWorld(eye.clone()), d = car.localToWorld(eye.clone().add(look)).sub(w).normalize();
     cam.fov = 70; cam.near = 0.03; cam.updateProjectionMatrix(); cam.position.copy(w); ctl.target.copy(w).addScaledVector(d, 0.3);

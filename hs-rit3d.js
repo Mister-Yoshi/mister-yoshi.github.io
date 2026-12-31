@@ -14,7 +14,7 @@
    mount(el, {route, a, b, T}) -> {set({pos, pan, doors, dep, cam}), state()};  a/b = {id, name, n (sporen), sp (spoor van de trein), kop} */
 import * as THREE from "./lib/three/three.module.min.js";
 import { CSS3DRenderer, CSS3DObject } from "./lib/three/CSS3DRenderer.js";
-import { buildNimbus, setPan, setDoors } from "./hs-nimbus3d.js?v=20261231c";
+import { buildNimbus, setPan, setDoors } from "./hs-nimbus3d.js?v=20261231d";
 
 /* cabinesein HTC, zoals in de DMI (CAB) */
 export const CAB = [{ v: 40, c: "y", t: "" }, { v: 60, c: "y", t: "6" }, { v: 80, c: "y", t: "8" }, { v: 130, c: "y", t: "13" }, { v: 140, c: "g", t: "" }];

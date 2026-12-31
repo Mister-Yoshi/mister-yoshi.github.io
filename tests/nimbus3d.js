@@ -61,6 +61,14 @@ const NET = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.jso
       const c = h.object.material.map.image, a = c.getContext("2d").getImageData(Math.min(c.width - 1, Math.floor(h.uv.x * c.width)), Math.min(c.height - 1, Math.floor((1 - h.uv.y) * c.height)), 1, 1).data[3]; return a > 127 ? "Bekleding" : "voorruit"; };
     return { up: hit(new T.Vector3(0, 0, 1)), side: hit(new T.Vector3(0, 1, 0.2)), fwd: hit(cab.parent.parent.localToWorld(new T.Vector3(-1, 0, 0.12)).sub(cab.parent.parent.localToWorld(new T.Vector3(0, 0, 0)))) }; });
   ok(dak.up === "Bekleding" && dak.side === "Bekleding" && dak.fwd === "voorruit", "cabine: plafond en zijwand dicht, door de voorruit kijk je naar buiten (" + JSON.stringify(dak) + ")");
+  const lek = await p.evaluate(async () => { const T = await import("./lib/three/three.module.min.js"), m = window.HSNimbus3D.model, cab = m.getObjectByName("Rijtuig_1_Cabine"), car = m.getObjectByName("Rijtuig_1"), eye = cab.userData.eye, w0 = car.localToWorld(eye.clone());
+    let open = 0, ruit = 0; const zie = {};
+    for (let u = -1.4; u <= 1.4; u += 0.1) for (let v = -0.9; v <= 0.9; v += 0.06) { const d = car.localToWorld(eye.clone().add(new T.Vector3(-1, u, v))).sub(w0).normalize(), R = new T.Raycaster(w0, d, 0.05, 40);
+      const h = R.intersectObject(cab, true).filter((x) => { if (!/Bekleding/.test(x.object.name)) return true; const c = x.object.material.map.image; return c.getContext("2d").getImageData(Math.min(c.width - 1, Math.floor(x.uv.x * c.width)), Math.min(c.height - 1, Math.floor((1 - x.uv.y) * c.height)), 1, 1).data[3] > 127; })[0];
+      if (h) continue; if (v < -0.25) open++; else ruit++;
+      R.intersectObject(car, true).forEach((x) => { if (/Koppeling|Nis|Boegdeur/.test(x.object.name)) zie[x.object.name] = 1; }); }
+    return { open, ruit, zie: Object.keys(zie) }; });
+  ok(lek.open === 0 && lek.ruit > 60 && !lek.zie.length, "cabine is dicht onder de voorruit: koppeling, nis en boegdeuren niet te zien (" + JSON.stringify(lek) + ")");
   if (process.env.SHOTS) await p.locator("#n3d").screenshot({ path: "/tmp/n3d-cabine.png" });
   await p.click('#n3d [data-a="foto"]'); await p.waitForFunction(() => { const i = document.querySelector("#n3d .n3dlb img"); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 30000 }).catch(() => {});
   ok(await p.isVisible("#n3d .n3dlb img") && /nimbus-tgv-2\.jpg/.test(await p.getAttribute("#n3d .n3dlb img", "src")), "Foto: de foto van het interieur");
