@@ -18,7 +18,7 @@ import { maakSein, maakEtcsBord, maakBord, bordPlan, BEELD } from "./hs-seinen3d
 import { buildNimbus, setPan, setDoors } from "./hs-nimbus3d.js?v=20261231j";
 
 /* cabinesein HTC, zoals in de DMI (CAB) */
-export const CAB = [{ v: 40, c: "y", t: "" }, { v: 60, c: "y", t: "6" }, { v: 80, c: "y", t: "8" }, { v: 130, c: "y", t: "13" }, { v: 140, c: "g", t: "" }];
+export const CAB = [{ v: 40, c: "y", t: "" }, { v: 60, c: "y", t: "6" }, { v: 80, c: "y", t: "8" }, { v: 130, c: "y", t: "13" }, { v: 140, c: "g", t: "14" }, { v: 160, c: "g", t: "" }, { v: 200, c: "g", t: "20" }];
 export const cabFor = (s) => { let k = 0; CAB.forEach((c, i) => { if (c.v <= s && c.v >= CAB[k].v) k = i; }); return CAB[k]; };
 /* waar seinen staan: vertreksein, blokseinen om de ~1,6 km, inrijsein vóór het eindstation */
 export function signalPlan(L) {
@@ -171,7 +171,7 @@ export function mount(el, o) {
   /* HTC-lichtseinen (vorm naar een echt Belgisch lichtsein); op spoor met HCTS staat op die plek een ETCS-stopbord. In een emplacement staan ze tussen de sporen */
   const inYard = (x) => yards.some(([a, b]) => x >= a && x <= b), zetLangs = (g, x, d) => { g.position.set(x, latY(x) + (inYard(x) ? 2.3 : d), 0); g.rotation.z = yawOf(latY, x); sc.add(g); return g; };
   const SIG = signalPlan(L).map((s) => { s.hcts = segAt(s.x + 1).p === "hcts"; s.g = zetLangs(s.hcts ? maakEtcsBord({ n: s.n.replace("A", "H ") }) : maakSein({ n: s.n, smal: inYard(s.x) }), s.x, 3.0); s.a = ""; s.t = null; return s; });
-  function aspect(s, a, t) { if (s.a === a && s.t === t) return; s.a = a; s.t = t; if (!s.hcts) s.g.zet(a === "r" ? BEELD.stop : a === "g" ? BEELD["140"] : t ? { l: ["y"], c: t } : BEELD["40"]); }
+  function aspect(s, a, t) { if (s.a === a && s.t === t) return; s.a = a; s.t = t; if (!s.hcts) s.g.zet(a === "r" ? BEELD.stop : a === "g" ? (t ? { l: ["g"], c: t } : BEELD["140"]) : t ? { l: ["y"], c: t } : BEELD["40"]); }
   if (BORDER) for (let x = BORDER + 250, k = 1; x < X1; x += 500, k++) zetLangs(maakEtcsBord({ n: "H " + String(k).padStart(3, "0") }), x, 3.0);
   /* borden langs de baan: snelheidsborden bij elke wijziging, bakens 250, 150 en 50 m voor een sein (een streep per 50 m), kilometer- en hectometerpalen */
   const sx = SIG.map((s) => s.x), BRD = bordPlan(segs, sx, L, o.vmax || 450).map((u) => ({ x: u.x, s: u.s, t: u.t, plaat: u.plaat || "" }));

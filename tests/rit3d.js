@@ -30,11 +30,11 @@ A.sp = 16; B.sp = 22; { const l = N.ln.find((x) => x.id === "L1"); l.stops.find(
   const Y = s.world.yard; ok(Y.a.n === 16 && Y.a.sp === 8 && Y.a.kop && Y.b.n === 22 && Y.b.sp === 10 && !Y.b.kop, "sporen uit HS Net: Centraal 16 (kopstation), vertrek spoor 8; Airport 22, aankomst spoor 10");
   ok(Math.abs(s.world.y - Y.a.y) < 0.01 && Math.abs(Y.a.y) < 0.3 && Math.abs(Y.b.y) > 3, "spoor 8 ligt in het verlengde van het doorgaande spoor (rechtdoor); spoor 10 in Airport ligt " + Y.b.y.toFixed(1) + " m opzij (via de wissels)");
   ok(s.route.segs[0].v === 160 && s.route.segs[s.route.segs.length - 1].v === 80, "rechtdoor 160 km/h, over de afbuigende wissels naar spoor 10 80 km/h");
-  const lay = await p.evaluate(async () => { const m = await import("./hs-rit3d.js?v=20261231a"); const T = m.layout(1342, { n: 16, sp: 3 }, { n: 22, sp: 10 }); return { sw: T.A.sw, y: T.A.y, len: T.A.len }; });
+  const lay = await p.evaluate(async () => { const m = await import("./hs-rit3d.js?v=20261231b"); const T = m.layout(1342, { n: 16, sp: 3 }, { n: 22, sp: 10 }); return { sw: T.A.sw, y: T.A.y, len: T.A.len }; });
   ok(lay.sw && Math.abs(lay.y) > 20 && lay.len >= 200, "vertrek van spoor 3 zou wel over de wissels gaan (" + lay.y.toFixed(1) + " m opzij, wisselstraat " + lay.len.toFixed(0) + " m)");
   ok(s.world.tracks > 2000, "emplacementen met alle sporen getekend (" + s.world.tracks + " railstukken)");
   ok(s.route.next && s.route.next.p === "htc" && s.route.next.e === "3" && s.route.next.len > 900, "daarna (HSL naar Adlersbrunn): eerst nog een stuk HTC onder 3 kV, de grens ligt pas daarna");
-  ok(s.dmi && s.dmi.lvl === "HTC" && s.dmi.cab.v === 140 && s.dmi.cab.c === "g", "de echte DMI rijdt onder HTC, cabinesein 140 (groen)");
+  ok(s.dmi && s.dmi.lvl === "HTC" && s.dmi.cab.v === 160 && s.dmi.cab.c === "g", "de echte DMI rijdt onder HTC, cabinesein 160 (groen)");
   ok(await p.frameLocator("#dmi").locator("body.hs3d #c").count() === 1, "DMI in het iframe toont alleen het cabinescherm");
   ok(Math.abs(s.world.TL - 202) < 0.6, "trein: het Nimbus-stel van 202 m");
   const sg = s.world.signals; ok(sg.length >= 2 && sg[0].k === "dep" && sg[0].a === "r", "vertreksein " + sg[0].n + " staat op rood zolang er wordt ingestapt");
