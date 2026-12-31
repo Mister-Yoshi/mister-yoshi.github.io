@@ -623,7 +623,7 @@ setInterval(()=>{const t=$('tv');if(t)t.textContent=Math.round(set)+' km/h';rail
 /* ---- HS 3D-rit (hs_rit3d.html, ?hs3d=1): de DMI zit in een iframe en praat via postMessage met de 3D-wereld ----
    In: start {line, dir, from, to, train, lang, lim: [{a, b, v}] = lagere snelheid over wissels}, lv (hendel -1..1), hold (vertrek nog niet vrij), ack, lang.
    Uit: ready, err, route {segs, stops, next, train} en elk beeld st {v, pos, on, lvl, cab, st, eb, sb, pp, vs, ack}. Alleen met de eigen pagina (zelfde origin). */
-function h3Say(m){try{if(parent!==window)parent.postMessage(m,location.origin)}catch(e){}}
+function h3Say(m){try{if(parent!==window)parent.postMessage(m,location.origin)}catch(e){}try{if(window.ipc&&ipc.postMessage)ipc.postMessage(JSON.stringify(m))}catch(e){}} /* ook naar een eigen webview (HS Godot, add-on Godot WRY: window.ipc.postMessage); terug via window.postMessage(m,location.origin) */
 function h3Post(c){const C=CAB[cab];if(RT&&!RT.on)H3.end=1;h3Say({hs3d:'st',v,pos:RT?RT.pos:0,on:RT?RT.on:0,lvl,cab:{v:C.v,c:C.c,t:C.t,bd:!!C.bd},st:c.st,eb,sb,pp,vs,ack:!$('ack').disabled})}
 function h3Start(m){const H=window.HS&&HS.net,l=H&&H.line(m.line);if(!l)return h3Say({hs3d:'err',why:'lijn'});if(v>=.5)return;
   if(m.train&&TRAINS[m.train]&&trn!=m.train){trn=m.train;$('trn').value=trn;if(set>TR().vmax)setSpd(TR().vmax)} /* niet bewaren: de gewone DMI houdt zijn eigen trein */
