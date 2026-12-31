@@ -20,5 +20,5 @@ Haal een punt weg als het af is. Zet nieuwe losse eindjes en ideeën erbij.
 - **Nummerplan** voor treinnummers (vaste reeksen per soort trein).
 
 - Horloge gekoppeld (stap 2): de planning op het horloge (volgende rit, aanmeldstation, pauzes, overstappen volgens planning).
-- **3D-modellen van de rest van de vloot** voor Godot (in code, net als de Nimbus): eerst kiezen welke trein, dan een mockup. TGV Réseau en Duplex krijgen ook de Scharfenbergkoppeling achter boegdeuren (zoals de Nimbus).
+- **3D-treinen, vervolg**: locomotieven (HLE 18, Vectron, TRAXX) met rijtuigen (ICRm, DD-AR, M6); toilet van binnen; andere treinen in de HS 3D-rit laten rijden.
 - **HS 3D-rit, vervolg**: HTC-seinen in Infrabel-vorm (eerst foto's bekijken, dan een mockup); verder rijden over de grens de HSL op (HCTS, BD); geluid van de trein; andere ritten en treinen; omroep op het perron.

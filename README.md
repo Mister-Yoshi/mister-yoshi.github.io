@@ -991,6 +991,15 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 - **Cabine:** `EYE` = ogen van de machinist, `ruit()` = voorruit, één vloeiende vorm vanaf dat punt.
 - Knoppen: Draaien, Stroomafnemers, Deuren, Koppeling, Binnenkijken, Cabine, Foto, Volledig scherm. three.js r160 staat in `lib/three/`. Test `tests/nimbus3d.js` (alleen lokaal): onder meer beide zijwanden dicht, 508 stoelen en geen doorkijk naar de koppeling.
 
+## HS-treinen in 3D (alle treinen in HS Materieel)
+
+Naast de Nimbus staan de andere 13 treinen in 3D in [HS Materieel](hs_materieel.html): TGV Réseau, TGV Duplex, ICNG 5 en 8, ICMm, MR08, MR80, SLT, SNG, FLIRT, GTW 2/6 en 2/8 en WINK. Draaien, deuren, stroomafnemer, binnenkijken per bak (Duplex: boven en beneden), cabine; TGV's ook de Scharfenbergkoppeling achter de neusdeuren.
+
+- Lengte, draaistellen en zitplaatsen naar de echte trein (`SPEC` in `hs-treinen3d.js`); de rijafstand van de stoelen wordt zo berekend dat het aantal plaatsen precies uitkomt. Voor de SNG is geen aantal ingevuld.
+- Kleuren van stoelen, vloer en lessenaar naar foto's van de echte trein; buitenkant in HS-kleuren zonder merken. Neus, plek van deuren en indeling per bak zijn een eigen versie.
+- Een trein toevoegen: regel in `SPEC`, kop in `KOP`, stijl in `STIJL`, en in `tests/export-trein.js` bij `DOEL`.
+- `.glb` voor Godot: `hs_3dexport.html?trein=mr08`.
+
 ## HS 3D-export (Nimbus TGV voor Godot)
 - `hs_3dexport.html` + `hs-3dexport.js` maakt van hetzelfde model een **.glb** met `GLTFExporter`: hele stel, één rijtuig of een draaistel, met of zonder interieur en animaties.
 - Meters, Y omhoog, lengte langs X, bovenkant rails op 0, neus van rijtuig 1 op x = 0. Een los rijtuig loopt van 0 tot zijn lengte.

@@ -45,19 +45,20 @@ td.mono{text-align:right}
 </style></head>
 <body>
 <header class="top">
-  <a class="bk" href="hs_materieel.html#nimbus" aria-label="Terug naar HS Materieel">‹</a>
+  <a class="bk" id="terug" href="hs_materieel.html#nimbus" aria-label="Terug naar HS Materieel">‹</a>
   <svg viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg>
-  <h1><span class="nl">HS 3D-export</span><span class="fr">Export 3D CFH</span><small><span class="nl">De Nimbus TGV als 3D-bestand</span><span class="fr">Le Nimbus TGV en fichier 3D</span></small></h1>
+  <h1><span class="nl">HS 3D-export</span><span class="fr">Export 3D CFH</span><small><span class="nl">HS-treinen als 3D-bestand</span><span class="fr">Les trains CFH en fichier 3D</span></small></h1>
   <span class="sp"></span>
   <div class="lng"><button type="button" id="bnl">NL</button><button type="button" id="bfr">FR</button></div>
 </header>
 <main>
   <section class="card">
-    <h2><span class="nl">Nimbus TGV voor Godot</span><span class="fr">Nimbus TGV pour Godot</span></h2>
+    <h2><span id="tn">Nimbus TGV</span> <span class="nl">voor Godot</span><span class="fr">pour Godot</span></h2>
     <div class="stripe" aria-hidden="true"><i style="background:#ff4136"></i><i style="background:#4d7cff"></i><i style="background:#a5a8ab"></i></div>
     <p><span class="nl">Hetzelfde 3D-model als in HS Materieel, als .glb-bestand (glTF). Sleep het in Godot of Blender en het staat er, met interieur, cabine en bewegende deuren en stroomafnemers.</span><span class="fr">Le même modèle 3D que dans Matériel CFH, en fichier .glb (glTF). Glissez-le dans Godot ou Blender : il y est, avec l’intérieur, la cabine et les portes et pantographes animés.</span></p>
+    <div class="opt"><label style="cursor:default"><span><span class="nl">Trein</span><span class="fr">Train</span></span><select id="tr" aria-label="Trein"><option value="nimbus">Nimbus TGV</option></select></label></div>
     <div class="opt" role="radiogroup" aria-label="Wat">
-      <label><input type="radio" name="wat" value="stel" checked><span><span class="nl">Hele stel (8 rijtuigen, 202 m)</span><span class="fr">Rame entière (8 voitures, 202 m)</span></span></label>
+      <label><input type="radio" name="wat" value="stel" checked><span><span class="nl" id="sn">Hele stel (8 rijtuigen, 202 m)</span><span class="fr" id="sf">Rame entière (8 voitures, 202 m)</span></span></label>
       <label><input type="radio" name="wat" value="rijtuig"><span><span class="nl">Eén rijtuig</span><span class="fr">Une voiture</span></span><select id="nr" aria-label="Rijtuig"></select></label>
       <label><input type="radio" name="wat" value="draaistel"><span><span class="nl">Los draaistel</span><span class="fr">Bogie seul</span></span></label>
     </div>
@@ -74,10 +75,12 @@ td.mono{text-align:right}
     <ul>
       <li><span class="nl">Maten in meters, Y omhoog, de trein ligt langs de X-as.</span><span class="fr">Dimensions en mètres, Y vers le haut, le train est orienté selon l’axe X.</span></li>
       <li><span class="nl">Nulpunt op de spoorstaaf: de bovenkant van de rails is hoogte 0. De neus van rijtuig 1 staat op x = 0.</span><span class="fr">Origine sur le rail : le dessus des rails est à la hauteur 0. Le nez de la voiture 1 est en x = 0.</span></li>
-      <li><span class="nl">Animaties <code>Deuren_open</code>, <code>Personeelsdeur_open</code> en <code>Stroomafnemer_op</code>; achteruit afspelen = dicht en neer.</span><span class="fr">Animations <code>Deuren_open</code>, <code>Personeelsdeur_open</code> et <code>Stroomafnemer_op</code> ; en sens inverse = fermer et baisser.</span></li>
-      <li><span class="nl">Scharfenbergkoppeling Type 10 achter twee boegdeuren in elke neus: animatie <code>Koppeling_uit</code> (deuren schuiven in de neus, koppeling uit), knop <code>Rijtuig_1_Cabine_Koppelknop</code> in de cabine. Twee gekoppelde stellen: de neuzen staan <span class="mono" id="kaf"></span> m uit elkaar, het tweede stel 180° gedraaid.</span><span class="fr">Attelage Scharfenberg type 10 derrière deux portes frontales dans chaque nez : animation <code>Koppeling_uit</code> (portes rentrées dans le nez, attelage sorti), bouton <code>Rijtuig_1_Cabine_Koppelknop</code> en cabine. Deux rames attelées : les nez sont à <span class="mono" id="kaf2"></span> m l’un de l’autre, la seconde rame tournée de 180°.</span></li>
-      <li><span class="nl">Onderdelen met een naam: <code>Rijtuig_4</code>, <code>Rijtuig_4_Deur_1L</code> (<code>_A</code>, <code>_B</code>), <code>Stroomafnemer_1</code>, <code>Draaistel_1</code>, <code>Rijtuig_1_Cabine_Hendel</code>, <code>Rijtuig_4_Interieur_Stoel_12A</code>.</span><span class="fr">Éléments nommés : <code>Rijtuig_4</code>, <code>Rijtuig_4_Deur_1L</code> (<code>_A</code>, <code>_B</code>), <code>Stroomafnemer_1</code>, <code>Draaistel_1</code>, <code>Rijtuig_1_Cabine_Hendel</code>.</span></li>
-      <li><span class="nl">De schermen (DMI, OBIS) zijn plaatjes. Zet in Godot een SubViewport op <code>Rijtuig_1_Cabine_DMI_Beeld</code> voor een echt scherm.</span><span class="fr">Les écrans (DMI, OBIS) sont des images. Dans Godot, placez un SubViewport sur <code>Rijtuig_1_Cabine_DMI_Beeld</code> pour un vrai écran.</span></li>
+      <li data-nim><span class="nl">Animaties <code>Deuren_open</code>, <code>Personeelsdeur_open</code> en <code>Stroomafnemer_op</code>; achteruit afspelen = dicht en neer.</span><span class="fr">Animations <code>Deuren_open</code>, <code>Personeelsdeur_open</code> et <code>Stroomafnemer_op</code> ; en sens inverse = fermer et baisser.</span></li>
+      <li data-nim><span class="nl">Scharfenbergkoppeling Type 10 achter twee boegdeuren in elke neus: animatie <code>Koppeling_uit</code> (deuren schuiven in de neus, koppeling uit), knop <code>Rijtuig_1_Cabine_Koppelknop</code> in de cabine. Twee gekoppelde stellen: de neuzen staan <span class="mono" id="kaf"></span> m uit elkaar, het tweede stel 180° gedraaid.</span><span class="fr">Attelage Scharfenberg type 10 derrière deux portes frontales dans chaque nez : animation <code>Koppeling_uit</code> (portes rentrées dans le nez, attelage sorti), bouton <code>Rijtuig_1_Cabine_Koppelknop</code> en cabine. Deux rames attelées : les nez sont à <span class="mono" id="kaf2"></span> m l’un de l’autre, la seconde rame tournée de 180°.</span></li>
+      <li data-rest hidden><span class="nl">Animaties <code>Deuren_open</code>, <code>Stroomafnemer_op</code> (met bovenleiding) en <code>Koppeling_uit</code> (TGV’s); achteruit afspelen = dicht en neer.</span><span class="fr">Animations <code>Deuren_open</code>, <code>Stroomafnemer_op</code> (avec pantographe) et <code>Koppeling_uit</code> (TGV) ; en sens inverse = fermer et baisser.</span></li>
+      <li data-rest hidden><span class="nl">Onderdelen met een naam: <code>Rijtuig_1</code>, <code>Rijtuig_1_Deur_L1_A</code>, <code>Rijtuig_1_Cabine</code>, <code>Rijtuig_1_Scherm_DMI</code>, <code>Rijtuig_1_Tractie_rem</code>, <code>Stroomafnemer_2</code>, <code>Draaistel_1</code>. Zet in Godot een SubViewport op <code>Rijtuig_1_Scherm_DMI</code> voor een echte DMI.</span><span class="fr">Éléments nommés : <code>Rijtuig_1</code>, <code>Rijtuig_1_Deur_L1_A</code>, <code>Rijtuig_1_Cabine</code>, <code>Rijtuig_1_Scherm_DMI</code>, <code>Rijtuig_1_Tractie_rem</code>, <code>Stroomafnemer_2</code>, <code>Draaistel_1</code>. Dans Godot, placez un SubViewport sur <code>Rijtuig_1_Scherm_DMI</code> pour un vrai DMI.</span></li>
+      <li data-nim><span class="nl">Onderdelen met een naam: <code>Rijtuig_4</code>, <code>Rijtuig_4_Deur_1L</code> (<code>_A</code>, <code>_B</code>), <code>Stroomafnemer_1</code>, <code>Draaistel_1</code>, <code>Rijtuig_1_Cabine_Hendel</code>, <code>Rijtuig_4_Interieur_Stoel_12A</code>.</span><span class="fr">Éléments nommés : <code>Rijtuig_4</code>, <code>Rijtuig_4_Deur_1L</code> (<code>_A</code>, <code>_B</code>), <code>Stroomafnemer_1</code>, <code>Draaistel_1</code>, <code>Rijtuig_1_Cabine_Hendel</code>.</span></li>
+      <li data-nim><span class="nl">De schermen (DMI, OBIS) zijn plaatjes. Zet in Godot een SubViewport op <code>Rijtuig_1_Cabine_DMI_Beeld</code> voor een echt scherm.</span><span class="fr">Les écrans (DMI, OBIS) sont des images. Dans Godot, placez un SubViewport sur <code>Rijtuig_1_Cabine_DMI_Beeld</code> pour un vrai écran.</span></li>
       <li><span class="nl">Een los rijtuig loopt van x = 0 tot zijn lengte, in de rijrichting van het stel. Zet ze achter elkaar met de tabel hieronder.</span><span class="fr">Une voiture seule va de x = 0 à sa longueur, dans le sens de la rame. Alignez-les avec le tableau ci-dessous.</span></li>
     </ul>
   </section>
@@ -99,12 +102,20 @@ window.HS3DLang=F;
 </script>
 <script type="module">
 import { maak, indeling } from "./hs-3dexport.js?v=20261231j";
+import { maakTrein, lijst, indelingTrein } from "./hs-3dexport-trein.js?v=20261231a";
 const $ = (i) => document.getElementById(i), fr = () => window.HS3DLang && window.HS3DLang();
 const T = (nl, f) => '<span class="nl">' + nl + '</span><span class="fr">' + (f == null ? nl : f) + "</span>";
 const ind = indeling(), mb = (b) => (b / 1048576).toLocaleString(fr() ? "fr-BE" : "nl-NL", { maximumFractionDigits: 1 }) + " MB";
 $("kaf").textContent = ind.koppelafstand.toLocaleString("nl-NL"); $("kaf2").textContent = ind.koppelafstand.toLocaleString("fr-BE");
-$("nr").innerHTML = ind.rijtuigen.map((r) => '<option value="' + r.nr + '">' + r.nr + "</option>").join("");
-$("tb").innerHTML = ind.rijtuigen.map((r) => "<tr><td>" + r.nr + "</td><td>" + (r.klasse === 1 ? T("1e klas", "1re classe") : T("2e klas", "2e classe")) + '</td><td class="mono">' + r.x.toFixed(2) + '</td><td class="mono">' + r.lengte.toFixed(2) + "</td></tr>").join("");
+/* de Nimbus heeft een eigen model en eigen onderdelen; alle andere treinen komen uit hs-treinen3d.js */
+$("tr").insertAdjacentHTML("beforeend", lijst().map((t) => '<option value="' + t.k + '">' + t.n + "</option>").join(""));
+const nim = () => $("tr").value === "nimbus";
+function kies() { const k = $("tr").value, r = nim() ? ind.rijtuigen : indelingTrein(k), t = lijst().find((q) => q.k === k), m = nim() ? 202 : Math.round(t.lengte), w = nim() ? ["rijtuigen", "voitures"] : ["bakken", "caisses"];
+  $("tn").textContent = $("tr").selectedOptions[0].textContent; $("terug").href = "hs_materieel.html#" + k; $("sn").textContent = "Hele stel (" + r.length + " " + w[0] + ", " + m + " m)"; $("sf").textContent = "Rame entière (" + r.length + " " + w[1] + ", " + m + " m)";
+  document.querySelectorAll("[data-nim]").forEach((e) => { e.hidden = !nim(); }); document.querySelectorAll("[data-rest]").forEach((e) => { e.hidden = nim(); });
+  $("nr").innerHTML = r.map((q) => '<option value="' + q.nr + '">' + q.nr + "</option>").join("");
+  $("tb").innerHTML = r.map((q) => "<tr><td>" + q.nr + "</td><td>" + (q.klasse ? q.klasse === 1 ? T("1e klas", "1re classe") : T("2e klas", "2e classe") : "–") + '</td><td class="mono">' + q.x.toFixed(2) + '</td><td class="mono">' + q.lengte.toFixed(2) + "</td></tr>").join(""); }
+{ const k = new URLSearchParams(location.search).get("trein"); if (k && [...$("tr").options].some((q) => q.value === k)) $("tr").value = k; } $("tr").addEventListener("change", kies); kies();
 $("nr").addEventListener("change", () => { document.querySelector('input[name=wat][value=rijtuig]').checked = true; });
 let url = null;
 $("go").disabled = false;
@@ -113,7 +124,7 @@ $("go").addEventListener("click", async () => {
   $("go").disabled = true; $("res").style.display = "none"; $("st").innerHTML = T("Model wordt gebouwd en ingepakt…", "Construction et emballage du modèle…");
   await new Promise((r) => setTimeout(r, 30));
   try {
-    const r = await maak({ wat, nr: +$("nr").value, binnen: $("bin").checked, anim: $("ani").checked });
+    const r = await (nim() ? maak : maakTrein)({ trein: $("tr").value, wat, nr: +$("nr").value, binnen: $("bin").checked, anim: $("ani").checked });
     if (url) URL.revokeObjectURL(url);
     url = URL.createObjectURL(new Blob([r.data], { type: "model/gltf-binary" }));
     const a = document.createElement("a"); a.href = url; a.download = r.naam; document.body.appendChild(a); a.click(); a.remove();

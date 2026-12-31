@@ -1,0 +1,31 @@
+// HS 3D-export voor alle treinen behalve de Nimbus (hs-3dexport-trein.js, hs-treinen3d.js). Geen WebGL nodig, draait ook op GitHub.
+// node tests/export-trein.js [trein,trein]
+const http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright");
+const ROOT = path.join(__dirname, "..");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml" };
+const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html");
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r); });
+let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
+const glb = (b) => JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12)));
+/* echte lengte (m), zitplaatsen (1e, 2e met klapstoelen), deuren per kant, draaistellen, stroomafnemers */
+const DOEL = { tgvr: [200.2, 120, 257, 8, 13, 2], tgvd: [200.2, 182, 328, 8, 13, 2], icng: [110, 35, 221, 10, 6, 1], icng8: [165, 55, 362, 16, 9, 2], icmm: [80.6, 35, 163, 6, 6, 1], mr08: [79.9, 32, 248, 6, 6, 1], mr80: [75.8, 32, 222, 6, 6, 1], slt: [69.4, 40, 192, 8, 5, 1], sng: [75.8, null, null, 8, 5, 1], flirt: [63.2, 32, 126, 6, 4, 1], gtw26: [40.9, 16, 99, 2, 3, 0], gtw28: [55.9, 16, 162, 3, 4, 0], wink: [55.5, 16, 135, 4, 4, 1] };
+(async () => {
+  await new Promise((res) => srv.listen(0, res)); const base = "http://127.0.0.1:" + srv.address().port + "/", o = {}; if (process.env.CHROME) o.executablePath = process.env.CHROME;
+  const browser = await chromium.launch(o), ctx = await browser.newContext({ acceptDownloads: true }); await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }));
+  const p = await ctx.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
+  await p.goto(base + "hs_3dexport.html?trein=mr08"); await p.waitForFunction(() => !document.getElementById("go").disabled, null, { timeout: 60000 });
+  ok(await p.$eval("#tr", (s) => s.value) === "mr08" && /MR08/.test(await p.innerText("h2")), "?trein=mr08 kiest de MR08");
+  ok(await p.$$eval("#tr option", (l) => l.length) === 14, "14 treinen in de lijst (13 en de Nimbus)");
+  const get = async () => { const [d] = await Promise.all([p.waitForEvent("download", { timeout: 240000 }), p.click("#go")]); return { name: d.suggestedFilename(), buf: fs.readFileSync(await d.path()), info: await p.evaluate(() => window.HS3DExport.last) }; };
+  const keus = (process.argv[2] || Object.keys(DOEL).join(",")).split(",");
+  for (const k of keus) { const [len, k1, k2, deur, bg, pan] = DOEL[k]; await p.selectOption("#tr", k); const rows = await p.$$eval("#tb tr", (t) => t.map((r) => [...r.cells].map((c) => c.innerText.trim()))), eind = +rows[rows.length - 1][2] + +rows[rows.length - 1][3]; const d = await get(); if (process.env.DUMP) fs.writeFileSync(process.env.DUMP + k + ".glb", d.buf); const g = glb(d.buf), N = g.nodes.map((x) => x.name || ""), an = (g.animations || []).map((a) => a.name), mb = d.buf.length / 1048576;
+    const fout = []; const eis = (c, t) => { if (!c) fout.push(t); };
+    eis(d.name === "hs-" + k + ".glb" && d.buf.toString("ascii", 0, 4) === "glTF", "bestand"); eis(Math.abs(eind - len) < 1, "lengte " + eind.toFixed(1)); eis(k1 == null || (d.info.plaatsen[0] === k1 && d.info.plaatsen[1] === k2), "plaatsen " + d.info.plaatsen); const bladen = N.filter((x) => /^Rijtuig_\d+_Deur_[LR]\d+_[AB]$/.test(x)); eis(bladen.length === deur * 4, "deurbladen " + bladen.length); eis(N.filter((x) => /^Draaistel_\d+$/.test(x)).length === bg, "draaistellen"); eis(N.filter((x) => /^Stroomafnemer_\d+$/.test(x)).length === pan, "stroomafnemers");
+    eis(N.includes("Rijtuig_1_Cabine") && N.includes("Rijtuig_" + rows.length + "_Cabine") && N.includes("Rijtuig_1_Scherm_DMI") && N.includes("Rijtuig_1_Tractie_rem"), "cabine"); eis(an.includes("Deuren_open") && an.includes("Stroomafnemer_op") === pan > 0 && an.includes("Koppeling_uit") === /^tgv/.test(k), "animaties " + an);
+    eis(g.animations.find((a) => a.name === "Deuren_open").channels.length === bladen.length, "deuranimatie"); const stoel = N.filter((x) => /_Stoelen_\d_.*_\d+$/.test(x)).length; eis(stoel > 0, "stoelen los"); eis(mb < 90, "te groot"); eis(!JSON.stringify(g.nodes).includes("extras"), "extras");
+    const bad = g.accessors.filter((a) => a.min && a.max && [...a.min, ...a.max].some((v) => v == null || !isFinite(v))).length; eis(!bad, "ongeldige getallen (" + bad + ")"); ok(!fout.length, k + ": " + eind.toFixed(1) + " m, " + d.info.plaatsen.join("+") + " plaatsen, " + mb.toFixed(1) + " MB, " + Math.round(d.info.driehoeken / 1000) + "k driehoeken" + (fout.length ? " – FOUT: " + fout.join("; ") : "")); }
+  if (!process.argv[2]) { await p.selectOption("#tr", "icmm"); await p.check("input[value=rijtuig]"); await p.selectOption("#nr", "1"); await p.check("input[value=rijtuig]"); let d = await get(), N = glb(d.buf).nodes.map((x) => x.name); ok(d.name === "hs-icmm-bak-1.glb" && N.includes("Rijtuig_1") && !N.includes("Rijtuig_2"), "één bak apart"); await p.uncheck("#bin"); d = await get(); N = glb(d.buf).nodes.map((x) => x.name); ok(d.name === "hs-icmm-bak-1-buiten.glb" && !N.some((x) => /_Interieur|_Cabine$/.test(x)), "zonder interieur en cabine");
+    await p.selectOption("#tr", "nimbus"); ok(/8 rijtuigen/.test(await p.innerText("main")) && (await p.$$eval("#tb tr", (t) => t.length)) === 8 && !(await p.innerText("main")).includes("Rijtuig_1_Scherm_DMI"), "Nimbus kiezen toont weer de Nimbus-gegevens"); }
+  ok(!errs.length, "geen fouten in de console" + (errs.length ? ": " + errs[0].slice(0, 200) : "")); await browser.close(); srv.close(); console.log(n - fails + "/" + n); process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

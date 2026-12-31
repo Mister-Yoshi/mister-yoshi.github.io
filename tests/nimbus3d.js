@@ -16,8 +16,8 @@ const NET = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.jso
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url(); if (!/fonts\.g/.test(u)) OUT.push(u); r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/hsnet/.test(u) ? { ok: true, net: NET.net || NET } : { ok: true }) }); });
   const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await p.goto(base + "hs_materieel.html?n3dtest=1#icng"); await p.waitForTimeout(600);
-  ok(await p.locator("#n3d, #n3dp").count() === 0, "andere treinen: geen 3D");
-  await p.goto(base + "hs_materieel.html?n3dtest=1#nimbus"); await p.waitForSelector("#n3d");
+  ok(await p.locator("#n3d, #n3dp").count() === 0, "andere treinen: niet de Nimbus-viewer");
+  await p.goto("about:blank"); await p.goto(base + "hs_materieel.html?n3dtest=1#nimbus"); await p.waitForSelector("#n3d");
   ok(await p.evaluate(() => !window.HSNimbus3D), "3D laadt pas als het in beeld komt");
   await p.locator("#n3d").scrollIntoViewIfNeeded();
   await p.waitForFunction(() => window.HSNimbus3D && window.HSNimbus3D.state().ready && window.HSNimbus3D.state().frames > 3, null, { timeout: 90000 });

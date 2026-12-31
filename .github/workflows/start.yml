@@ -302,6 +302,9 @@ jobs:
       - name: 3D-export Nimbus TGV (.glb voor Godot)
         if: ${{ !cancelled() }}
         run: node tests/export3d.js
+      - name: 3D-export van de andere treinen
+        if: ${{ !cancelled() }}
+        run: node tests/export-trein.js
       - name: Treinstatistieken (dashboard, vertrekbord, km)
         if: ${{ !cancelled() }}
         run: node tests/treinstats.js
