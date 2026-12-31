@@ -1000,6 +1000,7 @@ Naast de Nimbus staan de andere 13 treinen in 3D in [HS Materieel](hs_materieel.
 
 - Lengte, draaistellen en zitplaatsen naar de echte trein (`SPEC` in `hs-treinen3d.js`); de rijafstand van de stoelen wordt zo berekend dat het aantal plaatsen precies uitkomt. Voor de SNG is geen aantal ingevuld.
 - Kleuren van stoelen, vloer en lessenaar naar foto's van de echte trein; buitenkant in HS-kleuren zonder merken. Neus, plek van deuren en indeling per bak zijn een eigen versie.
+- Waterdicht: `tests/trein3d.js` schiet vanuit de cabine en de eerste vier bakken (Duplex: beide dekken) 500 stralen rondom; raakt er één niets, dan zit er een gat en faalt de test. Dagkanten steken daarom altijd iets voorbij de binnenlijst.
 - Een trein toevoegen: regel in `SPEC`, kop in `KOP`, stijl in `STIJL`, en in `tests/export-trein.js` bij `DOEL`.
 - `.glb` voor Godot: `hs_3dexport.html?trein=mr08`.
 
