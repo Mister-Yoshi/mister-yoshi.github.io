@@ -111,21 +111,25 @@ test("afkoppelen/koppelen: tak vanaf het splitsstation, samen rijden op het geme
   eq([v1.stops[0].dep, v1.stops[1].dep], [m1.stops[0].dep, m1.stops[1].dep], "zelfde tijden tot C");
   ok(m1.stops[2].dep - m1.stops[2].arr >= 4, "splitsen kost 4 min in C");
   eq(v1.stops[2].dep, m1.stops[2].dep + 1, "tak vertrekt 1 min na het hoofddeel");
-  eq(v1.nr, String(+m1.nr + 100), "tak heeft eigen treinnummer");
+  eq(v1.nr, m1.nr, "tak rijdt onder het nummer van de hoofdtrein");
+  eq(v1.stops.map((x, j) => N.intNr(v1, j)), [m1.nr, m1.nr, m1.nr + "B", m1.nr + "B"], "intern: gekoppeld het hoofdnummer, los met een B");
+  eq(m1.stops.map((x, j) => N.intNr(m1, j)), m1.stops.map(() => m1.nr), "hoofdtrein houdt overal zijn nummer");
+  eq(N.wingParts(m1).map((p) => [p.tr.nr, p.at, p.tr.stops[p.tr.stops.length - 1].s]), [[m1.nr, "C", "E"]], "delen van de hoofdtrein");
   const m2 = M.find((t) => t.dir === -1), v2 = V.find((t) => t.dir === -1 && t.wingOf === m2.nr);
   eq(v2.stops.map((x) => x.s), ["E", "C", "B", "A"], "terug: van E naar C, daar koppelen");
+  eq([v2.nr].concat(v2.stops.map((x, j) => N.intNr(v2, j))), [m2.nr, m2.nr + "B", m2.nr, m2.nr, m2.nr], "terug: vanaf het koppelen weer het hoofdnummer"); eq(N.wingParts(m2).length, 1, "terug: één deel erbij");
   const jc = m2.stops.findIndex((x) => x.s === "C");
   ok(v2.stops[1].arr < m2.stops[jc].arr && v2.stops[1].dep === m2.stops[jc].dep, "komt eerder aan in C, vertrekt samen");
   const pl = N.plan("B", "E", new Date(NOW), { max: 4 }); ok(pl.some((j) => j.legs.length === 1 && j.legs[0].line.wing), "reisplanner: B naar E zonder overstap met de tak");
 });
 
-test("meer takken: tweede tak op hetzelfde splitsstation, eigen nummer, een minuut later", () => {
+test("meer takken: tweede tak op hetzelfde splitsstation, zelfde nummer, een minuut later", () => {
   setup({ extra: (n) => { n.st.push({ id: "F", n: "F", x: 80, y: -40 }); n.sp.push({ id: "6", a: "C", b: "F", t: "gew", v: 160 });
     const l = n.ln.find((x) => x.id === "SPR"); l.mt = "icng8"; l.mt2 = "icng"; l.vl = { at: "C", stops: [{ s: "E" }] }; l.vlx = [{ at: "C", stops: [{ s: "F" }], mt: "slt" }]; } });
   const W1 = N.line("SPR~v"), W2 = N.line("SPR~v2"); ok(W1 && W2, "twee tak-lijnen");
   eq(W2.stops.map((x) => x.s), ["A", "B", "C", "F"]); eq(W2.mt, "slt", "eigen materieel");
   const day = new Date(NOW), m1 = N.trips(W2.of, day).find((t) => t.dir === 1), v1 = N.trips(W1, day).find((t) => t.dir === 1 && t.wingOf === m1.nr), v2 = N.trips(W2, day).find((t) => t.dir === 1 && t.wingOf === m1.nr);
-  eq(v2.nr, String(+m1.nr + 200), "tweede tak: nummer + 200");
+  eq([v2.nr, v2.nri, v1.nri], [m1.nr, m1.nr + "C", m1.nr + "B"], "tweede tak: zelfde nummer, intern C");
   eq([v1.stops[2].dep - m1.stops[2].dep, v2.stops[2].dep - m1.stops[2].dep], [1, 2], "vertrekken na elkaar in C");
   const m2 = N.trips(W2.of, day).find((t) => t.dir === -1), w2 = N.trips(W2, day).find((t) => t.dir === -1 && t.wingOf === m2.nr);
   eq(w2.stops.map((x) => x.s), ["F", "C", "B", "A"], "terug: koppelen in C");

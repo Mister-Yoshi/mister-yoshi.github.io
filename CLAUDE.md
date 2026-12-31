@@ -13,7 +13,7 @@ Alles is statische HTML/JS (geen build-stap) plus één Cloudflare Worker. Gedee
 
 **Gedeelde basis**
 - `hs.js` / `hs.css`: hulpjes voor alle pagina's (`T()`, `esc()`, `ls()`, `HS.lang()`, taalkeuze, logo). `hs-de.js`: Duitse vertaallaag.
-- `hs-net.js`: de **rekenmotor** van het HS-net (stations, lijnen, dienstregeling, ritten, routes, storingen, concept-dienstregeling). Haalt het net bij de Worker. Ook meegebundeld in de Worker. `HS.net.fix(net)` = bouwfouten: getallen en tijden als tekst herstellen, de rest melden (`{fix, err}`); een nieuw veld in stations, spoor of lijnen daar toevoegen als het een getal of tijd is.
+- `hs-net.js`: de **rekenmotor** van het HS-net (stations, lijnen, dienstregeling, ritten, routes, storingen, concept-dienstregeling). Haalt het net bij de Worker. Ook meegebundeld in de Worker. `HS.net.fix(net)` = bouwfouten: getallen en tijden als tekst herstellen, de rest melden (`{fix, err}`); een nieuw veld in stations, spoor of lijnen daar toevoegen als het een getal of tijd is. **Takken** (vleugeltrein) rijden onder het nummer van de hoofdtrein; alleen intern heet het losse deel 1910B/C/D (`HS.net.intNr(tr, j)`, `HS.net.wingParts(tr)`). Zoek een rit dus nooit alleen op nummer.
 - `hs-impact.js`: gevolgen van een storing/werkzaamheid (borden, Insta-generator).
 - `sw.js`: service worker (eigen bestanden offline; live data nooit bewaard).
 

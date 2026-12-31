@@ -42,7 +42,7 @@
     if (NETP) return NETP;
     NETP = new Promise(function (res, rej) {
       if (window.HS && HS.net) return res();
-      var s = document.createElement("script"); s.src = "hs-net.js?v=20261231a"; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "hs-net.js?v=20261231b"; s.onload = res; s.onerror = rej; document.head.appendChild(s);
     }).then(function () { return HS.net.load(); });
     NETP.catch(function () { NETP = null; });
     return NETP;
@@ -674,7 +674,7 @@
         var e = ADD.pick, tr = e.trip, nx = tr.stops.slice(e.j + 1).filter(function (x) { return !x.ps; });
         h += '<p class="abmsg">' + esc(W("Uitstappen in:", "Descendre à :")) + ' <b>' + esc(HS.net.labT(e.line, e.nr, F())) + (e.line.cat === "HS" ? "" : ' ' + esc(e.nr)) + '</b> · ' + hm(e.pt) + '</p><div class="plch">' + nx.map(function (x, i) { return '<button type="button" data-off="' + i + '">' + esc(stName(x.s, F())) + ' · ' + hm(HS.net.ms(tr, x.arr)) + '</button>'; }).join("") + '<button type="button" data-unpick="1">' + esc(W("Andere rit", "Autre train")) + '</button></div>';
       } else if (ADD.st && !stFind(ADD.st)) h += '<p class="abnote bad">' + esc(W("Station niet gevonden. Kies het uit de lijst.", "Gare introuvable. Choisis-la dans la liste.")) + '</p>';
-      else if (ADD.deps) h += ADD.deps.length ? '<div class="pldp">' + ADD.deps.map(function (e, i) { return '<button type="button" data-dep="' + i + '"' + (e.x ? ' class="x"' : '') + '><span class="tm">' + hm(e.pt) + '</span><span><b>' + esc(HS.net.labT(e.line, e.nr, F()) + (e.line.cat === "HS" ? "" : " " + e.nr)) + '</b> → ' + esc(stName(e.dest, F())) + (e.x ? ' · ' + esc(W("rijdt niet", "supprimé")) : '') + '</span>' + (e.tr ? '<span class="sp">' + esc(e.tr) + '</span>' : '<span></span>') + '</button>'; }).join("") + '</div>' : '<p class="abnote">' + esc(W("Geen vertrekken gevonden rond deze tijd.", "Aucun départ trouvé vers cette heure.")) + '</p>';
+      else if (ADD.deps) h += ADD.deps.length ? '<div class="pldp">' + ADD.deps.map(function (e, i) { return '<button type="button" data-dep="' + i + '"' + (e.x ? ' class="x"' : '') + '><span class="tm">' + hm(e.pt) + '</span><span><b>' + esc(HS.net.labT(e.line, HS.net.intNr(e.trip, e.j), F()) + (e.line.cat === "HS" ? "" : " " + HS.net.intNr(e.trip, e.j))) + '</b> → ' + esc(stName(e.dest, F())) + (e.x ? ' · ' + esc(W("rijdt niet", "supprimé")) : '') + '</span>' + (e.tr ? '<span class="sp">' + esc(e.tr) + '</span>' : '<span></span>') + '</button>'; }).join("") + '</div>' : '<p class="abnote">' + esc(W("Geen vertrekken gevonden rond deze tijd.", "Aucun départ trouvé vers cette heure.")) + '</p>';
     } else {
       var l = last(), dflt = l ? iName(l, true) : "";
       h += '<div class="plrow"><label class="abf"><span>' + esc(ADD.k === "pz" ? W("Plaats (mag leeg)", "Lieu (facultatif)") : ADD.net === "ns" ? W("NS-station", "Gare NS") : W("Station", "Gare")) + '</span><input id="plst" list="' + (ADD.net === "ns" ? "plnsl" : "plstl") + '" autocomplete="off" value="' + esc(ADD.st == null ? dflt : ADD.st) + '" placeholder="' + esc(ADD.k === "pz" ? W("geen station of halte nodig", "pas besoin de gare ni d’arrêt") : "") + '"></label><label class="abf" style="flex:0 1 130px"><span>' + esc(W("Van", "De")) + '</span><input id="pltm" type="time" value="' + esc(ADD.tm) + '"></label>' +

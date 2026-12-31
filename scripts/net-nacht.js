@@ -42,8 +42,8 @@ function controle(bron, nu) {
       catch (e) { fout("motor|" + k, w + ": de rekenmotor loopt vast (" + e.message + ")."); return; }
       tel.ritten += n; if (!n) fout("rijdt|" + k, w + ": rijdt de hele week niet."); else if (spoor) heel.add(l);
     });
-    /* 2. dubbele treinnummers op één dag */
-    const nr = {}; N.lines().forEach((l) => { if (!l.sx && l.stops && l.stops.length > 1) try { N.trips(l, dagen[0]).forEach((tr) => { if (tr.nr) (nr[tr.nr] = nr[tr.nr] || new Set()).add(((l.cat || "") + " " + (l.nr || "")).trim() + (l.wing ? " (tak" + (l.vk ? " " + (l.vk + 1) : "") + ")" : "")); }); } catch (e) { /* al gemeld */ } });
+    /* 2. dubbele treinnummers op één dag (de delen van een gesplitste trein delen hun nummer, dat hoort zo) */
+    const nr = {}, W0 = (l) => l.of || l; N.lines().forEach((l) => { if (!l.sx && l.stops && l.stops.length > 1) try { N.trips(l, dagen[0]).forEach((tr) => { if (tr.nr) (nr[tr.nr] = nr[tr.nr] || new Set()).add(((W0(l).cat || "") + " " + (W0(l).nr || "")).trim()); }); } catch (e) { /* al gemeld */ } });
     const dub = {}; Object.values(nr).forEach((s) => { const q = [...s].sort(); q.forEach((x, i) => q.slice(i + 1).forEach((y) => { const k = x + " en " + y; dub[k] = (dub[k] || 0) + 1; })); });
     Object.keys(dub).forEach((q) => let2("nr|" + tag + q, "Zelfde treinnummers" + tag + ": " + q + " (" + dub[q] + "× per dag)."));
     /* 3. planner: van begin naar eind van elke lijn moet een reis te vinden zijn (midden in de dienst van die lijn) */

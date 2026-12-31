@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261231a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261231b"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c;--sea:#081226}
 *{box-sizing:border-box}
@@ -842,7 +842,7 @@ function vlForm(l){var v=l.vl,F=L.fr&&!L.nl,TY=HS.net.TYPES,mid=l.stops.slice(1,
  W.forEach(function(w,k){if(!w)return;var B=k?(TY[w.mt]||TY[l.mt2]||A):(TY[l.mt2]||A),bend=w.stops.length?stById(w.stops[w.stops.length-1].s):null;
   h+='<div class="vlk" style="border-top:1px solid rgba(160,182,235,.18);margin-top:10px;padding-top:8px"><div class="ttl">'+T("Tak "+(k+1),"Branche "+(k+1))+(bend?' · '+esc(nm(bend)):'')+(k?' <button type="button" class="btn" data-vk-del="'+k+'" style="float:right">✕ '+T("Tak weg","Supprimer")+'</button>':'')+'</div>'+
    '<div class="g2"><div><label>'+T("Splitst / koppelt in","Division / jumelage à")+'</label><select data-vk="'+k+'" data-vf="at">'+mid.map(function(x){var s0=stById(x.s);return '<option value="'+x.s+'"'+(x.s===w.at?" selected":"")+'>'+esc(nm(s0))+'</option>'}).join("")+'</select></div>'+
-   '<div><label>'+T("Treinnummer tak: hoofdnummer +","N° de train branche : n° principal +")+'</label><input data-vk="'+k+'" data-vf="dn" type="number" min="1" max="9000" value="'+(+w.dn||100*(k+1))+'"></div></div>'+
+   '<div><label>'+T("Treinnummer","Numéro de train")+'</label><p class="note" style="margin:0">'+T("Zelfde als de hoofdtrein. Alleen intern heet het losse deel <b>…"+"BCDE".charAt(k)+"</b>, tot het weer gekoppeld is.","Identique au train principal. En interne seulement, la partie séparée porte <b>…"+"BCDE".charAt(k)+"</b>, jusqu’au jumelage.")+'</p></div></div>'+
    (k?'<div class="g2"><div><label>'+T("Materieel van deze tak","Matériel de cette branche")+'</label><select data-vk="'+k+'" data-vf="mt"><option value="">'+esc(TX("Zoals het tweede deel","Comme la 2e partie"))+'</option>'+Object.keys(TY).map(function(m){return '<option value="'+m+'"'+(w.mt===m?" selected":"")+'>'+TY[m].n+'</option>'}).join("")+'</select></div><div><label>'+T("Aantal","Nombre")+'</label><input data-vk="'+k+'" data-vf="mtn" type="number" min="1" max="4" value="'+(+w.mtn||1)+'"></div></div>':'')+
    w.stops.map(function(y,i){return '<div class="row sxr"><span class="sxt">'+(i+1)+'</span><select data-vk="'+k+'" data-vs="'+i+'">'+opt(y.s)+'</select><input class="sxtr" data-vk="'+k+'" data-vt="'+i+'" data-f="tr" maxlength="5" value="'+esc(y.tr||"")+'" placeholder="'+esc(TX("heen","aller"))+'"><input class="sxtr" data-vk="'+k+'" data-vt="'+i+'" data-f="tb" maxlength="5" value="'+esc(y.tb||"")+'" placeholder="'+esc(TX("terug","retour"))+'"><button type="button" class="btn" data-vk="'+k+'" data-vr="'+i+'">✕</button></div>'}).join("")+
    '<button type="button" class="btn" data-vk-add="'+k+'">＋ '+T("Station op de tak","Gare sur la branche")+'</button>'+
@@ -851,12 +851,12 @@ function vlForm(l){var v=l.vl,F=L.fr&&!L.nl,TY=HS.net.TYPES,mid=l.stops.slice(1,
   '<p class="note">'+T("Tot het splitsstation rijden alle delen samen; "+(A?A.n:"het hoofddeel")+" rijdt verder naar "+nm(end)+". Splitsen/koppelen duurt 4 min.","Jusqu’à la gare de division, toutes les parties circulent ensemble ; "+(A?A.n:"la partie principale")+" continue vers "+nm(end)+". Division/jumelage : 4 min.")+(l.mt2?'':' '+T("Kies bij “Gekoppeld met” het materieel van het tweede deel.","Choisissez le matériel de la 2e partie dans « Couplé avec »."))+'</p></div>';
  return h}
 function vlBind(l){var E=$("s-ln");if(!E)return;var re=function(){mark();renderLn();draw()};
- var on=E.querySelector("#vlon");if(on)on.onchange=function(){if(on.checked){var m=l.stops.slice(1,-1)[0];l.vl={at:m?m.s:"",stops:[],dn:100}}else{delete l.vl;delete l.vlx}re()};
+ var on=E.querySelector("#vlon");if(on)on.onchange=function(){if(on.checked){var m=l.stops.slice(1,-1)[0];l.vl={at:m?m.s:"",stops:[]}}else{delete l.vl;delete l.vlx}re()};
  if(!l.vl)return;
- var mo=E.querySelector("#vlmore");if(mo)mo.onclick=function(){l.vlx=l.vlx||[];var k=l.vlx.length+1;l.vlx.push({at:l.vl.at,stops:[],dn:100*(k+1)});re()};
+ var mo=E.querySelector("#vlmore");if(mo)mo.onclick=function(){l.vlx=l.vlx||[];var k=l.vlx.length+1;l.vlx.push({at:l.vl.at,stops:[]});re()};
  E.querySelectorAll("[data-vk-del]").forEach(function(b){b.onclick=function(){var k=+b.dataset.vkDel;l.vlx.splice(k-1,1);if(!l.vlx.length)delete l.vlx;re()}});
  E.querySelectorAll("[data-vf]").forEach(function(inp){inp.onchange=function(){var w=vlGet(l,+inp.dataset.vk);if(!w)return;var f=inp.dataset.vf;
-  if(f==="dn")w.dn=Math.max(1,+inp.value||100);else if(f==="mtn")w.mtn=Math.max(1,Math.min(4,+inp.value||1));else if(f==="mt"){if(inp.value)w.mt=inp.value;else delete w.mt}else w[f]=inp.value;re()}});
+  if(f==="mtn")w.mtn=Math.max(1,Math.min(4,+inp.value||1));else if(f==="mt"){if(inp.value)w.mt=inp.value;else delete w.mt}else w[f]=inp.value;re()}});
  E.querySelectorAll("[data-vs]").forEach(function(se){se.onchange=function(){var w=vlGet(l,+se.dataset.vk);w.stops[+se.dataset.vs].s=se.value;re()}});
  E.querySelectorAll("[data-vt]").forEach(function(inp){inp.onchange=function(){var w=vlGet(l,+inp.dataset.vk);w.stops[+inp.dataset.vt][inp.dataset.f]=inp.value.trim();mark()}});
  E.querySelectorAll("[data-vr]").forEach(function(b){b.onclick=function(){var w=vlGet(l,+b.dataset.vk);w.stops.splice(+b.dataset.vr,1);re()}});
@@ -1622,13 +1622,15 @@ function tdYmd(t){var d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth
 function tdActive(){var now=Date.now(),td0=tdYmd(now);return (NET.td||[]).filter(function(r){return r.k==="x"?r.until>now:r.d>=td0})}
 function tdLines(st,from,to){HS.net.use(NET);var n=Math.max(60,Math.round((to-from)/6e4)),D=HS.net.departures(st,new Date(from),n,{pass:1});
  return D.filter(function(e){return !e.bus&&!e.end&&e.trip&&e.trip.stops&&e.trip.stops[e.j]&&e.t<=to}).map(function(e){var S=e.trip.stops,x=S[e.j],last=e.j===S.length-1,a=e.j===0?e.t-2*6e4:HS.net.ms(e.trip,x.arr),b=last?a+2*6e4:HS.net.ms(e.trip,x.dep);if(b<a)b=a+6e4;
-  return{e:e,key:HS.net.tdLid(e.line)+"|"+(e.nr||"")+"|"+e.trip.day+"|"+e.j,a:a,b:b,tr:String(e.tr||""),tr0:e.sw?String(e.tr0||""):"",sw:e.sw||"",last:last,first:e.j===0}}).filter(function(o){return o.b>=from})}
-function tdConf(R){R.forEach(function(o){o.cf=0});for(var i=0;i<R.length;i++)for(var k=i+1;k<R.length;k++){var x=R[i],y=R[k];if(!x.tr||x.tr!==y.tr||x.e.trip===y.e.trip)continue;if(!(x.a<y.b&&y.a<x.b))continue;
+  return{e:e,key:e.line.id+"|"+(e.nr||"")+"|"+e.trip.day+"|"+e.j,a:a,b:b,tr:String(e.tr||""),tr0:e.sw?String(e.tr0||""):"",sw:e.sw||"",last:last,first:e.j===0}}).filter(function(o){return o.b>=from})}
+/* twee delen van dezelfde gekoppelde trein (hoofdtrein en tak) mogen samen op één spoor staan */
+function tdSame(x,y){return x.e.line!==y.e.line&&!!x.e.nr&&x.e.nr===y.e.nr&&x.e.trip.day===y.e.trip.day&&HS.net.tdLid(x.e.line)===HS.net.tdLid(y.e.line)}
+function tdConf(R){R.forEach(function(o){o.cf=0});for(var i=0;i<R.length;i++)for(var k=i+1;k<R.length;k++){var x=R[i],y=R[k];if(!x.tr||x.tr!==y.tr||x.e.trip===y.e.trip||tdSame(x,y))continue;if(!(x.a<y.b&&y.a<x.b))continue;
   if(x.e.line===y.e.line&&((x.last&&y.first)||(y.last&&x.first)))continue;x.cf=y.cf=1}return R}
 function tdTracks(st,R){var s=stById(st),T={},n=+(s&&s.sp)||0;for(var i=1;i<=n;i++)T[String(i)]=1;R.forEach(function(o){if(o.tr)T[o.tr]=1;if(o.tr0)T[o.tr0]=1});
  return Object.keys(T).sort(function(a,b){return (parseInt(a,10)-parseInt(b,10))||a.localeCompare(b)})}
-function tdBusy(R,tr,a,b,self){return R.filter(function(o){return o!==self&&o.tr===tr&&o.a<b&&a<o.b&&!(self&&o.e.trip===self.e.trip)})}
-function tdName(o){var l=o.e.line,dest=o.e.dest;return lab(l)+' '+esc(o.e.nr||"")+' · '+tdHm(o.e.t)+' → '+esc(nm(stById(dest)))}
+function tdBusy(R,tr,a,b,self){return R.filter(function(o){return o!==self&&!(self&&tdSame(o,self))&&o.tr===tr&&o.a<b&&a<o.b&&!(self&&o.e.trip===self.e.trip)})}
+function tdName(o){var l=o.e.line,dest=o.e.dest;return lab(l)+' '+esc(HS.net.intNr(o.e.trip,o.e.j)||"")+' · '+tdHm(o.e.t)+' → '+esc(nm(stById(dest)))}
 
 /* ---------- Materieel (licht): vlootlijst; omlopen rekent HS Net zelf uit ---------- */
 var FLD={d:"",sel:"",mt:"",dp:"",res:10},FLMAX=2500;
@@ -1856,7 +1858,7 @@ function renderTd(){var E=$("s-td");if(!E)return;HS.net.use(NET);NET.td=NET.td||
  h+='<div class="ttl">'+T("Spoorbezetting","Occupation des voies")+' · '+tdHm(from)+'–'+tdHm(to)+(nC?' · <span style="color:#ff8a80">⚠ '+T(nC/2>=1&&nC>2?Math.ceil(nC/2)+" conflicten":"1 conflict",nC>2?Math.ceil(nC/2)+" conflits":"1 conflit")+'</span>':'')+'</div>';
  var tk='';for(var t0=Math.ceil(from/9e5)*9e5;t0<=to;t0+=9e5)tk+='<span class="tdt" style="left:'+X(t0)+'px">'+tdHm(t0)+'</span>';
  h+='<div class="tdg"><div class="tdin" style="width:'+(W+8)+'px"><div class="tdtk">'+tk+'</div>'+TR.map(function(tr){return '<div class="tdr"><span class="tdk">'+esc(tr)+'</span><div class="tdl" style="width:'+W+'px">'+
-   R.filter(function(o){return o.tr===tr}).map(function(o,i){var w0=Math.max(46,X(o.b)-X(o.a));return '<button type="button" class="tdb'+(o.cf?" cf":"")+(o.sw?" sw":"")+(TD.sel===o.key?" sel":"")+(o.e.pass?" ps":"")+'" data-tdk="'+esc(o.key)+'" style="left:'+X(o.a)+'px;width:'+w0+'px;background:'+esc(o.e.line.col||"#4d7cff")+'" title="'+esc(HS.net.catTx(o.e.line.cat,false)+" "+(o.e.nr||"")+" "+tdHm(o.e.t)+(o.sw?" · was "+o.tr0:""))+'">'+(o.sw?"⇄ ":"")+esc(HS.net.catTx(o.e.line.cat,L.fr&&!L.nl)+(o.e.line.nr||""))+'</button>'}).join("")+'</div></div>'}).join("")+
+   R.filter(function(o){return o.tr===tr}).map(function(o,i){var w0=Math.max(46,X(o.b)-X(o.a));return '<button type="button" class="tdb'+(o.cf?" cf":"")+(o.sw?" sw":"")+(TD.sel===o.key?" sel":"")+(o.e.pass?" ps":"")+'" data-tdk="'+esc(o.key)+'" style="left:'+X(o.a)+'px;width:'+w0+'px;background:'+esc(o.e.line.col||"#4d7cff")+'" title="'+esc(HS.net.catTx(o.e.line.cat,false)+" "+(HS.net.intNr(o.e.trip,o.e.j)||"")+" "+tdHm(o.e.t)+(o.sw?" · was "+o.tr0:""))+'">'+(o.sw?"⇄ ":"")+esc(HS.net.catTx(o.e.line.cat,L.fr&&!L.nl)+(o.e.line.nr||""))+'</button>'}).join("")+'</div></div>'}).join("")+
    '<span class="tdnow" style="left:'+(X(now)+34)+'px"></span></div></div>';
  if(!R.length)h+='<p class="empty">'+T("Geen treinen in dit tijdvak.","Aucun train dans cette période.")+'</p>';
  /* gekozen trein */
