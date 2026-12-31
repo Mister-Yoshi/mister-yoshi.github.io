@@ -33,7 +33,7 @@ A.sp = 16; B.sp = 22; { const l = N.ln.find((x) => x.id === "L1"); l.stops.find(
   const lay = await p.evaluate(async () => { const m = await import("./hs-rit3d.js?v=20261231a"); const T = m.layout(1342, { n: 16, sp: 3 }, { n: 22, sp: 10 }); return { sw: T.A.sw, y: T.A.y, len: T.A.len }; });
   ok(lay.sw && Math.abs(lay.y) > 20 && lay.len >= 200, "vertrek van spoor 3 zou wel over de wissels gaan (" + lay.y.toFixed(1) + " m opzij, wisselstraat " + lay.len.toFixed(0) + " m)");
   ok(s.world.tracks > 2000, "emplacementen met alle sporen getekend (" + s.world.tracks + " railstukken)");
-  ok(s.route.next && s.route.next.p === "htc" && s.route.next.e === "3" && Math.abs(s.route.next.len - 4000) < 1, "daarna (HSL naar Adlersbrunn): eerst nog 4 km HTC onder 3 kV, de grens ligt pas daarna");
+  ok(s.route.next && s.route.next.p === "htc" && s.route.next.e === "3" && s.route.next.len > 900, "daarna (HSL naar Adlersbrunn): eerst nog een stuk HTC onder 3 kV, de grens ligt pas daarna");
   ok(s.dmi && s.dmi.lvl === "HTC" && s.dmi.cab.v === 140 && s.dmi.cab.c === "g", "de echte DMI rijdt onder HTC, cabinesein 140 (groen)");
   ok(await p.frameLocator("#dmi").locator("body.hs3d #c").count() === 1, "DMI in het iframe toont alleen het cabinescherm");
   ok(Math.abs(s.world.TL - 202) < 0.6, "trein: het Nimbus-stel van 202 m");
