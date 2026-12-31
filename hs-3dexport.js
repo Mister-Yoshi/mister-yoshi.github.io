@@ -1,12 +1,12 @@
 /* HS 3D-export: de Nimbus TGV als glTF-binair (.glb) voor Godot en andere 3D-programma's (ES-module, three.js uit lib/three).
    Zelfde model als HS Materieel (hs-nimbus3d.js) met interieur en cabine (hs-nimbus-binnen.js); niets dubbel gebouwd.
    Afspraken in het bestand: meters, Y omhoog (glTF), lengte langs X, nulpunt op de spoorstaaf (bovenkant rails = 0).
-   Animaties: "Deuren_open" (3 s, dicht → open), "Stroomafnemer_op" (2 s, neer → op) en "Koppeling_uit" (4 s: boegdeuren open, Scharfenbergkoppeling uit); achteruit afspelen = dicht/neer/in.
+   Animaties: "Deuren_open" (3 s, dicht → open), "Stroomafnemer_op" (2 s, neer → op) "Personeelsdeur_open" (2 s) en "Koppeling_uit" (4 s: boegdeuren open, Scharfenbergkoppeling uit); achteruit afspelen = dicht/neer/in.
    maak({ wat: "stel" | "rijtuig" | "draaistel", nr, binnen, anim }) → { naam, data (ArrayBuffer), info } */
 import * as THREE from "./lib/three/three.module.min.js";
 import { GLTFExporter } from "./lib/three/GLTFExporter.js";
-import { buildNimbus, setDoors, setPan, setKop, COMP, DIM, KOP } from "./hs-nimbus3d.js?v=20261231d";
-import { addBinnen } from "./hs-nimbus-binnen.js?v=20261231d";
+import { buildNimbus, setDoors, setPan, setKop, setPers, COMP, DIM, KOP } from "./hs-nimbus3d.js?v=20261231e";
+import { addBinnen, laadSchermen } from "./hs-nimbus-binnen.js?v=20261231e";
 
 const ss = (x) => x * x * (3 - 2 * x);
 /* animaties bemonsteren met setDoors/setPan (de functies van de viewer), alleen voor de onderdelen in `binnen` */
@@ -23,6 +23,9 @@ function clips(model, keep) {
     for (let i = 0; i <= N; i++) { const f = i / N; T.push(2 * f); setPan(model, ss(f)); tr.forEach((t) => { t.P.push(...t.o.position.toArray()); t.Q.push(...t.o.quaternion.toArray()); }); }
     setPan(model, 0); out.push(new THREE.AnimationClip("Stroomafnemer_op", 2, tr.flatMap((t) => [new THREE.VectorKeyframeTrack(t.o.name + ".position", T, t.P), new THREE.QuaternionKeyframeTrack(t.o.name + ".quaternion", T, t.Q)])));
   }
+  const pers = (ud.pers || []).filter((d) => keep(d.g));
+  if (pers.length) { const T = [], V = pers.map(() => []); for (let i = 0; i <= N; i++) { const f = i / N; T.push(2 * f); setPers(model, ss(f)); pers.forEach((d, j) => V[j].push(...d.g.quaternion.toArray())); }
+    setPers(model, 0); out.push(new THREE.AnimationClip("Personeelsdeur_open", 2, pers.map((d, j) => new THREE.QuaternionKeyframeTrack(d.g.name + ".quaternion", T, V[j])))); }
   const kops = (ud.kops || []).filter((k) => keep(k.cp));
   if (kops.length) {
     const T = [], tr = []; kops.forEach((k) => { k.doors.forEach((d) => tr.push({ o: d.g, k: "quaternion", V: [] })); tr.push({ o: k.cp, k: "position", V: [] }); });
@@ -40,7 +43,7 @@ export function indeling() {
 
 export async function maak(o) {
   o = Object.assign({ wat: "stel", nr: 1, binnen: true, anim: true }, o || {});
-  const model = buildNimbus(); if (o.binnen && o.wat !== "draaistel") addBinnen(model);
+  const model = buildNimbus(); if (o.binnen && o.wat !== "draaistel") { await laadSchermen(); addBinnen(model, { los: true }); }
   const root = new THREE.Group(); root.rotation.x = -Math.PI / 2;            /* Z omhoog (model) → Y omhoog (glTF) */
   let naam, keep = () => true, wat;
   if (o.wat === "rijtuig") {

@@ -1,2 +1,3 @@
 three.js r160 (MIT, zie LICENSE): three.module.min.js, OrbitControls.js, RoomEnvironment.js, CSS3DRenderer.js (renderers/), GLTFExporter.js en TextureUtils.js (exporters/, utils/) uit three/examples/jsm. Import van "three" vervangen door het relatieve pad, zodat er geen importmap nodig is.
 Gebruikt door hs-nimbus3d.js en hs-nimbus-binnen.js (HS Materieel, Nimbus TGV in 3D), hs-3dexport.js (HS 3D-export, .glb voor Godot) en hs-rit3d.js (HS 3D-rit, levende perronborden via CSS3D).
+GLTFExporter.js: één regel verbeterd (texCoord in plaats van channel bij metallicRoughnessTexture), anders waarschuwt de glTF-validator.

@@ -28,18 +28,20 @@ const glb = (buf) => { const magic = buf.toString("ascii", 0, 4), len = buf.read
   ok(names.includes("Rijtuig_1_Cabine") && names.includes("Rijtuig_8_Cabine") && !names.includes("Rijtuig_4_Cabine"), "cabine in rijtuig 1 en 8, niet in de middenrijtuigen");
   ok(names.includes("Rijtuig_1_Cabine_Hendel") && names.includes("Rijtuig_1_Cabine_DMI_Beeld") && names.includes("Rijtuig_1_Cabine_Noodrem"), "cabine: hendel, DMI-scherm en noodrem hebben een naam");
   ok(names.includes("Rijtuig_3_Interieur_Bistro_Menu") && names.includes("Rijtuig_5_Interieur_Stilte_1"), "bistro in rijtuig 3, stiltebord in rijtuig 5");
-  ok(names.filter((x) => /^Rijtuig_\d_Deur_\d[LR]$/.test(x)).length === 32 && names.includes("Stroomafnemer_1") && names.includes("Stroomafnemer_2_Sleepstuk"), "32 deuren en 2 stroomafnemers met naam");
+  ok(names.filter((x) => /^Rijtuig_\d_Deur_\d[LR]$/.test(x)).length === 28 && names.includes("Stroomafnemer_1") && names.includes("Stroomafnemer_2_Sleepstuk"), "28 reizigersdeuren en 2 stroomafnemers met naam");
   ok(names.filter((x) => /^Draaistel_\d+$/.test(x)).length === 9, "9 draaistellen (Jacobs, tussen de rijtuigen)");
   const an = (g.json.animations || []).map((a) => a.name);
   ok(an.includes("Deuren_open") && an.includes("Stroomafnemer_op"), "animaties Deuren_open en Stroomafnemer_op");
-  const dch = g.json.animations.find((a) => a.name === "Deuren_open").channels; ok(dch.length === 32 && dch.every((c) => c.target.path === "translation"), "Deuren_open beweegt alle 32 deuren");
-  ok(["Rijtuig_1_Boegdeur_L", "Rijtuig_1_Boegdeur_R", "Rijtuig_8_Boegdeur_L", "Rijtuig_1_Koppeling_Kegel", "Rijtuig_8_Koppeling_Trechter", "Rijtuig_1_Nis_L", "Rijtuig_1_Cabine_Koppelknop"].every((x) => names.includes(x)), "Scharfenbergkoppeling in beide neuzen: boegdeuren, kop met kegel en trechter, nis, koppelknop in de cabine");
+  const dch = g.json.animations.find((a) => a.name === "Deuren_open").channels; ok(dch.length === 28 && dch.every((c) => c.target.path === "translation"), "Deuren_open beweegt alle 28 reizigersdeuren");
+  ok(["Rijtuig_1_Boegdeur_L", "Rijtuig_1_Boegdeur_R", "Rijtuig_8_Boegdeur_L", "Rijtuig_1_Koppeling", "Rijtuig_8_Koppeling", "Rijtuig_1_Nis", "Rijtuig_1_Cabine_Koppelknop"].every((x) => names.includes(x)), "Scharfenbergkoppeling in beide neuzen: boegdeuren, koppeling, nis, koppelknop in de cabine");
+  const st = names.filter((x) => /_Stoel_\d+[A-D]$/.test(x)); ok(st.length === 508 && st.filter((x) => /^Rijtuig_4_/.test(x)).length === 84, "508 stoelen, elk met een eigen naam (rijtuig 4: 84)");
+  ok(["Rijtuig_1_Personeelsdeur_L", "Rijtuig_1_Personeelsdeur_R", "Rijtuig_8_Personeelsdeur_L"].every((x) => names.includes(x)) && !names.includes("Rijtuig_4_Personeelsdeur_L"), "personeelsdeuren alleen in de kopwagens, in de zijkant");
   const kc = g.json.animations.find((a) => a.name === "Koppeling_uit"); ok(kc && kc.channels.filter((c) => c.target.path === "rotation").length === 4 && kc.channels.filter((c) => c.target.path === "translation").length === 2, "animatie Koppeling_uit: 4 boegdeuren draaien, 2 koppelingen schuiven uit");
-  ok(/0,79/.test(await p.innerText("main")), "pagina noemt de afstand tussen twee gekoppelde stellen (0,79 m)");
+  ok(/1,02/.test(await p.innerText("main")), "pagina noemt de afstand tussen twee gekoppelde stellen (1,02 m)");
   const root = g.json.nodes[g.json.scenes[0].nodes[0]]; ok(root.name === "Nimbus_TGV" && root.rotation && Math.abs(root.rotation[0] + Math.SQRT1_2) < 1e-4, "wortel Nimbus_TGV: Z omhoog → Y omhoog (−90° om X)");
   const mats = (g.json.materials || []).map((m) => m.name);
   ok(mats.includes("HS_Stof") && mats.includes("HS_Hoes") && mats.includes("HS_Cabinebekleding") && (g.json.images || []).length > 5, "materialen met naam (stof, hoes, cabine) en ingebakken textures");
-  const tris = await p.evaluate(() => window.HS3DExport.last); ok(tris.meshes < 1200, "samengevoegd: " + tris.meshes + " meshes, " + tris.driehoeken.toLocaleString("nl-NL") + " driehoeken");
+  const tris = await p.evaluate(() => window.HS3DExport.last); ok(tris.meshes < 1400, "samengevoegd: " + tris.meshes + " meshes, " + tris.driehoeken.toLocaleString("nl-NL") + " driehoeken");
   ok(/Klaar/.test(await p.innerText("#res")) && /nimbus-tgv\.glb/.test(await p.innerText("#res")), "melding Klaar met de bestandsnaam");
   /* één rijtuig: 3 (bistro), zonder stroomafnemer */
   await p.selectOption("#nr", "3"); d = await get(); g = glb(d.buf); names = g.json.nodes.map((x) => x.name);
@@ -48,7 +50,7 @@ const glb = (buf) => { const magic = buf.toString("ascii", 0, 4), len = buf.read
   const r3 = g.json.nodes.find((x) => x.name === "Rijtuig_3"); ok(!r3.translation || Math.abs(r3.translation[0]) < 1e-6, "rijtuig 3 begint op x = 0");
   await p.selectOption("#nr", "8"); d = await get(); g = glb(d.buf); const r8 = g.json.nodes.find((x) => x.name === "Rijtuig_8");
   ok(r8 && Math.abs(r8.translation[0] - 26.5) < 0.01 && g.json.nodes.some((x) => x.name === "Rijtuig_8_Cabine"), "rijtuig 8 los: gedraaid, loopt van 0 tot 26,5 m, met cabine");
-  ok((g.json.animations || []).map((a) => a.name).sort().join() === "Deuren_open,Koppeling_uit", "rijtuig 8: Deuren_open en Koppeling_uit");
+  ok((g.json.animations || []).map((a) => a.name).sort().join() === "Deuren_open,Koppeling_uit,Personeelsdeur_open", "rijtuig 8: Deuren_open, Koppeling_uit en Personeelsdeur_open");
   /* draaistel en zonder interieur */
   await p.check('input[name=wat][value=draaistel]'); d = await get(); g = glb(d.buf);
   ok(d.name === "nimbus-tgv-draaistel.glb" && g.json.nodes.some((x) => x.name === "Draaistel_1") && !(g.json.animations || []).length, "los draaistel, zonder animaties");

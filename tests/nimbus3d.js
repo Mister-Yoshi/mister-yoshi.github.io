@@ -22,9 +22,9 @@ const NET = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.jso
   await p.locator("#n3d").scrollIntoViewIfNeeded();
   await p.waitForFunction(() => window.HSNimbus3D && window.HSNimbus3D.state().ready && window.HSNimbus3D.state().frames > 3, null, { timeout: 90000 });
   const st = () => p.evaluate(() => window.HSNimbus3D.state());
-  const m = await p.evaluate(() => { const g = window.HSNimbus3D.model.userData; return { L: g.length, cars: g.cars.length, doors: g.doors.length, pans: g.pans.length }; });
+  const m = await p.evaluate(() => { const g = window.HSNimbus3D.model.userData; return { L: g.length, cars: g.cars.length, doors: g.doors.length, pans: g.pans.length, pers: g.pers.length }; });
   ok(m.cars === 8 && Math.abs(m.L - 202) < 0.6, "het hele stel: 8 rijtuigen, " + m.L.toFixed(1) + " m (HS Materieel: 202 m)");
-  ok(m.doors === 32 && m.pans === 2, "32 deuren (2 per kant per rijtuig) en 2 stroomafnemers");
+  ok(m.doors === 28 && m.pans === 2 && m.pers === 4, "28 reizigersdeuren, 4 personeelsdeuren in de kopwagens en 2 stroomafnemers");
   const px = await p.evaluate(() => { const c = document.querySelector("#n3d canvas"), g = c.getContext("webgl2") || c.getContext("webgl"), w = g.drawingBufferWidth, h = g.drawingBufferHeight, b = new Uint8Array(4 * 40 * 40);
     let lit = 0; for (const [fx, fy] of [[0.25, 0.4], [0.5, 0.5], [0.7, 0.6]]) { g.readPixels(Math.floor(w * fx), Math.floor(h * fy), 40, 40, g.RGBA, g.UNSIGNED_BYTE, b); for (let i = 0; i < b.length; i += 4) if (b[i + 3] > 0 && b[i] + b[i + 1] + b[i + 2] > 200) lit++; } return lit; });
   ok(px > 50, "er staat iets getekend op het scherm (" + px + " lichte pixels)");
@@ -39,7 +39,7 @@ const NET = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.jso
   await p.click('#n3d [data-a="door"]'); await p.waitForFunction(() => window.HSNimbus3D.state().door === 0, null, { timeout: 30000 }); ok(Math.abs((await st()).doorX) < 0.01, "en weer dicht");
   const kx0 = (await st()).kopX; await p.click('#n3d [data-a="kop"]'); await p.waitForFunction(() => window.HSNimbus3D.state().kop === 1, null, { timeout: 30000 });
   const kn = await p.evaluate(() => { const m = window.HSNimbus3D.model; return { kx: window.HSNimbus3D.state().kopX, dl: m.getObjectByName("Rijtuig_1_Boegdeur_L").rotation.z, dr: m.getObjectByName("Rijtuig_1_Boegdeur_R").rotation.z, k8: m.getObjectByName("Rijtuig_8_Koppeling").position.x }; });
-  ok(kx0 > 0.4 && kn.kx < -0.3 && kn.k8 < -0.3 && kn.dl < -1.3 && kn.dr > 1.3, "Koppeling: boegdeuren draaien opzij en de koppeling schuift uit (" + kx0.toFixed(2) + " → " + kn.kx.toFixed(2) + " m), in beide neuzen");
+  ok(kx0 > 0.3 && kn.kx < -0.3 && kn.k8 < -0.3 && kn.dl < -1.1 && kn.dr > 1.1, "Koppeling: boegdeuren draaien opzij en de koppeling schuift uit (" + kx0.toFixed(2) + " → " + kn.kx.toFixed(2) + " m), in beide neuzen");
   if (process.env.SHOTS) await p.locator("#n3d").screenshot({ path: "/tmp/n3d-koppeling.png" });
   await p.click('#n3d [data-a="kop"]'); await p.waitForFunction(() => window.HSNimbus3D.state().kop === 0, null, { timeout: 30000 }); ok(Math.abs((await st()).kopX - kx0) < 0.001, "en weer in, deuren dicht");
   await p.click('#n3d .n3ds [data-car="3"]'); await p.waitForTimeout(1500);
@@ -52,6 +52,16 @@ const NET = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.jso
   ok((await st()).sel === 4 && /Buiten/.test(await p.innerText("#n3d .n3db")) && await p.isHidden("#n3d .n3di"), "Binnenkijken: 3D-interieur van rijtuig 4, knop Buiten, geen kaartje");
   const bi = await p.evaluate(() => { const u = window.HSNimbus3D.model.userData; return { n: u.binnen.length, cab: [1, 8].map((i) => !!window.HSNimbus3D.model.getObjectByName("Rijtuig_" + i + "_Cabine")), mid: !!window.HSNimbus3D.model.getObjectByName("Rijtuig_4_Cabine") }; });
   ok(bi.n === 8 && bi.cab.every(Boolean) && !bi.mid, "interieur in alle 8 rijtuigen, cabine alleen in rijtuig 1 en 8");
+  const zit = await p.evaluate(async () => { const u = window.HSNimbus3D.model.userData, m = await import("./hs-nimbus3d.js?v=" + document.documentElement.innerHTML.match(/hs-nimbus3d\.js\?v=(\w+)/)[1]); return { n: u.zitplaatsen, per: u.binnen.map((g) => { let c = 0; g.traverse((o) => { if (/_Stoelen$/.test(o.name)) c = o.count; }); return c; }), comp: m.COMP.map((c) => c.n) }; });
+  ok(zit.n === 508 && zit.per.join() === zit.comp.join(), "508 stoelen, per rijtuig precies zoveel als op het kaartje (" + zit.per.join(", ") + ")");
+  const dicht = await p.evaluate(async () => { const T = await import("./lib/three/three.module.min.js"), m = window.HSNimbus3D.model, uit = {};
+    const kan = (x) => { const t = x.object.material; if (Array.isArray(t) || !t.alphaTest || !t.map) return !(t && t.transparent); const c = t.map.image; return c.getContext("2d").getImageData(Math.min(c.width - 1, Math.floor(x.uv.x * c.width)), Math.min(c.height - 1, Math.floor((1 - x.uv.y) * c.height)), 1, 1).data[3] / 255 > t.alphaTest; };
+    [2, 4, 5].forEach((n) => { const g = m.getObjectByName("Rijtuig_" + n + "_Interieur"); let lek = 0; [-1, 1].forEach((s) => [[4.9, 1.6], [4.9, 3.0], [12, 1.6], [12, 3.0], [12, 3.4]].forEach(([x, z]) => { const o = g.localToWorld(new T.Vector3(x, 0, z)), d = g.localToWorld(new T.Vector3(x, s, z)).sub(o).normalize(); if (!new T.Raycaster(o, d, 0, 1.45).intersectObject(g, true).some(kan)) lek++; })); uit[n] = lek; });
+    const g = m.getObjectByName("Rijtuig_1_Interieur"), o = g.localToWorld(new T.Vector3(12, 0.3, 2.3)), d = g.localToWorld(new T.Vector3(11, 0.3, 2.3)).sub(o).normalize(), h = new T.Raycaster(o, d, 0, 3).intersectObject(g, true).filter(kan)[0]; uit.wand = h ? +h.distance.toFixed(1) : 0; return uit; });
+  const uitsteek = await p.evaluate(async () => { const T = await import("./lib/three/three.module.min.js"), v = await import("./hs-nimbus-vorm.js?v=" + performance.getEntriesByType("resource").map((e) => e.name).find((n) => /hs-nimbus-vorm/.test(n)).split("v=")[1]), m = window.HSNimbus3D.model, car = m.getObjectByName("Rijtuig_1"), inv = car.matrixWorld.clone().invert(), q = new T.Vector3(), fout = {};
+    m.getObjectByName("Rijtuig_1_Interieur").traverse((o) => { if (!o.isMesh || o.isInstancedMesh) return; const a = o.geometry.attributes.position, M = inv.clone().multiply(o.matrixWorld); for (let i = 0; i < a.count; i++) { q.fromBufferAttribute(a, i).applyMatrix4(M); const p = v.prof(q.x); if (q.z > p.zt + 0.01 || (q.z > p.zb && Math.abs(q.y) > v.yAt(q.x, q.z) + 0.012)) fout[o.name] = Math.max(fout[o.name] || 0, +(Math.abs(q.y) - v.yAt(q.x, q.z)).toFixed(3)); } }); return fout; });
+  ok(!Object.keys(uitsteek).length, "niets van het interieur of de cabine steekt door de bak " + JSON.stringify(uitsteek));
+  ok(!dicht[2] && !dicht[4] && !dicht[5], "beide zijwanden en het plafond zijn dicht (links en rechts)"); ok(dicht.wand > 1 && dicht.wand < 1.3, "rijtuig 1: dichte wand tussen reizigers en cabine (" + dicht.wand + " m)");
   await p.waitForFunction(() => window.HSNimbus3D.state().frames > 0, null, { timeout: 30000 });
   if (process.env.SHOTS) await p.locator("#n3d").screenshot({ path: "/tmp/n3d-binnen.png" });
   await p.click('#n3d .n3ds [data-car="3"]'); ok((await st()).inside === "in" && (await st()).sel === 3, "binnen: rijtuig 3 kiezen loopt naar rijtuig 3");

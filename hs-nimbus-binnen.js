@@ -1,316 +1,110 @@
-/* HS Materieel – Nimbus TGV: interieur en cabine (ES-module, three.js uit lib/three). Ontwerp gekozen op 31-12-2026: cabine A (machinist in het midden),
-   interieur naar de foto images/nimbus-tgv-2.jpg (blauwe stof met stipjes, grijze hoofdsteun met logo, lichtstrepen, gele lijnen op de vloer).
-   addBinnen(model) zet in elk rijtuig van buildNimbus() een groep "Interieur" en in de kopwagens een "Cabine". Zelfde assen als het model:
-   x = lengte (neus van het rijtuig op x = 0), y = breedte, z = hoogte, vloer op z = 1,25 m. De ramen liggen op dezelfde plek als de geschilderde ramen buiten.
-   Stoelen en andere herhaalde onderdelen worden per rijtuig samengevoegd tot één mesh per materiaal (weinig tekenopdrachten, ook in Godot).
-   De buitenkant van de bak tekent alleen de buitenzijde, dus van binnen kijk je erdoorheen naar buiten; binnenwanden staan steeds binnen de bak. */
-import * as THREE from "./lib/three/three.module.min.js";
+/* Nimbus TGV versie 2 – interieur en cabine (ES-module, three.js uit lib/three).
+   addBinnen(model, { los }) zet in elk rijtuig een groep "Rijtuig_n_Interieur" en in de kopwagens een "Rijtuig_n_Cabine". Eerst laadSchermen() afwachten: de OBIS- en DMI-beelden
+   zijn plaatjes van de echte pagina's (images/nimbus-obis.png van hs_obis.html, images/nimbus-dmi.png van HS_DMI.html), niet nagebouwd.
+   Keuze B (31-12-2026): achter de cabine zit een dichte wand; het personeel komt binnen door de personeelsdeur in de zijkant.
+   Stoelen: precies zoveel als in COMP staat; in de viewer als InstancedMesh, met los: true (export) elke stoel als eigen node met gedeelde vorm. */
+import { THREE, D, prof, yAt, ruit, EYE, WZ, SPEC, raam, ramen, PD, OPEN, DICHT, loft, bakhuid, mat, tex, mk, box, soft, plane, samen, rr, logo, rub, yel, alu, blk } from "./hs-nimbus-vorm.js?v=20261231e";
+const V3 = THREE.Vector3, P = Math.PI, MC = {}, T = {};
+export function laadSchermen() { return T.p || (T.p = Promise.all([["obis", "images/nimbus-obis.png?v=1"], ["dmi", "images/nimbus-dmi.png?v=1"]].map(([k, u]) => new Promise((ok) => new THREE.TextureLoader().load(u, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; T[k] = t; ok(); }, null, () => { T[k] = tex(64, 48, (x) => { x.fillStyle = "#0b1224"; x.fillRect(0, 0, 64, 48); }); ok(); }))))); }
+const beeld = (t, n) => MC["b" + n] || (MC["b" + n] = Object.assign(new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), { name: "HS_Scherm_" + n }));
 
-export const FZ = 1.25;                 /* vloerhoogte boven de spoorstaaf */
-const WIN = 1.38, TOP = 3.67;          /* halve binnenbreedte, hoogte plafond in het midden */
-const CAB0 = 7.3, CABW = 10.35;        /* cabine: begin van de lessenaar en achterwand (vanaf de neus) */
+/* ---------- stoel: kijkt naar +x ---------- */
+let sd = 9; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+const stof = tex(512, 512, (x, w, h) => { x.fillStyle = "#1b2748"; x.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { x.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,.05)" : "rgba(0,0,0,.16)"; x.fillRect(rnd() * w, rnd() * h, 2, 1); } for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) { x.fillStyle = (i * 7 + j * 5) % 11 === 0 ? "rgba(255,201,23,.65)" : "rgba(150,170,220,.4)"; x.fillRect(i * 16 + (j % 2) * 8, j * 16, 3, 3); } }, 2);
+const mSt = mat(0xffffff, { map: stof, roughness: 0.95 }, "Stof"), mSt1 = mat(0x8a93a8, { map: stof, roughness: 0.9 }, "Stof_1e"), mHoes = mat(0xcfd1d4, { roughness: 0.9 }, "Hoes"), mKuip = mat(0x3d4554, { roughness: 0.45 }, "Stoelschaal"), mTaf = mat(0xc9ccd0, { roughness: 0.35 }, "Tafel");
+const mLogo = new THREE.MeshStandardMaterial({ map: tex(256, 160, (x) => logo(x, 4, 32, 20)), transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -3 }); mLogo.name = "HS_Logo";
+const PT = {}; function stoelVorm(kl) { const w = kl === 1 ? 0.6 : 0.46; const q = PT[kl] || (PT[kl] = { z: soft(0.52, w * 0.94, 0.17, 0.4, 7), r: soft(0.15, w * 0.9, 0.72, 0.36), b: soft(0.2, 0.08, 0.62, 0.45, 5), k: soft(0.13, w * 0.84, 0.27, 0.42, 6), h: soft(0.142, w * 0.72, 0.225, 0.36, 9), s: soft(0.06, w * 0.97, 0.74, 0.3, 6), a: soft(0.4, 0.06, 0.055, 0.4, 5), v: new THREE.BoxGeometry(0.04, 0.045, 0.2) });
+  const g = new THREE.Group(), st = kl === 1 ? mSt1 : mSt, r = new THREE.Group(); mk(q.z, st, 0.2, 0, 0.47, g).rotation.y = -0.05; r.position.set(-0.04, 0, 0.5); r.rotation.y = -0.2; g.add(r);
+  mk(q.r, st, 0, 0, 0.32, r); [-1, 1].forEach((s) => mk(q.b, st, 0.05, s * w * 0.43, 0.3, r)); mk(q.k, st, 0.012, 0, 0.8, r); mk(q.h, mHoes, 0.012, 0, 0.82, r); mk(q.s, mKuip, -0.075, 0, 0.29, r);
+  plane(0.17, 0.106, mLogo, new V3(0.085, 0, 0.82), new V3(1, 0, 0), r); const hb = mk(q.h, mHoes, -0.03, 0, 0.8, r); hb.scale.set(1, 1.12, 1.15); plane(0.17, 0.106, mLogo, new V3(-0.103, 0, 0.8), new V3(-1, 0, 0), r);
+  mk(new THREE.BoxGeometry(0.02, w * 0.74, 0.27), mTaf, -0.112, 0, 0.4, r); mk(new THREE.BoxGeometry(0.03, w * 0.7, 0.12), rub, -0.1, 0, 0.12, r);
+  [-1, 1].forEach((s) => { mk(q.a, mKuip, 0.14, s * (w / 2 + 0.005), 0.7, g); mk(q.v, mKuip, 0.02, s * (w / 2 + 0.005), 0.6, g); }); return g; }
+/* stoel als één vorm met een materiaal per deel, gedeeld door alle stoelen van die klasse */
+const ST = {}; function stoelGeo(kl) { if (ST[kl]) return ST[kl]; const g = samen(stoelVorm(kl), "s"), m = [], delen = g.children.filter((c) => c.isMesh); let nv = 0, ni = 0; delen.forEach((c) => { nv += c.geometry.attributes.position.count; ni += c.geometry.index.count; });
+  const b = new THREE.BufferGeometry(), I = new Uint16Array(ni); ["position", "normal", "uv"].forEach((k) => { const s = k === "uv" ? 2 : 3, A = new Float32Array(nv * s); let o = 0; delen.forEach((c) => { A.set(c.geometry.attributes[k].array, o); o += c.geometry.attributes[k].array.length; }); b.setAttribute(k, new THREE.BufferAttribute(A, s)); });
+  let v = 0, i = 0; delen.forEach((c, q) => { b.addGroup(i, c.geometry.index.count, q); m.push(c.material); for (let a = 0; a < c.geometry.index.count; a++) I[i++] = v + c.geometry.index.getX(a); v += c.geometry.attributes.position.count; }); b.setIndex(new THREE.BufferAttribute(I, 1)); return (ST[kl] = { g: b, m }); }
 
-/* ---------- textuurtjes (één keer gemaakt, overal gedeeld) ---------- */
-let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-const cvTex = (w, h, draw, rep) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t; };
-const logo = (x, s, ox, oy) => { x.save(); x.translate(ox, oy); x.scale(s, s); [["M10 2h12L14 28H2z", "#ff4136"], ["M24 2h12l-8 26H16z", "#4d7cff"], ["M38 2h8l-8 26h-8z", "#a5a8ab"]].forEach(([d, f]) => { x.fillStyle = f; x.fill(new Path2D(d)); }); x.restore(); };
-let MAT = null;
-function mats() {
-  if (MAT) return MAT;
-  const M = (n, c, o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6, metalness: 0.05 }, o || {})); m.name = n; return m; };
-  const fabric = cvTex(256, 256, (x, w, h) => { x.fillStyle = "#17213d"; x.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2600; i++) { x.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.18)"; x.fillRect(rnd() * w, rnd() * h, 1.4, 1.4); }
-    for (let i = 0; i < 160; i++) { x.fillStyle = rnd() < 0.6 ? "rgba(140,160,210,.55)" : "rgba(255,201,23,.35)"; x.fillRect(rnd() * w, rnd() * h, 2, 2); } }, 1);
-  const carpet = cvTex(256, 256, (x, w, h) => { x.fillStyle = "#33363d"; x.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const v = 40 + rnd() * 30 | 0; x.fillStyle = `rgba(${v},${v + 2},${v + 8},.6)`; x.fillRect(rnd() * w, rnd() * h, 1, 1); } }, 1);
-  const lt = cvTex(256, 128, (x, cw, ch) => { logo(x, 1.7, cw / 2 - 41, ch / 2 - 26); });
-  MAT = {
-    seat: M("HS_Stof", 0xffffff, { map: fabric, roughness: 0.95 }),
-    cover: M("HS_Hoes", 0xc9ccd2, { roughness: 0.92 }),
-    logo: M("HS_Logo", 0xffffff, { map: lt, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }),
-    wall: M("HS_Wand", 0xdcdfe4, { roughness: 0.55 }),
-    ceil: M("HS_Plafond", 0xeceef1, { roughness: 0.6, side: THREE.DoubleSide }),
-    floor: M("HS_Tapijt", 0xffffff, { map: carpet, roughness: 1 }),
-    dark: M("HS_Donker", 0x1f2430, { roughness: 0.5 }),
-    alu: M("HS_Alu", 0xb9bec6, { metalness: 0.85, roughness: 0.28 }),
-    rubber: M("HS_Rubber", 0x15171c, { roughness: 0.8 }),
-    tray: M("HS_Tafel", 0xc8ccd2, { roughness: 0.4 }),
-    glass: M("HS_Glas", 0xaac2e0, { roughness: 0.04, transparent: true, opacity: 0.16, depthWrite: false }),
-    rack: M("HS_Rek", 0xd8e2ee, { roughness: 0.15, transparent: true, opacity: 0.35, depthWrite: false }),
-    led: M("HS_Led", 0xffffff, { emissive: 0xfff3df, emissiveIntensity: 2.2 }),
-    yel: M("HS_Geel", 0xffc917, { roughness: 0.5 }),
-    desk: M("HS_Lessenaar", 0x1c2029, { roughness: 0.55 }),
-    cab: M("HS_Cabinewand", 0x3b414c, { roughness: 0.85 }),
-    wood: M("HS_Bistro", 0x7a5536, { roughness: 0.55 })
-  };
-  return MAT;
-}
-
-/* ---------- vormen ---------- */
-const rrShape = (w, h, rad, cx = 0, cy = 0) => { const s = new THREE.Shape(), x = cx - w / 2, y = cy - h / 2; rad = Math.max(0.0005, Math.min(rad, w / 2, h / 2));
-  s.moveTo(x + rad, y); s.lineTo(x + w - rad, y); s.quadraticCurveTo(x + w, y, x + w, y + rad); s.lineTo(x + w, y + h - rad); s.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-  s.lineTo(x + rad, y + h); s.quadraticCurveTo(x, y + h, x, y + h - rad); s.lineTo(x, y + rad); s.quadraticCurveTo(x, y, x + rad, y); return s; };
-const rrPath = (w, h, rad, cx, cy) => { const s = rrShape(w, h, rad, cx, cy), p = new THREE.Path(); p.curves = s.curves; return p; };
-const XZ = new THREE.Matrix4().makeRotationX(Math.PI / 2), YZ = new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1);
-/* vorm in het (x,z)-vlak, dikte langs y (gecentreerd) */
-const extXZ = (shape, depth, bevel, cs = 6, bs = 2) => { const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: !!bevel, bevelSize: bevel || 0, bevelThickness: bevel || 0, bevelSegments: bs, curveSegments: cs }); g.applyMatrix4(XZ); g.translate(0, depth / 2, 0); return g; };
-/* vorm in het (y,z)-vlak, dikte langs x */
-const extYZ = (shape, depth, bevel, cs = 5, bs = 1) => { const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: !!bevel, bevelSize: bevel || 0, bevelThickness: bevel || 0, bevelSegments: bs, curveSegments: cs }); g.applyMatrix4(YZ); return g; };
-const rboxG = (w, d, h, rad, cs = 3) => extXZ(rrShape(w, h, rad), Math.max(0.001, d - 1.2 * rad), rad * 0.6, cs, 1);
-/* strook langs x uit een profiel [[y,z],...] */
-function sweepG(prof, x0, L) {
-  const pos = [], uv = [], idx = [], n = prof.length; let acc = 0; const t = [0];
-  for (let i = 1; i < n; i++) { acc += Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1]); t.push(acc); }
-  for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { pos.push(x0 + k * L, prof[i][0], prof[i][1]); uv.push(k * L, t[i]); }
-  for (let i = 0; i < n - 1; i++) { const a = i, b = i + 1, c = n + i, d = n + i + 1; idx.push(a, c, b, b, c, d); }
-  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
-}
-const boxG = (w, d, h, x, y, z) => new THREE.BoxGeometry(w, d, h).translate(x, y, z);
-const planeG = (w, h, pos, nrm) => { const g = new THREE.PlaneGeometry(w, h), o = new THREE.Object3D(); o.up.set(0, 0, 1); o.position.copy(pos); o.lookAt(pos.clone().add(nrm)); o.updateMatrix(); return g.applyMatrix4(o.matrix); };
-
-/* ---------- verzamelaar: alles per materiaal samenvoegen tot één mesh ---------- */
-function collector() {
-  const L = {};
-  return {
-    add(k, g, m) { if (m) g = g.clone().applyMatrix4(m); g = g.index ? g.toNonIndexed() : g; (L[k] = L[k] || []).push(g); },
-    build(name, grp) {
-      const Mt = mats();
-      Object.keys(L).forEach((k) => {
-        const gs = L[k]; let n = 0; gs.forEach((g) => (n += g.attributes.position.count));
-        const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let o = 0;
-        gs.forEach((g) => { const c = g.attributes.position.count; P.set(g.attributes.position.array, o * 3);
-          if (!g.attributes.normal) g.computeVertexNormals(); N.set(g.attributes.normal.array, o * 3);
-          if (g.attributes.uv) U.set(g.attributes.uv.array, o * 2); o += c; g.dispose(); });
-        /* gelijke punten (plek, normaal, uv) delen: veel kleiner bestand */
-        const map = new Map(), idx = new Uint32Array(n), P2 = [], N2 = [], U2 = []; let m = 0;
-        for (let i = 0; i < n; i++) { const kk = Math.round(P[i * 3] * 2000) + "," + Math.round(P[i * 3 + 1] * 2000) + "," + Math.round(P[i * 3 + 2] * 2000) + "," + Math.round(N[i * 3] * 50) + "," + Math.round(N[i * 3 + 1] * 50) + "," + Math.round(N[i * 3 + 2] * 50) + "," + Math.round(U[i * 2] * 500) + "," + Math.round(U[i * 2 + 1] * 500);
-          let j = map.get(kk); if (j === undefined) { j = m++; map.set(kk, j); P2.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); N2.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); U2.push(U[i * 2], U[i * 2 + 1]); } idx[i] = j; }
-        const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.Float32BufferAttribute(P2, 3)); bg.setAttribute("normal", new THREE.Float32BufferAttribute(N2, 3)); bg.setAttribute("uv", new THREE.Float32BufferAttribute(U2, 2)); bg.setIndex(new THREE.BufferAttribute(m > 65535 ? idx : new Uint16Array(idx), 1));
-        const me = new THREE.Mesh(bg, Mt[k]); me.name = name + "_" + Mt[k].name.replace("HS_", ""); grp.add(me);
-      });
-    }
-  };
-}
-
-/* ---------- stoel (passagier kijkt naar +x), onderdelen per breedte gecachet ---------- */
-const SEATS = {};
-function seatParts(w, cab) {
-  const key = w + (cab ? "c" : ""); if (SEATS[key]) return SEATS[key];
-  const out = [];
-  const s = new THREE.Shape();
-  s.moveTo(0.02, 0.4); s.lineTo(0.44, 0.42); s.quadraticCurveTo(0.53, 0.44, 0.5, 0.52); s.quadraticCurveTo(0.47, 0.56, 0.38, 0.56);
-  s.lineTo(0.06, 0.55); s.quadraticCurveTo(-0.02, 0.56, -0.04, 0.64); s.lineTo(-0.15, 1.18); s.quadraticCurveTo(-0.17, 1.3, -0.26, 1.3);
-  s.quadraticCurveTo(-0.33, 1.29, -0.32, 1.2); s.lineTo(-0.2, 0.55); s.quadraticCurveTo(-0.15, 0.4, 0.02, 0.4);
-  out.push(["seat", extXZ(s, w - 0.06, 0.03, 5, 2)]);
-  const hc = new THREE.Shape(); hc.moveTo(-0.145, 1.1); hc.lineTo(-0.16, 1.2); hc.quadraticCurveTo(-0.18, 1.33, -0.27, 1.33); hc.quadraticCurveTo(-0.36, 1.32, -0.35, 1.21); hc.lineTo(-0.33, 1.1); hc.lineTo(-0.145, 1.1);
-  out.push([cab ? "seat" : "cover", extXZ(hc, w - 0.02, 0.012, 4, 1)]);
-  if (!cab) out.push(["logo", planeG(0.22, 0.11, new THREE.Vector3(-0.372, 0, 1.2), new THREE.Vector3(-0.99, 0, -0.17).normalize())]);
-  [-1, 1].forEach((sd) => { out.push(["dark", rboxG(0.42, 0.055, 0.06, 0.025).translate(0.18, sd * (w / 2 + 0.01), 0.72)]); out.push(["dark", boxG(0.05, 0.05, 0.18, 0, sd * (w / 2 + 0.01), 0.63)]); });
-  out.push(["alu", boxG(0.12, 0.08, 0.4, 0.15, 0, 0.2)]);
-  return (SEATS[key] = out);
-}
-const placeSeat = (col, w, x, y, rot, cab, sc) => { const m = new THREE.Matrix4().makeRotationZ(rot); if (sc) m.premultiply(new THREE.Matrix4().makeScale(sc, 1, sc)); m.setPosition(x, y, FZ + (cab ? 0.25 : 0)); seatParts(w, cab).forEach(([k, g]) => col.add(k, g, m)); };
-
-/* ---------- schermen (plaatjes; in Godot kun je er een echt scherm op zetten) ---------- */
-const scrMat = (n, tex) => { const m = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.9, roughness: 0.25 }); m.name = n; return m; };
-function screen(grp, name, tex, w, h, pos, nrm, frame) {
-  const g = new THREE.Group(); g.name = name; g.up.set(0, 0, 1); g.position.copy(pos); g.lookAt(pos.clone().add(nrm)); grp.add(g);
-  const s = new THREE.Mesh(new THREE.PlaneGeometry(w, h), scrMat(name, tex)); s.name = name + "_Beeld"; s.position.z = 0.017; g.add(s);
-  if (frame !== false) { const f = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, h + 0.05, 0.03), mats().rubber); f.name = name + "_Kast"; g.add(f); }
-  return g;
-}
-const TX = {};
-const obisTex = (nr, kl) => TX["o" + nr] || (TX["o" + nr] = cvTex(800, 200, (x, w, h) => { x.fillStyle = "#0b1224"; x.fillRect(0, 0, w, h); logo(x, 2.4, 26, 60);
-  x.fillStyle = "#eef3fc"; x.font = "700 62px Outfit, sans-serif"; x.fillText("Nimbus TGV", 160, 100); x.fillStyle = "#ffc917"; x.font = "600 38px Outfit, sans-serif"; x.fillText("Rijtuig " + nr + " · " + kl, 160, 158); }));
-const klasTex = (k) => TX["k" + k] || (TX["k" + k] = cvTex(256, 256, (x) => { x.fillStyle = k === 1 ? "#ffc917" : "#eef3fc"; x.beginPath(); x.arc(128, 128, 120, 0, 7); x.fill();
-  x.fillStyle = "#0b1020"; x.font = "800 170px Outfit, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(k), 128, 140); }));
-const bordTex = (t, col) => TX["b" + t] || (TX["b" + t] = cvTex(512, 128, (x, w, h) => { x.fillStyle = "#1b2540"; x.fillRect(0, 0, w, h); x.fillStyle = col; x.font = "700 64px Outfit, sans-serif"; x.textBaseline = "middle"; x.fillText(t, 36, 68); }));
-const dmiTex = () => TX.dmi || (TX.dmi = cvTex(640, 480, (x, w, h) => {
-  x.fillStyle = "#031122"; x.fillRect(0, 0, w, h);
-  const cx = 250, cy = 230, R = 170; x.strokeStyle = "#c3c3c3"; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, R, 0.75 * Math.PI, 2.25 * Math.PI); x.stroke();
-  x.fillStyle = "#c3c3c3"; x.font = "600 18px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
-  for (let v = 0; v <= 400; v += 50) { const a = 0.75 * Math.PI + (v / 400) * 1.5 * Math.PI; x.beginPath(); x.moveTo(cx + Math.cos(a) * (R - 4), cy + Math.sin(a) * (R - 4)); x.lineTo(cx + Math.cos(a) * (R - 22), cy + Math.sin(a) * (R - 22)); x.stroke(); x.fillText(v, cx + Math.cos(a) * (R - 42), cy + Math.sin(a) * (R - 42)); }
-  const a0 = 0.75 * Math.PI; x.strokeStyle = "#ffffff"; x.lineWidth = 7; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a0) * (R - 30), cy + Math.sin(a0) * (R - 30)); x.stroke();
-  x.fillStyle = "#c3c3c3"; x.beginPath(); x.arc(cx, cy, 34, 0, 7); x.fill(); x.fillStyle = "#031122"; x.font = "700 28px sans-serif"; x.fillText("0", cx, cy + 2);
-  x.fillStyle = "#08193a"; x.fillRect(450, 20, 170, 440); x.fillStyle = "#c3c3c3"; x.font = "600 16px sans-serif"; x.fillText("HCTS", 535, 50); x.fillText("PLANNING", 535, 90);
-  for (let i = 0; i < 6; i++) { x.fillStyle = "#1c3366"; x.fillRect(470, 120 + i * 50, 130, 34); }
-}));
-const tcmsTex = () => TX.tcms || (TX.tcms = cvTex(640, 400, (x) => {
-  x.fillStyle = "#0b1224"; x.fillRect(0, 0, 640, 400); logo(x, 1.2, 20, 18); x.fillStyle = "#eef3fc"; x.font = "700 26px sans-serif"; x.fillText("Nimbus TGV · 8 rijtuigen", 90, 44);
-  for (let i = 0; i < 8; i++) { x.fillStyle = "#1fd38a"; x.fillRect(24 + i * 74, 110, 66, 46); x.fillStyle = "#0b1224"; x.font = "700 22px sans-serif"; x.fillText(i + 1, 50 + i * 74, 142); }
-  x.fillStyle = "#93a3c2"; x.font = "500 20px sans-serif"; ["Deuren", "Stroomafnemer", "Rem", "Klimaat"].forEach((t, i) => x.fillText(t, 24, 210 + i * 40));
-}));
-const radioTex = () => TX.gsmr || (TX.gsmr = cvTex(320, 240, (x) => { x.fillStyle = "#0b1224"; x.fillRect(0, 0, 320, 240); x.fillStyle = "#1fd38a"; x.font = "700 30px sans-serif"; x.fillText("GSM-R", 20, 52); x.fillStyle = "#1c3366"; x.fillRect(20, 176, 130, 44); x.fillRect(170, 176, 130, 44); }));
-const menuTex = () => TX.menu || (TX.menu = cvTex(512, 320, (x) => { x.fillStyle = "#0b1224"; x.fillRect(0, 0, 512, 320); logo(x, 1.6, 24, 24); x.fillStyle = "#ffc917"; x.font = "700 46px Outfit, sans-serif"; x.fillText("Bistro", 110, 62);
-  x.fillStyle = "#eef3fc"; x.font = "500 30px Outfit, sans-serif"; ["Koffie", "Thee", "Broodjes", "Soep van de dag"].forEach((t, i) => x.fillText(t, 30, 130 + i * 46)); }));
-
-/* ---------- wanden, ramen, plafond voor een stuk rijtuig ---------- */
-function shell(col, grp, xa, xb) {
-  col.add("floor", boxG(xb - xa, WIN * 2, 0.05, (xa + xb) / 2, 0, FZ - 0.02));
-  [-1, 1].forEach((s) => {
-    col.add("wall", sweepG([[s * (WIN - 0.02), 3.0], [s * (WIN - 0.06), 3.12], [s * (WIN - 0.2), 3.45]], xa, xb - xa));
-    col.add("led", boxG(xb - xa, 0.07, 0.015, (xa + xb) / 2, s * 0.6, TOP - 0.06));
-  });
-  const ceil = []; for (let i = 0; i <= 24; i++) { const a = -1 + i / 12; ceil.push([a * (WIN - 0.2), 3.45 + (TOP - 3.45) * Math.pow(Math.cos(a * Math.PI / 2), 0.45)]); }
-  col.add("ceil", sweepG(ceil, xa, xb - xa));
-}
-/* zijwand met ramen op de plek van de ramen buiten (raam van ws tot ws + win, steek pitch) */
-function windows(col, xa, xb, phase, pitch, win) {
-  const fill = (a, b) => { if (b - a < 0.005) return; [-1, 1].forEach((s) => col.add("wall", boxG(b - a, 0.05, 1.1, (a + b) / 2, s * (WIN - 0.03), 2.45))); };
-  [-1, 1].forEach((s) => {
-    col.add("wall", sweepG([[s * WIN, FZ], [s * WIN, FZ + 0.12], [s * (WIN - 0.06), FZ + 0.18], [s * (WIN - 0.04), 1.84], [s * (WIN - 0.02), 1.9]], xa, xb - xa));
-    col.add("dark", boxG(xb - xa, 0.04, 0.08, (xa + xb) / 2, s * (WIN - 0.04), FZ + 0.12));
-    col.add("rack", boxG(xb - xa, 0.46, 0.012, (xa + xb) / 2, s * (WIN - 0.3), 3.27));
-    col.add("alu", boxG(xb - xa, 0.03, 0.03, (xa + xb) / 2, s * (WIN - 0.53), 3.27));
-  });
-  const m0 = (pitch - win) / 2; let k = Math.ceil((xa + m0 - phase) / pitch - 1e-6), cur = xa;
-  for (; ; k++) {
-    const ws = phase + k * pitch, p0 = ws - m0, p1 = p0 + pitch; if (p0 < xa - 1e-6) continue; if (p1 > xb + 1e-6) break;
-    fill(cur, p0); cur = p1;
-    const sh = rrShape(pitch, 1.1, 0.0005, pitch / 2, 0.55); sh.holes.push(rrPath(win, 0.85, 0.14, pitch / 2, 0.55));
-    [-1, 1].forEach((s) => { col.add("wall", extXZ(sh, 0.05, 0.012, 5, 1).translate(p0, s * (WIN - 0.03), 1.9));
-      col.add("glass", planeG(win, 0.85, new THREE.Vector3(ws + win / 2, s * (WIN + 0.015), 2.45), new THREE.Vector3(0, -s, 0)));
-      col.add("alu", boxG(0.03, 0.46, 0.03, p0 + 0.1, s * (WIN - 0.3), 3.25)); });
+/* ---------- wanden ---------- */
+const HP = new THREE.CatmullRomCurve3([[1.36, 1.25], [1.375, 1.9], [1.372, 2.6], [1.35, 2.98], [1.24, 3.24], [0.98, 3.44], [0.6, 3.56], [0, 3.6]].map((q) => new V3(0, q[0], q[1])), false, "centripetal").getSpacedPoints(60);
+const RING = [...HP.map((p) => [p.y, p.z]), ...HP.slice(0, -1).reverse().map((p) => [-p.y, p.z])];
+const WT = {};
+function wanden(g, a, b, gat, sleutel) { const n = RING.length, N = 2, pos = [], uv = [], idx = [], TW = 2048, TH = 512, L = b - a, cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(RING[i][0] - RING[i - 1][0], RING[i][1] - RING[i - 1][1])); const T0 = cum[n - 1];
+  for (let k = 0; k < N; k++) for (let i = 0; i < n; i++) { pos.push(a + k * L, RING[i][0], RING[i][1]); uv.push(k, cum[i] / T0); } for (let i = 0; i < n - 1; i++) idx.push(i, n + i, i + 1, i + 1, n + i, n + i + 1);
+  const ge = new THREE.BufferGeometry(); ge.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals();
+  const mw = WT[sleutel] || (WT[sleutel] = (() => { const t = tex(TW, TH, (x, w, h) => { const im = x.createImageData(w, h), I = im.data; let m = 0; for (let j = 0; j < h; j++) { const s = (j + 0.5) / h * T0; while (m < n - 2 && cum[m + 1] < s) m++; const f = (s - cum[m]) / (cum[m + 1] - cum[m]), y = RING[m][0] + (RING[m + 1][0] - RING[m][0]) * f, z = RING[m][1] + (RING[m + 1][1] - RING[m][1]) * f; if (j === 0) m = 0;
+      let c = z < 1.86 ? [92, 99, 112] : z < 3.02 ? [214, 215, 217] : [236, 234, 230]; let ao = Math.min(1, 0.62 + (z - 1.25) * 0.9); if (z > 3.0 && z < 3.2) ao *= 0.86; if (Math.abs(z - 1.86) < 0.008) c = [185, 190, 198];
+      for (let i = 0; i < w; i++) { const X = a + (i + 0.5) / w * L, o = ((h - 1 - j) * w + i) * 4, gg = gat && gat(X, z); let k = ao; if (gat && !gg && z > 1.95 && z < 2.95 && gat(X + 0.03, z) !== gat(X - 0.03, z)) k *= 0.9; if (z > 3.1 && Math.abs(((X * 0.5) % 1) - 0.5) < 0.0025) k *= 0.75; I[o] = c[0] * k; I[o + 1] = c[1] * k; I[o + 2] = c[2] * k; I[o + 3] = gg ? 0 : 255; } } x.putImageData(im, 0, 0); });
+  const q = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, alphaTest: 0.5, roughness: 0.5 }); q.name = "HS_Wand"; return q; })()); mk(ge, mw, 0, 0, 0, g); }
+const mTap = mat(0xffffff, { roughness: 1, map: tex(256, 256, (x, w, h) => { x.fillStyle = "#2c3038"; x.fillRect(0, 0, w, h); for (let i = 0; i < 11000; i++) { const v = 30 + rnd() * 42 | 0; x.fillStyle = `rgba(${v},${v + 3},${v + 11},.7)`; x.fillRect(rnd() * w, rnd() * h, 2, 1); } }, 1) }, "Tapijt"); mTap.map.repeat.set(14, 2);
+const mLed = mat(0xffffff, { emissive: 0xfff0dc, emissiveIntensity: 2.4 }, "Led"), mGl = new THREE.MeshPhysicalMaterial({ color: 0xcfdcea, transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false }), mCh = mat(0xd9dce1, { metalness: 0.95, roughness: 0.16 }, "Chroom");
+mGl.name = "HS_Glas"; const mSch = mat(0x46506a, { roughness: 0.55 }, "Schot"), mLijst = mat(0xaeb3bb, { roughness: 0.35 }, "Raamlijst"), mRol = mat(0x8f97a6, { side: THREE.DoubleSide, roughness: 0.9 }, "Rolgordijn"), mHout = mat(0x8a5f3c, { roughness: 0.5 }, "Hout"), mNis = mat(0x1b1e25, { roughness: 0.8 }, "Donker");
+const obisS = (g, n, x, y, z, w, d) => { const h = w * 9 / 16; mk(soft(0.05, w + 0.05, h + 0.05, 0.12), mKuip, x, y, z, g); plane(w, h, beeld(T.obis, "OBIS"), new V3(x + d * 0.027, y, z), new V3(d, 0, 0), g).name = n + "_Beeld"; };
+function schot(g, nm, x, n, kl, ais = 0, dicht) { const sh = new THREE.Shape(); sh.moveTo(-1.36, 0); sh.lineTo(1.36, 0); sh.lineTo(1.36, 1.6); sh.bezierCurveTo(1.34, 2.05, 0.95, 2.3, 0, 2.33); sh.bezierCurveTo(-0.95, 2.3, -1.34, 2.05, -1.36, 1.6); if (!dicht) sh.holes.push(rr(0.86, 2.0, 0.07, ais, 1.02, THREE.Path)); const e = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: false }); e.applyMatrix4(new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1)); mk(e, mSch, x - 0.035, 0, 1.25, g);
+  if (!dicht) {
+  const d = mk(new THREE.PlaneGeometry(0.86, 2.0), mGl, x, ais, 2.27, g); d.rotation.set(P / 2, P / 2, 0); d.castShadow = false; box(0.09, 0.03, 0.5, mCh, x, ais - 0.32, 2.3, g); [-1, 1].forEach((s) => box(0.09, 0.025, 2.0, mCh, x, ais + s * 0.43, 2.27, g));
   }
-  fill(cur, xb);
-}
-/* gesloten zijwand (balkon) met een gat voor de buitendeur */
-function plainWall(col, xa, xb, doors) {
-  const cuts = [xa]; (doors || []).forEach((d) => { if (d[1] > xa && d[0] < xb) cuts.push(Math.max(xa, d[0]), Math.min(xb, d[1])); }); cuts.push(xb);
-  for (let i = 0; i < cuts.length; i += 2) { const a = cuts[i], b = cuts[i + 1]; if (b - a < 0.01) continue;
-    [-1, 1].forEach((s) => col.add("wall", boxG(b - a, 0.05, 3.0 - FZ, (a + b) / 2, s * (WIN - 0.02), (FZ + 3.0) / 2))); }
-}
-/* tussenwand met glazen schuifdeur; nx = kant waar de reizigers zitten */
-function endWall(col, grp, x, nx, aisle, kl, name) {
-  const ew = rrShape(WIN * 2, 2.18, 0.0005, 0, 1.09); ew.holes.push(rrPath(0.92, 2.02, 0.06, aisle, 1.03));
-  col.add("wall", extYZ(ew, 0.06, 0.01).translate(x - 0.03, 0, FZ));
-  col.add("glass", planeG(0.88, 1.98, new THREE.Vector3(x, aisle, FZ + 1.03), new THREE.Vector3(nx, 0, 0)));
-  if (kl) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), new THREE.MeshStandardMaterial({ map: klasTex(kl), transparent: true, alphaTest: 0.5 })); p.material.name = "HS_Klasse" + kl;
-    p.name = name + "_Klasse"; p.up.set(0, 0, 1); p.position.set(x + nx * 0.04, aisle + (aisle > 0 ? -0.72 : 0.72), FZ + 1.86); p.lookAt(p.position.clone().add(new THREE.Vector3(nx, 0, 0))); grp.add(p); }
-}
+  if (kl) plane(0.3, 0.3, MC["kl" + kl] || (MC["kl" + kl] = new THREE.MeshStandardMaterial({ transparent: true, map: tex(256, 256, (c) => { c.fillStyle = kl === 1 ? "#ffc917" : "#eef3fc"; c.beginPath(); c.arc(128, 128, 122, 0, 7); c.fill(); c.fillStyle = "#0b1020"; c.font = "800 175px Outfit, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(kl, 128, 140); }) })), new V3(x + n * 0.045, ais + 0.72, 2.75), new V3(n, 0, 0), g); if (kl) obisS(g, nm + "_OBIS_D" + (n > 0 ? 1 : 2), x + n * 0.06, ais - 0.85, 2.62, 0.62, n); }
+const bord = (g, n, t, c, w, pos, d) => { plane(w, w / 4, MC["t" + t] || (MC["t" + t] = Object.assign(new THREE.MeshStandardMaterial({ roughness: 0.5, map: tex(512, 128, (x) => { x.fillStyle = "#1b2540"; x.fillRect(0, 0, 512, 128); x.fillStyle = c; x.font = "700 66px Outfit, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, 256, 68); }) }), { name: "HS_Bord" })), pos, new V3(d, 0, 0), g).name = n; };
+/* vloer, verlichting, bagagerekken en ramen over het hele reizigersdeel */
+function aankleding(g, a, b, ais, sp, rek) { const pitch = 1.9;
+  [-1, 1].forEach((s) => { box(b - a, 0.022, 0.006, yel, (a + b) / 2, ais + s * 0.3, 1.252, g); box(b - a, 0.05, 0.02, mLed, (a + b) / 2, s * 0.62, 3.535, g).castShadow = false; box(b - a, 0.012, 0.012, mLed, (a + b) / 2, s * 1.27, 3.055, g).castShadow = false; box(b - a, 0.05, 0.1, mKuip, (a + b) / 2, s * 1.34, 1.31, g);
+    if (!rek) return; const rk = box(b - a, 0.4, 0.012, mGl, (a + b) / 2, s * 1.12, 3.1, g); rk.castShadow = false; const bu = mk(new THREE.CylinderGeometry(0.018, 0.018, b - a, 8), mCh, (a + b) / 2, s * 0.91, 3.1, g); bu.rotation.z = P / 2; for (let x = a + 0.6; x < b; x += 1.9) { const c = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(x, s * 0.91, 3.1), new V3(x, s * 1.1, 3.075), new V3(x, s * 1.32, 3.02)]), 6, 0.013, 5); mk(c, mCh, 0, 0, 0, g); } });
+  ramen(sp).forEach(([cx, w]) => [-1, 1].forEach((s) => { const k = "r" + w.toFixed(2), ge = MC[k] || (MC[k] = (() => { const fr = rr(w + 0.05, 0.89, 0.15); fr.holes.push(rr(w - 0.02, 0.82, 0.12, 0, 0, THREE.Path)); const e = new THREE.ExtrudeGeometry(fr, { depth: 0.1, curveSegments: 5, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1 }); e.rotateX(P / 2); return e; })()); mk(ge, mLijst, cx, s > 0 ? 1.415 : -1.315, 2.45, g); const rol = mk(new THREE.PlaneGeometry(w - 0.06, 0.05), mRol, cx, s * 1.385, 2.84, g); rol.rotation.x = P / 2; })); }
+/* stoelen: n plaatsen tussen a en b, halverwege tegenover elkaar met tafels ertussen */
+function stoelen(g, nm, a, b, kl, n, los) { const cols = kl === 1 ? [-1.02, -0.41, 1.0] : [-1.09, -0.58, 0.58, 1.09], R = Math.round(n / cols.length), st = (b - a - 1.5) / (R - 1), h = Math.floor(R / 2), pl = [];
+  for (let i = 0; i < R; i++) { const x = a + 0.85 + i * st, fw = i < h; cols.forEach((y, j) => { const m = new THREE.Matrix4().makeRotationZ(fw ? 0 : P); m.setPosition(x + (fw ? -0.18 : 0.23), y, 1.25); pl.push([m, (i + 1) + "ABCD"[j]]); });
+    (kl === 1 ? [-0.715, 1.0] : [-0.835, 0.835]).forEach((y) => { const q = x + (fw ? 0.02 : 0.03); box(0.12, 0.09, 0.3, alu, q, y, 1.4, g); box(0.42, 0.3, 0.03, alu, q, y, 1.265, g); }); }
+  const tx = a + 0.85 + (h - 0.5) * st + 0.025; (kl === 1 ? [[-0.86, 0.95], [1.08, 0.5]] : [[-0.95, 0.75], [0.95, 0.75]]).forEach(([y, wd]) => { mk(soft(0.55, wd, 0.035, 0.15), mTaf, tx, y, 1.98, g); mk(soft(0.07, 0.07, 0.7, 0.3), alu, tx, y + Math.sign(y) * 0.2, 1.62, g); });
+  const S = stoelGeo(kl); if (los) pl.forEach(([m, k]) => { const o = new THREE.Mesh(S.g, S.m); o.name = nm + "_Stoel_" + k; o.applyMatrix4(m); g.add(o); }); else { const o = new THREE.InstancedMesh(S.g, S.m, pl.length); o.name = nm + "_Stoelen"; pl.forEach(([m], i) => o.setMatrixAt(i, m)); o.computeBoundingSphere(); g.add(o); } return pl.length; }
+function bistro(g, nm, a, b) { const x0 = b - 5.4, x1 = b - 0.9, L = x1 - x0, X = (x0 + x1) / 2;
+  const s = new THREE.Shape(); s.moveTo(x0 + 0.3, 1.33); s.lineTo(x0, 1.33); s.lineTo(x0, 0.95); s.quadraticCurveTo(x0, 0.55, x0 + 0.4, 0.55); s.lineTo(x1, 0.55); s.lineTo(x1, 1.33); mk(new THREE.ExtrudeGeometry(s, { depth: 1.02, bevelEnabled: false }), mHout, 0, 0, 1.25, g); const t = mk(new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: true, bevelSize: 0.035, bevelThickness: 0.012, bevelSegments: 2 }), mTaf, 0, 0, 2.28, g); box(L - 0.5, 0.012, 0.03, mLed, X + 0.2, 0.545, 2.2, g);
+  for (let i = 0; i < 16; i++) box(0.015, 0.012, 0.9, mNis, x0 + 0.5 + i * (L - 0.6) / 15, 0.547, 1.72, g);
+  mk(soft(0.55, 0.42, 0.42, 0.2), mCh, x0 + 0.95, 1.08, 2.53, g); mk(soft(0.4, 0.05, 0.16, 0.2), mNis, x0 + 0.95, 0.87, 2.58, g); [0, 1, 2].forEach((i) => mk(new THREE.CylinderGeometry(0.035, 0.026, 0.075, 14).rotateX(P / 2), mTaf, x0 + 1.4 + i * 0.1, 1.0, 2.37, g)); mk(soft(1.1, 0.45, 0.34, 0.15), mGl, x1 - 1.1, 0.9, 2.5, g).castShadow = false; for (let i = 0; i < 8; i++) mk(soft(0.16, 0.09, 0.07, 0.7), mHout, x1 - 1.5 + (i % 4) * 0.25, 0.8 + (i >> 2) * 0.17, 2.37, g);
+  plane(1.0, 0.56, MC.menu || (MC.menu = Object.assign(new THREE.MeshBasicMaterial({ toneMapped: false, map: tex(768, 430, (x) => { x.fillStyle = "#0b1224"; x.fillRect(0, 0, 768, 430); logo(x, 2.2, 30, 26); x.fillStyle = "#ffc917"; x.font = "700 60px Outfit, sans-serif"; x.fillText("Bistro", 150, 80); x.fillStyle = "#eef3fc"; x.font = "500 40px Outfit, sans-serif"; ["Koffie en thee", "Broodjes", "Soep van de dag", "Gebak"].forEach((q, i) => x.fillText(q, 40, 170 + i * 66)); }) }), { name: "HS_Scherm_Menu" })), new V3(X, 1.3, 3.02), new V3(0, -1, -0.15), g).name = nm + "_Menu";
+  for (let i = 0; i < 3; i++) [-1.0, 0.35 - (i ? 0.55 : 0)].forEach((y) => { const x = a + 1.2 + i * (x0 - a - 0.4) / 2.2; mk(new THREE.CylinderGeometry(0.03, 0.03, 1.05, 14).rotateX(P / 2), alu, x, y, 1.78, g); mk(new THREE.CylinderGeometry(0.31, 0.31, 0.03, 28).rotateX(P / 2), mTaf, x, y, 2.31, g); mk(new THREE.CylinderGeometry(0.2, 0.23, 0.02, 24).rotateX(P / 2), alu, x, y, 1.262, g); }); }
 
-/* ---------- reizigersruimte ---------- */
-function saloon(col, grp, nm, o) {
-  const { xa, xb, k, phase, pitch, nr, kind } = o, first = k === 1, win = pitch - 0.42;
-  const ais = first ? 0.27 : 0, sw = first ? 0.62 : 0.48;
-  windows(col, xa, xb, phase, pitch, win);
-  [-1, 1].forEach((s) => col.add("yel", boxG(xb - xa, 0.025, 0.004, (xa + xb) / 2, ais + s * 0.31, FZ + 0.006)));
-  if (kind === "bistro") return bistro(col, grp, nm, xa, xb);
-  const cols = first ? [-WIN + 0.43, -WIN + 1.05, WIN - 0.43] : [-WIN + 0.33, -WIN + 0.82, WIN - 0.33, WIN - 0.82];
-  const rows = []; for (let j = Math.ceil((xa + 0.5 - phase) / pitch); ; j++) { const xs = phase + j * pitch + win * 0.55; if (xs > xb - 0.6) break; if (xs > xa + 0.5) rows.push(xs); }
-  const half = Math.ceil(rows.length / 2);
-  rows.forEach((x, i) => { const fw = i < half; cols.forEach((y) => placeSeat(col, sw, fw ? x : x + 0.2, y, fw ? 0 : Math.PI, false)); });
-  if (rows.length > 1) { const mid = (rows[half - 1] + rows[half] + 0.2) / 2;
-    const tbl = (y, wd) => { col.add("tray", rboxG(0.62, wd, 0.035, 0.03).translate(mid, y, FZ + 0.74)); col.add("alu", rboxG(0.06, 0.06, 0.7, 0.02).translate(mid, y + Math.sign(y) * (wd / 2 - 0.1), FZ + 0.38)); };
-    if (first) { tbl(-WIN + 0.74, 1.15); tbl(WIN - 0.43, 0.6); } else { tbl(-WIN + 0.57, 0.95); tbl(WIN - 0.57, 0.95); } }
-  /* OBIS-schermen aan het plafond, naar beide kanten */
-  [xa + 1.6, xb - 1.6].forEach((x, i) => { [1, -1].forEach((d, j) => screen(grp, nm + "_OBIS_" + (i + 1) + (j ? "B" : "A"), obisTex(nr, first ? "1e klas" : "2e klas"), 1.1, 0.275, new THREE.Vector3(x, ais, TOP - 0.3), new THREE.Vector3(d, 0, 0), !j));
-    col.add("alu", boxG(0.02, 0.02, 0.2, x, ais - 0.4, TOP - 0.1)); col.add("alu", boxG(0.02, 0.02, 0.2, x, ais + 0.4, TOP - 0.1)); });
-  if (o.stilte) [[xa + 0.07, 1], [xb - 0.07, -1]].forEach(([x, d], i) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.225), new THREE.MeshStandardMaterial({ map: bordTex("Stiltecoupé", "#cfe0ff") })); p.material.name = "HS_Stiltebord";
-    p.name = nm + "_Stilte_" + (i + 1); p.up.set(0, 0, 1); p.position.set(x, 0, FZ + 2.35); p.lookAt(p.position.clone().add(new THREE.Vector3(d, 0, 0))); grp.add(p); });
-}
-function bistro(col, grp, nm, xa, xb) {
-  /* toonbank langs de rechterkant, zes statafels in twee rijen, menu op een scherm */
-  const cx0 = xb - 5.2, cx1 = xb - 1.0;
-  col.add("wood", rboxG(cx1 - cx0, 0.6, 1.05, 0.04).translate((cx0 + cx1) / 2, WIN - 0.34, FZ + 0.53));
-  col.add("tray", rboxG(cx1 - cx0 + 0.06, 0.72, 0.04, 0.02).translate((cx0 + cx1) / 2, WIN - 0.38, FZ + 1.08));
-  col.add("dark", boxG(cx1 - cx0, 0.4, 0.9, (cx0 + cx1) / 2, WIN - 0.22, FZ + 2.05));
-  screen(grp, nm + "_Menu", menuTex(), 0.8, 0.5, new THREE.Vector3((cx0 + cx1) / 2, WIN - 0.43, FZ + 2.0), new THREE.Vector3(0, -1, 0));
-  for (let i = 0; i < 3; i++) [-WIN + 0.5, -0.2].forEach((y) => { const x = xa + 1.4 + i * ((cx0 - xa - 2.2) / 2);
-    col.add("alu", new THREE.CylinderGeometry(0.035, 0.035, 1.05, 14).rotateX(Math.PI / 2).translate(x, y, FZ + 0.53));
-    col.add("tray", new THREE.CylinderGeometry(0.32, 0.32, 0.035, 28).rotateX(Math.PI / 2).translate(x, y, FZ + 1.06));
-    col.add("alu", new THREE.CylinderGeometry(0.22, 0.24, 0.02, 24).rotateX(Math.PI / 2).translate(x, y, FZ + 0.01)); });
-}
-
-/* ---------- cabine (ontwerp A: machinist in het midden, kijkt naar de neus, -x) ---------- */
-function cabine(grp, prof, NOSE) {
-  const M = mats(), cg = new THREE.Group(); cg.name = grp.name.replace("_Interieur", "") + "_Cabine"; grp.add(cg);
-  const col = collector(), X = (lx) => CAB0 + lx;          /* x van de mockup (lessenaar op 0..1) naar het rijtuig */
-  const FC = FZ + 0.2, eye = new THREE.Vector3(X(1.66), 0, FC + 1.6);   /* cabinevloer 20 cm hoger dan het balkon, zodat je over de neus heen kijkt */
-  /* bekleding: de neus van binnen, vooraan dicht met een schot (anders zie je de koppeling); de voorruit is open en valt binnen de zwarte kap buiten */
-  const xa = 4.15, xb = CABW + 0.05, N = 120, R = 96, pos = [], uv = [], idx = [];
-  const ring = (w, zb, zt, j) => { const a = (j / R) * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), s = Math.sin(a), ns = s > 0 ? 3.2 : 6, nc = 5.5, mid = (zb + zt) / 2, hh = (zt - zb) / 2;
-    return [w * Math.sign(c) * Math.pow(Math.abs(c), 2 / nc), mid + hh * Math.sign(s) * Math.pow(Math.abs(s), 2 / ns)]; };
-  /* punten op gelijke afstand langs de omtrek (zoals de buitenkant), anders trapt de rand van de ruit op de zijkant */
-  const arc = (w, zb, zt, K) => { const d = []; for (let j = 0; j <= 720; j++) d.push(ring(w, zb, zt, (j / 720) * R)); const cum = [0];
-    for (let j = 1; j < d.length; j++) cum.push(cum[j - 1] + Math.hypot(d[j][0] - d[j - 1][0], d[j][1] - d[j - 1][1]));
-    const T = cum[cum.length - 1], out = []; let m = 0; for (let k = 0; k <= K; k++) { const t = (k / K) * T; while (m < cum.length - 2 && cum[m + 1] < t) m++; const f = (t - cum[m]) / (cum[m + 1] - cum[m] || 1); out.push([d[m][0] + (d[m + 1][0] - d[m][0]) * f, d[m][1] + (d[m + 1][1] - d[m][1]) * f]); } return out; };
-  for (let i = 0; i <= N; i++) { const x = xa + (i / N) * (xb - xa), p = prof(x), rr = arc(p.w - 0.05, p.zb + 0.05, p.zt - 0.06, R);
-    for (let j = 0; j <= R; j++) { const q = rr[j]; pos.push(x, q[0], q[1]); uv.push(i / N, j / R); } }
-  for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { const a = i * (R + 1) + j, b = a + 1, c = a + R + 1, d = c + 1; idx.push(a, c, b, b, c, d); }   /* omgekeerde draairichting: de zichtbare kant wijst naar binnen */
-  const c0 = pos.length / 3, pa = prof(xa); pos.push(xa, 0, (pa.zb + pa.zt) / 2); uv.push(0, 0.001);
-  for (let j = 0; j < R; j++) idx.push(c0, j, j + 1);          /* schot vooraan, zichtbaar vanuit de cabine */
-  const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); lg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); lg.setIndex(idx); lg.computeVertexNormals();
-  /* voorruit: één vloeiende vorm zonder hoeken, bepaald vanaf de ogen van de machinist (u = opzij, v = omhoog, per meter vooruit); zakt aan de zijkanten iets, met een rubberen rand */
-  const U = 1.15, V = 0.27, ruit = (x, y, z) => { const d = eye.x - x; if (d < 0.3) return -1; const u = y / d / U, v = ((z - eye.z) / d - 0.17 + 0.1 * u * u) / V; return 1 - Math.pow(Math.pow(Math.abs(u), 2.5) + Math.pow(Math.abs(v), 2.5), 1 / 2.5); };
-  const lt = cvTex(2048, 2048, (x, w, h) => { const im = x.createImageData(w, h), D = im.data;
-    for (let i = 0; i < w; i++) { const xx = xa + ((i + 0.5) / w) * (xb - xa), p = prof(xx), ra = arc(p.w - 0.05, p.zb + 0.05, p.zt - 0.06, h);
-      for (let j = 0; j < h; j++) { const q = ra[j], o = ((h - 1 - j) * w + i) * 4, r = ruit(xx, q[0], q[1]), v = 14 + 42 * Math.max(0, Math.min(1, (-0.085 - r) / 0.01));
-        D[o] = v; D[o + 1] = v + 4; D[o + 2] = v + 12; D[o + 3] = Math.max(0, Math.min(1, 0.5 - r / 0.03)) * 255; } }
-    x.putImageData(im, 0, 0); });
-  const lm = new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.5, roughness: 0.85 }); lm.name = "HS_Cabinebekleding";
-  const lining = new THREE.Mesh(lg, lm); lining.name = cg.name + "_Bekleding"; cg.add(lining);
-  /* vloer, achterwand met deur, plafondlamp */
-  col.add("floor", boxG(CABW - CAB0 + 0.1, 2.5, 0.05, (CAB0 + CABW) / 2, 0, FC - 0.02));
-  const bw = rrShape(2.64, 1.95, 0.0005, 0, 0.975); bw.holes.push(rrPath(0.7, 1.85, 0.05, 0.45, 0.94)); col.add("cab", extYZ(bw, 0.06, 0.01).translate(CABW, 0, FC));
-  col.add("led", boxG(0.8, 0.5, 0.02, X(2.1), 0, 3.55));
-  col.add("cab", boxG(0.06, 2.64, 0.22, CABW + 0.03, 0, FC - 0.11));          /* opstapje */
-  /* donker dek tussen lessenaar en voorruit */
-  const dz = FC + 0.97, dpos = [], didx = [], DN = 24;
-  for (let i = 0; i <= DN; i++) { const x = xa + (i / DN) * (X(0.3) - xa), p = prof(x), zb = p.zb + 0.05, zt = p.zt - 0.06, z = Math.min(dz, zt - 0.03), s1 = Math.pow(Math.max(0, (z - (zb + zt) / 2) / ((zt - zb) / 2)), 1.6), y = (p.w - 0.05) * Math.pow(1 - s1 * s1, 1 / 5.5);
-    dpos.push(x, -y, z, x, y, z); if (i) { const k = i * 2; didx.push(k - 2, k, k + 1, k - 2, k + 1, k - 1); } }
-  const dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.Float32BufferAttribute(dpos, 3)); dg.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(dpos.length / 3 * 2), 2)); dg.setIndex(didx); dg.computeVertexNormals(); col.add("rubber", dg);
-  /* lessenaar: zijprofiel over de hele breedte, schuin bovenvlak, zachte rand aan de machinistkant */
-  const dp = new THREE.Shape(); dp.moveTo(1.02, 0); dp.lineTo(1.02, 0.62); dp.quadraticCurveTo(1.04, 0.84, 0.92, 0.86); dp.lineTo(0.78, 0.88); dp.lineTo(0.3, 0.98); dp.lineTo(0.12, 1.0); dp.lineTo(0.08, 0); dp.lineTo(1.02, 0);
-  col.add("desk", extXZ(dp, 2.3, 0.03, 8, 2).translate(CAB0, 0, FC));
-  col.add("rubber", boxG(0.02, 0.8, 0.55, X(1.06), 0, FC + 0.3));
-  /* schermen, licht naar de machinist gekanteld */
-  const n = new THREE.Vector3(1, 0, 0.9).normalize();
-  screen(cg, cg.name + "_DMI", dmiTex(), 0.36, 0.27, new THREE.Vector3(X(0.52), -0.2, FC + 1.12), n);
-  screen(cg, cg.name + "_Treinscherm", tcmsTex(), 0.36, 0.225, new THREE.Vector3(X(0.52), 0.2, FC + 1.1), n);
-  screen(cg, cg.name + "_GSMR", radioTex(), 0.24, 0.18, new THREE.Vector3(X(0.62), 0.78, FC + 1.06), n);
-  /* rijremhendel (beweegbaar in Godot: node *_Hendel draait om y), knoppen, noodrem */
-  const lv = new THREE.Group(); lv.name = cg.name + "_Hendel"; lv.position.set(X(0.8), 0.5, FC + 0.9); lv.rotation.y = 0.35; cg.add(lv);
-  const st = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.17, 14).rotateX(Math.PI / 2).translate(0, 0, 0.085), M.alu); st.name = lv.name + "_Stang"; lv.add(st);
-  const kn = new THREE.Mesh(new THREE.SphereGeometry(0.035, 20, 14).translate(0, 0, 0.18), M.rubber); kn.name = lv.name + "_Knop"; lv.add(kn);
-  col.add("rubber", rboxG(0.22, 0.07, 0.012, 0.01).applyMatrix4(new THREE.Matrix4().makeRotationY(0.35)).translate(X(0.82), 0.5, FC + 0.905));
-  const kb = (c, e) => { const m = new THREE.MeshStandardMaterial({ color: c, emissive: e || 0, roughness: 0.35 }); m.name = "HS_Knop_" + c.toString(16); return m; };
-  [[0xffc917, 0x3a2b00], [0x1fd38a, 0x0a5a38], [0x1fd38a, 0x0a5a38], [0x4d7cff, 0x1a2c66], [0xffffff, 0x333333]].forEach((c, i) => {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.016, 20).rotateX(Math.PI / 2), kb(c[0], c[1])); b.name = cg.name + "_Knop_" + (i + 1); b.position.set(X(0.83), -0.33 + i * 0.065, FC + 0.918); cg.add(b);
-    col.add("alu", new THREE.TorusGeometry(0.021, 0.004, 8, 24).translate(X(0.83), -0.33 + i * 0.065, FC + 0.912)); });
-  const eb = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.044, 0.04, 28).rotateX(Math.PI / 2), kb(0xd2283a)); eb.name = cg.name + "_Noodrem"; eb.position.set(X(0.86), -0.5, FC + 0.93); cg.add(eb);
-  col.add("yel", new THREE.CylinderGeometry(0.055, 0.055, 0.01, 28).rotateX(Math.PI / 2).translate(X(0.86), -0.5, FC + 0.91));
-  /* koppelknop (Scharfenbergkoppeling: boegdeuren open, koppeling uit); in Godot: node *_Koppelknop */
-  const kk = new THREE.Mesh(rboxG(0.07, 0.07, 0.03, 0.012), kb(0x4d7cff, 0x1a2c66)); kk.name = cg.name + "_Koppelknop"; kk.position.set(X(0.86), 0.24, FC + 0.9); cg.add(kk);
-  const kl = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.035), new THREE.MeshStandardMaterial({ map: TX.kop || (TX.kop = cvTex(512, 112, (x) => { x.fillStyle = "#eef3fc"; x.font = "700 70px Outfit, sans-serif"; x.textBaseline = "middle"; x.fillText("KOPPELEN", 12, 60); })), transparent: true, alphaTest: 0.4 }));
-  kl.material.name = "HS_Koppeltekst"; kl.name = cg.name + "_Koppeltekst"; kl.up.set(0, 0, 1); kl.position.set(X(0.9), 0.24, FC + 0.885); kl.lookAt(kl.position.clone().add(new THREE.Vector3(0.25, 0, 1))); cg.add(kl);
-  /* machiniststoel */
-  placeSeat(col, 0.56, X(1.62), 0, Math.PI, true, 1.05);
-  col.build(cg.name, cg);
-  cg.userData.eye = eye;
-  return cg;
-}
+/* ---------- cabine ---------- */
+function cabine(g, nm) { const F = EYE.z - 1.6, wand = mat(0x3a404c, { roughness: 0.75 }), top = mat(0x23272f, { roughness: 0.6 }), an = mat(0x15181e, { roughness: 0.5 });
+  const us = []; for (let i = 0; i <= 100; i++) us.push(i / 100);
+  const bk = mk(loft(8.35, prof, (t) => t, us, 96, { inw: 1, k: 0.07, x0: 2.05, eind: [0] }), MC.bek || (MC.bek = (() => { const m = bakhuid(8.35, prof, (t) => t, (x, y, z) => { const q = ruit(x, y, z), al = Math.max(0, Math.min(1, 0.5 - q / 0.02)); if (q > -0.055) return [[13, 14, 17], 0.8, 0, 0, al]; const f = Math.max(0, Math.min(1, (z - 2.5) / 0.7)), k = Math.min(1, 0.6 + Math.max(0, z - 1.3) * 0.3); return [[(98 + 74 * f) * k, (106 + 70 * f) * k, (122 + 62 * f) * k], 0.8, 0, 0, al]; }, 2048, 2048, 2.05, 0.07); m.alphaTest = 0.5; m.name = "HS_Cabinebekleding"; return m; })()), 0, 0, 0, g); bk.name = nm + "_Bekleding";
+  box(3, 2.7, 0.05, mTap, 6.9, 0, F - 0.02, g);
+  /* gebogen lessenaar rond de machinist */
+  const s = new THREE.Shape(); s.moveTo(4.2, -1.28); s.lineTo(5.95, -1.33); s.lineTo(5.95, -0.78); s.bezierCurveTo(5.5, -0.62, 5.28, -0.5, 5.22, 0); s.bezierCurveTo(5.28, 0.5, 5.5, 0.62, 5.95, 0.78); s.lineTo(5.95, 1.33); s.lineTo(4.2, 1.28); s.lineTo(4.2, -1.28);
+  mk(new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelSize: 0.022, bevelThickness: 0.022, bevelSegments: 5, curveSegments: 40 }), top, 0, 0, F + 0.76, g);
+  const s2 = new THREE.Shape(); s2.moveTo(4.2, -1.2); s2.lineTo(5.85, -1.25); s2.lineTo(5.85, -0.9); s2.bezierCurveTo(5.4, -0.72, 5.05, -0.6, 5.0, 0); s2.bezierCurveTo(5.05, 0.6, 5.4, 0.72, 5.85, 0.9); s2.lineTo(5.85, 1.25); s2.lineTo(4.2, 1.2); mk(new THREE.ExtrudeGeometry(s2, { depth: 0.76, bevelEnabled: false, curveSegments: 40 }), an, 0, 0, F, g);
+  const dk = []; for (let i = 0; i <= 20; i++) dk.push(i / 20); { const pos = [], idx = []; dk.forEach((t, i) => { const x = 2.05 + t * 2.75, p = prof(x), z = Math.min(F + 0.98, p.zt - 0.1), y = yAt(x, z) - 0.075; pos.push(x, -y, z, x, y, z); if (i) { const k = i * 2; idx.push(k - 2, k, k + 1, k - 2, k + 1, k - 1); } }); const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); q.computeVertexNormals(); mk(q, mat(0x14161b, { roughness: 0.95 }), 0, 0, 0, g); }
+  /* schermenrand: drie grote schermen onder één kap */
+  const bd = (naam, t, w, h, y, x, rz) => { const q = new THREE.Group(); q.position.set(x, y, F + 0.99); q.rotation.z = rz; g.add(q); const p = new THREE.Group(); p.rotation.y = -0.42; q.add(p); mk(soft(0.05, w + 0.05, h + 0.05, 0.12), rub, 0, 0, 0, p); plane(w, h, beeld(t, naam), new V3(0.0275, 0, 0), new V3(1, 0, 0), p).name = nm + "_" + naam + "_Beeld"; for (let i = 0; i < 8; i++) mk(soft(0.012, 0.022, 0.01, 0.3), mKuip, 0.024, -w / 2 + 0.03 + i * (w - 0.06) / 7, -h / 2 - 0.0125, p); };
+  bd("DMI", T.dmi, 0.36, 0.27, 0, 4.88, 0);
+  const tr = MC.tr || (MC.tr = tex(960, 720, (x, w, h) => { x.fillStyle = "#0b1224"; x.fillRect(0, 0, w, h); logo(x, 1.7, 26, 22); x.fillStyle = "#eef3fc"; x.font = "700 40px Outfit, sans-serif"; x.fillText("Treinstel", 130, 64); for (let i = 0; i < 8; i++) { x.fillStyle = i === 0 || i === 7 ? "#4d7cff" : "#1b2a52"; x.fillRect(26 + i * 114, 130, 104, 74); x.fillStyle = "#eef3fc"; x.font = "700 34px IBM Plex Mono, monospace"; x.fillText(i + 1, 66 + i * 114, 180); x.fillStyle = "#1fd38a"; x.fillRect(26 + i * 114, 212, 104, 8); } x.font = "600 32px Outfit, sans-serif"; [["Deuren", "Dicht"], ["Stroomafnemer", "Neer"], ["Rem", "Vast"], ["Koppeling", "Ingetrokken"], ["Boegdeuren", "Dicht"]].forEach((q, i) => { x.fillStyle = "#93a3c2"; x.fillText(q[0], 30, 300 + i * 74); x.fillStyle = "#eef3fc"; x.fillText(q[1], 420, 300 + i * 74); x.fillStyle = "rgba(160,182,235,.18)"; x.fillRect(30, 322 + i * 74, 900, 2); }); }));
+  bd("Treinscherm", tr, 0.36, 0.27, -0.45, 4.97, 0.35); bd("GSMR", MC.gs || (MC.gs = tex(960, 720, (x) => { x.fillStyle = "#0b1224"; x.fillRect(0, 0, 960, 720); x.fillStyle = "#1fd38a"; x.font = "700 64px Outfit, sans-serif"; x.fillText("GSM-R", 50, 100); x.fillStyle = "#93a3c2"; x.font = "500 40px Outfit, sans-serif"; x.fillText("Verkeersleiding", 50, 180); ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"].forEach((c, i) => { x.fillStyle = "#1b2a52"; x.fillRect(50 + (i % 3) * 165, 240 + (i / 3 | 0) * 110, 150, 96); x.fillStyle = "#eef3fc"; x.font = "700 48px Outfit, sans-serif"; x.fillText(c, 110 + (i % 3) * 165, 304 + (i / 3 | 0) * 110); }); x.fillStyle = "#b3202e"; x.fillRect(600, 240, 300, 200); x.fillStyle = "#fff"; x.font = "700 44px Outfit, sans-serif"; x.fillText("ALARM", 675, 355); })), 0.36, 0.27, 0.45, 4.97, -0.35);
+  { const s3 = new THREE.Shape(); s3.moveTo(4.55, -0.82); s3.bezierCurveTo(4.72, -0.4, 4.74, 0.4, 4.55, 0.82); s3.lineTo(4.93, 0.72); s3.bezierCurveTo(5.0, 0.4, 5.0, -0.4, 4.93, -0.72); mk(new THREE.ExtrudeGeometry(s3, { depth: 0.012, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 4, curveSegments: 30 }), an, 0, 0, F + 1.185, g).position.x = -0.1; }
+  /* bediening */
+  const zt = F + 0.835, hen = (naam, y, m, k) => { const q = new THREE.Group(); q.position.set(5.42, y, zt); g.add(q); mk(soft(0.26, 0.1, 0.02, 0.2), rub, 0, 0, 0, q); box(0.2, 0.014, 0.004, mCh, 0, 0, 0.012, q); const l = new THREE.Group(); l.name = nm + "_" + naam; l.rotation.y = k; q.add(l); mk(new THREE.CylinderGeometry(0.011, 0.014, 0.12, 16).rotateX(P / 2), mCh, 0, 0, 0.06, l).name = l.name + "_Stang"; mk(soft(0.05, 0.1, 0.045, 0.55), m, 0, 0, 0.13, l).name = l.name + "_Greep"; }; hen("Hendel", 0.8, rub, 0.3); hen("Rijrichting", -0.8, mat(0x5a1018, { roughness: 0.5 }), -0.2);
+  let nk = 0; const kn = (x, y, c, e, r0 = 0.016, naam) => { mk(new THREE.CylinderGeometry(r0 * 1.35, r0 * 1.45, 0.008, 28).rotateX(P / 2), mCh, x, y, zt + 0.002, g); mk(new THREE.CylinderGeometry(r0, r0 * 1.05, 0.02, 28).rotateX(P / 2), mat(c, { roughness: 0.3, emissive: c, emissiveIntensity: e }), x, y, zt + 0.012, g).name = nm + "_" + (naam || "Knop_" + (++nk)); };
+  [[0x1fd38a, 0.7], [0x1fd38a, 0.7], [0xffc917, 0.1], [0xeef3fc, 0.15], [0xeef3fc, 0.15], [0x4d7cff, 0.8]].forEach(([c, e], i) => { const a = -0.55 + i * 0.075; kn(5.1 + a * a * 0.35, a, c, e, 0.016, i === 5 ? "Koppelknop" : null); }); [[0xeef3fc, 0.1], [0xeef3fc, 0.1], [0xffc917, 0.6], [0xff4136, 0.3]].forEach(([c, e], i) => kn(5.13 + i * 0.035, 0.3 + i * 0.075, c, e));
+  mk(new THREE.CylinderGeometry(0.052, 0.052, 0.008, 36).rotateX(P / 2), yel, 5.62, 0.64 + 0.42, zt + 0.004, g); mk(new THREE.CylinderGeometry(0.034, 0.026, 0.035, 32).rotateX(P / 2), mat(0xd01f2f, { roughness: 0.3 }), 5.62, 1.06, zt + 0.028, g).name = nm + "_Noodrem";
+  const lab = (t, x, y, w = 0.11) => plane(w, w * 0.2, new THREE.MeshStandardMaterial({ transparent: true, map: tex(400, 80, (c) => { c.fillStyle = "#dfe5f0"; c.font = "600 44px Outfit, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(t, 200, 42); }) }), new V3(x, y, zt - 0.007), new V3(0.001, 0, 1), g, new V3(-1, 0, 0)); lab("KOPPELEN", 5.155, -0.175, 0.09); lab("DEUREN", 5.24, -0.505, 0.09); lab("LICHT", 5.18, 0.34, 0.08); lab("KLAXON", 5.24, 0.49, 0.08); lab("NOODREM", 5.71, 1.06); lab("TRACTIE / REM", 5.59, 0.8, 0.14); lab("RIJRICHTING", 5.59, -0.8, 0.14);
+  /* microfoon, leeslamp, zonnescherm, stoel */
+  const mi = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(5.0, -0.78, zt), new V3(5.02, -0.76, zt + 0.16), new V3(5.12, -0.68, zt + 0.25)]), 20, 0.005, 8); mk(mi, rub, 0, 0, 0, g); mk(soft(0.04, 0.022, 0.022, 0.8), rub, 5.13, -0.675, zt + 0.253, g);
+  box(0.5, 0.9, 0.015, mLed, 7.0, 0, 3.72, g).castShadow = false; const st = stoelVorm(1); st.scale.set(1.08, 1, 1.05); st.position.set(6.25, 0, F - 0.02); st.rotation.z = P; g.add(st);
+  const sh = rr(2.6, 2.2, 0.1, 0, 1.1); sh.holes.push(rr(0.72, 1.9, 0.05, -0.6, 0.98, THREE.Path)); const e = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false }); e.applyMatrix4(new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1)); mk(e, wand, 8.3, 0, F, g); box(0.04, 0.7, 1.86, mat(0x505a6c, { roughness: 0.5 }), 8.34, -0.6, F + 0.96, g);
+  box(0.5, 0.72, 0.1, an, 8.55, -0.6, F - 0.05, g);
+  samen(g, nm); g.userData.eye = EYE.clone(); }
 
 /* ---------- alles bij elkaar ---------- */
-export function addBinnen(model, o) {
-  o = o || {}; const ud = model.userData; if (ud.binnen) return ud.binnen;
-  const { NOSE, LE, LM } = ud.dim, comp = ud.comp, prof = ud.endProf, out = [];
-  ud.cars.forEach((car, i) => {
-    const ci = comp[i], end = i === 0 || i === comp.length - 1, L = end ? LE : LM, nr = i + 1;
-    const grp = new THREE.Group(); grp.name = "Rijtuig_" + nr + "_Interieur"; car.add(grp);
-    const col = collector(), doors = [[end ? NOSE + 0.7 : 1.0, end ? NOSE + 1.9 : 2.1], [L - 2.1, L - 1.0]];
-    const xa = end ? NOSE + 2.4 : 2.4, xb = L - 2.4, x0 = end ? NOSE + 2.4 : 2.6, ais = ci.k === 1 ? 0.27 : 0;
-    /* balkons met de buitendeuren; bij een kopwagen tot aan de cabine */
-    shell(col, grp, end ? CABW : 0, L);
-    plainWall(col, end ? CABW : 0, xa, doors); plainWall(col, xb, L, doors);
-    if (ci.b) { const xs = L * 0.42;
-      saloon(col, grp, grp.name, { xa, xb: xs, k: 1, phase: x0, pitch: 2.25, nr });
-      endWall(col, grp, xs, -1, 0, 0, grp.name + "_W");
-      saloon(col, grp, grp.name + "_Bistro", { xa: xs, xb, k: 1, phase: x0, pitch: 2.6, nr, kind: "bistro" }); }
-    else saloon(col, grp, grp.name, { xa, xb, k: ci.k, phase: x0, pitch: ci.k === 1 ? 2.25 : 1.9, nr, stilte: !!ci.s });
-    endWall(col, grp, xa, 1, ais, ci.k, grp.name + "_W1"); endWall(col, grp, xb, -1, ais, ci.k, grp.name + "_W2");
-    col.build(grp.name, grp);
-    if (end) cabine(grp, prof, NOSE);
-    out.push(grp);
-  });
-  ud.binnen = out; return out;
-}
+export function addBinnen(model, o) { o = o || {}; const ud = model.userData; if (ud.binnen) return ud.binnen; const out = []; let nst = 0;
+  ud.cars.forEach((car, i) => { const ci = ud.comp[i], end = i === 0 || i === ud.comp.length - 1, L = end ? D.LE : D.LM, nr = i + 1, g = new THREE.Group(), nm = g.name = "Rijtuig_" + nr + "_Interieur"; car.add(g);
+    const sp = end ? SPEC.kop : ci.b ? SPEC.bis : ci.k === 1 ? SPEC.k1 : SPEC.k2, a = end ? 10.9 : 2.4, b = L - 2.4, w0 = end ? 8.3 : 0, ais = ci.k === 1 ? 0.3 : 0, dg = (x, z, c) => Math.abs(x - c) < 0.5 && z < 3.26;
+    wanden(g, w0, L, (x, z) => raam(sp, x, z) === 2 || dg(x, z, L - 1.55) || (end ? x > PD[0] && x < PD[1] && z < 3.24 : dg(x, z, 1.55)), end ? "kop" : ci.b ? "bis" : "k" + ci.k);
+    box(L - w0, 2.72, 0.05, mTap, (L + w0) / 2, 0, 1.225, g); aankleding(g, a, b, ais, sp, !ci.b); [[w0, a], [b, L]].forEach(([p, q]) => box(q - p - 0.1, 0.05, 0.02, mLed, (p + q) / 2, 0, 3.585, g));
+    schot(g, nm, b, -1, ci.k, ais); schot(g, nm, a, 1, ci.k, ais, end); schot(g, nm, L - 0.04, -1, 0, 0); if (!end) schot(g, nm, 0.04, 1, 0, 0);
+    if (ci.b) { schot(g, nm + "_M", 10.4, -1, 1, ais); nst += stoelen(g, nm, a, 10.4, 1, ci.n, o.los); bistro(g, nm + "_Bistro", 10.4, b); const rk = [[a, 10.4]]; rk.forEach(([p, q]) => [-1, 1].forEach((s) => { box(q - p, 0.4, 0.012, mGl, (p + q) / 2, s * 1.12, 3.1, g); const u = mk(new THREE.CylinderGeometry(0.018, 0.018, q - p, 8), mCh, (p + q) / 2, s * 0.91, 3.1, g); u.rotation.z = P / 2; })); }
+    else nst += stoelen(g, nm, a, b, ci.k, ci.n, o.los);
+    const E = ci.b ? 10.4 : b, ob = E - a > 12 ? [a + 2.6, (a + E) / 2, E - 2.6] : [a + 2.2, E - 2.2]; ob.forEach((x, k) => { mk(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 8).rotateX(P / 2), mCh, x, ais, 3.54, g); [1, -1].forEach((n, j) => obisS(g, nm + "_OBIS_" + (k + 1) + "AB"[j], x + n * 0.028, ais, 3.35, 0.5, n)); });
+    if (ci.s) [[a + 0.05, 1], [b - 0.05, -1]].forEach(([x, d], k) => bord(g, nm + "_Stilte_" + (k + 1), "Stiltecoupé", "#cfe0ff", 0.8, new V3(x, ais, 3.36), d));
+    samen(g, nm); if (end) { const c = new THREE.Group(); c.name = "Rijtuig_" + nr + "_Cabine"; g.add(c); cabine(c, c.name); }
+    out.push(g); });
+  ud.zitplaatsen = nst; ud.binnen = out; openRamen(model, true); return out; }
+/* ramen en deuropeningen van de bak open (interieur te zien) of dicht (donker) */
+export function openRamen(model, aan) { model.userData.huiden.forEach((m) => { m.alphaTest = aan ? OPEN : DICHT; }); model.userData.binnen && model.userData.binnen.forEach((g) => { g.visible = aan; }); }

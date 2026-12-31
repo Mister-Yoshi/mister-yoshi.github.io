@@ -26,8 +26,8 @@ x: {
   "Een los rijtuig loopt van x = 0 tot zijn lengte, in de rijrichting van het stel. Zet ze achter elkaar met de tabel hieronder.": "Ein einzelner Wagen reicht von x = 0 bis zu seiner Länge, in Fahrtrichtung des Zuges. Mit der Tabelle unten hintereinander setzen.",
   "Plek van de rijtuigen in het stel": "Position der Wagen im Zug", "Rijtuig": "Wagen", "Klasse": "Klasse", "Lengte (m)": "Länge (m)",
   "Binnenkijken": "Innenansicht", "Volledig scherm": "Vollbild", "Hele stel": "Ganzer Zug", "1e": "1.", "2e": "2.", "stilte": "Ruhe", "1e klas": "1. Klasse", "2e klas": "2. Klasse", "stiltecoupé": "Ruhebereich", "RIJTUIG ": "WAGEN ",
-  "1e klas, direct achter de cabine.": "1. Klasse, direkt hinter dem Führerstand.", "1e klas met ruime stoelen in een 2+1-opstelling.": "1. Klasse mit breiten Sitzen in 2+1-Anordnung.", "1e klas en de bistro met zes statafels.": "1. Klasse und das Bistro mit sechs Stehtischen.",
-  "2e klas.": "2. Klasse.", "2e klas met een stiltecoupé.": "2. Klasse mit Ruhebereich.", "2e klas, direct achter de cabine.": "2. Klasse, direkt hinter dem Führerstand.",
+  "1e klas, achter de dichte wand van de cabine.": "1. Klasse, hinter der geschlossenen Wand des Führerstands.", "1e klas met ruime stoelen in een 2+1-opstelling.": "1. Klasse mit breiten Sitzen in 2+1-Anordnung.", "1e klas en de bistro met zes statafels.": "1. Klasse und das Bistro mit sechs Stehtischen.",
+  "2e klas.": "2. Klasse.", "2e klas met een stiltecoupé.": "2. Klasse mit Ruhebereich.", "2e klas, achter de dichte wand van de cabine.": "2. Klasse, hinter der geschlossenen Wand des Führerstands.",
   "Impressie van het interieur (2e klas)": "Eindruck vom Innenraum (2. Klasse)",
   "Sleep om te draaien, knijp of scroll om te zoomen, tik op een rijtuig. Model gebouwd naar de foto’s; de indeling per rijtuig is een voorstel.": "Ziehen zum Drehen, zum Zoomen kneifen oder scrollen, auf einen Wagen tippen. Modell nach den Fotos gebaut; die Aufteilung pro Wagen ist ein Vorschlag.",
   /* HS Ticketing: kaartjes die alleen een link zijn */
