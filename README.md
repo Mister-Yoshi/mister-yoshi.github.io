@@ -226,6 +226,7 @@ In de map `wearos/` staat een horloge-app (Kotlin, Compose for Wear OS) voor in 
 - **Tijden doorrekenen**: bij de beginhalte kies je de vertrektijd (snelkeuze :00, :15, :30, :45 of zelf). Bij elke halte staan meteen aankomst en vertrek, heen (→) en terug (←). Bij de eindhalte stel je het vertrek van de terugrit in (`tt.wk.ra`). Rijtijd of stoptijd wijzigen rekent alles opnieuw. De eerste vertrektijd is dezelfde als *Eerste* in de dienstregeling
 - **HST / TGV**: de soort *HS* heet nu overal **HST** (NL) en **TGV** (FR); opgeslagen blijft `HS`
 - **HS DMI**: ETCS heet nu **HCTS**
+- **HS DMI 1.2**: snelheidsmeter tot 500 km/u in gelijke stappen voor alle treinen (de Nimbus rijdt 450), snelknoppen 350, 400 en 450
 
 ## HS Net: Dienst, aansluitingen, spoor leggen en HSL
 

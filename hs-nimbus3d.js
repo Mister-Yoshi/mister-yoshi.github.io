@@ -6,7 +6,7 @@
 import * as THREE from "./lib/three/three.module.min.js";
 import { OrbitControls } from "./lib/three/OrbitControls.js";
 import { RoomEnvironment } from "./lib/three/RoomEnvironment.js";
-import { D, prof, zCap, LL, BOGE, PD, SPEC, ramen, WZ, EYE, DICHT, paintEnd, paintMid, bakhuid, loft, plaat, rechthoek, samen, bogie, koppeling, neusNis, omloop, blad, lijstBuiten, lijstBinnen, strook, ruitRand, buis, kopwand, balg, SPEL, DIK, mat, tex, mk, box, plane, soft, rub, alu, steel, iron, blk, yel, logo } from "./hs-nimbus-vorm.js?v=20261231h";
+import { D, prof, zCap, LL, BOGE, PD, SPEC, ramen, WZ, EYE, DICHT, paintEnd, paintMid, bakhuid, loft, plaat, rechthoek, samen, bogie, koppeling, neusNis, omloop, blad, lijstBuiten, lijstBinnen, strook, ruitRand, buis, kopwand, balg, SPEL, DIK, mat, tex, mk, box, plane, soft, rub, alu, steel, iron, blk, yel, logo } from "./hs-nimbus-vorm.js?v=20261231i";
 
 export const COMP = [
   { k: 1, n: 36, nl: "1e klas, achter de dichte wand van de cabine.", fr: "1re classe, derrière la cloison fermée de la cabine." },
@@ -189,7 +189,7 @@ export function mount(el, opt) {
   async function enter(kind, n) {
     if (S.busy) return;
     if (!BIN) { S.busy = true; ui(); await new Promise((r2) => setTimeout(r2, 30));
-      try { const B2 = await import("./hs-nimbus-binnen.js?v=20261231h"); await B2.laadSchermen(); B2.addBinnen(t); BIN = B2; } catch (e) { S.busy = false; BIN = null; ui(); return; } S.busy = false; }
+      try { const B2 = await import("./hs-nimbus-binnen.js?v=20261231i"); await B2.laadSchermen(); B2.addBinnen(t); BIN = B2; } catch (e) { S.busy = false; BIN = null; ui(); return; } S.busy = false; }
     S.inside = kind; S.sel = n; S.spin = false; fly = null; G.rotation.z = 0; G.updateMatrixWorld(true);
     const car = t.userData.cars[n - 1], end = n === 1 || n === COMP.length;
     let eye, look;

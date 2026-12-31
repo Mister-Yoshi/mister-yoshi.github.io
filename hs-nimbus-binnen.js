@@ -3,9 +3,9 @@
    zijn plaatjes van de echte pagina's (images/nimbus-obis.png van hs_obis.html, images/nimbus-dmi.png van HS_DMI.html), niet nagebouwd.
    Keuze B (31-12-2026): achter de cabine zit een dichte wand; het personeel komt binnen door de personeelsdeur in de zijkant.
    Stoelen: precies zoveel als in COMP staat; in de viewer als InstancedMesh, met los: true (export) elke stoel als eigen node met gedeelde vorm. */
-import { THREE, D, prof, yAt, ruit, EYE, WZ, SPEC, raam, ramen, PD, NIS, OPEN, DICHT, loft, bakhuid, mat, tex, mk, box, soft, plane, samen, rr, logo, rub, yel, alu, blk, RING, kus, arc, ruitRand, buis, steel } from "./hs-nimbus-vorm.js?v=20261231h";
+import { THREE, D, prof, yAt, ruit, EYE, WZ, SPEC, raam, ramen, PD, NIS, OPEN, DICHT, loft, bakhuid, mat, tex, mk, box, soft, plane, samen, rr, logo, rub, yel, alu, blk, RING, kus, arc, ruitRand, buis, steel } from "./hs-nimbus-vorm.js?v=20261231i";
 const V3 = THREE.Vector3, P = Math.PI, MC = {}, T = {};
-export function laadSchermen() { return T.p || (T.p = Promise.all([["obis", "images/nimbus-obis.png?v=1"], ["dmi", "images/nimbus-dmi.png?v=1"]].map(([k, u]) => new Promise((ok) => new THREE.TextureLoader().load(u, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; T[k] = t; ok(); }, null, () => { T[k] = tex(64, 48, (x) => { x.fillStyle = "#0b1224"; x.fillRect(0, 0, 64, 48); }); ok(); }))))); }
+export function laadSchermen() { return T.p || (T.p = Promise.all([["obis", "images/nimbus-obis.png?v=1"], ["dmi", "images/nimbus-dmi.png?v=2"]].map(([k, u]) => new Promise((ok) => new THREE.TextureLoader().load(u, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; T[k] = t; ok(); }, null, () => { T[k] = tex(64, 48, (x) => { x.fillStyle = "#0b1224"; x.fillRect(0, 0, 64, 48); }); ok(); }))))); }
 const beeld = (t, n) => MC["b" + n] || (MC["b" + n] = Object.assign(new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), { name: "HS_Scherm_" + n }));
 
 /* ---------- stoel: kijkt naar +x ---------- */
