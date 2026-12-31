@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060b18">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+<title>HS 3D-export · Export 3D CFH</title>
+<meta name="description" content="De Nimbus TGV als 3D-bestand (.glb) voor Godot en andere 3D-programma's.">
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== HS 3D-export: Nimbus TGV als .glb (hs-3dexport.js) ===== */
+:root{--bg:#060b18;--card:#0f1a3a;--line:#1f2b4f;--ink:#e9eef8;--dim:#9aa6c4;--red:#ff4136;--blue:#4d7cff;--yel:#ffc917;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif}
+body:not(.only-nl):not(.only-fr) .fr,body.only-nl .fr,body.only-fr .nl{display:none}
+header.top{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+header.top .bk{color:var(--ink);text-decoration:none;font-size:28px;line-height:1;padding:0 6px}
+header.top svg{height:28px;width:auto}
+header.top h1{margin:0;font-size:20px;font-weight:800}header.top h1 small{display:block;font-size:13px;font-weight:500;color:var(--dim)}
+.sp{flex:1}.lng{display:flex;gap:4px}.lng button{font:inherit;font-weight:700;background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}.lng button.on{background:var(--red);border-color:var(--red)}
+main{max-width:880px;margin:0 auto;padding:22px 18px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 22px;margin-bottom:18px}
+h2{margin:0 0 6px;font-size:24px;font-weight:900;letter-spacing:-.01em}h3{margin:0 0 10px;font-size:17px}
+p{color:var(--dim);line-height:1.5;margin:0 0 12px}
+.stripe{display:flex;height:5px;border-radius:3px;overflow:hidden;width:90px;margin:4px 0 14px}.stripe i{flex:1}
+.opt{display:grid;gap:10px;margin:14px 0}
+.opt label{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;font-weight:600}
+.opt label:has(input:checked){border-color:var(--yel)}
+.opt input{width:18px;height:18px;accent-color:var(--red)}
+.opt select{font:inherit;background:#0a1226;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-left:auto}
+.go{font:inherit;font-weight:800;font-size:16px;background:var(--red);color:#fff;border:0;border-radius:14px;min-height:52px;padding:0 22px;cursor:pointer;width:100%}
+.go:disabled{opacity:.6;cursor:progress}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+#st{margin-top:14px;min-height:22px;color:var(--dim)}
+#res{display:none;margin-top:14px;border:1px solid #1fd38a;border-radius:16px;padding:14px 16px}
+#res a{color:#1fd38a;font-weight:800}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:8px;font-size:14px}.kv span:nth-child(odd){color:var(--dim)}
+.mono{font-family:"IBM Plex Mono",monospace;font-size:13.5px}
+ul{color:var(--dim);line-height:1.6;padding-left:20px;margin:0}
+code{font-family:"IBM Plex Mono",monospace;font-size:13px;background:rgba(255,255,255,.06);border-radius:6px;padding:1px 6px;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:600}
+td.mono{text-align:right}
+</style></head>
+<body>
+<header class="top">
+  <a class="bk" href="hs_materieel.html#nimbus" aria-label="Terug naar HS Materieel">‹</a>
+  <svg viewBox="0 0 48 30" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg>
+  <h1><span class="nl">HS 3D-export</span><span class="fr">Export 3D CFH</span><small><span class="nl">De Nimbus TGV als 3D-bestand</span><span class="fr">Le Nimbus TGV en fichier 3D</span></small></h1>
+  <span class="sp"></span>
+  <div class="lng"><button type="button" id="bnl">NL</button><button type="button" id="bfr">FR</button></div>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="nl">Nimbus TGV voor Godot</span><span class="fr">Nimbus TGV pour Godot</span></h2>
+    <div class="stripe" aria-hidden="true"><i style="background:#ff4136"></i><i style="background:#4d7cff"></i><i style="background:#a5a8ab"></i></div>
+    <p><span class="nl">Hetzelfde 3D-model als in HS Materieel, als .glb-bestand (glTF). Sleep het in Godot of Blender en het staat er, met interieur, cabine en bewegende deuren en stroomafnemers.</span><span class="fr">Le même modèle 3D que dans Matériel CFH, en fichier .glb (glTF). Glissez-le dans Godot ou Blender : il y est, avec l’intérieur, la cabine et les portes et pantographes animés.</span></p>
+    <div class="opt" role="radiogroup" aria-label="Wat">
+      <label><input type="radio" name="wat" value="stel" checked><span><span class="nl">Hele stel (8 rijtuigen, 202 m)</span><span class="fr">Rame entière (8 voitures, 202 m)</span></span></label>
+      <label><input type="radio" name="wat" value="rijtuig"><span><span class="nl">Eén rijtuig</span><span class="fr">Une voiture</span></span><select id="nr" aria-label="Rijtuig"></select></label>
+      <label><input type="radio" name="wat" value="draaistel"><span><span class="nl">Los draaistel</span><span class="fr">Bogie seul</span></span></label>
+    </div>
+    <div class="opt">
+      <label><input type="checkbox" id="bin" checked><span><span class="nl">Met interieur en cabine</span><span class="fr">Avec intérieur et cabine</span></span></label>
+      <label><input type="checkbox" id="ani" checked><span><span class="nl">Met animaties (deuren en stroomafnemers)</span><span class="fr">Avec animations (portes et pantographes)</span></span></label>
+    </div>
+    <button type="button" class="go" id="go" disabled><span class="nl">Maak .glb</span><span class="fr">Créer le .glb</span></button>
+    <div id="st" role="status" aria-live="polite"></div>
+    <div id="res"></div>
+  </section>
+  <section class="card">
+    <h3><span class="nl">Afspraken in het bestand</span><span class="fr">Conventions du fichier</span></h3>
+    <ul>
+      <li><span class="nl">Maten in meters, Y omhoog, de trein ligt langs de X-as.</span><span class="fr">Dimensions en mètres, Y vers le haut, le train est orienté selon l’axe X.</span></li>
+      <li><span class="nl">Nulpunt op de spoorstaaf: de bovenkant van de rails is hoogte 0. De neus van rijtuig 1 staat op x = 0.</span><span class="fr">Origine sur le rail : le dessus des rails est à la hauteur 0. Le nez de la voiture 1 est en x = 0.</span></li>
+      <li><span class="nl">Animaties <code>Deuren_open</code> en <code>Stroomafnemer_op</code>; achteruit afspelen = dicht en neer.</span><span class="fr">Animations <code>Deuren_open</code> et <code>Stroomafnemer_op</code> ; en sens inverse = fermer et baisser.</span></li>
+      <li><span class="nl">Onderdelen met een naam: <code>Rijtuig_4</code>, <code>Rijtuig_4_Deur_1L</code>, <code>Stroomafnemer_1</code>, <code>Draaistel_1</code>, <code>Rijtuig_1_Cabine_Hendel</code>.</span><span class="fr">Éléments nommés : <code>Rijtuig_4</code>, <code>Rijtuig_4_Deur_1L</code>, <code>Stroomafnemer_1</code>, <code>Draaistel_1</code>, <code>Rijtuig_1_Cabine_Hendel</code>.</span></li>
+      <li><span class="nl">De schermen (DMI, OBIS) zijn plaatjes. Zet in Godot een SubViewport op <code>Rijtuig_1_Cabine_DMI_Beeld</code> voor een echt scherm.</span><span class="fr">Les écrans (DMI, OBIS) sont des images. Dans Godot, placez un SubViewport sur <code>Rijtuig_1_Cabine_DMI_Beeld</code> pour un vrai écran.</span></li>
+      <li><span class="nl">Een los rijtuig loopt van x = 0 tot zijn lengte, in de rijrichting van het stel. Zet ze achter elkaar met de tabel hieronder.</span><span class="fr">Une voiture seule va de x = 0 à sa longueur, dans le sens de la rame. Alignez-les avec le tableau ci-dessous.</span></li>
+    </ul>
+  </section>
+  <section class="card">
+    <h3><span class="nl">Plek van de rijtuigen in het stel</span><span class="fr">Position des voitures dans la rame</span></h3>
+    <table><thead><tr><th><span class="nl">Rijtuig</span><span class="fr">Voiture</span></th><th><span class="nl">Klasse</span><span class="fr">Classe</span></th><th style="text-align:right">x (m)</th><th style="text-align:right"><span class="nl">Lengte (m)</span><span class="fr">Longueur (m)</span></th></tr></thead><tbody id="tb"></tbody></table>
+  </section>
+</main>
+<script>
+(function(){"use strict";
+var $=function(i){return document.getElementById(i)},L=HS.lang();
+function F(){return L.fr&&!L.nl}
+function applyLang(){document.body.classList.toggle("only-nl",L.nl&&!L.fr);document.body.classList.toggle("only-fr",L.fr&&!L.nl);$("bnl").classList.toggle("on",!F());$("bfr").classList.toggle("on",F());document.documentElement.lang=F()?"fr":"nl"}
+function setLang(nl){var c=HS.ls("hsstart4")||{};L={nl:nl,fr:!nl};c.nl=L.nl;c.fr=L.fr;HS.ls("hsstart4",c);applyLang()}
+$("bnl").onclick=function(){setLang(true)};$("bfr").onclick=function(){setLang(false)};
+if(L.nl&&L.fr)L={nl:true,fr:false};applyLang();
+window.HS3DLang=F;
+})();
+</script>
+<script type="module">
+import { maak, indeling } from "./hs-3dexport.js?v=20261231a";
+const $ = (i) => document.getElementById(i), fr = () => window.HS3DLang && window.HS3DLang();
+const T = (nl, f) => '<span class="nl">' + nl + '</span><span class="fr">' + (f == null ? nl : f) + "</span>";
+const ind = indeling(), mb = (b) => (b / 1048576).toLocaleString(fr() ? "fr-BE" : "nl-NL", { maximumFractionDigits: 1 }) + " MB";
+$("nr").innerHTML = ind.rijtuigen.map((r) => '<option value="' + r.nr + '">' + r.nr + "</option>").join("");
+$("tb").innerHTML = ind.rijtuigen.map((r) => "<tr><td>" + r.nr + "</td><td>" + (r.klasse === 1 ? T("1e klas", "1re classe") : T("2e klas", "2e classe")) + '</td><td class="mono">' + r.x.toFixed(2) + '</td><td class="mono">' + r.lengte.toFixed(2) + "</td></tr>").join("");
+$("nr").addEventListener("change", () => { document.querySelector('input[name=wat][value=rijtuig]').checked = true; });
+let url = null;
+$("go").disabled = false;
+$("go").addEventListener("click", async () => {
+  const wat = document.querySelector("input[name=wat]:checked").value;
+  $("go").disabled = true; $("res").style.display = "none"; $("st").innerHTML = T("Model wordt gebouwd en ingepakt…", "Construction et emballage du modèle…");
+  await new Promise((r) => setTimeout(r, 30));
+  try {
+    const r = await maak({ wat, nr: +$("nr").value, binnen: $("bin").checked, anim: $("ani").checked });
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(new Blob([r.data], { type: "model/gltf-binary" }));
+    const a = document.createElement("a"); a.href = url; a.download = r.naam; document.body.appendChild(a); a.click(); a.remove();
+    window.HS3DExport = { last: r.info, naam: r.naam };
+    $("st").innerHTML = "";
+    $("res").innerHTML = "<b>" + T("Klaar", "Prêt") + ': <span class="mono">' + r.naam + '</span></b><div class="kv"><span>' + T("Grootte", "Taille") + "</span><span>" + mb(r.info.bytes) + "</span><span>" + T("Onderdelen", "Éléments") + "</span><span>" + r.info.meshes + "</span><span>" + T("Driehoeken", "Triangles") + "</span><span>" + r.info.driehoeken.toLocaleString("nl-NL") + "</span><span>" + T("Animaties", "Animations") + "</span><span>" + (r.info.animaties.join(", ") || "–") + '</span></div><p style="margin:10px 0 0"><a href="' + url + '" download="' + r.naam + '">' + T("Opnieuw downloaden", "Télécharger à nouveau") + "</a></p>";
+    $("res").style.display = "block";
+  } catch (e) { $("st").innerHTML = T("Maken lukte niet in deze browser.", "La création a échoué dans ce navigateur."); window.HS3DExport = { fout: String(e && e.message || e) }; }
+  $("go").disabled = false;
+});
+</script>
+</body></html>

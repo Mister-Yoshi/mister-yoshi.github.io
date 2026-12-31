@@ -13,6 +13,18 @@ x: {
   "Zelf rijden: Rutledge Centraal → Rutledge Airport, met de echte DMI ›": "Selbst fahren: Rutledge Centraal → Rutledge Airport, mit dem echten DMI ›",
   /* HS Materieel: Nimbus TGV in 3D */
   "In 3D": "In 3D", "3D-model wordt gebouwd…": "3D-Modell wird gebaut…", "3D lukt niet in deze browser.": "3D funktioniert in diesem Browser nicht.", "Draaien": "Drehen", "Stroomafnemers": "Stromabnehmer", "Deuren": "Türen", "dicht": "schließen", "open": "öffnen",
+  /* Nimbus TGV: interieur en cabine in 3D, HS 3D-export (hs_3dexport.html) */
+  "Interieur": "Innenraum", "Foto": "Foto", "Interieur wordt gebouwd…": "Innenraum wird gebaut…", "⬇ 3D-bestand voor Godot (.glb)": "⬇ 3D-Datei für Godot (.glb)",
+  "HS 3D-export": "HE 3D-Export", "De Nimbus TGV als 3D-bestand": "Der Nimbus TGV als 3D-Datei", "Nimbus TGV voor Godot": "Nimbus TGV für Godot",
+  "Hetzelfde 3D-model als in HS Materieel, als .glb-bestand (glTF). Sleep het in Godot of Blender en het staat er, met interieur, cabine en bewegende deuren en stroomafnemers.": "Dasselbe 3D-Modell wie in HE-Fahrzeuge, als .glb-Datei (glTF). In Godot oder Blender ziehen und fertig, mit Innenraum, Führerstand und beweglichen Türen und Stromabnehmern.",
+  "Hele stel (8 rijtuigen, 202 m)": "Ganzer Zug (8 Wagen, 202 m)", "Eén rijtuig": "Ein Wagen", "Los draaistel": "Einzelnes Drehgestell", "Met interieur en cabine": "Mit Innenraum und Führerstand",
+  "Met animaties (deuren en stroomafnemers)": "Mit Animationen (Türen und Stromabnehmer)", "Maak .glb": ".glb erstellen", "Model wordt gebouwd en ingepakt…": "Modell wird gebaut und verpackt…",
+  "Klaar": "Fertig", "Grootte": "Größe", "Onderdelen": "Teile", "Driehoeken": "Dreiecke", "Animaties": "Animationen", "Opnieuw downloaden": "Erneut herunterladen",
+  "Maken lukte niet in deze browser.": "Erstellen hat in diesem Browser nicht funktioniert.", "Afspraken in het bestand": "Konventionen der Datei",
+  "Maten in meters, Y omhoog, de trein ligt langs de X-as.": "Maße in Metern, Y nach oben, der Zug liegt entlang der X-Achse.",
+  "Nulpunt op de spoorstaaf: de bovenkant van de rails is hoogte 0. De neus van rijtuig 1 staat op x = 0.": "Nullpunkt auf der Schiene: Schienenoberkante ist Höhe 0. Die Nase von Wagen 1 liegt bei x = 0.",
+  "Een los rijtuig loopt van x = 0 tot zijn lengte, in de rijrichting van het stel. Zet ze achter elkaar met de tabel hieronder.": "Ein einzelner Wagen reicht von x = 0 bis zu seiner Länge, in Fahrtrichtung des Zuges. Mit der Tabelle unten hintereinander setzen.",
+  "Plek van de rijtuigen in het stel": "Position der Wagen im Zug", "Rijtuig": "Wagen", "Klasse": "Klasse", "Lengte (m)": "Länge (m)",
   "Binnenkijken": "Innenansicht", "Volledig scherm": "Vollbild", "Hele stel": "Ganzer Zug", "1e": "1.", "2e": "2.", "stilte": "Ruhe", "1e klas": "1. Klasse", "2e klas": "2. Klasse", "stiltecoupé": "Ruhebereich", "RIJTUIG ": "WAGEN ",
   "1e klas, direct achter de cabine.": "1. Klasse, direkt hinter dem Führerstand.", "1e klas met ruime stoelen in een 2+1-opstelling.": "1. Klasse mit breiten Sitzen in 2+1-Anordnung.", "1e klas en de bistro met zes statafels.": "1. Klasse und das Bistro mit sechs Stehtischen.",
   "2e klas.": "2. Klasse.", "2e klas met een stiltecoupé.": "2. Klasse mit Ruhebereich.", "2e klas, direct achter de cabine.": "2. Klasse, direkt hinter dem Führerstand.",

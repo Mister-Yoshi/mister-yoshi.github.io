@@ -43,9 +43,19 @@ const NET = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.jso
   if (process.env.SHOTS) await p.locator("#n3d").screenshot({ path: "/tmp/n3d-car3.png" });
   await p.click('#n3d .n3di [data-car="4"]'); await p.waitForTimeout(300); ok(/RIJTUIG 4/.test(await p.innerText("#n3d .n3di")), "→ volgende rijtuig");
   await p.click('#n3d .n3di [data-car="0"]'); await p.waitForTimeout(300); ok((await st()).sel === 0 && await p.isHidden("#n3d .n3di"), "Hele stel: kaartje weg");
-  await p.click('#n3d [data-a="in"]'); await p.waitForFunction(() => { const i = document.querySelector("#n3d .n3dlb img"); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 30000 }).catch(() => {});
-  ok(await p.isVisible("#n3d .n3dlb img") && /nimbus-tgv-2\.jpg/.test(await p.getAttribute("#n3d .n3dlb img", "src")), "Binnenkijken: foto van het interieur");
+  await p.click('#n3d [data-a="in"]'); await p.waitForFunction(() => window.HSNimbus3D.state().inside === "in", null, { timeout: 180000 });
+  ok((await st()).sel === 4 && /Buiten/.test(await p.innerText("#n3d .n3db")) && await p.isHidden("#n3d .n3di"), "Binnenkijken: 3D-interieur van rijtuig 4, knop Buiten, geen kaartje");
+  const bi = await p.evaluate(() => { const u = window.HSNimbus3D.model.userData; return { n: u.binnen.length, cab: [1, 8].map((i) => !!window.HSNimbus3D.model.getObjectByName("Rijtuig_" + i + "_Cabine")), mid: !!window.HSNimbus3D.model.getObjectByName("Rijtuig_4_Cabine") }; });
+  ok(bi.n === 8 && bi.cab.every(Boolean) && !bi.mid, "interieur in alle 8 rijtuigen, cabine alleen in rijtuig 1 en 8");
+  await p.waitForFunction(() => window.HSNimbus3D.state().frames > 0, null, { timeout: 30000 });
+  if (process.env.SHOTS) await p.locator("#n3d").screenshot({ path: "/tmp/n3d-binnen.png" });
+  await p.click('#n3d .n3ds [data-car="3"]'); ok((await st()).inside === "in" && (await st()).sel === 3, "binnen: rijtuig 3 kiezen loopt naar rijtuig 3");
+  await p.click('#n3d [data-a="cab"]'); ok((await st()).inside === "cab" && await p.getAttribute('#n3d [data-a="cab"]', "aria-pressed") === "true", "Cabine: in de cabine van rijtuig 1");
+  if (process.env.SHOTS) await p.locator("#n3d").screenshot({ path: "/tmp/n3d-cabine.png" });
+  await p.click('#n3d [data-a="foto"]'); await p.waitForFunction(() => { const i = document.querySelector("#n3d .n3dlb img"); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 30000 }).catch(() => {});
+  ok(await p.isVisible("#n3d .n3dlb img") && /nimbus-tgv-2\.jpg/.test(await p.getAttribute("#n3d .n3dlb img", "src")), "Foto: de foto van het interieur");
   await p.keyboard.press("Escape"); ok(await p.isHidden("#n3d .n3dlb"), "Esc sluit de foto");
+  await p.click('#n3d [data-a="out"]'); ok((await st()).inside === "" && (await st()).sel === 0 && /Stroomafnemers/.test(await p.innerText("#n3d .n3db")), "Buiten: terug naar het hele stel");
   await p.evaluate(() => document.getElementById("bfr").click()); await p.waitForTimeout(300); ok(/Pantographes/.test(await p.innerText('#n3d [data-a="pan"]')) && await p.locator("#n3d canvas").count() === 1 && (await st()).ready, "Frans: knoppen in het Frans, viewer blijft staan");
   ok(!OUT.some((u) => /three|jsdelivr|unpkg/.test(u)), "three.js komt uit de eigen repo (lib/three), niet van een CDN");
   if (process.env.SHOTS) { await p.evaluate(() => document.getElementById("bnl").click()); await p.locator("#n3d").screenshot({ path: "/tmp/n3d-stel.png" }); }

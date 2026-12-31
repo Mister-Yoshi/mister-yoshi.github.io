@@ -27,7 +27,7 @@ export function buildNimbus(o) {
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const dark = new THREE.MeshStandardMaterial({ color: 0x15181e, metalness: 0.3, roughness: 0.6 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x6c727c, metalness: 0.85, roughness: 0.35 });
-  const g = new THREE.Group(), doors = [], pans = [], cars = [];
+  const g = new THREE.Group(), doors = [], pans = [], cars = []; g.name = "Nimbus_TGV";
   /* doorsnede: superellips, plat aan de zijkant, ronder op het dak; punten op gelijke afstand langs de omtrek */
   function ring(w, zb, zt, M) {
     const pts = [], mid = (zb + zt) / 2, hh = (zt - zb) / 2;
@@ -98,12 +98,13 @@ export function buildNimbus(o) {
   const rr = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
   const doorMat = (() => { const m = decal(1.1, 1.95, (x, cw, ch) => { x.fillStyle = "#d6d9de"; x.fillRect(0, 0, cw, ch); x.fillStyle = "#0e131c"; rr(x, cw * 0.18, ch * 0.2, cw * 0.64, ch * 0.36, 26); x.fill();
     x.fillStyle = "#1b2540"; x.fillRect(0, ch * 0.9, cw, ch * 0.1); x.strokeStyle = "#9aa1ab"; x.lineWidth = 6; x.strokeRect(3, 3, cw - 6, ch - 6); }).material; m.transparent = false; m.polygonOffset = false; return m; })();
-  let off = 0;
+  let off = 0, nb = 0;
   for (let k = 0; k < CARS; k++) {
     const end = k === 0 || k === CARS - 1, L = end ? LE : LM, flip = k === CARS - 1 && k > 0, ci = comp[k];
     const key = (end ? "e" : "m") + ci.k + (ci.b ? "b" : "") + (ci.s ? "s" : "");
-    const car = new THREE.Group(); car.add(end ? loft(L, endProf, (x, y, z, p) => body(x, y, z, p, L, true, ci), 160, 96, key) : loft(L, midProf, (x, y, z, p) => body(x, y, z, p, L, false, ci), 60, 96, key));
+    const car = new THREE.Group(); car.name = "Rijtuig_" + (k + 1); car.add(end ? loft(L, endProf, (x, y, z, p) => body(x, y, z, p, L, true, ci), 160, 96, key) : loft(L, midProf, (x, y, z, p) => body(x, y, z, p, L, false, ci), 60, 96, key));
     const place = (d, x, sd, z, prof) => { const p = (prof || midProf)(x); d.position.set(x, sd * (p.w + 0.015), z); d.up.set(0, 0, 1); d.lookAt(x, sd * 10, z); car.add(d); return d; };
+    car.children[0].name = car.name + "_Bak";
     const pf = end ? endProf : midProf;
     if (end) {
       const lm = new THREE.MeshStandardMaterial({ color: 0xbfe3ff, emissive: 0x8cc8ff, emissiveIntensity: 2.2 });
@@ -121,7 +122,7 @@ export function buildNimbus(o) {
         place(plate(String(k + 1), "#1b2540", "#ffffff"), c + inward * 1.55, sd, 3.5, pf);
         /* deurpaneel: schuift eerst iets naar buiten en dan opzij (naar het midden van het rijtuig) */
         const dp = new THREE.Mesh(new THREE.BoxGeometry(d[1] - d[0] + 0.04, 0.05, DZ[1] - DZ[0] + 0.04), [steel, steel, doorMat, doorMat, steel, steel]);
-        const y0 = sd * (pf(c).w + 0.01); dp.position.set(c, y0, (DZ[0] + DZ[1]) / 2); car.add(dp);
+        const y0 = sd * (pf(c).w + 0.01); dp.position.set(c, y0, (DZ[0] + DZ[1]) / 2); dp.name = car.name + "_Deur_" + (di + 1) + (sd > 0 ? "L" : "R"); car.add(dp);
         doors.push({ m: dp, x0: c, y0, sd, dir: inward, t: 0 }); });
       if (ci.b) place(sign("☕ Bistro", 2.4, "#ffc917"), L * 0.68, sd, 3.45, pf);
       if (ci.s) place(sign("🤫 Stiltecoupé", 2.8, "#cfe0ff"), L * 0.5, sd, 3.45, pf);
@@ -132,6 +133,7 @@ export function buildNimbus(o) {
       const arm = (l, t) => { const gg = new THREE.BoxGeometry(l, t, t); gg.translate(l / 2, 0, 0); return new THREE.Mesh(gg, steel); };
       const a1 = arm(1.5, 0.08), a2 = arm(1.4, 0.06), head = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.7, 0.07), steel), horns = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.1, 0.04), steel);
       pg.add(a1, a2, head, horns); pg.position.set(L * 0.62, 0, H - 0.04); car.add(pg);
+      pg.name = "Stroomafnemer_" + (pans.length + 1); base.name = pg.name + "_Voet"; a1.name = pg.name + "_Onderarm"; a2.name = pg.name + "_Bovenarm"; head.name = pg.name + "_Sleepstuk"; horns.name = pg.name + "_Hoorns";
       pans.push({ g: pg, a1, a2, head, horns, t: 0, px: -0.6, pz: 0.32 });
     }
     if (flip) { car.rotation.z = Math.PI; car.position.x = off + L; } else car.position.x = off;
@@ -140,13 +142,13 @@ export function buildNimbus(o) {
     /* draaistellen (Jacobs, tussen de wagens) en wielen */
     const bog = (x) => { const b = new THREE.Group(), fr = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.2, 0.45), dark); fr.position.z = 0.62; b.add(fr);
       [-1.25, 1.25].forEach((dx) => [-0.75, 0.75].forEach((dy) => { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.16, 28), steel); wh.position.set(dx, dy, 0.46); b.add(wh); }));
-      b.position.x = x; g.add(b); };
+      b.position.x = x; b.name = "Draaistel_" + (++nb); g.add(b); };
     if (k === 0) bog(off + NOSE - 1.0);
-    if (k < CARS - 1) { bog(off + L + GAP / 2); const gw = new THREE.Mesh(new THREE.BoxGeometry(GAP + 0.2, 2.5, 2.9), dark); gw.position.set(off + L + GAP / 2, 0, 2.35); g.add(gw); }
+    if (k < CARS - 1) { bog(off + L + GAP / 2); const gw = new THREE.Mesh(new THREE.BoxGeometry(GAP + 0.2, 2.5, 2.9), dark); gw.position.set(off + L + GAP / 2, 0, 2.35); gw.name = "Balg_" + (k + 1); g.add(gw); }
     if (k === CARS - 1 && k > 0) bog(off + L - NOSE + 1.0);
     off += L + GAP;
   }
-  g.userData = { length: off - GAP, doors, pans, cars };
+  g.userData = { length: off - GAP, doors, pans, cars, comp, dim: DIM, endProf };
   setPan(g, 0); setDoors(g, 0);
   return g;
 }
@@ -183,7 +185,7 @@ export function mount(el, opt) {
   box.appendChild(r.domElement); r.domElement.setAttribute("aria-label", "Nimbus TGV in 3D"); r.domElement.setAttribute("role", "img");
   const sc = new THREE.Scene(); sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
   const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 1200); cam.up.set(0, 0, 1);
-  const S = { pan: 0, panT: 0, door: 0, doorT: 0, spin: !RM, sel: 0, ready: false, frames: 0 };
+  const S = { pan: 0, panT: 0, door: 0, doorT: 0, spin: !RM, sel: 0, ready: false, frames: 0, inside: "", busy: false };
   const G = new THREE.Group(); sc.add(G);
   const t = buildNimbus(), L = t.userData.length; t.position.x = -L / 2; G.add(t); G.add(buildTrack(L + 12, -L / 2 - 6));
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(L / 2 + 10, L / 2 + 10, 0.5, 160), new THREE.MeshStandardMaterial({ color: 0x0e1a38, metalness: 0.6, roughness: 0.35 })); disc.rotation.x = Math.PI / 2; disc.position.z = -0.7; G.add(disc);
@@ -199,12 +201,13 @@ export function mount(el, opt) {
   const info = document.createElement("div"); info.className = "n3di"; info.hidden = true; info.setAttribute("aria-live", "polite"); el.appendChild(info);
   const lb = document.createElement("div"); lb.className = "n3dlb"; lb.hidden = true; el.appendChild(lb);
   function ui() {
-    bar.innerHTML = [["spin", S.spin, "⟲ " + T("Draaien", "Rotation")], ["pan", S.panT > 0.5, T("Stroomafnemers", "Pantographes") + (S.panT > 0.5 ? " ▼" : " ▲")], ["door", S.doorT > 0.5, T("Deuren", "Portes") + (S.doorT > 0.5 ? " · " + T("dicht", "fermer") : " · " + T("open", "ouvrir"))],
-      ["in", false, T("Binnenkijken", "Voir l’intérieur")], ["fs", false, "⛶ " + T("Volledig scherm", "Plein écran")]]
-      .map((b) => '<button type="button" data-a="' + b[0] + '" aria-pressed="' + (b[0] === "in" || b[0] === "fs" ? "false" : !!b[1]) + '"' + (b[1] ? ' class="on"' : "") + ">" + b[2] + "</button>").join("");
+    const dr = ["door", S.doorT > 0.5, T("Deuren", "Portes") + (S.doorT > 0.5 ? " · " + T("dicht", "fermer") : " · " + T("open", "ouvrir"))], fsb = ["fs", false, "⛶ " + T("Volledig scherm", "Plein écran")];
+    bar.innerHTML = (S.busy ? [["", false, T("Interieur wordt gebouwd…", "Construction de l’intérieur…")]] : S.inside ? [["out", false, "← " + T("Buiten", "Extérieur")], ["in", S.inside === "in", T("Interieur", "Intérieur")], ["cab", S.inside === "cab", T("Cabine", "Cabine")], dr, ["foto", false, T("Foto", "Photo")], fsb]
+      : [["spin", S.spin, "⟲ " + T("Draaien", "Rotation")], ["pan", S.panT > 0.5, T("Stroomafnemers", "Pantographes") + (S.panT > 0.5 ? " ▼" : " ▲")], dr, ["in", false, T("Binnenkijken", "Voir l’intérieur")], ["cab", false, T("Cabine", "Cabine")], fsb])
+      .map((b) => '<button type="button" data-a="' + b[0] + '"' + (b[0] ? "" : " disabled") + ' aria-pressed="' + (/^(fs|foto|out|)$/.test(b[0]) ? "false" : !!b[1]) + '"' + (b[1] ? ' class="on"' : "") + ">" + b[2] + "</button>").join("");
     strip.innerHTML = COMP.map((c, i) => '<button type="button" data-car="' + (i + 1) + '" aria-pressed="' + (S.sel === i + 1) + '" class="' + (c.k === 1 ? "k1" : "k2") + (S.sel === i + 1 ? " on" : "") + (i === 0 ? " e0" : i === COMP.length - 1 ? " e1" : "") + '"><b>' + (i + 1) + "</b><span>" +
       (c.k === 1 ? T("1e", "1re") : T("2e", "2e")) + (c.b ? " · bistro" : c.s ? " · " + T("stilte", "silence") : "") + "</span></button>").join("");
-    if (S.sel) { const c = COMP[S.sel - 1];
+    if (S.sel && !S.inside) { const c = COMP[S.sel - 1];
       info.hidden = false; info.innerHTML = '<div class="n3dk">' + T("RIJTUIG ", "VOITURE ") + S.sel + '</div><div class="n3dh">' + (c.k === 1 ? T("1e klas", "1re classe") : T("2e klas", "2e classe")) + (c.b ? " · bistro" : c.s ? " · " + T("stiltecoupé", "voiture silence") : "") + "</div><p>" +
         T(c.n + " zitplaatsen.", c.n + " places assises.") + " " + T(c.nl, c.fr) + '</p><div class="n3dn"><button type="button" data-car="' + (S.sel > 1 ? S.sel - 1 : 0) + '"' + (S.sel > 1 ? "" : " disabled") + ">← " + (S.sel - 1 || "") + '</button><button type="button" data-car="0">' + T("Hele stel", "Rame entière") + '</button><button type="button" data-car="' + (S.sel < 8 ? S.sel + 1 : 0) + '"' + (S.sel < 8 ? "" : " disabled") + ">" + (S.sel < 8 ? S.sel + 1 : "") + " →</button></div>"; }
     else info.hidden = true;
@@ -212,6 +215,8 @@ export function mount(el, opt) {
   /* camera vliegt naar een rijtuig (zijaanzicht) of terug naar het hele stel */
   let fly = null;
   function go(n) {
+    if (S.inside && n) return enter("in", n);
+    if (S.inside) leave();
     S.sel = n; S.spin = false; ui();
     let tp, tt;
     if (!n) { G.rotation.z = 0; tt = new THREE.Vector3(-20, 6, -4); tp = new THREE.Vector3(-150, -78, 30); }
@@ -227,15 +232,39 @@ export function mount(el, opt) {
     else if (a === "pan") { S.panT = S.panT > 0.5 ? 0 : 1; ui(); }
     else if (a === "door") { S.doorT = S.doorT > 0.5 ? 0 : 1; ui(); }
     else if (a === "fs") { const f = document.fullscreenElement; f ? document.exitFullscreen() : el.requestFullscreen && el.requestFullscreen().catch(() => {}); }
-    else if (a === "in") { lb.hidden = false; lb.innerHTML = '<figure><img src="images/nimbus-tgv-2.jpg" alt=""><figcaption>' + T("Impressie van het interieur (2e klas)", "Impression de l’intérieur (2e classe)") + '</figcaption></figure><button type="button" class="n3dx" aria-label="' + (fr() ? "Fermer" : "Sluiten") + '">✕</button>'; lb.querySelector("button").focus(); }
+    else if (a === "in") enter("in", S.inside === "in" ? S.sel : S.sel || 4);
+    else if (a === "cab") enter("cab", 1);
+    else if (a === "out") go(0);
+    else if (a === "foto") { lb.hidden = false; lb.innerHTML = '<figure><img src="images/nimbus-tgv-2.jpg" alt=""><figcaption>' + T("Impressie van het interieur (2e klas)", "Impression de l’intérieur (2e classe)") + '</figcaption></figure><button type="button" class="n3dx" aria-label="' + (fr() ? "Fermer" : "Sluiten") + '">✕</button>'; lb.querySelector("button").focus(); }
     else if (b.classList.contains("n3dx")) { lb.hidden = true; }
   });
   lb.addEventListener("click", (e) => { if (e.target === lb || e.target.closest(".n3dx")) lb.hidden = true; });
   el.addEventListener("keydown", (e) => { if (e.key === "Escape" && !lb.hidden) { lb.hidden = true; e.stopPropagation(); } });
+  /* naar binnen: interieur (rijtuig n) of cabine; het interieur wordt pas gebouwd als je het voor het eerst opent */
+  const lamp = new THREE.PointLight(0xfff4e0, 0, 14, 1.4); sc.add(lamp);
+  let BIN = null;
+  async function enter(kind, n) {
+    if (S.busy) return;
+    if (!BIN) { S.busy = true; ui(); await new Promise((r2) => setTimeout(r2, 30));
+      try { BIN = await import("./hs-nimbus-binnen.js?v=20261231a"); BIN.addBinnen(t); } catch (e) { S.busy = false; BIN = null; ui(); return; } S.busy = false; }
+    S.inside = kind; S.sel = n; S.spin = false; fly = null; G.rotation.z = 0; G.updateMatrixWorld(true);
+    const car = t.userData.cars[n - 1], { NOSE } = DIM, end = n === 1 || n === COMP.length;
+    let eye, look;
+    if (kind === "cab") { eye = new THREE.Vector3(7.3 + 1.66, 0, 1.25 + 1.6); look = new THREE.Vector3(-1, 0, -0.12); }
+    else { const xa = end ? NOSE + 2.4 : 2.4, ais = COMP[n - 1].k === 1 ? 0.27 : 0; eye = new THREE.Vector3(xa + 0.25, ais, 1.25 + 1.58); look = new THREE.Vector3(1, 0, -0.18); }
+    const w = car.localToWorld(eye.clone()), d = car.localToWorld(eye.clone().add(look)).sub(w).normalize();
+    cam.fov = 70; cam.near = 0.03; cam.updateProjectionMatrix(); cam.position.copy(w); ctl.target.copy(w).addScaledVector(d, 0.3);
+    Object.assign(ctl, { minDistance: 0.3, maxDistance: 0.3, enablePan: false, enableZoom: false, minPolarAngle: Math.PI * 0.18, maxPolarAngle: Math.PI * 0.82, rotateSpeed: -0.35 });
+    ctl.update(); lamp.intensity = 7; ui();
+  }
+  function leave() {
+    S.inside = ""; lamp.intensity = 0; cam.fov = 32; cam.near = 0.1; cam.updateProjectionMatrix();
+    Object.assign(ctl, { minDistance: 8, maxDistance: 320, enablePan: true, enableZoom: true, minPolarAngle: 0, maxPolarAngle: Math.PI * 0.49, rotateSpeed: 1 });
+  }
   /* tikken op een rijtuig in beeld */
   const ray = new THREE.Raycaster(), pt = new THREE.Vector2(); let down = null;
   r.domElement.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
-  r.domElement.addEventListener("pointerup", (e) => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const b = r.domElement.getBoundingClientRect();
+  r.domElement.addEventListener("pointerup", (e) => { if (S.inside || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const b = r.domElement.getBoundingClientRect();
     pt.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); ray.setFromCamera(pt, cam);
     const h = ray.intersectObjects(t.userData.cars, true)[0]; if (!h) return; let o = h.object; while (o && !(o.userData && o.userData.nr)) o = o.parent; if (o) go(o.userData.nr); });
   /* grootte en tekenen; alleen tekenen als hij in beeld is */
@@ -251,12 +280,12 @@ export function mount(el, opt) {
     if (S.door !== S.doorT) { S.door = S.doorT > S.door ? Math.min(S.doorT, S.door + k * 1.3) : Math.max(S.doorT, S.door - k * 1.3); setDoors(t, smooth(S.door)); }
     if (S.spin) G.rotation.z += dt * 0.12;
     if (fly) { const f = Math.min(1, (now - fly.s) / 1100), e = smooth(f); cam.position.lerpVectors(fly.p0, fly.p1, e); ctl.target.lerpVectors(fly.t0, fly.t1, e); if (f >= 1) fly = null; }
-    ctl.update(); r.render(sc, cam); S.frames++;
+    if (S.inside) lamp.position.copy(cam.position); ctl.update(); r.render(sc, cam); S.frames++;
     if (!S.ready) { S.ready = true; ld.remove(); el.dispatchEvent(new CustomEvent("n3dready")); }
     raf = requestAnimationFrame(loop);
   }
   const smooth = (x) => x * x * (3 - 2 * x);
   ui(); loop();
-  el.n3d = { S, model: t, go, state: () => ({ pan: S.pan, door: S.door, sel: S.sel, spin: S.spin, ready: S.ready, frames: S.frames, panZ: t.userData.pans[0].head.position.z, doorX: t.userData.doors[0].m.position.x - t.userData.doors[0].x0 }) };
+  el.n3d = { S, model: t, go, enter, state: () => ({ inside: S.inside, busy: S.busy, pan: S.pan, door: S.door, sel: S.sel, spin: S.spin, ready: S.ready, frames: S.frames, panZ: t.userData.pans[0].head.position.z, doorX: t.userData.doors[0].m.position.x - t.userData.doors[0].x0 }) };
   return el.n3d;
 }

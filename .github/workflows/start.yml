@@ -297,6 +297,9 @@ jobs:
       - name: Jaaroverzicht (HS-Diensten, alleen beheerder)
         if: ${{ !cancelled() }}
         run: node tests/jaaroverzicht.js
+      - name: 3D-export Nimbus TGV (.glb voor Godot)
+        if: ${{ !cancelled() }}
+        run: node tests/export3d.js
       - name: Treinstatistieken (dashboard, vertrekbord, km)
         if: ${{ !cancelled() }}
         run: node tests/treinstats.js
