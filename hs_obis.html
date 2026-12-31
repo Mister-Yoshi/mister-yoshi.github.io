@@ -703,10 +703,12 @@ function render(){
 
 
 /* ---------- OBIS modern: grote halte links, haltelijst rechts (zonder deurkant) ---------- */
+/* Franse stationsnaam bij alleen Frans (HS-ritten); HST in het Nederlands, TGV in het Frans en Duits */
+function oaNm(n,lg){if(!lg.fr||lg.nl||SRC!=='hs'||!window.HS||!HS.net||!HS.net.get())return n;const x=(HS.net.get().st||[]).find(v=>v.n===n);return x?HS.net.name(x,true):n}
 function oaRender(s,last,dl,stor,rn,rf){const sc=$('screen'),on=$('sty').value==='obis';sc.classList.toggle('isoa',on);if(!on)return;
  const E=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),lg=LG(),Bx=(a,b)=>lg.nl&&lg.fr?`${a} <span>· ${b}</span>`:lg.fr?b:a;
- const logo=(document.querySelector('#screen .top img.logo')||{}).src||'',ty=$('ttype').value,ln=$('lnum').value.trim();
- const head=`<div class="oh"><span class="pl"><img src="${logo}" alt="HS"></span><span class="ob${ty==='TGV'?' tgv':''}">${E(ty)}${ln?`<i>${E(ln)}</i>`:''}</span><div class="od">${S.length?`<small>${lg.nl&&lg.fr?'Naar · Vers':lg.fr?'Vers':'Naar'}</small><b>${E(S[S.length-1].n)}</b>`:''}</div><div class="oc">${E($('manual').value)}</div></div><div class="otri"><i></i><i></i><i></i></div>`;
+ const logo=(document.querySelector('#screen .top img.logo')||{}).src||'',ty=$('ttype').value,TY=ty==='TGV'&&lg.nl&&!lg.fr&&!lg.de?'HST':ty,NM=n=>oaNm(n,lg),ln=$('lnum').value.trim();
+ const head=`<div class="oh"><span class="pl"><img src="${logo}" alt="HS"></span><span class="ob${ty==='TGV'?' tgv':''}">${E(TY)}${ln?`<i>${E(ln)}</i>`:''}</span><div class="od">${S.length?`<small>${lg.nl&&lg.fr?'Naar · Vers':lg.fr?'Vers':'Naar'}</small><b>${E(NM(S[S.length-1].n))}</b>`:''}</div><div class="oc">${E($('manual').value)}</div></div><div class="otri"><i></i><i></i><i></i></div>`;
  const rtx=E($('rtxt').value||'');
  if(!s){$('oa').innerHTML=head+`<div class="oe"><b>${lg.nl?'Momenteel geen reisinformatie beschikbaar':'Aucune information de voyage disponible pour le moment'}</b>${lg.nl&&lg.fr?'<small>Aucune information de voyage disponible pour le moment</small>':''}</div><div class="of"><span class="sp"></span><span class="fx">${rtx}</span></div>`;return}
  const vw=$('view').value,tm=x=>add(x.t,x.dl),dpt=add('00:00',s.dm+dl),em=dl?`<em>+${dl}</em>`:'',T=(k,v,c)=>`<div class="${c||''}"><small>${k}</small><b>${v}</b></div>`;
@@ -720,15 +722,15 @@ function oaRender(s,last,dl,stor,rn,rf){const sc=$('screen'),on=$('sty').value==
   return `<div class="ocn">`+L.slice(0,5).map((c,k)=>{const off=4+k*5,rm=off-dl,p=((parseInt(s.pl)||1)+k*2)%8+1,st=rm<=0?['miss',lg.nl?'Gemist':'Manqué']:rm<=3?['hurry',lg.nl?'Haast u':'Vite']:['ok',rm+' min'];return `<div><span class="t">${add(s.t,off)}</span><span>${E(c)}</span><span>${Bx('Spoor','Voie')} ${p}</span><span class="${st[0]}">${st[1]}</span></div>`}).join('')+'</div>'};
  const al=stor?`<div class="oal">${E(lg.nl?STL(0)+(rn||''):STL(1)+(rf||''))}${lg.nl&&lg.fr?`<small>${E(STL(1)+(rf||''))}</small>`:''}</div>`:'';
  let main;
- if(vw==='conn')main=al+`<div class="ol">${Bx('Aansluitingen in '+E(s.n),'Correspondances à '+E(s.n))}</div>`+(L.length?cn():`<div class="on sm">${Bx('Geen aansluitingen','Aucune correspondance')}</div>`);
- else{const sp=splHtml(E,Bx,lg),showC=vw==='auto'&&stopped&&L.length&&!sp;main=al+`<div class="ol">${lbl}</div><div class="on">${E(s.n)}</div><div class="ot">${tiles}</div>${sp?'':bar}`+(sp?sp:showC?`<div class="ol">${Bx('Overstappen','Correspondances')}</div>`+cn():L.length?`<div class="ox">🔁 ${Bx('Overstappen','Correspondances')}: ${L.map(x=>`<b>${E(x)}</b>`).join('')}</div>`:'')}
+ if(vw==='conn')main=al+`<div class="ol">${Bx('Aansluitingen in '+E(s.n),'Correspondances à '+E(NM(s.n)))}</div>`+(L.length?cn():`<div class="on sm">${Bx('Geen aansluitingen','Aucune correspondance')}</div>`);
+ else{const sp=splHtml(E,Bx,lg),showC=vw==='auto'&&stopped&&L.length&&!sp;main=al+`<div class="ol">${lbl}</div><div class="on">${E(NM(s.n))}</div><div class="ot">${tiles}</div>${sp?'':bar}`+(sp?sp:showC?`<div class="ol">${Bx('Overstappen','Correspondances')}</div>`+cn():L.length?`<div class="ox">🔁 ${Bx('Overstappen','Correspondances')}: ${L.map(x=>`<b>${E(x)}</b>`).join('')}</div>`:'')}
  /* haltelijst: vorige halte, de huidige, de volgende en altijd het eindstation */
  const n=S.length,MAX=6,a=Math.max(0,i-1);let idx=[];for(let k=a;k<n&&idx.length<MAX;k++)idx.push(k);if(idx[idx.length-1]!==n-1){idx[idx.length-1]=n-1;idx.splice(idx.length-1,0,-1)}
- const row=k=>{if(k<0)return `<div class="gap"><i></i><span>⋯</span><b></b></div>`;const x=S[k],cls=k<i?'done':k===i?'now':k===n-1?'end':'';return `<div class="${cls}${x.dl?' dly':''}"><i></i><span>${E(x.n)}</span><b>${k===0?add('00:00',x.dm+x.dl):tm(x)}</b></div>`};
+ const row=k=>{if(k<0)return `<div class="gap"><i></i><span>⋯</span><b></b></div>`;const x=S[k],cls=k<i?'done':k===i?'now':k===n-1?'end':'';return `<div class="${cls}${x.dl?' dly':''}"><i></i><span>${E(NM(x.n))}</span><b>${k===0?add('00:00',x.dm+x.dl):tm(x)}</b></div>`};
  const side=`<div class="os"><h4>${Bx('Deze trein stopt in','Arrêts')}</h4><div class="osl${a===0?' first':''}">${idx.map(row).join('')}</div></div>`;
  const foot=`<div class="of${stor?' ost':dl?' olt':''}"><span class="dot"></span><span class="fx">${stor?E(lg.nl?STL(0)+(rn||''):STL(1)+(rf||'')):dl?(lg.nl&&lg.fr?`${dl} min vertraging · ${dl} min de retard`:lg.fr?dl+' min de retard':dl+' min vertraging'):Bx('Op tijd','À l’heure')}</span><span class="sp"></span>${SRC==="hs"?'<span class="src">'+(lg.nl?"Bron: HS Net":"Source : réseau CFH")+'</span>':SRC==="ns"?'<span class="src">'+(lg.nl?"Bron: NS":"Source : NS")+'</span>':""}<span class="fx">${rtx}</span></div>`;
  $('oa').innerHTML=head+`<div class="om">${main}</div>`+side+foot;
- const nm=$('oa').querySelector('.on');if(nm&&!nm.classList.contains('sm')){const box=$('oa').querySelector('.om');let f=parseFloat(getComputedStyle(nm).fontSize),k=0;while(nm.scrollWidth>box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)*2&&k<30){f*=.92;nm.style.fontSize=f+'px';k++}}
+ const nm=$('oa').querySelector('.on');if(nm&&!nm.classList.contains('sm')){const box=$('oa').querySelector('.om');let f=parseFloat(getComputedStyle(nm).fontSize),k=0;while(nm.scrollWidth>box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)*2+1&&k<30){f*=.92;nm.style.fontSize=f+'px';k++}}
 }
 
 /* ---------- splitsen / koppelen: kaart op het scherm vanaf de halte ervoor tot vertrek van het splits- of koppelstation ---------- */

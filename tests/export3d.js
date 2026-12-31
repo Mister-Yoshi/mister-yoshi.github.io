@@ -27,7 +27,7 @@ const glb = (buf) => { const magic = buf.toString("ascii", 0, 4), len = buf.read
   ok([1, 2, 3, 4, 5, 6, 7, 8].every((i) => names.includes("Rijtuig_" + i) && names.includes("Rijtuig_" + i + "_Interieur")), "alle 8 rijtuigen met een interieur");
   ok(names.includes("Rijtuig_1_Cabine") && names.includes("Rijtuig_8_Cabine") && !names.includes("Rijtuig_4_Cabine"), "cabine in rijtuig 1 en 8, niet in de middenrijtuigen");
   ok(names.includes("Rijtuig_1_Cabine_Hendel") && names.includes("Rijtuig_1_Cabine_DMI_Beeld") && names.includes("Rijtuig_1_Cabine_Noodrem"), "cabine: hendel, DMI-scherm en noodrem hebben een naam");
-  ok(names.includes("Rijtuig_3_Interieur_Bistro_Menu") && names.includes("Rijtuig_5_Interieur_Stilte_1"), "bistro in rijtuig 3, stiltebord in rijtuig 5");
+  ok(["Menu_1_NL", "Menu_2_FR", "Menu_3_NL", "Menu_4_FR"].every((x) => names.includes("Rijtuig_3_Interieur_Bistro_" + x)) && names.includes("Rijtuig_5_Interieur_Stilte_1"), "bistro in rijtuig 3 met menuschermen om en om NL en FR, stiltebord in rijtuig 5");
   ok(names.filter((x) => /^Rijtuig_\d_Deur_\d[LR]$/.test(x)).length === 28 && names.includes("Stroomafnemer_1") && names.includes("Stroomafnemer_2_Sleepstuk"), "28 reizigersdeuren en 2 stroomafnemers met naam");
   ok(names.filter((x) => /^Draaistel_\d+$/.test(x)).length === 9, "9 draaistellen (Jacobs, tussen de rijtuigen)");
   const an = (g.json.animations || []).map((a) => a.name);
@@ -40,7 +40,7 @@ const glb = (buf) => { const magic = buf.toString("ascii", 0, 4), len = buf.read
   ok(/1,02/.test(await p.innerText("main")), "pagina noemt de afstand tussen twee gekoppelde stellen (1,02 m)");
   const root = g.json.nodes[g.json.scenes[0].nodes[0]]; ok(root.name === "Nimbus_TGV" && root.rotation && Math.abs(root.rotation[0] + Math.SQRT1_2) < 1e-4, "wortel Nimbus_TGV: Z omhoog → Y omhoog (−90° om X)");
   const mats = (g.json.materials || []).map((m) => m.name);
-  ok(mats.includes("HS_Stof") && mats.includes("HS_Hoes") && mats.includes("HS_Cabinebekleding") && (g.json.images || []).length > 5, "materialen met naam (stof, hoes, cabine) en ingebakken textures");
+  ok(mats.includes("HS_Scherm_OBIS") && mats.includes("HS_Scherm_OBIS_FR") && mats.includes("HS_Stof") && mats.includes("HS_Hoes") && mats.includes("HS_Cabinebekleding") && (g.json.images || []).length > 5, "materialen met naam (stof, hoes, cabine) en ingebakken textures");
   const tris = await p.evaluate(() => window.HS3DExport.last); ok(tris.meshes < 1400, "samengevoegd: " + tris.meshes + " meshes, " + tris.driehoeken.toLocaleString("nl-NL") + " driehoeken");
   ok(/Klaar/.test(await p.innerText("#res")) && /nimbus-tgv\.glb/.test(await p.innerText("#res")), "melding Klaar met de bestandsnaam");
   /* één rijtuig: 3 (bistro), zonder stroomafnemer */

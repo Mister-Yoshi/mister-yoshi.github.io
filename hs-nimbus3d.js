@@ -6,12 +6,12 @@
 import * as THREE from "./lib/three/three.module.min.js";
 import { OrbitControls } from "./lib/three/OrbitControls.js";
 import { RoomEnvironment } from "./lib/three/RoomEnvironment.js";
-import { D, prof, zCap, LL, BOGE, PD, SPEC, ramen, WZ, EYE, DICHT, paintEnd, paintMid, bakhuid, loft, plaat, rechthoek, samen, bogie, koppeling, neusNis, omloop, blad, lijstBuiten, lijstBinnen, strook, ruitRand, buis, kopwand, balg, SPEL, DIK, mat, tex, mk, box, plane, soft, rub, alu, steel, iron, blk, yel, logo } from "./hs-nimbus-vorm.js?v=20261231i";
+import { D, prof, zCap, LL, BOGE, PD, SPEC, ramen, WZ, EYE, DICHT, paintEnd, paintMid, bakhuid, loft, plaat, rechthoek, samen, bogie, koppeling, neusNis, omloop, blad, lijstBuiten, lijstBinnen, strook, ruitRand, buis, kopwand, balg, SPEL, DIK, mat, tex, mk, box, plane, soft, rub, alu, steel, iron, blk, yel, logo } from "./hs-nimbus-vorm.js?v=20261231j";
 
 export const COMP = [
   { k: 1, n: 36, nl: "1e klas, achter de dichte wand van de cabine.", fr: "1re classe, derrière la cloison fermée de la cabine." },
   { k: 1, n: 60, nl: "1e klas met ruime stoelen in een 2+1-opstelling.", fr: "1re classe, sièges spacieux en 2+1." },
-  { k: 1, b: 1, n: 24, nl: "1e klas en de bistro met zes statafels.", fr: "1re classe et le bistro avec six mange-debout." },
+  { k: 1, b: 1, n: 24, nl: "1e klas en de bistro met raambar en zitbank.", fr: "1re classe et le bistro avec bar panoramique et banquette." },
   { k: 2, n: 84, nl: "2e klas.", fr: "2e classe." },
   { k: 2, s: 1, n: 84, nl: "2e klas met een stiltecoupé.", fr: "2e classe avec une voiture silence." },
   { k: 2, n: 84, nl: "2e klas.", fr: "2e classe." },
@@ -39,7 +39,7 @@ export function buildNimbus(o) {
   const zwart = (x, TW, Y, px, rm) => { x.fillStyle = "#0b0e14"; const X = (rm[0] - 0.03) * px, y = Y(rm[2] + 0.03); x.beginPath(); x.roundRect ? x.roundRect(X, y, TW - 2 * X, Y(rm[1] - 0.03) - y, 0.085 * px) : x.rect(X, y, TW - 2 * X, Y(rm[1] - 0.03) - y); x.fill(); };
   const deurB = bladM("Deur", 0.5 - SPEL, DZ, RD, (x, w, h, Y, px) => { x.fillStyle = "#c0c5cf"; x.fillRect(0, 0, w, h); x.fillStyle = "#142142"; x.fillRect(0, Y(1.42), w, h); zwart(x, w, Y, px, RD); x.fillStyle = "#ffc917"; x.fillRect(w * 0.3, Y(1.53), w * 0.4, 9); });
   const deurI = bladM("Deur_binnen", 0.5 - SPEL, DZ, RD, (x, w, h, Y, px) => { x.fillStyle = "#d5d7da"; x.fillRect(0, 0, w, h); x.fillStyle = "#5c6370"; x.fillRect(0, Y(1.5), w, h); zwart(x, w, Y, px, RD); x.fillStyle = "#ffc917"; x.fillRect(0, Y(1.52), w, 12); });
-  const persB = bladM("Personeelsdeur", PD[1] - PD[0] - 2 * SPEL, PZ, RP, (x, w, h, Y, px) => { x.fillStyle = "#c3c8d2"; x.fillRect(0, 0, w, h); x.fillStyle = "#142142"; x.fillRect(0, Y(1.42), w, h); zwart(x, w, Y, px, RP); x.fillStyle = "#3a4150"; x.font = "600 42px Outfit, sans-serif"; x.textAlign = "center"; x.fillText("PERSONEEL", w / 2, Y(1.78)); });
+  const persB = bladM("Personeelsdeur", PD[1] - PD[0] - 2 * SPEL, PZ, RP, (x, w, h, Y, px) => { x.fillStyle = "#c3c8d2"; x.fillRect(0, 0, w, h); x.fillStyle = "#142142"; x.fillRect(0, Y(1.42), w, h); zwart(x, w, Y, px, RP); x.fillStyle = "#3a4150"; x.font = "600 42px Outfit, sans-serif"; x.textAlign = "center"; x.fillText("PERSONEEL", w / 2, Y(1.82)); x.fillText("PERSONNEL", w / 2, Y(1.74)); });
   const persI = bladM("Personeelsdeur_binnen", PD[1] - PD[0] - 2 * SPEL, PZ, RP, (x, w, h, Y, px) => { x.fillStyle = "#aab0ba"; x.fillRect(0, 0, w, h); x.fillStyle = "#4b5260"; x.fillRect(0, Y(1.5), w, h); zwart(x, w, Y, px, RP); });
   const rubD = eens("rubD", () => mat(0x1c1f25, { roughness: 0.7, side: THREE.DoubleSide }, "Deurrubber")), lijI = eens("lijI", () => mat(0x9aa1ad, { roughness: 0.4, metalness: 0.3, side: THREE.DoubleSide }, "Deurlijst")), dGlas = eens("dGlas", () => { const m = new THREE.MeshStandardMaterial({ color: 0x18222f, transparent: true, opacity: 0.45, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide }); m.name = "HS_Deurglas"; return m; }), chr = eens("chr", () => mat(0xd9dce1, { metalness: 0.95, roughness: 0.16 }, "Chroom"));
   /* één blad: groep met oorsprong o, naam nm */
@@ -71,7 +71,7 @@ export function buildNimbus(o) {
       ds.forEach(([c, dir, nr]) => { deur(car, G, c, sd, !end, car.name + "_Deur_" + nr + (sd > 0 ? "L" : "R"));
         plane(0.3, 0.3, plaatje(String(ci.k), ci.k === 1 ? "#ffc917" : "#eef3fc", "#0b1020"), new V3(c - dir * 1.27, sd * 1.452, 3.1), new V3(0, sd, 0), G); plane(0.3, 0.3, plaatje(String(k + 1), "#1b2540", "#ffffff"), new V3(c - dir * 1.27, sd * 1.455, 1.72), new V3(0, sd, 0), G); });
       if (ci.k === 1) SPEC[sk].filter((q) => !(ci.b && q[1] === 2.6)).forEach(([a, , b]) => mk(plaat(rechthoek(a - 0.1, b, 3.03, 3.1), end ? 4 : 1, 1, sd, 0.004, undefined, !end), eens("gl1", () => mat(0xffc917, { roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 }, "Streep_1e")), 0, 0, 0, G));
-      if (ci.b) plane(1.9, 0.4, tekst("Bistro", 1.9, "#1b2540", 170), new V3(16, sd * 1.455, 3.24), new V3(0, sd, 0), G); if (ci.s) plane(1.9, 0.4, tekst("Stiltecoupé", 1.9, "#1b2540", 170), new V3(12, sd * 1.455, 3.24), new V3(0, sd, 0), G);
+      if (ci.b) plane(1.9, 0.4, tekst("Bistro", 1.9, "#1b2540", 170), new V3(16, sd * 1.455, 3.24), new V3(0, sd, 0), G); if (ci.s) [["Stiltecoupé", 1.05], ["Voiture silence", -1.05]].forEach(([t, d]) => plane(1.9, 0.4, tekst(t, 1.9, "#1b2540", 138), new V3(12 + sd * d, sd * 1.455, 3.24), new V3(0, sd, 0), G));
       if (end) { plane(2.1, 0.44, tekst("Nimbus TGV", 2.1, "#ffffff"), new V3(13.6, sd * 1.456, 1.62), new V3(0, sd, 0), G);
         mk(eens("led" + sd, () => plaat((s, t) => { const a = LL[0], b = LL[1], c = LL[2], d = LL[3], x = (1 - s) * ((1 - t) * a[0] + t * d[0]) + s * ((1 - t) * b[0] + t * c[0]), z = (1 - s) * ((1 - t) * a[1] + t * d[1]) + s * ((1 - t) * b[1] + t * c[1]); return [x, z]; }, 14, 4, sd, 0.008)), led, 0, 0, 0, G);
         /* personeelsdeur: scharniert op de binnenrand, zodat hij vrij naar binnen draait */
@@ -189,7 +189,7 @@ export function mount(el, opt) {
   async function enter(kind, n) {
     if (S.busy) return;
     if (!BIN) { S.busy = true; ui(); await new Promise((r2) => setTimeout(r2, 30));
-      try { const B2 = await import("./hs-nimbus-binnen.js?v=20261231i"); await B2.laadSchermen(); B2.addBinnen(t); BIN = B2; } catch (e) { S.busy = false; BIN = null; ui(); return; } S.busy = false; }
+      try { const B2 = await import("./hs-nimbus-binnen.js?v=20261231j"); await B2.laadSchermen(); B2.addBinnen(t); BIN = B2; } catch (e) { S.busy = false; BIN = null; ui(); return; } S.busy = false; }
     S.inside = kind; S.sel = n; S.spin = false; fly = null; G.rotation.z = 0; G.updateMatrixWorld(true);
     const car = t.userData.cars[n - 1], end = n === 1 || n === COMP.length;
     let eye, look;
