@@ -307,7 +307,8 @@ $('ack').onclick=()=>{if(eb&&v<.5){eb=false;setSpd(0);msg(['rel'])}else if(tr&&t
 setLang('nl');setLim(140);setSpd(0);msgs.length=0;msg(['ready']);
 
 /* ---- HTC (Hoggynesian Train Control) ---- */
-const CAB=[{v:40,c:'y',t:''},{v:60,c:'y',t:'6'},{v:80,c:'y',t:'8'},{v:130,c:'y',t:'13'},{v:140,c:'g',t:'14'},{v:160,c:'g',t:''},{v:200,c:'g',t:'20'},{v:40,c:'b',t:'BD',bd:1}] /* groen zonder cijfer = 160, de gewone baanvaksnelheid */;
+/* cabineseinen; groen zonder cijfer = 160, de gewone baanvaksnelheid */
+const CAB=[{v:40,c:'y',t:''},{v:60,c:'y',t:'6'},{v:80,c:'y',t:'8'},{v:130,c:'y',t:'13'},{v:140,c:'g',t:'14'},{v:160,c:'g',t:''},{v:200,c:'g',t:'20'},{v:40,c:'b',t:'BD',bd:1}];
 const CC={y:'#ffff00',g:'#00c020',b:'#2020d8'},cabL=i=>{const c=CAB[i];return c.bd?'BD':c.v+(c.n?' ('+c.n+')':'')};
 CAB.forEach((c,i)=>{mk($('cb'),cabL(i),()=>setCab(i));$('cb').lastChild.style.borderLeft='10px solid '+CC[c.c]});
 function beeps(){if(!$('snd').checked||!ac)return;ac.resume();for(let k=0;k<3;k++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+k*.3;o.frequency.value=1000;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.01);g.gain.setValueAtTime(.3,t+.14);g.gain.linearRampToValueAtTime(0,t+.15);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.16)}}
@@ -652,7 +653,7 @@ function h3Start(m){const H=window.HS&&HS.net,rg=m.rang&&+m.rang.len>50?m.rang:n
   /* lagere snelheid over afbuigende wissels (wisselstraat bij vertrek en aankomst): spoorstukken op die plek opknippen */
   if(Array.isArray(m.lim))m.lim.forEach(z=>{if(!(z.b>z.a)||!(z.v>0))return;const o=[];r.segs.forEach(g=>{if(z.b<=g.a||z.a>=g.b||z.v>=g.v){o.push(g);return}if(z.a>g.a)o.push(Object.assign({},g,{b:z.a}));o.push(Object.assign({},g,{a:Math.max(g.a,z.a),b:Math.min(g.b,z.b),v:z.v}));if(z.b<g.b)o.push(Object.assign({},g,{a:z.b}))});r.segs=o});
   if(m.lang&&T[m.lang])setLang(m.lang);$('rta').checked=false;H3.lv=0;H3.hold=1;H3.end=0;H3.on=1;eb=false;sb=false;tb=false;v=0;pg=1;pp=1;rtGo(l,r);if(Array.isArray(m.ruim)){RT.r0=+m.ruim[0]||40;RT.r1=+m.ruim[1]||150}
-  if(+m.at>0){RT.pos=Math.min(+m.at,Math.max(0,RT.stops[RT.stops.length-1].pos-1000));while(RT.si<RT.segs.length-1&&RT.pos>=RT.segs[RT.si].b)RT.si++;
+  if(+m.at){RT.pos=Math.min(+m.at,Math.max(0,RT.stops[RT.stops.length-1].pos-1000));while(RT.si<RT.segs.length-1&&RT.pos>=RT.segs[RT.si].b)RT.si++;
     const g=RT.segs[RT.si],to=g.p=='hcts'&&TR().etcs?'HCTS':'HTC';if(lvl!=to)swLvl(to);if(g.e=='25'||g.e=='3')vs=+g.e;setLim(Math.min(g.v,TR().vmax));if(lvl=='HTC')setCab(cabFor(Math.min(g.v,TR().vmax)))} /* halverwege beginnen (m vanaf de eerste halte), bijv. vlak voor een systeemgrens */
  
   h3Say({hs3d:'route',segs:r.segs,stops:r.stops,next:nx?{e:nx.e,p:nx.p,v:nx.v,len:nx.b-nx.a}:null,train:TR().n,etcs:!!TR().etcs})}
