@@ -991,6 +991,8 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 ## HS 3D-export (Nimbus TGV voor Godot)
 - `hs_3dexport.html` + `hs-3dexport.js` maakt van hetzelfde model een **.glb** met `GLTFExporter`: hele stel, één rijtuig of een draaistel, met of zonder interieur en animaties.
 - Meters, Y omhoog, lengte langs X, bovenkant rails op 0, neus van rijtuig 1 op x = 0. Een los rijtuig loopt van 0 tot zijn lengte.
+- Deuren (31-12-2026): elke reizigersdeur is een groep `Rijtuig_4_Deur_1L` met twee bladen `_A` en `_B` (45 mm dik, echt raam) die eerst 9 cm naar buiten komen en dan elk 50 cm opzij schuiven. De deurlijst (`lijstBuiten`, `lijstBinnen`) loopt van de bak tot de binnenwand, met drempel. De personeelsdeur scharniert op zijn binnenrand. Tussen de rijtuigen een open vouwbalg (`balg()`) met loopplaat en een kopwand met doorgang.
+- Stoelen: alles uit één kussenvorm (`kus()` in `hs-nimbus-vorm.js`): rug met zijkussens, hoofdsteun met oren en doek, schaal met klaptafel, net en handgreep.
 - Namen: `Rijtuig_4`, `Rijtuig_4_Deur_1L`, `Rijtuig_1_Personeelsdeur_L`, `Rijtuig_4_Interieur_Stoel_12A`, `Stroomafnemer_1`, `Draaistel_3`, `Rijtuig_1_Cabine_Hendel`, `Rijtuig_1_Cabine_DMI_Beeld`, `Rijtuig_1_Cabine_Koppelknop`. Animaties `Deuren_open`, `Personeelsdeur_open`, `Stroomafnemer_op`, `Koppeling_uit`.
 - Hele stel: ca. 18,5 MB, 1,2 miljoen driehoeken; stoelen delen één vorm per klasse. Geen materialen met alleen een achterkant (`BackSide`) gebruiken: glTF kent die niet. Test `tests/export3d.js` (draait ook op GitHub).
 

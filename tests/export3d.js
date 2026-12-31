@@ -32,7 +32,7 @@ const glb = (buf) => { const magic = buf.toString("ascii", 0, 4), len = buf.read
   ok(names.filter((x) => /^Draaistel_\d+$/.test(x)).length === 9, "9 draaistellen (Jacobs, tussen de rijtuigen)");
   const an = (g.json.animations || []).map((a) => a.name);
   ok(an.includes("Deuren_open") && an.includes("Stroomafnemer_op"), "animaties Deuren_open en Stroomafnemer_op");
-  const dch = g.json.animations.find((a) => a.name === "Deuren_open").channels; ok(dch.length === 28 && dch.every((c) => c.target.path === "translation"), "Deuren_open beweegt alle 28 reizigersdeuren");
+  const dch = g.json.animations.find((a) => a.name === "Deuren_open").channels; ok(dch.length === 56 && dch.every((c) => c.target.path === "translation"), "Deuren_open beweegt alle 28 reizigersdeuren (56 bladen)");
   ok(["Rijtuig_1_Boegdeur_L", "Rijtuig_1_Boegdeur_R", "Rijtuig_8_Boegdeur_L", "Rijtuig_1_Koppeling", "Rijtuig_8_Koppeling", "Rijtuig_1_Nis", "Rijtuig_1_Cabine_Koppelknop"].every((x) => names.includes(x)), "Scharfenbergkoppeling in beide neuzen: boegdeuren, koppeling, nis, koppelknop in de cabine");
   const st = names.filter((x) => /_Stoel_\d+[A-D]$/.test(x)); ok(st.length === 508 && st.filter((x) => /^Rijtuig_4_/.test(x)).length === 84, "508 stoelen, elk met een eigen naam (rijtuig 4: 84)");
   ok(["Rijtuig_1_Personeelsdeur_L", "Rijtuig_1_Personeelsdeur_R", "Rijtuig_8_Personeelsdeur_L"].every((x) => names.includes(x)) && !names.includes("Rijtuig_4_Personeelsdeur_L"), "personeelsdeuren alleen in de kopwagens, in de zijkant");
