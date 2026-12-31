@@ -596,7 +596,7 @@ async function handle(req, env, ctx) {
         // nachtonderbreking: van … tot … rijdt er niets, één keer (rp "") of elke week (rp "w", wd = dagen waarop hij begint); voorbije eenmalige regels vallen na 7 dagen weg
         const nbD = /^\d{4}-\d{2}-\d{2}$/, nbH = /^([01]\d|2[0-3]):[0-5]\d$/, nbOld = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
         const nb = (Array.isArray(n.nb) ? n.nb : []).filter((x) => x && sid(x.id) && nbH.test(x.h0 || "") && nbH.test(x.h1 || "") && (x.rp === "w" ? Array.isArray(x.wd) && x.wd.some((d) => Number.isInteger(d) && d >= 0 && d <= 6) : nbD.test(x.d || "") && (x.d2 || x.d) >= nbOld)).slice(0, 60).map((x) => ({
-          id: x.id, n: txt2(x.n, 60), on: x.on === 0 ? 0 : 1, rp: x.rp === "w" ? "w" : "", d: nbD.test(x.d || "") ? x.d : "", d2: nbD.test(x.d2 || "") && (!x.d || x.d2 > x.d) ? x.d2 : "", h0: x.h0, h1: x.h1,
+          id: x.id, n: txt2(x.n, 60), on: x.on === 0 ? 0 : 1, k: x.k === "n" || x.k === "o" ? x.k : x.rp === "w" ? "n" : "o", r: ["nj", "fd", "ev", "st", "eig"].includes(x.r) ? x.r : "", rt: x.r === "eig" ? txt2(x.rt, 80) : "", rf: x.r === "eig" ? txt2(x.rf, 80) : "", rp: x.rp === "w" ? "w" : "", d: nbD.test(x.d || "") ? x.d : "", d2: nbD.test(x.d2 || "") && (!x.d || x.d2 > x.d) ? x.d2 : "", h0: x.h0, h1: x.h1,
           wd: x.rp === "w" ? [...new Set(x.wd.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))] : [], ln: (Array.isArray(x.ln) ? x.ln : []).filter(sid).slice(0, 60) }));
         // sneeuw op de borden: perioden (lokale tijd JJJJ-MM-DDTUU:MM), waar (overal, gewesten, stations), hoeveel (1-3), welke borden; voorbije perioden ouder dan 7 dagen vallen weg
         const snRe = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, snOld = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 16);
@@ -739,7 +739,7 @@ async function handle(req, env, ctx) {
       if ((st.type === "nacht" || st.type === "informatie") && st.until && Date.now() > st.until) st = { type: "operationeel", nl: "", fr: "", t: st.until, ended: st.type }; // nachtonderbreking of informatie voorbij: meteen normaal
       if (st.until && Date.now() > st.until && !st.rec) st = hsRecover(st, st.until); // einde bereikt: eerst afbouwen
       if (st.rec && Date.now() > st.norm) st = { type: "operationeel", nl: "", fr: "", t: st.norm, ended: st.type }; // daarna vanzelf weer normaal
-      if (st.type === "operationeel") st = (await nbStatus(env).catch(() => null)) || st; // nachtonderbreking uit HS Net loopt nu: de status gaat vanzelf mee
+      if (st.type === "operationeel" || st.type === "nacht") { const ns = await nbStatus(env).catch(() => null); if (ns && (st.type === "operationeel" || ns.ond)) st = ns; } // een onderbreking met reden gaat ook voor een met de hand gezette nacht; // nachtonderbreking uit HS Net loopt nu: de status gaat vanzelf mee
       return out({ ok: true, status: st }, 200, 15);
     }
 
@@ -2501,8 +2501,8 @@ async function nbStatus(env) {
     if (!v) { const n = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null"); if (!n) { NBC = { t: Date.now(), v: { nb: [] } }; return null; } await nbBewaar(env, n); } else NBC = { t: Date.now(), v }; }
   if (!NBC.v.nb.length) return null;
   const H = globalThis.HS.net, off = amsOff(Date.now()), now = Date.now() + off, w = H.nbNow(now, { nb: NBC.v.nb }); if (!w) return null; // kloktijd van Amsterdam, zie hsAms
-  const ut = (x) => { const t = x - off; return x - amsOff(t); };
-  return { type: "nacht", nl: "Nachtonderbreking" + (w.n ? " (" + w.n + ")" : "") + ". " + H.nbTx(w, "nl", now), fr: "Interruption de nuit. " + H.nbTx(w, "fr", now), de: "Nachtunterbrechung. " + H.nbTx(w, "de", now), dis: [], ln: [], hsl: [], from: ut(w.from), until: ut(w.to), t: ut(w.from), auto: 1 };
+  const ut = (x) => { const t = x - off; return x - amsOff(t); }, tx = (l) => H.nbHd(w, l) + ". " + H.nbTx(w, l, now);
+  return { type: "nacht", nl: tx("nl"), fr: tx("fr"), de: tx("de"), ...(w.k === "o" ? { ond: 1 } : {}), dis: [], ln: [], hsl: [], from: ut(w.from), until: ut(w.to), t: ut(w.from), auto: 1 };
 }
 function amsOff(t) { const s = new Date(t).toLocaleString("sv-SE", { timeZone: "Europe/Amsterdam" }); return Date.parse(s.replace(" ", "T") + "Z") - Math.floor(t / 1000) * 1000; }
 async function hsMotor(env) {

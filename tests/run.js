@@ -302,7 +302,7 @@ test("borden: buiten de dienstvensters geen tijden (nightTrim)", () => {
 });
 
 /* ---------- nachtonderbreking uit HS Net (NET.nb) ---------- */
-const NBO = { id: "o", n: "Oud en nieuw", on: 1, rp: "", d: "2026-12-31", d2: "2027-01-01", h0: "20:00", h1: "06:00", ln: [] };
+const NBO = { id: "o", n: "Oud en nieuw", on: 1, rp: "", k: "o", r: "nj", d: "2026-12-31", d2: "2027-01-01", h0: "20:00", h1: "06:00", ln: [] };
 const nbBord = (y, mo, d, h, m, st) => { NOW = at(y, mo, d, h, m); return N.nightTrim(N.departures(st || "A", new Date(NOW), 40, { pass: 1 }), NOW, st || "A"); };
 test("nachtonderbreking één keer: geen treinen, bord zegt nachtonderbreking en niet 'rijdt niet'", () => {
   setup({ extra: (n) => { n.nb = [NBO]; } });
@@ -310,7 +310,9 @@ test("nachtonderbreking één keer: geen treinen, bord zegt nachtonderbreking en
   ok(!v.night && v.list.length && v.list.every((x) => x.t < T && !x.x), "19:20: alleen treinen vóór 20:00, geen uitval op het bord");
   for (const [d, h] of [[31, 20], [31, 23], [32, 2], [32, 5]]) for (const s of ["A", "B", "C", "E"]) { const r = nbBord(2026, 12, d, h, 5, s); ok(r.night && !r.list.length && r.nb && r.nb.from === T && r.nb.to === Z && r.nb.n === "Oud en nieuw", s + " " + h + ":05 nachtonderbreking"); }
   const n = nbBord(2027, 1, 1, 5, 35); ok(!n.night && n.list.length && n.list.every((x) => x.t >= Z), "half uur voor het einde staan de eerste treinen er");
-  NOW = at(2026, 12, 31, 21, 0); ok(N.nbNow().to === Z, "nbNow"); ok(/Er rijden geen treinen tot 06:00\./.test(N.nbTx(N.nbNow(), "nl")), "tekst");
+  NOW = at(2026, 12, 31, 21, 0); ok(N.nbNow().to === Z, "nbNow"); const w = N.nbNow(); eq([N.nbHd(w, "nl"), N.nbNm(w, "nl"), N.nbTx(w, "nl"), N.nbTx(w, "fr"), N.nbTx(w, "de")], ["Geen treinverkeer", "Treindienst onderbroken", "Vanwege de jaarwisseling. De eerste treinen rijden weer vanaf 06:00.", "En raison du Nouvel An. Les premiers trains circulent à partir de 6h00.", "Wegen des Jahreswechsels. Die ersten Züge fahren wieder ab 06:00 Uhr."], "tekst");
+  eq([N.nbHd({}, "nl"), N.nbTx({ to: at(2027, 1, 1, 5, 0) }, "nl")], ["Nachtonderbreking", "Er rijden geen treinen tot 05:00."], "gewone nacht");
+  eq([N.nbWhy({ k: "o", r: "eig", rt: "vanwege een concert." }, "nl"), N.nbWhy({ k: "o", r: "eig", rt: "vanwege een concert." }, "fr")], ["Vanwege een concert", ""], "eigen reden, geen Nederlands op een Frans bord");
   ok(N.plan("A", "E", new Date(NOW), {}).every((j) => j.legs.every((l) => l.dep >= Z)), "reisplanner: pas weer na 06:00");
   NOW = at(2027, 1, 1, 7, 0); ok(!N.nbNow(), "voorbij");
 });
@@ -325,7 +327,7 @@ test("nachtonderbreking elke week, per lijn, uitgezet en samen met een bijzonder
   setup({ extra: (n) => { n.nb = [Object.assign({}, W, { wd: [6], h0: "23:00", h1: "04:00" })]; } }); ok(nbBord(2026, 12, 13, 3, 0).nb && !nbBord(2026, 12, 14, 3, 0).night, "zaterdagnacht loopt door in zondag, maandag niet");
   setup({ extra: (n) => { n.nb = [Object.assign({}, W, { on: 0 })]; } }); ok(!nbBord(2026, 12, 10, 2, 0).night, "uitgezet");
   setup({ extra: (n) => { n.nb = [Object.assign({}, W, { ln: ["IC"] })]; } }); const r = nbBord(2026, 12, 10, 2, 0); ok(!r.night && r.list.length && !r.list.some((x) => x.line.id === "IC" && x.t < at(2026, 12, 10, 5, 0)), "alleen de IC weg, zonder 'rijdt niet'"); ok(!N.nbNow(), "geldt niet voor het hele net");
-  setup({ extra: (n) => { n.cal = [{ d: "2026-12-31", d2: "2027-01-01", t: "x", h0: "20:00", h1: "06:00", n: "Jaarswisseling", ln: [] }]; } }); ok(nbBord(2026, 12, 31, 22, 0, "E").nb.n === "Jaarswisseling", "bijzondere dag 'geen treinen' met tijdvak telt mee");
+  setup({ extra: (n) => { n.cal = [{ d: "2026-12-31", d2: "2027-01-01", t: "x", h0: "20:00", h1: "06:00", n: "Jaarswisseling", ln: [] }]; } }); ok(nbBord(2026, 12, 31, 22, 0, "E").nb.r === "nj", "bijzondere dag 'geen treinen' met tijdvak telt mee");
   setup({ dis: { type: "nacht", from: at(2026, 12, 10, 0, 0), until: at(2026, 12, 10, 5, 0) } }); ok(nbBord(2026, 12, 10, 2, 0).nb.to === at(2026, 12, 10, 5, 0), "live status nacht: ook geen 'rijdt niet'");
 });
 

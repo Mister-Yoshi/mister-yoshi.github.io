@@ -25,7 +25,7 @@ function applyStatus(){setTimeout(function(){if(window.nvBadge)nvBadge()},0);var
  $("at").innerHTML=T("HS · "+esc(n),"CFH · "+esc(f));$("hsa").title="HS · "+n+(f&&f!==n?"\nCFH · "+f:"");$("sl").innerHTML=T(c.l,c.lf);$("sd").innerHTML=T("HS-storingen","Perturbations CFH")}
 
 /* Status staat centraal in de Worker (KV): geldt voor iedereen, in elke browser. localStorage is alleen een snelle cache. */
-function stSet(st){if(!st||!ST[st.type])return;cfg={type:st.type,nl:st.nl||"",fr:st.fr||"",de:st.de||"",dis:st.dis||[],hsl:st.hsl||[],ln:st.ln||[],until:st.until||0,r:st.r||"",at:st.at||"",mode:st.mode||"",dl:st.dl||0,vr:st.vr||0};ls("hs_status3",cfg);applyStatus()}
+function stSet(st){if(!st||!ST[st.type])return;cfg={type:st.type,nl:st.nl||"",fr:st.fr||"",de:st.de||"",dis:st.dis||[],hsl:st.hsl||[],ln:st.ln||[],until:st.until||0,r:st.r||"",at:st.at||"",mode:st.mode||"",dl:st.dl||0,vr:st.vr||0,ond:st.ond?1:0};ls("hs_status3",cfg);applyStatus()}
 function hsLoad(){fetch(TRAIN_API+"?hsstatus=1",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(j.ok)stSet(j.status)}).catch(function(){})}
 hsLoad();setInterval(function(){if(!document.hidden)hsLoad()},6e4);document.addEventListener("visibilitychange",function(){if(!document.hidden)hsLoad()});
 /* tip-dialoog */

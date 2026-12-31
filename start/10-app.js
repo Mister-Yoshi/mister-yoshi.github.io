@@ -69,7 +69,7 @@
     hd.querySelector(".apsw").classList.toggle("r", KANT === "pers");
     var st = ST[cfg.type] || ST.operationeel, act = cfg.type !== "operationeel";
     var dot = $("apdot"); dot.style.setProperty("--c", st.c); dot.classList.toggle("on", act);
-    dot.innerHTML = '<i></i><span>' + esc(act ? lab(cfg.type) : W("Alles rijdt", "Tout circule")) + "</span>";
+    dot.innerHTML = '<i></i><span>' + esc(act ? (cfg.ond ? W("Treindienst onderbroken", "Service interrompu") : lab(cfg.type)) : W("Alles rijdt", "Tout circule")) + "</span>";
     $("aphi").innerHTML = KANT === "pers" ? persHi() : esc(groet());
     nav.innerHTML = NAV[KANT].map(function (x) {
       var on2 = x[0] === cur || (x[0] === "pers" && cur === "pers") || (x[0] === "meer" && !sh.hidden);
@@ -143,7 +143,7 @@
       if (L3.length) h += '<ul class="aplog">' + L3.map(function (e) { return "<li><b>" + hhmm(e.t) + "</b><span>" + esc(e.s || W("Overstap", "Changement")) + (e.off ? " · " + esc(W("uit in ", "descendu à ") + e.off) : "") + "</span></li>"; }).join("") + "</ul>";
       h += '<a class="aplink" href="hs_in_dienst.html">' + esc(W("Open HS In dienst", "Ouvrir CFH En service")) + svg("go") + "</a></div>";
     } else h += '<div class="card apd off"><b>' + esc(W("Je bent niet in dienst", "Vous n’êtes pas en service")) + '</b><p class="apsub">' + esc(W("Meld je aan in HS In dienst; daarna staat je dienst hier.", "Prenez votre service dans CFH En service ; il apparaîtra ici.")) + '</p><a class="apbig" href="hs_in_dienst.html">' + esc(W("In dienst melden", "Prendre son service")) + "</a></div>";
-    h += '<a class="card apst' + (act ? " on" : "") + '" style="--c:' + st.c + '" href="hs_diensten.html?na=beheer"><i></i><span><b>' + esc(act ? lab(cfg.type) + W(" · live", " · en cours") : W("Geen storing", "Aucune perturbation")) + "</b><small>" + esc(act ? ((fr ? cfg.fr || cfg.nl : cfg.nl) || "") : W("Tik om een melding te maken", "Touchez pour créer un avis")) + "</small></span>" + svg("go") + "</a>";
+    h += '<a class="card apst' + (act ? " on" : "") + '" style="--c:' + st.c + '" href="hs_diensten.html?na=beheer"><i></i><span><b>' + esc(act ? (cfg.ond ? W("Treindienst onderbroken", "Service interrompu") : lab(cfg.type)) + W(" · live", " · en cours") : W("Geen storing", "Aucune perturbation")) + "</b><small>" + esc(act ? ((fr ? cfg.fr || cfg.nl : cfg.nl) || "") : W("Tik om een melding te maken", "Touchez pour créer un avis")) + "</small></span>" + svg("go") + "</a>";
     h += '<div class="apgrid">' + [["hs_diensten.html?na=beheer", "storing", "Storingen", "Perturbations", "#ff8a80"], ["hs_qr_ticketing_styled.html#controle", "scan", "Controleren", "Contrôler", "#ffc917"], ["hs_diensten.html?na=abonnementen", "abo", "Abonnementen", "Abonnements", "#a9c0ff"], ["hs_qr_ticketing_styled.html", "tk", "Kaartje maken", "Créer un billet", "#5fe5ad"]]
       .map(function (x) { return '<a class="aptile" href="' + x[0] + '" style="--c:' + x[4] + '">' + svg(x[1]) + "<span>" + esc(fr ? x[3] : x[2]) + "</span></a>"; }).join("") + "</div>";
     pers.innerHTML = h;

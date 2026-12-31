@@ -73,7 +73,7 @@
     var far = !nx || nx.t - Date.now() > 60 * 6e4;
     if (!far) { if (N) { N.remove(); N = null; } return; }
     if (!N) { N = document.createElement("div"); N.id = "tvn"; N.className = "notr"; document.body.appendChild(N); }
-    N.innerHTML = '<div class="ck">' + A.hhmm(d) + "</div><p>" + esc(stName(hs)) + "</p>" + (nb ? "<p><b>🌙 " + esc(W("Nachtonderbreking", "Interruption de nuit", "Nachtunterbrechung")) + "</b></p>" : "") + (nx ? "<p>" + esc(W("Eerste trein", "Premier train", "Erster Zug")) + " <b>" + A.hhmm(new Date(nx.t)) + "</b> · " + esc(lab(nx.line)) + " " + esc(W("naar", "vers", "nach")) + " <b>" + esc(stName(nx.dest)) + "</b></p>" : "<p>" + esc(W("Geen treinen", "Pas de trains", "Keine Züge")) + "</p>");
+    N.innerHTML = '<div class="ck">' + A.hhmm(d) + "</div><p>" + esc(stName(hs)) + "</p>" + (nb ? "<p><b>" + HS.net.nbIc(nb) + " " + esc(HS.net.nbHd(nb, lang)) + "</b></p>" : "") + (nx ? "<p>" + esc(W("Eerste trein", "Premier train", "Erster Zug")) + " <b>" + A.hhmm(new Date(nx.t)) + "</b> · " + esc(lab(nx.line)) + " " + esc(W("naar", "vers", "nach")) + " <b>" + esc(stName(nx.dest)) + "</b></p>" : "<p>" + esc(W("Geen treinen", "Pas de trains", "Keine Züge")) + "</p>");
     N.style.transform = "translate(" + (Math.round(Math.random() * 40) - 20) + "px," + (Math.round(Math.random() * 40) - 20) + "px)";
   }
   /* ---------- rondrit ---------- */

@@ -310,8 +310,18 @@
   function nbList(net) {
     var L = (net && net.nb || []).filter(function (x) { return x && x.id && x.on !== 0 && mins(x.h0) != null && mins(x.h1) != null && (x.rp === "w" ? (x.wd || []).length : x.d); });
     return L.concat((net && net.cal || []).filter(function (c) { return c && c.t === "x" && c.d && (c.h0 || c.h1) && !(c.ln && c.ln.length); }).map(function (c) { var z = mins(c.h1) == null, m = c.d2 && c.d2 > c.d;
-      return { id: "cal" + c.d, cal: 1, n: c.n || "", rp: "", d: c.d, d2: m ? c.d2 : "", h0: c.h0 || "00:00", h1: z ? "24:00" : c.h1, ln: [] }; }));
+      return { id: "cal" + c.d, cal: 1, n: c.n || "", k: "o", r: /jaar.?wissel|oud.*nieuw|nieuwjaar/i.test(c.n || "") ? "nj" : c.n ? "eig" : "", rt: c.n || "", rp: "", d: c.d, d2: m ? c.d2 : "", h0: c.h0 || "00:00", h1: z ? "24:00" : c.h1, ln: [] }; }));
   }
+  /* soort: "n" nachtonderbreking (gewone nacht) of "o" treindienst onderbroken (met een reden); niet gekozen: elke week = nacht, één keer = onderbroken */
+  function nbKind(x) { return x.k === "n" || x.k === "o" ? x.k : x.rp === "w" ? "n" : "o"; }
+  var NBR = { nj: ["Vanwege de jaarwisseling", "En raison du Nouvel An", "Wegen des Jahreswechsels"], fd: ["Vanwege de feestdag", "En raison du jour férié", "Wegen des Feiertags"],
+    ev: ["Vanwege een evenement", "En raison d’un événement", "Wegen einer Veranstaltung"], st: ["Vanwege de storm", "En raison de la tempête", "Wegen des Sturms"] };
+  /* reden als zin zonder punt; een eigen reden is er in het NL en eventueel FR, nooit een andere taal op het bord */
+  function nbWhy(w, l) { var i = l === "fr" ? 1 : l === "de" ? 2 : 0, t = NBR[w.r] ? NBR[w.r][i] : w.r === "eig" ? (i === 0 ? w.rt : i === 1 ? w.rf : "") || "" : ""; t = t.trim().replace(/[.\s]+$/, ""); return t ? t.charAt(0).toUpperCase() + t.slice(1) : ""; }
+  /* groot op het bord, en de officiële naam (statusbalk) */
+  function nbHd(w, l) { return w && w.k === "o" ? (l === "fr" ? "Aucun train" : l === "de" ? "Kein Zugverkehr" : "Geen treinverkeer") : nbNm(w, l); }
+  function nbNm(w, l) { return w && w.k === "o" ? (l === "fr" ? "Service interrompu" : l === "de" ? "Zugverkehr unterbrochen" : "Treindienst onderbroken") : l === "fr" ? "Interruption de nuit" : l === "de" ? "Nachtunterbrechung" : "Nachtonderbreking"; }
+  function nbIc(w) { return w && w.k === "o" ? (w.r === "nj" ? "🎆" : "⛔") : "🌙"; }
   function nbMin(h) { return h === "24:00" ? 1440 : mins(h); }
   /* de vensters [van, tot] (ms) van één regel die tussen t0 en t1 vallen */
   function nbWins(x, t0, t1) {
@@ -326,10 +336,10 @@
   /* de nachtonderbreking van het hele net die nu loopt of als eerste komt (binnen een week): {from, to, n} of null. Vensters die op elkaar aansluiten zijn er één.
      stat (optioneel): de live status "nacht" telt mee. */
   function nbNext(net, now, stat) {
-    var W = []; nbList(net).forEach(function (x) { if (x.ln && x.ln.length) return; nbWins(x, now - 2 * 864e5, now + 7 * 864e5).forEach(function (w) { W.push({ from: w[0], to: w[1], n: x.n || "" }); }); });
+    var W = []; nbList(net).forEach(function (x) { if (x.ln && x.ln.length) return; nbWins(x, now - 2 * 864e5, now + 7 * 864e5).forEach(function (w) { W.push(nbKind(x) === "o" ? { from: w[0], to: w[1], n: x.n || "", k: "o", r: x.r || "", rt: x.rt || "", rf: x.rf || "" } : { from: w[0], to: w[1], n: x.n || "" }); }); });
     if (stat && stat.type === "nacht" && !stat.nb) { var f = +stat.from || +stat.t || now; W.push({ from: f, to: +stat.until || Math.max(f, now) + 12 * 36e5, n: "" }); }
     W.sort(function (p, q) { return p.from - q.from; }); var M = [];
-    W.forEach(function (w) { var L = M[M.length - 1]; if (L && w.from <= L.to) { L.to = Math.max(L.to, w.to); L.n = L.n || w.n; } else M.push(w); });
+    W.forEach(function (w) { var L = M[M.length - 1]; if (L && w.from <= L.to) { L.to = Math.max(L.to, w.to); L.n = L.n || w.n; if (w.k && !L.k) ["k", "r", "rt", "rf"].forEach(function (f) { L[f] = w[f]; }); } else M.push(w); });
     for (var i = 0; i < M.length; i++) if (M[i].to > now) return M[i]; return null;
   }
   /* loopt er nu een nachtonderbreking van het hele net? */
@@ -338,6 +348,7 @@
   function nbTx(w, l, now) {
     now = now || Date.now(); var e = new Date(w.to), far = w.to - now > 864e5, hh = l === "fr" ? e.getHours() + "h" + String(e.getMinutes()).padStart(2, "0") : String(e.getHours()).padStart(2, "0") + ":" + String(e.getMinutes()).padStart(2, "0");
     var dt = far ? e.toLocaleDateString(l === "fr" ? "fr-BE" : l === "de" ? "de-DE" : "nl-NL", { weekday: "short", day: "numeric", month: "short" }) + " " : "";
+    if (w.k === "o") { var y = nbWhy(w, l); y = y ? y + ". " : ""; return y + (l === "fr" ? "Les premiers trains circulent à partir de " + dt + hh + "." : l === "de" ? "Die ersten Züge fahren wieder ab " + dt + hh + " Uhr." : "De eerste treinen rijden weer vanaf " + dt + hh + "."); }
     return l === "fr" ? "Aucun train ne circule jusqu’à " + dt + hh + "." : l === "de" ? "Bis " + dt + hh + " Uhr fahren keine Züge." : "Er rijden geen treinen tot " + dt + hh + ".";
   }
   function pattern(l, date, plain) {
@@ -1120,7 +1131,7 @@
 
   w.HS = w.HS || {};
   w.HS.net = { fix: fixNet, intNr: intNr, wingParts: wingParts, API: API, ats: ats, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, nrMode: nrMode, autoNrFor: autoNrFor, nrRange: nrRange, serBase: serBase, serNeed: serNeed, labT: labT, km: km, segKey: segKey, bundle: bundle, busNeed: busNeed, tdFind: tdFind, tdLid: tdLid, segMin: segMin,
-    brand: brand, gwInfo: gwInfo, gwLang: gwLang, snowAt: snowAt, GWDEF: GWDEF, ms: ms, nxApply: nxApply, nxNew: nxNew, nxSt: nxSt, withNx: withNx, nxDiff: nxDiff, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, nbNow: nbNow, nbNext: nbNext, nbWins: nbWins, nbList: nbList, nbTx: nbTx, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, RTG: RTG, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
+    brand: brand, gwInfo: gwInfo, gwLang: gwLang, snowAt: snowAt, GWDEF: GWDEF, ms: ms, nxApply: nxApply, nxNew: nxNew, nxSt: nxSt, withNx: withNx, nxDiff: nxDiff, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, nbNow: nbNow, nbNext: nbNext, nbWins: nbWins, nbList: nbList, nbTx: nbTx, nbHd: nbHd, nbNm: nbNm, nbIc: nbIc, nbWhy: nbWhy, nbKind: nbKind, NBR: NBR, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, RTG: RTG, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },

@@ -11,7 +11,7 @@
   function W(nl, fr) { return F() ? fr : (window.HS && HS.isDE && HS.isDE() ? HS.de(nl) : nl); }
   function de() { return window.HS && HS.isDE && HS.isDE(); }
   function when(t) { var d = new Date(t), loc = F() ? "fr-BE" : de() ? "de-DE" : "nl-NL", td = d.toDateString() === new Date().toDateString(); return (td ? "" : d.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" }) + " ") + d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }); }
-  function net() { if (NETP) return NETP; NETP = new Promise(function (ok, bad) { if (window.HS && HS.net) return ok(); var s = document.createElement("script"); s.src = "hs-net.js?v=20261231c"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }).then(function () { return HS.net.load(); }); NETP.catch(function () { NETP = null; }); return NETP; }
+  function net() { if (NETP) return NETP; NETP = new Promise(function (ok, bad) { if (window.HS && HS.net) return ok(); var s = document.createElement("script"); s.src = "hs-net.js?v=20261231d"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }).then(function () { return HS.net.load(); }); NETP.catch(function () { NETP = null; }); return NETP; }
   function nm(id) { var s = window.HS && HS.net && HS.net.get() && HS.net.st(id); return s ? (F() ? s.nf || s.n : s.n) : id; }
   function shell() {
     if ($("szd")) return;
@@ -36,7 +36,7 @@
   var RO = function () { return '<p class="szn">' + esc(W("Alleen bekijken. Storingen zetten doen de beheerder en de verkeersleiding.", "Consultation seulement. Le gestionnaire et la régulation saisissent les perturbations.")) + '</p>'; };
   function draw() {
     var E = $("szm"); if (!E) return; if (!CUR) { E.innerHTML = '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>' + RO(); return; }
-    var s = CUR, k = s.rec ? "operationeel" : ST[s.type] ? s.type : "informatie", c = ST[k], msg = F() ? s.fr || s.nl : de() ? s.de || s.nl : s.nl;
+    var s = CUR, k = s.rec ? "operationeel" : ST[s.type] ? s.type : "informatie", c = s.ond ? ["#5b7cff", "⛔", "Treindienst onderbroken", "Service interrompu"] : ST[k], msg = F() ? s.fr || s.nl : de() ? s.de || s.nl : s.nl;
     var sub = []; if (s.rec && s.norm) sub.push(W("weer normaal rond ", "retour à la normale vers ") + when(s.norm)); else if (s.t && k !== "operationeel") sub.push(W("sinds ", "depuis ") + when(s.t)); if (s.until && !s.rec) sub.push(W("tot ", "jusqu’à ") + when(s.until));
     var h = '<div class="szb" style="--c:' + c[0] + '"><span class="i">' + c[1] + '</span><span><b>' + esc(s.rec ? W("Bijna weer normaal", "Bientôt la normale") : W(c[2], c[3])) + '</b>' + (sub.length ? '<small>' + esc(sub.join(" · ")) + '</small>' : '') + '</span></div>';
     if (msg) h += '<div class="szt">' + esc(msg) + '</div>';

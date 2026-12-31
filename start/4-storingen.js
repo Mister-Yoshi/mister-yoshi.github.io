@@ -46,14 +46,14 @@ function stSub(v){stCur=v==="hs"?"hs":"ns";try{localStorage.setItem("hs_stab",st
  $("sp-ns").hidden=stCur!=="ns";$("sp-hs").hidden=stCur!=="hs";if(stCur==="hs")hsStoDraw()}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#stab button");if(b){stSub(b.dataset.s);if(b.dataset.s==="ns")stoUp();else hsStoUp()}});
 var hsStoT=0,hsStoBusy=0;
-function hsNetLoad(cb){if(window.HS&&HS.net)return cb();var sc=document.createElement("script");sc.src="hs-net.js?v=20261231c";sc.onload=cb;sc.onerror=function(){hsStoBusy=0};document.head.appendChild(sc)}
+function hsNetLoad(cb){if(window.HS&&HS.net)return cb();var sc=document.createElement("script");sc.src="hs-net.js?v=20261231d";sc.onload=cb;sc.onerror=function(){hsStoBusy=0};document.head.appendChild(sc)}
 function hsStoUp(){if(hsStoBusy)return;hsStoBusy=1;hsNetLoad(function(){hsStoGo()})}
 function hsStoGo(){Promise.resolve(HS.net.load(true)).catch(function(){}).then(function(){hsStoBusy=0;hsStoT=Date.now();hsStoDraw()})}
 setInterval(function(){var p=$("p-storingen");if(p&&p.classList.contains("on")&&!document.hidden){if(stCur==="hs")hsStoUp();else stoUp()}},6e4);
 function hsPer(a,b){return dt(a)+(b?" – "+dt(b):"")}
 function hsIn(t){var m=Math.round((t-Date.now())/6e4);if(m<60)return T("over "+Math.max(1,m)+" min","dans "+Math.max(1,m)+" min");var h=Math.round(m/60);if(h<48)return T("over "+h+" uur","dans "+h+" h");var d=Math.round(h/24);return T("over "+d+" dagen","dans "+d+" jours")}
 function hsStoDraw(){var E=$("hssto");if(!E)return;var N=window.HS&&HS.net,now=Date.now(),fr=!L.nl&&L.fr;
- var c=ST[cfg.type]||ST.operationeel,act=cfg.type!=="operationeel";
+ var c=cfg.ond?{c:"#5b7cff",l:"Treindienst onderbroken",lf:"Service interrompu"}:ST[cfg.type]||ST.operationeel,act=cfg.type!=="operationeel";
  var isI=function(p){return p.type==="info"},PN=(N&&N.planNow?N.planNow(now):[]).filter(function(p){return !isI(p)}),PL=(N&&N.plans?N.plans().filter(function(p){return p.from>now}):[]).filter(function(p){return !isI(p)});
  /* informatie: berichten uit HS Net (soort Informatie) en bijzondere dagen, vanaf twee weken van tevoren tot ze voorbij zijn */
  var IN=(N&&N.plans?N.plans().filter(function(p){return isI(p)&&p.until>now&&p.from<now+14*864e5}):[]).map(function(p){return{a:p.from,z:p.until,t:esc(fr?(p.fr||p.nl||""):HS.deFree(p.type||"werkzaamheden",p.nl||p.fr||"",false,p.de)),h:T("Informatie","Information"),per:hsPer(p.from,p.until)}});

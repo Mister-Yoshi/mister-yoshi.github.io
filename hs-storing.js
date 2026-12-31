@@ -3,7 +3,7 @@
    Nodig op de pagina: hs.js (T, esc), $, L, TX, TOK, unl en TRAIN_API. HS Net (hs-net.js) wordt pas geladen als het venster opent. */
 (function () {
   "use strict";
-  var NETV = "hs-net.js?v=20261231c";
+  var NETV = "hs-net.js?v=20261231d";
   var ST = {
     operationeel: { c: "#1fd38a", i: "✓", l: "Operationeel", lf: "Opérationnel" },
     storing: { c: "#ff4136", i: "⚠", l: "Storing", lf: "Perturbation" },
@@ -88,7 +88,7 @@
 
   /* de status die nu live staat, met de snelle knoppen */
   function now() {
-    var s = ST[cur.type] || ST.operationeel, op = cur.type === "operationeel", u = cur.until && cur.until > Date.now() ? cur.until : 0;
+    var s = cur.ond ? { c: "#5b7cff", i: "⛔", l: "Treindienst onderbroken", lf: "Service interrompu" } : ST[cur.type] || ST.operationeel, op = cur.type === "operationeel", u = cur.until && cur.until > Date.now() ? cur.until : 0;
     $("sbnow").style.setProperty("--c", s.c);
     $("sbnow").innerHTML = '<span class="sbdot"></span><span><small>' + T("Nu live", "En ligne") + '</small><b>' + T(s.l, s.lf) + '</b>' + (u ? '<small>' + T("tot ", "jusqu’à ") + hm(u) + '</small>' : '') + '</span>';
     var q = "";
