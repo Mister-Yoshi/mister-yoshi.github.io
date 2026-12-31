@@ -69,6 +69,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(!s.acts.some((a) => ["ab", "ps", "rk", "sb", "pl", "uv", "oc"].includes(a)), "conducteur: geen knop naar abonnementen, personeel, tegoed, storingsbeheer, planning, UvB-beoordeling of Omloopcode (" + [...new Set(s.acts)].join(",") + ")");
   ok(has(s.nav, /Mijn dienst/) && has(s.nav, /Kaartje scannen/) && !has(s.nav, /Abonnementen|HS-personeel|Net en dienstregeling|HS Social|Treinontwerp/) && has(s.tiles, /^Achtergronden/), "conducteur: menu met Mijn dienst en Kaartje scannen, zonder beheer (wel Achtergronden)");
   await p.click('[data-act="sz"] >> nth=0'); await p.waitForSelector("#szd[open]");
+  await p.waitForFunction(() => /Alleen bekijken/.test(document.getElementById("szd").innerText), null, { timeout: 15000 }).catch(() => {});
   ok(/Alleen bekijken/.test(await p.locator("#szd").innerText()), "conducteur: storingen openen alleen-lezen");
   await p.keyboard.press("Escape");
   // Mijn planning: eigen diensten, ook over een paar dagen

@@ -31,10 +31,11 @@
   }
   function load() {
     return fetch(TRAIN_API + "?hsstatus=1", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { CUR = j && j.status ? j.status : null; draw(); })
-      .catch(function () { CUR = null; $("szm").innerHTML = '<p class="abnote bad">' + esc(W("Geen live data.", "Pas de données en direct.")) + '</p>'; });
+      .catch(function () { CUR = null; $("szm").innerHTML = '<p class="abnote bad">' + esc(W("Geen live data.", "Pas de données en direct.")) + '</p>' + RO(); });
   }
+  var RO = function () { return '<p class="szn">' + esc(W("Alleen bekijken. Storingen zetten doen de beheerder en de verkeersleiding.", "Consultation seulement. Le gestionnaire et la régulation saisissent les perturbations.")) + '</p>'; };
   function draw() {
-    var E = $("szm"); if (!E) return; if (!CUR) { E.innerHTML = '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>'; return; }
+    var E = $("szm"); if (!E) return; if (!CUR) { E.innerHTML = '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>' + RO(); return; }
     var s = CUR, k = s.rec ? "operationeel" : ST[s.type] ? s.type : "informatie", c = ST[k], msg = F() ? s.fr || s.nl : de() ? s.de || s.nl : s.nl;
     var sub = []; if (s.rec && s.norm) sub.push(W("weer normaal rond ", "retour à la normale vers ") + when(s.norm)); else if (s.t && k !== "operationeel") sub.push(W("sinds ", "depuis ") + when(s.t)); if (s.until && !s.rec) sub.push(W("tot ", "jusqu’à ") + when(s.until));
     var h = '<div class="szb" style="--c:' + c[0] + '"><span class="i">' + c[1] + '</span><span><b>' + esc(s.rec ? W("Bijna weer normaal", "Bientôt la normale") : W(c[2], c[3])) + '</b>' + (sub.length ? '<small>' + esc(sub.join(" · ")) + '</small>' : '') + '</span></div>';
@@ -44,8 +45,7 @@
     if (sts.length) h += '<h4>' + esc(W("Stations", "Gares")) + '</h4><ul>' + sts.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>';
     if (ln.length) h += '<h4>' + esc(W("Lijnen", "Lignes")) + '</h4><ul>' + ln.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>';
     if (k === "operationeel" && !s.rec && !msg) h += '<p class="szn">' + esc(W("Geen storingen of werkzaamheden op het HS-net.", "Aucune perturbation ni travaux sur le réseau CFH.")) + '</p>';
-    h += '<p class="szn">' + esc(W("Alleen bekijken. Storingen zetten doen de beheerder en de verkeersleiding.", "Consultation seulement. Le gestionnaire et la régulation saisissent les perturbations.")) + '</p>';
-    E.innerHTML = h;
+    E.innerHTML = h + RO();
   }
   function open() {
     if (!unl) return; shell(); var d = $("szd"); if (!d.open) d.showModal(); CUR = null; draw();
