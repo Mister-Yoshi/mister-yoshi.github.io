@@ -33,6 +33,9 @@ const glb = (buf) => { const magic = buf.toString("ascii", 0, 4), len = buf.read
   const an = (g.json.animations || []).map((a) => a.name);
   ok(an.includes("Deuren_open") && an.includes("Stroomafnemer_op"), "animaties Deuren_open en Stroomafnemer_op");
   const dch = g.json.animations.find((a) => a.name === "Deuren_open").channels; ok(dch.length === 32 && dch.every((c) => c.target.path === "translation"), "Deuren_open beweegt alle 32 deuren");
+  ok(["Rijtuig_1_Boegdeur_L", "Rijtuig_1_Boegdeur_R", "Rijtuig_8_Boegdeur_L", "Rijtuig_1_Koppeling_Kegel", "Rijtuig_8_Koppeling_Trechter", "Rijtuig_1_Nis_L", "Rijtuig_1_Cabine_Koppelknop"].every((x) => names.includes(x)), "Scharfenbergkoppeling in beide neuzen: boegdeuren, kop met kegel en trechter, nis, koppelknop in de cabine");
+  const kc = g.json.animations.find((a) => a.name === "Koppeling_uit"); ok(kc && kc.channels.filter((c) => c.target.path === "rotation").length === 4 && kc.channels.filter((c) => c.target.path === "translation").length === 2, "animatie Koppeling_uit: 4 boegdeuren draaien, 2 koppelingen schuiven uit");
+  ok(/0,79/.test(await p.innerText("main")), "pagina noemt de afstand tussen twee gekoppelde stellen (0,79 m)");
   const root = g.json.nodes[g.json.scenes[0].nodes[0]]; ok(root.name === "Nimbus_TGV" && root.rotation && Math.abs(root.rotation[0] + Math.SQRT1_2) < 1e-4, "wortel Nimbus_TGV: Z omhoog → Y omhoog (−90° om X)");
   const mats = (g.json.materials || []).map((m) => m.name);
   ok(mats.includes("HS_Stof") && mats.includes("HS_Hoes") && mats.includes("HS_Cabinebekleding") && (g.json.images || []).length > 5, "materialen met naam (stof, hoes, cabine) en ingebakken textures");
@@ -45,6 +48,7 @@ const glb = (buf) => { const magic = buf.toString("ascii", 0, 4), len = buf.read
   const r3 = g.json.nodes.find((x) => x.name === "Rijtuig_3"); ok(!r3.translation || Math.abs(r3.translation[0]) < 1e-6, "rijtuig 3 begint op x = 0");
   await p.selectOption("#nr", "8"); d = await get(); g = glb(d.buf); const r8 = g.json.nodes.find((x) => x.name === "Rijtuig_8");
   ok(r8 && Math.abs(r8.translation[0] - 26.5) < 0.01 && g.json.nodes.some((x) => x.name === "Rijtuig_8_Cabine"), "rijtuig 8 los: gedraaid, loopt van 0 tot 26,5 m, met cabine");
+  ok((g.json.animations || []).map((a) => a.name).sort().join() === "Deuren_open,Koppeling_uit", "rijtuig 8: Deuren_open en Koppeling_uit");
   /* draaistel en zonder interieur */
   await p.check('input[name=wat][value=draaistel]'); d = await get(); g = glb(d.buf);
   ok(d.name === "nimbus-tgv-draaistel.glb" && g.json.nodes.some((x) => x.name === "Draaistel_1") && !(g.json.animations || []).length, "los draaistel, zonder animaties");

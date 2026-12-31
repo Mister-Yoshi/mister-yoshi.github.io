@@ -14,7 +14,7 @@ x: {
   /* HS Materieel: Nimbus TGV in 3D */
   "In 3D": "In 3D", "3D-model wordt gebouwd…": "3D-Modell wird gebaut…", "3D lukt niet in deze browser.": "3D funktioniert in diesem Browser nicht.", "Draaien": "Drehen", "Stroomafnemers": "Stromabnehmer", "Deuren": "Türen", "dicht": "schließen", "open": "öffnen",
   /* Nimbus TGV: interieur en cabine in 3D, HS 3D-export (hs_3dexport.html) */
-  "Interieur": "Innenraum", "Foto": "Foto", "Interieur wordt gebouwd…": "Innenraum wird gebaut…", "⬇ 3D-bestand voor Godot (.glb)": "⬇ 3D-Datei für Godot (.glb)",
+  "Interieur": "Innenraum", "Foto": "Foto", "Koppeling": "Kupplung", "Interieur wordt gebouwd…": "Innenraum wird gebaut…", "⬇ 3D-bestand voor Godot (.glb)": "⬇ 3D-Datei für Godot (.glb)",
   "HS 3D-export": "HE 3D-Export", "De Nimbus TGV als 3D-bestand": "Der Nimbus TGV als 3D-Datei", "Nimbus TGV voor Godot": "Nimbus TGV für Godot",
   "Hetzelfde 3D-model als in HS Materieel, als .glb-bestand (glTF). Sleep het in Godot of Blender en het staat er, met interieur, cabine en bewegende deuren en stroomafnemers.": "Dasselbe 3D-Modell wie in HE-Fahrzeuge, als .glb-Datei (glTF). In Godot oder Blender ziehen und fertig, mit Innenraum, Führerstand und beweglichen Türen und Stromabnehmern.",
   "Hele stel (8 rijtuigen, 202 m)": "Ganzer Zug (8 Wagen, 202 m)", "Eén rijtuig": "Ein Wagen", "Los draaistel": "Einzelnes Drehgestell", "Met interieur en cabine": "Mit Innenraum und Führerstand",

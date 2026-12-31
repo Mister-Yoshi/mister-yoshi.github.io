@@ -37,6 +37,11 @@ const NET = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.jso
   ok(Math.abs((await st()).doorX) > 1.0, "deuren schuiven open (" + (await st()).doorX.toFixed(2) + " m)");
   if (process.env.SHOTS) await p.locator("#n3d").screenshot({ path: "/tmp/n3d-open.png" });
   await p.click('#n3d [data-a="door"]'); await p.waitForFunction(() => window.HSNimbus3D.state().door === 0, null, { timeout: 30000 }); ok(Math.abs((await st()).doorX) < 0.01, "en weer dicht");
+  const kx0 = (await st()).kopX; await p.click('#n3d [data-a="kop"]'); await p.waitForFunction(() => window.HSNimbus3D.state().kop === 1, null, { timeout: 30000 });
+  const kn = await p.evaluate(() => { const m = window.HSNimbus3D.model; return { kx: window.HSNimbus3D.state().kopX, dl: m.getObjectByName("Rijtuig_1_Boegdeur_L").rotation.z, dr: m.getObjectByName("Rijtuig_1_Boegdeur_R").rotation.z, k8: m.getObjectByName("Rijtuig_8_Koppeling").position.x }; });
+  ok(kx0 > 0.4 && kn.kx < -0.3 && kn.k8 < -0.3 && kn.dl < -1.3 && kn.dr > 1.3, "Koppeling: boegdeuren draaien opzij en de koppeling schuift uit (" + kx0.toFixed(2) + " → " + kn.kx.toFixed(2) + " m), in beide neuzen");
+  if (process.env.SHOTS) await p.locator("#n3d").screenshot({ path: "/tmp/n3d-koppeling.png" });
+  await p.click('#n3d [data-a="kop"]'); await p.waitForFunction(() => window.HSNimbus3D.state().kop === 0, null, { timeout: 30000 }); ok(Math.abs((await st()).kopX - kx0) < 0.001, "en weer in, deuren dicht");
   await p.click('#n3d .n3ds [data-car="3"]'); await p.waitForTimeout(1500);
   const it = await p.innerText("#n3d .n3di"); ok(/RIJTUIG 3/.test(it) && /1e klas · bistro/.test(it) && /24 zitplaatsen/.test(it), "rijtuig 3 kiezen: kaartje 1e klas · bistro, 24 zitplaatsen");
   ok((await st()).sel === 3 && !(await st()).spin, "camera naar rijtuig 3, draaien stopt");

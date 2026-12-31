@@ -18,6 +18,9 @@ export const COMP = [
   { k: 2, n: 76, nl: "2e klas.", fr: "2e classe." },
   { k: 2, n: 84, nl: "2e klas, direct achter de cabine.", fr: "2e classe, juste derrière la cabine." }];
 export const DIM = { W: 1.45, ZB: 0.62, H: 4.0, LE: 26.5, LM: 23.8, NOSE: 11.5, GAP: 0.9 };
+/* Scharfenbergkoppeling Type 10 achter twee boegdeuren in de neus (ontwerp A, 31-12-2026): deurvlak x 0..DX, z ZL..ZH; koppelkop ingetrokken op IN, uitgeschoven op UIT;
+   AF = afstand tussen de neuzen van twee gekoppelde stellen. Hoogte van de koppeling: HZ boven de spoorstaaf. */
+export const KOP = { DX: 1.45, ZL: 0.74, ZH: 1.34, IN: 0.55, UIT: -0.38, HZ: 1.03, AF: 0.79 };
 
 /* ---------------- model ---------------- */
 export function buildNimbus(o) {
@@ -27,7 +30,48 @@ export function buildNimbus(o) {
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const dark = new THREE.MeshStandardMaterial({ color: 0x15181e, metalness: 0.3, roughness: 0.6 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x6c727c, metalness: 0.85, roughness: 0.35 });
-  const g = new THREE.Group(), doors = [], pans = [], cars = []; g.name = "Nimbus_TGV";
+  const g = new THREE.Group(), doors = [], pans = [], cars = [], kops = []; g.name = "Nimbus_TGV";
+  /* neus van een kopwagen: twee boegdeuren (scharnier achter aan de zijkant), donkere nis en de Scharfenbergkoppeling Type 10 */
+  const ringPt = (w, zb, zt, a) => { const c = Math.cos(a), s = Math.sin(a), ns = s > 0 ? 3.2 : 6, nc = 5.5, mid = (zb + zt) / 2, hh = (zt - zb) / 2; return [w * Math.sign(c) * Math.pow(Math.abs(c), 2 / nc), mid + hh * Math.sign(s) * Math.pow(Math.abs(s), 2 / ns)]; };
+  const black = new THREE.MeshStandardMaterial({ color: 0x0b0c0f, roughness: 0.7, side: THREE.DoubleSide }); black.name = "HS_Nis";
+  function patch(sd, k, mat, ci, L) {
+    const N = 24, K = 30, pos = [], col = [], idx = [], X1 = KOP.DX + (k < 1 ? 0.1 : 0);
+    for (let i = 0; i <= N; i++) { const x = (i / N) * X1, p = endProf(x);
+      for (let q = 0; q <= K; q++) { const a = -Math.PI / 2 + (q / K) * Math.PI; let [y, z] = ringPt(p.w * k + (k === 1 ? 0.006 : 0), p.zb, p.zt, sd > 0 ? a : Math.PI - a);
+        const zc = (p.zb + p.zt) / 2; z = zc + (z - zc) * (k === 1 ? 1 : 0.92); z = Math.min(KOP.ZH, Math.max(KOP.ZL, z)); pos.push(x, y, z);
+        const c = body(x, y, z, p, L, true, ci, true); col.push(c[0], c[1], c[2]); } }
+    for (let i = 0; i < N; i++) for (let q = 0; q < K; q++) { const a = i * (K + 1) + q, b = a + 1, c = a + K + 1, d = c + 1; sd > 0 ? idx.push(a, c, b, b, c, d) : idx.push(a, b, c, b, d, c); }
+    const ci0 = pos.length / 3, p0 = endProf(0); pos.push(-0.004, 0, (p0.zb + p0.zt) / 2); const c0 = body(0, 0, (p0.zb + p0.zt) / 2, p0, L, true, ci, true); col.push(c0[0], c0[1], c0[2]);
+    for (let q = 0; q < K; q++) sd > 0 ? idx.push(ci0, q + 1, q) : idx.push(ci0, q, q + 1);
+    const gg = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); gg.setIndex(idx); gg.computeVertexNormals();
+    return new THREE.Mesh(gg, mat);
+  }
+  const doorSkin = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.15, roughness: 0.36, side: THREE.DoubleSide }); doorSkin.name = "HS_Boegdeur";
+  function neus(car, ci, L) {
+    const K = { doors: [], cp: null };
+    const nis = new THREE.Group(); nis.name = car.name + "_Nis"; car.add(nis);
+    [-1, 1].forEach((sd) => { const m = patch(sd, 0.86, black, ci, L); m.name = nis.name + "_" + (sd > 0 ? "L" : "R"); nis.add(m); });
+    const pe = endProf(KOP.DX + 0.1), bk = new THREE.Mesh(new THREE.BoxGeometry(0.02, pe.w * 1.8, KOP.ZH - KOP.ZL), black); bk.position.set(KOP.DX + 0.1, 0, (KOP.ZL + KOP.ZH) / 2); bk.name = nis.name + "_Achter"; nis.add(bk);
+    [-1, 1].forEach((sd) => { const piv = new THREE.Group(), p0 = endProf(KOP.DX); piv.name = car.name + "_Boegdeur_" + (sd > 0 ? "L" : "R"); piv.position.set(KOP.DX, sd * p0.w * 0.86, 0); car.add(piv);
+      const d = patch(sd, 1, doorSkin, ci, L); d.name = piv.name + "_Paneel"; d.position.set(-KOP.DX, -sd * p0.w * 0.86, 0); piv.add(d); K.doors.push({ g: piv, sd }); });
+    /* koppeling: trekstang, kop met kegel en trechter, luchtaansluitingen, elektrische koppeling eronder */
+    const cm = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5, metalness: 0.2 }, o || {}));
+    const kst = cm(0x8a9099, { metalness: 0.85, roughness: 0.32 }), kdk = cm(0x17191e, { roughness: 0.7 }), kbl = cm(0x0b0c0f, { roughness: 0.6 });
+    kst.name = "HS_Koppelstaal"; kdk.name = "HS_Koppeldonker"; kbl.name = "HS_Koppelzwart";
+    const cp = new THREE.Group(); cp.name = car.name + "_Koppeling"; cp.position.set(KOP.IN, 0, KOP.HZ); car.add(cp);
+    const mk = (geo, mat, x, y, z, nm) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.name = cp.name + "_" + nm; cp.add(m); return m; };
+    mk(new THREE.CylinderGeometry(0.07, 0.08, 1.5, 20).rotateZ(Math.PI / 2), kst, 0.95, 0, 0, "Trekstang");
+    mk(new THREE.CylinderGeometry(0.11, 0.11, 0.35, 20).rotateZ(Math.PI / 2), kdk, 1.6, 0, 0, "Veerbuffer");
+    mk(new THREE.BoxGeometry(0.26, 0.34, 0.3), kst, 0.13, 0, 0, "Kop");
+    mk(new THREE.BoxGeometry(0.03, 0.36, 0.32), kst, 0, 0, 0, "Stootvlak");
+    mk(new THREE.ConeGeometry(0.07, 0.14, 24).rotateZ(Math.PI / 2), kst, -0.08, -0.085, 0.02, "Kegel");
+    mk(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 24).rotateZ(Math.PI / 2), kbl, -0.016, 0.085, 0.02, "Trechter");
+    const rd = cm(0xc81e2e); rd.name = "HS_Luchtleiding"; [[-0.12, 0.1], [-0.12, -0.1]].forEach(([y, z], i) => mk(new THREE.CylinderGeometry(0.022, 0.022, 0.03, 16).rotateZ(Math.PI / 2), rd, -0.016, y, z, "Lucht_" + (i + 1)));
+    mk(new THREE.BoxGeometry(0.24, 0.3, 0.12), kdk, 0.1, 0, -0.23, "Elektrisch");
+    const cu = cm(0xb87333, { metalness: 0.9, roughness: 0.3 }); cu.name = "HS_Contacten"; mk(new THREE.BoxGeometry(0.02, 0.24, 0.07), cu, -0.02, 0, -0.23, "Contacten");
+    const ye = cm(0xffc917, { roughness: 0.45 }); ye.name = "HS_Geel"; mk(new THREE.BoxGeometry(0.012, 0.36, 0.03), ye, -0.005, 0, 0.165, "Markering");
+    K.cp = cp; return K;
+  }
   /* doorsnede: superellips, plat aan de zijkant, ronder op het dak; punten op gelijke afstand langs de omtrek */
   function ring(w, zb, zt, M) {
     const pts = [], mid = (zb + zt) / 2, hh = (zt - zb) / 2;
@@ -56,9 +100,9 @@ export function buildNimbus(o) {
     if (!TEX[key]) {
       const TW = 2048, TH = 512, cv = document.createElement("canvas"); cv.width = TW; cv.height = TH; const cx = cv.getContext("2d"), im = cx.createImageData(TW, TH), D = im.data, gm = (v) => Math.pow(v, 1 / 2.2) * 255;
       for (let i = 0; i < TW; i++) { const x = ((i + 0.5) / TW) * L, p = prof(x), r = ringArc(p.w, p.zb, p.zt, TH);
-        for (let j = 0; j < TH; j++) { const c = colr(x, r[j][0], r[j][1], p), o = ((TH - 1 - j) * TW + i) * 4; D[o] = gm(c[0]); D[o + 1] = gm(c[1]); D[o + 2] = gm(c[2]); D[o + 3] = 255; } }
+        for (let j = 0; j < TH; j++) { const c = colr(x, r[j][0], r[j][1], p), o = ((TH - 1 - j) * TW + i) * 4; if (!c) { D[o + 3] = 0; continue; } D[o] = gm(c[0]); D[o + 1] = gm(c[1]); D[o + 2] = gm(c[2]); D[o + 3] = 255; } }
       cx.putImageData(im, 0, 0); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-      TEX[key] = new THREE.MeshStandardMaterial({ map: tex, metalness: 0.15, roughness: 0.36, envMapIntensity: 0.9 });
+      TEX[key] = new THREE.MeshStandardMaterial({ map: tex, metalness: 0.15, roughness: 0.36, envMapIntensity: 0.9, alphaTest: key[0] === "e" ? 0.5 : 0 });   /* kopwagen: gat voor de boegdeuren */
     }
     return new THREE.Mesh(geo, TEX[key]);
   }
@@ -69,8 +113,9 @@ export function buildNimbus(o) {
   /* deuren: twee per kant, vlak achter de kop of vlak bij de uiteinden */
   const doorX = (L, end) => [end ? [NOSE + 0.7, NOSE + 1.9] : [1.0, 2.1], [L - 2.1, L - 1.0]];
   const DZ = [1.25, 3.2];
-  const body = (x, y, z, p, L, end, ci) => {
+  const body = (x, y, z, p, L, end, ci, dicht) => {
     const ay = Math.abs(y), side = ay > p.w * 0.82;
+    if (end && !dicht && x < KOP.DX + 0.025 && z > KOP.ZL - 0.025 && z < KOP.ZH + 0.025) return x < KOP.DX && z > KOP.ZL && z < KOP.ZH ? null : C.hole;   /* boegdeuren: gat met naad */
     if (z < (end && x < NOSE ? 1.0 + 0.25 * p.t : 1.25)) return C.navy;                                            /* donkerblauwe onderrand */
     if (end && x < NOSE + 0.2) {                                                                                    /* neus: zilver met zwarte kap */
       const zc = p.zb + (p.zt - p.zb) * (0.66 - 0.1 * p.t);
@@ -136,6 +181,7 @@ export function buildNimbus(o) {
       pg.name = "Stroomafnemer_" + (pans.length + 1); base.name = pg.name + "_Voet"; a1.name = pg.name + "_Onderarm"; a2.name = pg.name + "_Bovenarm"; head.name = pg.name + "_Sleepstuk"; horns.name = pg.name + "_Hoorns";
       pans.push({ g: pg, a1, a2, head, horns, t: 0, px: -0.6, pz: 0.32 });
     }
+    if (end) kops.push(neus(car, ci, L));
     if (flip) { car.rotation.z = Math.PI; car.position.x = off + L; } else car.position.x = off;
     car.userData = { nr: k + 1, ci, x0: off, L };
     g.add(car); cars.push(car);
@@ -148,8 +194,8 @@ export function buildNimbus(o) {
     if (k === CARS - 1 && k > 0) bog(off + L - NOSE + 1.0);
     off += L + GAP;
   }
-  g.userData = { length: off - GAP, doors, pans, cars, comp, dim: DIM, endProf };
-  setPan(g, 0); setDoors(g, 0);
+  g.userData = { length: off - GAP, doors, pans, cars, kops, comp, dim: DIM, endProf };
+  setPan(g, 0); setDoors(g, 0); setKop(g, 0);
   return g;
 }
 /* stand van de stroomafnemers: 0 = neer, 1 = tegen de rijdraad */
@@ -160,6 +206,11 @@ export function setPan(g, a) {
     const kx = p.px + l1 * Math.cos(t1), kz = p.pz + l1 * Math.sin(t1);
     p.a2.position.set(kx, 0, kz); p.a2.rotation.set(0, -(Math.PI - t2), 0);
     const hx = kx - l2 * Math.cos(t2), hz = kz + l2 * Math.sin(t2); p.head.position.set(hx, 0, hz); p.horns.position.set(hx, 0, hz + 0.05); });
+}
+/* koppeling: 0 = boegdeuren dicht en koppeling ingetrokken, 1 = deuren open en koppeling uitgeschoven (eerst de deuren, dan de koppeling) */
+export function setKop(g, a) {
+  const cl = (v) => Math.max(0, Math.min(1, v)), d = cl(a / 0.55), c = cl((a - 0.45) / 0.55);
+  (g.userData.kops || []).forEach((k) => { k.t = a; k.doors.forEach((x) => { x.g.rotation.z = -x.sd * 1.45 * d; }); k.cp.position.x = KOP.IN + (KOP.UIT - KOP.IN) * c; });
 }
 /* stand van de deuren: 0 = dicht, 1 = open */
 export function setDoors(g, a) {
@@ -185,7 +236,7 @@ export function mount(el, opt) {
   box.appendChild(r.domElement); r.domElement.setAttribute("aria-label", "Nimbus TGV in 3D"); r.domElement.setAttribute("role", "img");
   const sc = new THREE.Scene(); sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
   const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 1200); cam.up.set(0, 0, 1);
-  const S = { pan: 0, panT: 0, door: 0, doorT: 0, spin: !RM, sel: 0, ready: false, frames: 0, inside: "", busy: false };
+  const S = { kop: 0, kopT: 0, pan: 0, panT: 0, door: 0, doorT: 0, spin: !RM, sel: 0, ready: false, frames: 0, inside: "", busy: false };
   const G = new THREE.Group(); sc.add(G);
   const t = buildNimbus(), L = t.userData.length; t.position.x = -L / 2; G.add(t); G.add(buildTrack(L + 12, -L / 2 - 6));
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(L / 2 + 10, L / 2 + 10, 0.5, 160), new THREE.MeshStandardMaterial({ color: 0x0e1a38, metalness: 0.6, roughness: 0.35 })); disc.rotation.x = Math.PI / 2; disc.position.z = -0.7; G.add(disc);
@@ -203,7 +254,7 @@ export function mount(el, opt) {
   function ui() {
     const dr = ["door", S.doorT > 0.5, T("Deuren", "Portes") + (S.doorT > 0.5 ? " · " + T("dicht", "fermer") : " · " + T("open", "ouvrir"))], fsb = ["fs", false, "⛶ " + T("Volledig scherm", "Plein écran")];
     bar.innerHTML = (S.busy ? [["", false, T("Interieur wordt gebouwd…", "Construction de l’intérieur…")]] : S.inside ? [["out", false, "← " + T("Buiten", "Extérieur")], ["in", S.inside === "in", T("Interieur", "Intérieur")], ["cab", S.inside === "cab", T("Cabine", "Cabine")], dr, ["foto", false, T("Foto", "Photo")], fsb]
-      : [["spin", S.spin, "⟲ " + T("Draaien", "Rotation")], ["pan", S.panT > 0.5, T("Stroomafnemers", "Pantographes") + (S.panT > 0.5 ? " ▼" : " ▲")], dr, ["in", false, T("Binnenkijken", "Voir l’intérieur")], ["cab", false, T("Cabine", "Cabine")], fsb])
+      : [["spin", S.spin, "⟲ " + T("Draaien", "Rotation")], ["pan", S.panT > 0.5, T("Stroomafnemers", "Pantographes") + (S.panT > 0.5 ? " ▼" : " ▲")], dr, ["kop", S.kopT > 0.5, T("Koppeling", "Attelage")], ["in", false, T("Binnenkijken", "Voir l’intérieur")], ["cab", false, T("Cabine", "Cabine")], fsb])
       .map((b) => '<button type="button" data-a="' + b[0] + '"' + (b[0] ? "" : " disabled") + ' aria-pressed="' + (/^(fs|foto|out|)$/.test(b[0]) ? "false" : !!b[1]) + '"' + (b[1] ? ' class="on"' : "") + ">" + b[2] + "</button>").join("");
     strip.innerHTML = COMP.map((c, i) => '<button type="button" data-car="' + (i + 1) + '" aria-pressed="' + (S.sel === i + 1) + '" class="' + (c.k === 1 ? "k1" : "k2") + (S.sel === i + 1 ? " on" : "") + (i === 0 ? " e0" : i === COMP.length - 1 ? " e1" : "") + '"><b>' + (i + 1) + "</b><span>" +
       (c.k === 1 ? T("1e", "1re") : T("2e", "2e")) + (c.b ? " · bistro" : c.s ? " · " + T("stilte", "silence") : "") + "</span></button>").join("");
@@ -231,6 +282,7 @@ export function mount(el, opt) {
     if (a === "spin") { S.spin = !S.spin; if (S.spin) { S.sel = 0; } ui(); }
     else if (a === "pan") { S.panT = S.panT > 0.5 ? 0 : 1; ui(); }
     else if (a === "door") { S.doorT = S.doorT > 0.5 ? 0 : 1; ui(); }
+    else if (a === "kop") { S.kopT = S.kopT > 0.5 ? 0 : 1; if (S.kopT) neusZicht(); ui(); }
     else if (a === "fs") { const f = document.fullscreenElement; f ? document.exitFullscreen() : el.requestFullscreen && el.requestFullscreen().catch(() => {}); }
     else if (a === "in") enter("in", S.inside === "in" ? S.sel : S.sel || 4);
     else if (a === "cab") enter("cab", 1);
@@ -240,13 +292,18 @@ export function mount(el, opt) {
   });
   lb.addEventListener("click", (e) => { if (e.target === lb || e.target.closest(".n3dx")) lb.hidden = true; });
   el.addEventListener("keydown", (e) => { if (e.key === "Escape" && !lb.hidden) { lb.hidden = true; e.stopPropagation(); } });
+  /* camera naar de neus van rijtuig 1 (voor de koppeling) */
+  function neusZicht() {
+    S.sel = 0; S.spin = false; G.updateMatrixWorld(true); const c = t.userData.cars[0], tt = c.localToWorld(new THREE.Vector3(0.4, 0, 1.1)), tp = c.localToWorld(new THREE.Vector3(-7.5, -6.5, 2.6));
+    if (RM) { cam.position.copy(tp); ctl.target.copy(tt); ctl.update(); return; } fly = { p0: cam.position.clone(), t0: ctl.target.clone(), p1: tp, t1: tt, s: performance.now() };
+  }
   /* naar binnen: interieur (rijtuig n) of cabine; het interieur wordt pas gebouwd als je het voor het eerst opent */
   const lamp = new THREE.PointLight(0xfff4e0, 0, 14, 1.4); sc.add(lamp);
   let BIN = null;
   async function enter(kind, n) {
     if (S.busy) return;
     if (!BIN) { S.busy = true; ui(); await new Promise((r2) => setTimeout(r2, 30));
-      try { BIN = await import("./hs-nimbus-binnen.js?v=20261231b"); BIN.addBinnen(t); } catch (e) { S.busy = false; BIN = null; ui(); return; } S.busy = false; }
+      try { BIN = await import("./hs-nimbus-binnen.js?v=20261231c"); BIN.addBinnen(t); } catch (e) { S.busy = false; BIN = null; ui(); return; } S.busy = false; }
     S.inside = kind; S.sel = n; S.spin = false; fly = null; G.rotation.z = 0; G.updateMatrixWorld(true);
     const car = t.userData.cars[n - 1], { NOSE } = DIM, end = n === 1 || n === COMP.length;
     let eye, look;
@@ -277,6 +334,7 @@ export function mount(el, opt) {
     raf = 0; if (!vis) return; const now = performance.now(), dt = Math.min(0.5, (now - last) / 1000); last = now;
     const k = RM ? 1 : dt / 1.6;
     if (S.pan !== S.panT) { S.pan = S.panT > S.pan ? Math.min(S.panT, S.pan + k) : Math.max(S.panT, S.pan - k); setPan(t, smooth(S.pan)); }
+    if (S.kop !== S.kopT) { S.kop = S.kopT > S.kop ? Math.min(S.kopT, S.kop + k * 0.6) : Math.max(S.kopT, S.kop - k * 0.6); setKop(t, smooth(S.kop)); }
     if (S.door !== S.doorT) { S.door = S.doorT > S.door ? Math.min(S.doorT, S.door + k * 1.3) : Math.max(S.doorT, S.door - k * 1.3); setDoors(t, smooth(S.door)); }
     if (S.spin) G.rotation.z += dt * 0.12;
     if (fly) { const f = Math.min(1, (now - fly.s) / 1100), e = smooth(f); cam.position.lerpVectors(fly.p0, fly.p1, e); ctl.target.lerpVectors(fly.t0, fly.t1, e); if (f >= 1) fly = null; }
@@ -286,6 +344,6 @@ export function mount(el, opt) {
   }
   const smooth = (x) => x * x * (3 - 2 * x);
   ui(); loop();
-  el.n3d = { S, model: t, go, enter, state: () => ({ inside: S.inside, busy: S.busy, pan: S.pan, door: S.door, sel: S.sel, spin: S.spin, ready: S.ready, frames: S.frames, panZ: t.userData.pans[0].head.position.z, doorX: t.userData.doors[0].m.position.x - t.userData.doors[0].x0 }) };
+  el.n3d = { S, model: t, go, enter, state: () => ({ kop: S.kop, kopX: t.userData.kops[0].cp.position.x, inside: S.inside, busy: S.busy, pan: S.pan, door: S.door, sel: S.sel, spin: S.spin, ready: S.ready, frames: S.frames, panZ: t.userData.pans[0].head.position.z, doorX: t.userData.doors[0].m.position.x - t.userData.doors[0].x0 }) };
   return el.n3d;
 }

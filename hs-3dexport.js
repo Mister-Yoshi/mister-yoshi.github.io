@@ -1,12 +1,12 @@
 /* HS 3D-export: de Nimbus TGV als glTF-binair (.glb) voor Godot en andere 3D-programma's (ES-module, three.js uit lib/three).
    Zelfde model als HS Materieel (hs-nimbus3d.js) met interieur en cabine (hs-nimbus-binnen.js); niets dubbel gebouwd.
    Afspraken in het bestand: meters, Y omhoog (glTF), lengte langs X, nulpunt op de spoorstaaf (bovenkant rails = 0).
-   Animaties: "Deuren_open" (3 s, dicht → open) en "Stroomafnemer_op" (2 s, neer → op); achteruit afspelen = dicht/neer.
+   Animaties: "Deuren_open" (3 s, dicht → open), "Stroomafnemer_op" (2 s, neer → op) en "Koppeling_uit" (4 s: boegdeuren open, Scharfenbergkoppeling uit); achteruit afspelen = dicht/neer/in.
    maak({ wat: "stel" | "rijtuig" | "draaistel", nr, binnen, anim }) → { naam, data (ArrayBuffer), info } */
 import * as THREE from "./lib/three/three.module.min.js";
 import { GLTFExporter } from "./lib/three/GLTFExporter.js";
-import { buildNimbus, setDoors, setPan, COMP, DIM } from "./hs-nimbus3d.js?v=20261231b";
-import { addBinnen } from "./hs-nimbus-binnen.js?v=20261231b";
+import { buildNimbus, setDoors, setPan, setKop, COMP, DIM, KOP } from "./hs-nimbus3d.js?v=20261231c";
+import { addBinnen } from "./hs-nimbus-binnen.js?v=20261231c";
 
 const ss = (x) => x * x * (3 - 2 * x);
 /* animaties bemonsteren met setDoors/setPan (de functies van de viewer), alleen voor de onderdelen in `binnen` */
@@ -23,13 +23,19 @@ function clips(model, keep) {
     for (let i = 0; i <= N; i++) { const f = i / N; T.push(2 * f); setPan(model, ss(f)); tr.forEach((t) => { t.P.push(...t.o.position.toArray()); t.Q.push(...t.o.quaternion.toArray()); }); }
     setPan(model, 0); out.push(new THREE.AnimationClip("Stroomafnemer_op", 2, tr.flatMap((t) => [new THREE.VectorKeyframeTrack(t.o.name + ".position", T, t.P), new THREE.QuaternionKeyframeTrack(t.o.name + ".quaternion", T, t.Q)])));
   }
+  const kops = (ud.kops || []).filter((k) => keep(k.cp));
+  if (kops.length) {
+    const T = [], tr = []; kops.forEach((k) => { k.doors.forEach((d) => tr.push({ o: d.g, k: "quaternion", V: [] })); tr.push({ o: k.cp, k: "position", V: [] }); });
+    for (let i = 0; i <= 32; i++) { const f = i / 32; T.push(4 * f); setKop(model, ss(f)); tr.forEach((t) => t.V.push(...t.o[t.k].toArray())); }
+    setKop(model, 0); out.push(new THREE.AnimationClip("Koppeling_uit", 4, tr.map((t) => t.k === "position" ? new THREE.VectorKeyframeTrack(t.o.name + ".position", T, t.V) : new THREE.QuaternionKeyframeTrack(t.o.name + ".quaternion", T, t.V))));
+  }
   return out;
 }
 const inside = (root) => (o) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
 
 /* positie van elk rijtuig in het hele stel (voor wie losse rijtuigen achter elkaar zet) */
 export function indeling() {
-  const m = buildNimbus(); return { lengte: m.userData.length, gap: DIM.GAP, rijtuigen: m.userData.cars.map((c, i) => ({ nr: i + 1, x: c.userData.x0, lengte: c.userData.L, klasse: COMP[i].k })) };
+  const m = buildNimbus(); return { lengte: m.userData.length, gap: DIM.GAP, koppelafstand: KOP.AF, rijtuigen: m.userData.cars.map((c, i) => ({ nr: i + 1, x: c.userData.x0, lengte: c.userData.L, klasse: COMP[i].k })) };
 }
 
 export async function maak(o) {

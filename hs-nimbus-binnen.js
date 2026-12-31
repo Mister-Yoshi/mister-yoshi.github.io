@@ -271,6 +271,10 @@ function cabine(grp, prof, NOSE) {
     col.add("alu", new THREE.TorusGeometry(0.021, 0.004, 8, 24).translate(X(0.83), -0.33 + i * 0.065, FZ + 0.912)); });
   const eb = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.044, 0.04, 28).rotateX(Math.PI / 2), kb(0xd2283a)); eb.name = cg.name + "_Noodrem"; eb.position.set(X(0.86), -0.5, FZ + 0.93); cg.add(eb);
   col.add("yel", new THREE.CylinderGeometry(0.055, 0.055, 0.01, 28).rotateX(Math.PI / 2).translate(X(0.86), -0.5, FZ + 0.91));
+  /* koppelknop (Scharfenbergkoppeling: boegdeuren open, koppeling uit); in Godot: node *_Koppelknop */
+  const kk = new THREE.Mesh(rboxG(0.07, 0.07, 0.03, 0.012), kb(0x4d7cff, 0x1a2c66)); kk.name = cg.name + "_Koppelknop"; kk.position.set(X(0.86), 0.24, FZ + 0.9); cg.add(kk);
+  const kl = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.035), new THREE.MeshStandardMaterial({ map: TX.kop || (TX.kop = cvTex(512, 112, (x) => { x.fillStyle = "#eef3fc"; x.font = "700 70px Outfit, sans-serif"; x.textBaseline = "middle"; x.fillText("KOPPELEN", 12, 60); })), transparent: true, alphaTest: 0.4 }));
+  kl.material.name = "HS_Koppeltekst"; kl.name = cg.name + "_Koppeltekst"; kl.up.set(0, 0, 1); kl.position.set(X(0.9), 0.24, FZ + 0.885); kl.lookAt(kl.position.clone().add(new THREE.Vector3(0.25, 0, 1))); cg.add(kl);
   /* machiniststoel */
   placeSeat(col, 0.56, X(1.62), 0, Math.PI, true, 1.05);
   col.build(cg.name, cg);
