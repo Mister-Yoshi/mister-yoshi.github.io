@@ -165,7 +165,7 @@ function draw(){var k=cur(),m=D.M[k],t=TY[k],fr=F(),i=D.order.indexOf(k);nav();d
 /* Nimbus TGV in 3D: viewer één keer bouwen (pas als hij in beeld komt) en daarna bij elke herteken terugzetten */
 var N3D=null,N3DP=null;
 function n3d(){var p=$("n3dp");if(!p)return;if(N3D){p.parentNode.replaceChild(N3D,p);return}N3D=document.createElement("div");N3D.className="n3dw";N3D.id="n3d";p.parentNode.replaceChild(N3D,p);
- var go=function(){if(N3DP)return;N3DP=import("./hs-nimbus3d.js?v=20261231g").then(function(mod){window.HSNimbus3D=mod.mount(N3D,{T:T,fr:F,keep:/[?&]n3dtest/.test(location.search)})}).catch(function(){N3D.innerHTML='<div class="n3dld">'+T("3D lukt niet in deze browser.","La 3D ne fonctionne pas dans ce navigateur.")+'</div>'})};
+ var go=function(){if(N3DP)return;N3DP=import("./hs-nimbus3d.js?v=20261231h").then(function(mod){window.HSNimbus3D=mod.mount(N3D,{T:T,fr:F,keep:/[?&]n3dtest/.test(location.search)})}).catch(function(){N3D.innerHTML='<div class="n3dld">'+T("3D lukt niet in deze browser.","La 3D ne fonctionne pas dans ce navigateur.")+'</div>'})};
  if("IntersectionObserver"in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){io.disconnect();go()}},{rootMargin:"200px"});io.observe(N3D)}else go()}
 function live(k){var fr=F(),fl=(NET.fl||[]).filter(function(f){return f.mt===k}),nrs=fl.map(function(f){return f.nr}).sort(function(a,b){return(+a||0)-(+b||0)||String(a).localeCompare(b)});
  var uses=function(l){return l.mt===k||l.mt2===k||(!l.mt&&false)},cur=(NET.ln||[]).filter(uses),nx=NET.nx&&NET.nx.ln?NET.nx.ln.filter(uses):[],ids={};cur.forEach(function(l){ids[l.id]=1});

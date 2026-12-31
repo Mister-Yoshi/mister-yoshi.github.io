@@ -61,7 +61,7 @@ export function loft(L, pf, sx, us, M, o = {}) {
   if (!o.half) { const nn = g.attributes.normal; for (let i = 0; i <= N; i++) { const a = i * R, b = a + M, v = new V3(nn.getX(a) + nn.getX(b), nn.getY(a) + nn.getY(b), nn.getZ(a) + nn.getZ(b)).normalize(); nn.setXYZ(a, v.x, v.y, v.z); nn.setXYZ(b, v.x, v.y, v.z); } }
   return g;
 }
-export const yAt = (x, z) => { const p = prof(x), mid = (p.zb + p.zt) / 2 - 0.05, up = z > mid, hh = up ? p.zt - mid : mid - p.zb, s = Math.pow(Math.min(1, Math.abs(z - mid) / hh), (up ? 3 : 7) / 2); return p.w * Math.pow(Math.sqrt(Math.max(0, 1 - s * s)), 2 / 5.5); };
+export const yAt = (x, z, k = 0) => { const p = prof(x), mid = (p.zb + p.zt) / 2 - 0.05, up = z > mid, hh = (up ? p.zt - mid : mid - p.zb) - k, s = Math.pow(Math.min(1, Math.abs(z - mid) / hh), (up ? 3 : 7) / 2); return (p.w - k) * Math.pow(Math.sqrt(Math.max(0, 1 - s * s)), 2 / 5.5); };
 /* gebogen plaat op de zijkant tussen f(s,t) = [x, z]; oorsprong o */
 export function plaat(f, nx, nz, sd, off, o = [0, 0, 0], recht = false) {   /* recht: middenrijtuig, overal de volle doorsnede */
   const pos = [], uv = [], idx = []; for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const [x, z] = f(i / nx, j / nz); pos.push(x - o[0], sd * (yAt(recht ? 20 : x, z) + off) - o[1], z - o[2]); uv.push(sd > 0 ? 1 - i / nx : i / nx, j / nz); }
@@ -196,5 +196,10 @@ export function kopwand(x, n, b, z0, z1) { const r = arc(prof(20), 96), sh = new
 export function balg(l) { const g = new THREE.Group(), yz = (w, h, r, gw, gh, gc, d) => { const s = rr(w, h, r, 0, 2.32); s.holes.push(rr(gw, gh, 0.08, 0, gc, THREE.Path)); const e = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 5 }); e.applyMatrix4(new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1)); return e; }, n = 9, st = l / n;
   for (let i = 0; i < n; i++) { const k = i % 2; mk(yz(2.66 - k * 0.14, 3.02 - k * 0.14, 0.24, 1.16 + k * 0.08, 2.2 + k * 0.08, 2.3, st), rub, i * st, 0, 0, g); }
   box(l, 1.16, 0.04, iron, l / 2, 0, 1.225, g); box(l * 0.9, 0.84, 0.012, alu, l / 2, 0, 1.25, g); [-1, 1].forEach((s) => box(l * 0.9, 0.02, 0.006, yel, l / 2, s * 0.4, 1.257, g)); return g; }
+
+/* rand van de voorruit op diepte k onder de bak: vanuit het oog van de machinist valt hij voor elke k precies samen */
+export function ruitRand(k, n = 96) { const o = []; for (let i = 0; i < n; i++) { const a = i / n * 2 * P, f = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.8), u = f(Math.cos(a)), v = f(Math.sin(a)), at = (d) => new V3(EYE.x - d, u * 1.25 * d, EYE.z + (0.25 * v + 0.1 - 0.08 * u * u) * d); let lo = 0.35, hi = 4.6; for (let q = 0; q < 34; q++) { const m = (lo + hi) / 2, w = at(m); w.z < prof(w.x).zt - k && Math.abs(w.y) < yAt(w.x, w.z, k) ? (lo = m) : (hi = m); } o.push(at(lo)); } return o; }
+export const buis = (pts, r, dicht, seg, m = 6) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, !!dicht), seg || pts.length, r, m, !!dicht);
+export { arc };
 
 export { steel, iron, blk, rub, yel, alu, rr, logo, inRR, C, S, hex };
