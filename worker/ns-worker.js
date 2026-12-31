@@ -550,6 +550,12 @@ async function handle(req, env, ctx) {
         if (!Array.isArray(n.st) || !Array.isArray(n.sp) || !Array.isArray(n.ln)) return out({ ok: false, error: "shape" }, 400);
         const prev = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null");
         if (prev && b.base && prev.rev && b.base !== prev.rev) return out({ ok: false, error: "conflict", rev: prev.rev }, 409);
+        // bouwfouten: getallen en tijden als tekst worden hersteld, wat de rekenmotor niet aankan wordt geweigerd (het oude net blijft staan)
+        const nk = globalThis.HS.net.fix(n);
+        if (nk.err.length) return out({ ok: false, error: "fout", n: nk.err.length, fouten: nk.err.slice(0, 20) }, 422);
+        // ineens meer dan de helft van de stations of lijnen weg: alleen als de eigenaar dat bevestigt
+        if (prev && !b.krimp && [["st", 20], ["ln", 5]].some(([k, m]) => (prev[k] || []).length >= m && n[k].length < prev[k].length / 2))
+          return out({ ok: false, error: "krimp", st: [(prev.st || []).length, n.st.length], ln: [(prev.ln || []).length, n.ln.length] }, 422);
         const cfg = {};
         if (n.cfg && typeof n.cfg === "object") {
           cfg.scale = Math.max(0.01, Math.min(20, +n.cfg.scale || 3));
@@ -628,7 +634,7 @@ async function handle(req, env, ctx) {
         // systeembericht in Discord: wat er in de huidige en de concept-dienstregeling veranderd is (en het sein als het concept nu ingaat)
         const job = (async () => { if (!(prev && prev.nx && prev.nx.d <= hsToday() && !nx && await hsNxSein(env, prev, net))) await dcHsNet(env, prev, net); /* concept is nu ingegaan: alleen het sein */ })().catch(() => {});
         if (ctx) ctx.waitUntil(job); else await job;
-        return out({ ok: true, rev: net.rev, t: net.t });
+        return out({ ok: true, rev: net.rev, t: net.t, fix: nk.fix.length });
       }
       const net = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null") || { v: 1, rev: "", t: 0, st: [], sp: [], ln: [], cfg: {} };
       if (ctx && net.nx && net.nx.d <= hsToday()) ctx.waitUntil(hsNxWissel(env).catch(() => {})); // vangnet als de nachtelijke wissel niet liep
@@ -1918,6 +1924,9 @@ async function ciCodeOk(want, got) {
 }
 const ciTxt = (x, n) => String(x == null ? "" : x).replace(/[\u0000-\u001f]/g, " ").replace(/@/g, "@\u200b").trim().slice(0, n);
 function ciEmbed(b) {
+  /* nachtcontrole van het HS-net (scripts/net-nacht.js): alleen als de uitslag verandert */
+  if (b.soort === "net") { const L = (Array.isArray(b.fails) ? b.fails : []).slice(0, 10).map((x) => "• " + ciTxt(x, 200)).join("\n"), n = Math.max(0, Math.round(+b.n || 0)), goed = b.ok === true;
+    return { title: goed ? "✅ HS-net klopt weer" : "⛔ HS-net: " + (n === 1 ? "1 fout" : (n || "") + " fouten") + " gevonden", color: goed ? 0x1fd38a : 0xff4136, description: (goed ? "De dagelijkse controle vindt geen fouten meer." : (L || "Zie de run op GitHub.") + (n > 10 ? "\n… en nog " + (n - 10) : "")).slice(0, 2000), url: goed ? undefined : "https://mister-yoshi.github.io/hs_net.html", timestamp: new Date().toISOString(), footer: { text: "HS Systeem · Nachtcontrole" } }; }
   const ok = b.ok === true, sha = ciTxt(b.sha, 40).replace(/[^0-9a-f]/gi, "").slice(0, 7), run = String(b.run || "").replace(/\D/g, "").slice(0, 20);
   const url = run ? "https://github.com/Mister-Yoshi/mister-yoshi.github.io/actions/runs/" + run : undefined;
   const fails = (Array.isArray(b.fails) ? b.fails : []).slice(0, 8).map((x) => "• " + ciTxt(x, 120)).join("\n");
@@ -2440,7 +2449,7 @@ async function hsNxWissel0(env) {
   await hsArchive(env, old, X.d);
   const net = Object.assign({}, old, { rev: Date.now().toString(36), t: Date.now(), ln: X.ln || [], sp: nxApplyW(old.sp || [], X.dsp), st: nxApplyW(old.st || [], X.dst),
     cfg: Object.assign({}, old.cfg || {}, { drn: X.n || "Dienstregeling " + new Date(Date.parse(X.d + "T12:00:00Z") + 30 * 864e5).getUTCFullYear(), drnf: X.nf || (X.n ? "" : "Horaire " + new Date(Date.parse(X.d + "T12:00:00Z") + 30 * 864e5).getUTCFullYear()), drf: X.d }) });
-  delete net.nx;
+  delete net.nx; try { globalThis.HS.net.fix(net); } catch (e) { /* de wissel gaat altijd door */ }
   await env.HS_KV.put("hsnet-prev", JSON.stringify(old));
   await env.HS_KV.put("hsnet-v1", JSON.stringify(net));
   await env.HS_KV.put("hswissel", JSON.stringify({ d: X.d, n: X.n || "", t: Date.now(), rev: net.rev }));

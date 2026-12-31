@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261225a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20261231a"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c;--sea:#081226}
 *{box-sizing:border-box}
@@ -931,7 +931,7 @@ function renderLn(){var E=$("s-ln"),l=lnById(SEL.ln),h='<div class="row" style="
  E.querySelectorAll("input.rt").forEach(function(inp){inp.onchange=function(){var v=this.value.trim();l.stops[+this.dataset.i].rt=v===""?null:Math.max(1,Math.round(+v));mark();preview(l)}});
  E.querySelectorAll("[data-up]").forEach(function(b){b.onclick=function(){var i=+b.dataset.up;if(i<1)return;var t=l.stops[i];l.stops[i]=l.stops[i-1];l.stops[i-1]=t;autoTracks(l);mark();renderLn();draw()}});
  E.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){l.stops.splice(+b.dataset.rm,1);autoTracks(l);mark();renderLn();draw()}});
- E.querySelectorAll("[data-k]").forEach(function(inp){inp.onchange=function(){var p=this.dataset.k.split("."),o=l.tt[p[0]];if(!o)return;o[p[1]]=this.type==="checkbox"?this.checked:this.value;if(o[p[1]]==="")delete o[p[1]];mark();var inp2=this,re=function(){preview(l);if(/^(f|a|z|at|af|zh|zt|ra|both|nm|nr)$/.test(p[1])){var sy=window.scrollY;renderLn();window.scrollTo(0,sy)}};
+ E.querySelectorAll("[data-k]").forEach(function(inp){inp.onchange=function(){var p=this.dataset.k.split("."),o=l.tt[p[0]];if(!o)return;o[p[1]]=this.type==="checkbox"?this.checked:/^a?f$/.test(p[1])&&this.value?+this.value:this.value;if(o[p[1]]==="")delete o[p[1]];mark();var inp2=this,re=function(){preview(l);if(/^(f|a|z|at|af|zh|zt|ra|both|nm|nr)$/.test(p[1])){var sy=window.scrollY;renderLn();window.scrollTo(0,sy)}};
   /* tijdveld: pas opnieuw opbouwen als je klaar bent met typen (anders valt het eerste cijfer weg) */
   re()}});
  $("lwe").onchange=function(){l.tt.we=this.checked?JSON.parse(JSON.stringify(l.tt.wk)):null;if(l.tt.we){l.tt.we.f=60;if(l.cat!=="NT"){l.tt.we.a=ftDef().we.a;l.tt.we.z=ftDef().we.z}}mark();renderLn()};
@@ -1457,7 +1457,7 @@ function bkCheck(n){if(n&&n.net&&!Array.isArray(n.st))n=n.net;if(!n||!Array.isAr
  var ok=function(x){return x&&typeof x.id==="string"};if(!n.st.every(ok)||!n.sp.every(function(x){return ok(x)&&typeof x.a==="string"&&typeof x.b==="string"})||!n.ln.every(function(x){return ok(x)&&Array.isArray(x.stops)}))return null;
  return {v:n.v||1,st:n.st,sp:n.sp,wp:Array.isArray(n.wp)?n.wp.filter(function(w){return w&&typeof w.id==="string"&&isFinite(w.x)&&isFinite(w.y)}):[],poi:Array.isArray(n.poi)?n.poi.filter(function(q){return q&&typeof q.id==="string"&&isFinite(q.x)&&isFinite(q.y)}):[],ln:n.ln.map(function(l){l.tt=l.tt||{wk:{f:60,a:"06:00",z:"22:00",nr:"",both:true},we:null};return l}),plan:Array.isArray(n.plan)?n.plan:[],cal:Array.isArray(n.cal)?n.cal:[],sn:Array.isArray(n.sn)?n.sn:[],sx:Array.isArray(n.sx)?n.sx:[],td:Array.isArray(n.td)?n.td:[],snet:Array.isArray(n.snet)?n.snet:[],fl:Array.isArray(n.fl)?n.fl.filter(function(f){return f&&f.nr&&f.mt}):[],nx:n.nx&&Array.isArray(n.nx.ln)&&/^\d{4}-\d{2}-\d{2}$/.test(n.nx.d||"")?n.nx:null,cfg:n.cfg&&typeof n.cfg==="object"?n.cfg:(NET.cfg||{})}}
 function bkUse(n,msg){if(n&&n.net&&!n.st&&n.net.st)n=n.net; /* back-upbestand van GitHub (hs-backups): {gemaakt, net, status} */var E=bkCheck(n);if(!E){$("bkm").innerHTML=T("Dit bestand is geen HS-net.","Ce fichier n’est pas un réseau CFH.");return false}
- if(EDNX)nxSwap();bkLocal();NET.st=E.st;NET.sp=E.sp;NET.ln=E.ln;NET.poi=E.poi;NET.cfg=E.cfg;NET.nx=E.nx||null;SEL={st:null,sp:null,ln:null};SPA=null;mark();renderAll();tab("set");
+ if(EDNX)nxSwap();bkLocal();NET.st=E.st;NET.sp=E.sp;NET.ln=E.ln;NET.poi=E.poi;NET.cfg=E.cfg;NET.nx=E.nx||null;var raw=n&&n.net&&!Array.isArray(n.st)?n.net:n;["wp","plan","cal","sn","sx","td","snet","fl"].forEach(function(k){if(Array.isArray(raw[k]))NET[k]=E[k]}); /* ook spoorpunten, planning en materieel; staat iets niet in het bestand, dan blijft het zoals het is */SEL={st:null,sp:null,ln:null};SPA=null;mark();renderAll();tab("set");
  $("bkm").innerHTML=msg+" "+E.st.length+" "+T("stations","gares")+", "+E.sp.length+" "+T("spoorstukken","tronçons")+", "+E.ln.length+" "+T("lijnen","lignes")+". "+T("Druk op Opslaan om het voor iedereen te laten gelden.","Appuyez sur Enregistrer pour l’appliquer à tous.");return true}
 function bkBind(){if(!$("bkdl"))return;
  $("bkdl").onclick=function(){var d=new Date(),f="hs-net-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+".json";
@@ -1731,6 +1731,7 @@ function matBad(l){var TY=HS.net.tyOf?HS.net.tyOf(l):HS.net.TYPES[l.mt],o={e:0,p
   if(TY.nohsl&&g.t==="hsl"){o.h+=d;continue} /* deze soort mag niet op de HSL: de motor knipt de lijn daar, dus spanning en beveiliging tellen daar niet */if(TY.e.indexOf(spE(g))<0)o.e+=d;if(TY.p.indexOf(spP(g))<0)o.p+=d}}return o}
 function netCheck(){HS.net.use(NET);var R=[],F=L.fr&&!L.nl,sn=function(id){var x=stById(id);return x?nm(x):"“"+id+"”"},ln=function(l){return(l.cat||"")+" "+(l.nr||"")+(l.n?" "+l.n:"")},
  add=function(lv,g,nl,fr,go){R.push({lv:lv,g:g,t:F?(fr||nl):nl,go:go})};
+ /* bouwfouten: die weigert de Worker bij het opslaan */if(HS.net.fix)HS.net.fix(NET).err.forEach(function(x){add("err",x.g||"ln",x.nl,x.fr,x.id?{t:x.g,id:x.id}:null)});
  var lnIds={};NET.ln.forEach(function(l){lnIds[l.id]=1});HS.net.lines().forEach(function(l){lnIds[l.id]=1});
  var lineSetCheck=function(LN,tag,oth){LN.forEach(function(l){var nmL=ln(l)+(tag||"");
   if(!l.stops||l.stops.length<2){add("err","ln",nmL+": minder dan 2 haltes.",nmL+" : moins de 2 arrêts.",{t:"ln",id:l.id});return}
@@ -1925,14 +1926,17 @@ function renderAll(){try{nxBar()}catch(e){}
 var TOK="";try{TOK=sessionStorage.getItem("hs_tok")||""}catch(e){}
 function status(m,c){var s=$("st");s.className="st"+(c?" "+c:DIRTY?" dirty":"");s.innerHTML=m||(DIRTY?T("Niet opgeslagen","Non enregistré"):REV?T("Opgeslagen","Enregistré"):"");
  $("save").innerHTML=TOK?T("Opslaan","Enregistrer"):T("Ontgrendelen","Déverrouiller");$("save").disabled=!!TOK&&!DIRTY;try{sbarDraw()}catch(e){}}
+var KRIMP=0;
 function save(){if(!TOK){unlock();return}
  if(!CHKOK&&(NET.fl||[]).length&&!(NET.cfg&&NET.cfg.fla===0)){if(NET.cfg&&NET.cfg.flr!=null)FLD.res=+NET.cfg.flr;try{var fa=flAuto(true);if(fa)hint(TX(fa+" treinstel(len) automatisch aangevuld.",fa+" rame(s) ajoutée(s) automatiquement."))}catch(e){}} /* altijd genoeg stellen */
  if(!CHKOK){var R=netCheck(),ne=R.filter(function(x){return x.lv==="err"}).length;CHK=R;chkBadge();if(ne){CHKOK=1;setTimeout(function(){CHKOK=0},15000);chkOpen(TX(ne+" fout(en) gevonden. Los ze op, of tik binnen 15 seconden nog eens op Opslaan om toch op te slaan.",ne+" erreur(s) trouvée(s). Corrigez-les, ou touchez à nouveau Enregistrer dans les 15 secondes pour enregistrer quand même."));return}}
  CHKOK=0;gwFill();status(T("Opslaan…","Enregistrement…"));$("save").disabled=true;
- fetch(API+"?hsnet=1",{method:"POST",body:JSON.stringify({token:TOK,base:REV,net:netOut()})}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){
+ fetch(API+"?hsnet=1",{method:"POST",body:JSON.stringify({token:TOK,base:REV,net:netOut(),krimp:KRIMP?1:0})}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){
   if(x.j.ok){REV=x.j.rev;DIRTY=false;try{localStorage.removeItem("hsnet_draft")}catch(e){}status(T("Opgeslagen voor iedereen","Enregistré pour tous"),"ok");return}
   if(x.s===401){TOK="";try{sessionStorage.removeItem("hs_tok")}catch(e){}status(T("Toegang verlopen, ontgrendel opnieuw","Accès expiré, déverrouillez à nouveau"),"err");return}
   if(x.s===403){TOK="";try{sessionStorage.removeItem("hs_tok")}catch(e){}status(T("Alleen de eigenaar mag het spoornet aanpassen. Ontgrendel met de hoofdcode; je wijzigingen blijven als concept bewaard.","Seul le propriétaire peut modifier le réseau. Déverrouille avec le code principal ; tes changements restent en brouillon."),"err");return}
+  if(x.j.error==="fout"){var f0=(x.j.fouten||[])[0]||{};status(T("Niet opgeslagen: "+esc(f0.nl||"het net klopt niet")+(x.j.n>1?" (+"+(x.j.n-1)+")":""),"Non enregistré : "+esc(f0.fr||"réseau incorrect")+(x.j.n>1?" (+"+(x.j.n-1)+")":"")),"err");chkOpen();return}
+  if(x.j.error==="krimp"){KRIMP=1;CHKOK=1;setTimeout(function(){KRIMP=0;CHKOK=0},15000);status(T("Niet opgeslagen: stations "+x.j.st.join(" → ")+", lijnen "+x.j.ln.join(" → ")+". Klopt dat? Tik binnen 15 seconden nog eens op Opslaan.","Non enregistré : gares "+x.j.st.join(" → ")+", lignes "+x.j.ln.join(" → ")+". Correct ? Touchez Enregistrer dans les 15 secondes."),"err");return}
   if(x.s===409){status(T("Iemand anders heeft het HS-net gewijzigd. Herlaad de pagina; je wijzigingen blijven als concept bewaard.","Le réseau a été modifié ailleurs. Rechargez ; vos changements restent en brouillon."),"err");return}
   status(T("Opslaan mislukt","Échec de l’enregistrement"),"err")}).catch(function(){status(T("Geen verbinding met de Worker","Pas de connexion au Worker"),"err")})}
 function unlock(){if($("ulf"))return;var box=$("s-st");tab("st");

@@ -3,6 +3,8 @@
 Haal een punt weg als het af is. Zet nieuwe losse eindjes en ideeën erbij.
 
 ## Open
+- **Dubbele treinnummers** in het echte net (gevonden door de nachtcontrole, 31-12-2026): tak 2 van IC 19 en IC 21 (2110 enz.), en S 57 met zijn eigen tak. Eigenaar kiest andere taknummers in HS Net.
+- **Rekenmotor robuuster, vervolg**: laatst bekende net tonen als de Worker weg is (met leeftijd), en "storingsinfo niet beschikbaar" als `?hsstatus` mislukt.
 - **HST 5004**: wat er precies mis was, is niet meer bekend. In een oude kopie van HS-net (12 december) staat de frequentie als tekst (`"120"`) in plaats van een getal, en bij Gendtricht en Turnhout kun je niet in- of uitstappen. Nakijken in het huidige net.
 - **Oude Mijn HS-kaartjes zonder sleutel** (van vóór 17 december): ze tonen een vaste code in plaats van de wisselende code. Nagaan wat de scanner dan zegt en een duidelijke melding of omzetting maken.
 - **OBIS-storing** komt nog uit een vinkje met tekstvak; nagaan of een live HS-rit de storing uit het net overneemt.

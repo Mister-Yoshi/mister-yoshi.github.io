@@ -88,6 +88,7 @@
     if (!force) { try { var c = JSON.parse(sessionStorage.getItem("hsnet_c") || "null"); if (c && Date.now() - c.t < 6e4) return Promise.resolve(use(c.net)); } catch (e) {} }
     return fetch(API + "?hsnet=1", { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
       if (!j.ok) throw 0; var n = j.net || {}; n = { st: n.st || [], sp: n.sp || [], ln: n.ln || [], poi: n.poi || [], wp: n.wp || [], plan: n.plan || [], cal: n.cal || [], sn: n.sn || [], sx: n.sx || [], td: n.td || [], snet: n.snet || [], fl: n.fl || [], nx: n.nx || null, cfg: n.cfg || {}, rev: n.rev || "" };
+      try { fixNet(n); } catch (e) {}
       try { sessionStorage.setItem("hsnet_c", JSON.stringify({ t: Date.now(), net: n })); } catch (e) {}
       return use(n);
     });
@@ -1031,8 +1032,41 @@
   }
   function tripKm(leg) { var d = 0; for (var i = 1; i < leg.stops.length; i++) { var a = st(leg.stops[i - 1].s), b = st(leg.stops[i].s); if (a && b) { useType(tyOf(leg.line)); var r = route(a.id, b.id); useType(null); d += r ? r.km : km(a, b) * 1.2; } } return d; }
 
+
+  /* ---------- Net nalopen op bouwfouten (Worker bij het opslaan, HS Net, nachtcontrole) ----------
+     Verbetert ter plekke wat maar één ding kan betekenen (getal of tijd als tekst) en meldt wat de motor niet aankan.
+     Onbekende velden blijven staan. Geeft {fix: [tekst], err: [{g, id, nl, fr}]}. Verwijzingen naar iets dat weg is horen bij "Net controleren". */
+  function fixNet(n) {
+    var R = { fix: [], err: [] }, ID = /^[A-Za-z0-9_-]{1,40}$/, obj = function (o) { return !!o && typeof o === "object" && !Array.isArray(o); };
+    var bad = function (g, id, nl, fr) { R.err.push({ g: g, id: typeof id === "string" ? id : "", nl: nl, fr: fr }); };
+    var NM = { f: ["frequentie", "fréquence"], af: ["frequentie van de avonddienst", "fréquence du soir"], rt: ["rijtijd", "temps de parcours"], dw: ["stoptijd", "temps d’arrêt"], kt: ["keertijd", "temps de retournement"], mtn: ["aantal treinstellen", "nombre de rames"], mtn2: ["aantal treinstellen (tweede soort)", "nombre de rames (deuxième type)"], rtn: ["aantal rijtuigen", "nombre de voitures"], dn: ["nummer van de tak", "numéro de la branche"], v: ["snelheid", "vitesse"], sp: ["aantal sporen", "nombre de voies"], x: ["plek op de kaart", "position sur la carte"], y: ["plek op de kaart", "position sur la carte"], cap: ["capaciteit", "capacité"] };
+    var num = function (o, k, lo, hi, C, req) { var v = o[k]; if (v === undefined || v === null || v === "") { if (req) bad(C.g, C.id, C.nl + ": " + (NM[k] || [k])[0] + " ontbreekt.", C.fr + " : " + (NM[k] || [k, k])[1] + " manque."); return; }
+      if (typeof v === "string" && /^\s*-?\d+([.,]\d+)?\s*$/.test(v)) { o[k] = +v.trim().replace(",", "."); R.fix.push(C.nl + ": " + k + " “" + v + "” → " + o[k]); v = o[k]; }
+      if (typeof v !== "number" || !isFinite(v) || v < lo || v > hi) bad(C.g, C.id, C.nl + ": " + (NM[k] || [k])[0] + " klopt niet (" + String(v).slice(0, 20) + ").", C.fr + " : " + (NM[k] || [k, k])[1] + " incorrect (" + String(v).slice(0, 20) + ")."); };
+    var tijd = function (o, k, C, req) { var v = o[k]; if (v === undefined || v === null || v === "") { if (req) bad(C.g, C.id, C.nl + ": " + (k === "a" ? "eerste" : "laatste") + " trein ontbreekt.", C.fr + " : " + (k === "a" ? "premier" : "dernier") + " train manque."); return; }
+      if (typeof v === "string" && /^\d:[0-5]\d$/.test(v)) { o[k] = "0" + v; R.fix.push(C.nl + ": tijd " + v + " → " + o[k]); return; }
+      if (typeof v !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) bad(C.g, C.id, C.nl + ": tijd klopt niet (" + String(v).slice(0, 20) + ").", C.fr + " : heure incorrecte (" + String(v).slice(0, 20) + ")."); };
+    var lijst = function (A, g, w, wf, fn) { var S = {}; A.forEach(function (o, i) { if (!obj(o) || typeof o.id !== "string" || !ID.test(o.id)) { bad(g, "", w + " " + (i + 1) + " heeft geen geldig id.", wf + " " + (i + 1) + " sans identifiant valide."); return; }
+      if (S[o.id]) { bad(g, o.id, w + " " + (o.n || o.nr || o.id) + " staat er dubbel in.", wf + " " + (o.n || o.nr || o.id) + " en double."); return; } S[o.id] = 1; fn(o); }); };
+    var sta = function (A) { lijst(A, "st", "Station", "Gare", function (s) { var C = { g: "st", id: s.id, nl: "Station " + (s.n || s.id), fr: "Gare " + (s.nf || s.n || s.id) }; if (!s.wp && !(typeof s.n === "string" && s.n.trim())) bad("st", s.id, "Station " + s.id + " heeft geen naam.", "Gare " + s.id + " sans nom.");
+      num(s, "x", -1e5, 1e5, C, true); num(s, "y", -1e5, 1e5, C, true); num(s, "sp", 0, 99, C); num(s, "cap", 0, 9999, C); }); };
+    var spo = function (A) { lijst(A, "sp", "Spoorstuk", "Tronçon", function (g) { var C = { g: "sp", id: g.id, nl: "Spoorstuk " + g.id, fr: "Tronçon " + g.id }; if (typeof g.a !== "string" || typeof g.b !== "string" || !g.a || !g.b || g.a === g.b) bad("sp", g.id, C.nl + " heeft geen twee verschillende eindpunten.", C.fr + " sans deux extrémités distinctes."); num(g, "v", 10, 600, C); }); };
+    var halt = function (l, S, C) { if (!Array.isArray(S)) { bad("ln", l.id, C.nl + ": haltes ontbreken.", C.fr + " : arrêts manquants."); return; }
+      S.forEach(function (x, i) { if (!obj(x) || typeof x.s !== "string" || !x.s) { bad("ln", l.id, C.nl + ": halte " + (i + 1) + " is leeg.", C.fr + " : arrêt " + (i + 1) + " vide."); return; } num(x, "rt", 0, 1440, C); num(x, "dw", 0, 1440, C); }); };
+    var lij = function (A, tag) { lijst(A, "ln", "Lijn", "Ligne", function (l) { var w = ((l.cat || "") + " " + (l.nr || "")).trim() || l.id, C = { g: "ln", id: l.id, nl: w + tag, fr: w + tag }; halt(l, l.stops, C); num(l, "mtn", 0, 20, C); num(l, "mtn2", 0, 20, C); num(l, "kt", 0, 1440, C); num(l, "rtn", 0, 40, C);
+      if (l.vlx != null && !Array.isArray(l.vlx)) bad("ln", l.id, C.nl + ": takken kloppen niet.", C.fr + " : branches incorrectes.");
+      [l.vl].concat(Array.isArray(l.vlx) ? l.vlx : []).forEach(function (v) { if (v == null) return; if (!obj(v)) { bad("ln", l.id, C.nl + ": tak klopt niet.", C.fr + " : branche incorrecte."); return; } if (v.stops != null) halt(l, v.stops, C); num(v, "dn", 0, 1e5, C); num(v, "kt", 0, 1440, C); num(v, "mtn", 0, 20, C); });
+      if (l.tt == null) return; if (!obj(l.tt)) { bad("ln", l.id, C.nl + ": dienstregeling klopt niet.", C.fr + " : horaire incorrect."); return; }
+      ["wk", "we"].forEach(function (d) { var p = l.tt[d]; if (p == null) return; var D = { g: "ln", id: l.id, nl: C.nl + (d === "wk" ? " (werkdag)" : " (weekend)"), fr: C.fr + (d === "wk" ? " (semaine)" : " (week-end)") }; if (!obj(p)) { bad("ln", l.id, D.nl + ": dienstregeling klopt niet.", D.fr + " : horaire incorrect."); return; }
+        num(p, "f", 1, 1440, D); num(p, "af", 1, 1440, D); tijd(p, "a", D, true); tijd(p, "z", D, true); ["at", "ra", "zh", "zt"].forEach(function (k) { tijd(p, k, D); }); }); }); };
+    if (!obj(n) || !Array.isArray(n.st) || !Array.isArray(n.sp) || !Array.isArray(n.ln)) { bad("", "", "Dit is geen HS-net.", "Ce n’est pas un réseau CFH."); return R; }
+    sta(n.st); spo(n.sp); lij(n.ln, "");
+    if (n.nx && Array.isArray(n.nx.ln)) { lij(n.nx.ln, " (concept)"); if (n.nx.dst && Array.isArray(n.nx.dst.add)) sta(n.nx.dst.add); if (n.nx.dsp && Array.isArray(n.nx.dsp.add)) spo(n.nx.dsp.add); }
+    return R;
+  }
+
   w.HS = w.HS || {};
-  w.HS.net = { API: API, ats: ats, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, nrMode: nrMode, autoNrFor: autoNrFor, nrRange: nrRange, serBase: serBase, serNeed: serNeed, labT: labT, km: km, segKey: segKey, bundle: bundle, busNeed: busNeed, tdFind: tdFind, tdLid: tdLid, segMin: segMin,
+  w.HS.net = { fix: fixNet, API: API, ats: ats, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, nrMode: nrMode, autoNrFor: autoNrFor, nrRange: nrRange, serBase: serBase, serNeed: serNeed, labT: labT, km: km, segKey: segKey, bundle: bundle, busNeed: busNeed, tdFind: tdFind, tdLid: tdLid, segMin: segMin,
     brand: brand, gwInfo: gwInfo, gwLang: gwLang, snowAt: snowAt, GWDEF: GWDEF, ms: ms, nxApply: nxApply, nxNew: nxNew, nxSt: nxSt, withNx: withNx, nxDiff: nxDiff, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, RTG: RTG, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },

@@ -44,10 +44,31 @@ jobs:
       - name: Back-up maken
         id: bk
         run: python3 code/scripts/hs_backup.py bk
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # het echte net doorrekenen (scripts/net-nacht.js); de uitslag staat in controle.json op hs-backups
+      - name: Net doorrekenen
+        id: net
+        continue-on-error: true
+        run: node code/scripts/net-nacht.js bk/laatste/hsnet.json bk/controle.json
       - name: Opslaan als er iets veranderd is
-        if: steps.bk.outputs.changed == '1'
         run: |
           cd bk
           git add -A
-          git commit -qm "${{ steps.bk.outputs.msg }}"
+          if git diff --cached --quiet; then echo "Niets veranderd"; exit 0; fi
+          if [ "${{ steps.bk.outputs.changed }}" = "1" ]; then M="${{ steps.bk.outputs.msg }}"; else M="Nachtcontrole HS Net: uitslag veranderd"; fi
+          git commit -qm "$M"
           git push -q origin hs-backups
+      - name: Melden aan HS Systeem (alleen als de uitslag verandert)
+        if: steps.net.outputs.melden == '1'
+        continue-on-error: true
+        env:
+          CODE: ${{ secrets.CI_MELD_CODE }}
+          OK: ${{ steps.net.outputs.ok }}
+          N: ${{ steps.net.outputs.aantal }}
+          FOUTEN: ${{ steps.net.outputs.fouten }}
+        run: |
+          if [ -z "$CODE" ]; then echo "CI_MELD_CODE ontbreekt in GitHub: geen melding"; exit 0; fi
+          BODY=$(jq -n --arg code "$CODE" --argjson ok "$OK" --argjson n "$N" --argjson fails "$FOUTEN" '{code:$code, soort:"net", ok:$ok, n:$n, fails:$fails}')
+          curl -sS -m 20 -X POST "https://hs-trein.mitchell-middelbosch.workers.dev/?cimeld=1" -H "content-type: application/json" --data-binary "$BODY" -w "HTTP %{http_code}\n"

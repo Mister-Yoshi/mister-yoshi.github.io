@@ -32,6 +32,11 @@ r = await post({ code: "geheim-123", ok: false, run: "77", msg: "x", fails: ["Pl
 const e2 = SENT.find((x) => /dm77\/messages$/.test(x.u)).b.embeds[0], fx = JSON.stringify(e2.fields);
 ok(/❌ Rooktest mislukt/.test(e2.title) && e2.color === 0xff4136 && /Planning en bijsturing/.test(fx) && !/@everyone/.test(fx), "mislukt: rood, met de mislukte stap (zonder @everyone)");
 
+SENT.length = 0;
+r = await post({ code: "geheim-123", soort: "net", ok: false, n: 12, fails: ["IC 5: geen spoor tussen A en B.", "@everyone"] });
+const e3 = SENT.find((x) => /dm77\/messages$/.test(x.u)).b.embeds[0];
+ok(/HS-net: 12 fouten/.test(e3.title) && /geen spoor tussen A en B/.test(e3.description) && /nog 2/.test(e3.description) && !/@everyone/.test(e3.description), "nachtcontrole van het net: eigen bericht met de fouten");
+
 SENT.length = 0; DMFAIL = true;
 r = await post({ code: "geheim-123", ok: true });
 ok(r.ok && r.via === "kanaal" && SENT.some((x) => /channels\/999\/messages$/.test(x.u)), "persoonlijk bericht lukt niet: dan in het systeemkanaal");
