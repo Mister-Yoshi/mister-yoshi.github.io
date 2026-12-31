@@ -2,8 +2,8 @@
    Animaties: Deuren_open (3 s), Stroomafnemer_op (2 s) en bij de TGV's Koppeling_uit (4 s). Stoelen zijn losse nodes met gedeelde vorm. */
 import { THREE } from "./hs-nimbus-vorm.js?v=20261231j";
 import { GLTFExporter } from "./lib/three/GLTFExporter.js";
-import { bouwTrein, SPEC, zetDeuren, zetPan, zetKop } from "./hs-treinen3d.js?v=20270101b";
-import { laadBeelden } from "./hs-treinen-binnen.js?v=20270101b";
+import { bouwTrein, SPEC, zetDeuren, zetPan, zetKop } from "./hs-treinen3d.js?v=20270101c";
+import { laadBeelden } from "./hs-treinen-binnen.js?v=20270101c";
 export { SPEC };
 export const lijst = () => Object.keys(SPEC).map((k) => ({ k, n: SPEC[k].n, bakken: SPEC[k].cars.length, lengte: SPEC[k].cars.reduce((a, b) => a + b + 0.02, -0.02) }));
 export const indelingTrein = (k) => { let x = 0; return SPEC[k].cars.map((l, i) => { const o = { nr: i + 1, x, lengte: l }; x += l + 0.02; return o; }); };

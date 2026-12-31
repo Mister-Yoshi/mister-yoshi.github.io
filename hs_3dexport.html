@@ -104,7 +104,7 @@ window.HS3DLang=F;
 </script>
 <script type="module">
 import { maak, indeling } from "./hs-3dexport.js?v=20261231j";
-import { maakTrein, maakSeinen, lijst, indelingTrein } from "./hs-3dexport-trein.js?v=20270101b";
+import { maakTrein, maakSeinen, lijst, indelingTrein } from "./hs-3dexport-trein.js?v=20270101c";
 const $ = (i) => document.getElementById(i), fr = () => window.HS3DLang && window.HS3DLang();
 const T = (nl, f) => '<span class="nl">' + nl + '</span><span class="fr">' + (f == null ? nl : f) + "</span>";
 const ind = indeling(), mb = (b) => (b / 1048576).toLocaleString(fr() ? "fr-BE" : "nl-NL", { maximumFractionDigits: 1 }) + " MB";
