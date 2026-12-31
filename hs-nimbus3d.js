@@ -6,7 +6,7 @@
 import * as THREE from "./lib/three/three.module.min.js";
 import { OrbitControls } from "./lib/three/OrbitControls.js";
 import { RoomEnvironment } from "./lib/three/RoomEnvironment.js";
-import { D, prof, zCap, LL, BOGE, PD, SPEC, ramen, WZ, EYE, DICHT, paintEnd, paintMid, bakhuid, loft, plaat, rechthoek, samen, bogie, koppeling, schotNeus, mat, tex, mk, box, plane, soft, rub, alu, steel, iron, blk, yel, logo } from "./hs-nimbus-vorm.js?v=20261231e";
+import { D, prof, zCap, LL, BOGE, PD, SPEC, ramen, WZ, EYE, DICHT, paintEnd, paintMid, bakhuid, loft, plaat, rechthoek, samen, bogie, koppeling, neusNis, mat, tex, mk, box, plane, soft, rub, alu, steel, iron, blk, yel, logo } from "./hs-nimbus-vorm.js?v=20261231f";
 
 export const COMP = [
   { k: 1, n: 36, nl: "1e klas, achter de dichte wand van de cabine.", fr: "1re classe, derrière la cloison fermée de la cabine." },
@@ -18,8 +18,9 @@ export const COMP = [
   { k: 2, n: 84, nl: "2e klas.", fr: "2e classe." },
   { k: 2, n: 52, nl: "2e klas, achter de dichte wand van de cabine.", fr: "2e classe, derrière la cloison fermée de la cabine." }];
 export const DIM = { W: 1.45, ZB: 0.32, H: 4.0, LE: D.LE, LM: D.LM, NOSE: D.NOSE, GAP: D.GAP };
-/* Scharfenbergkoppeling Type 10 achter twee boegdeuren (de neuspunt tot x = DX): kop ingetrokken op IN, uitgeschoven op UIT; HZ = hoogte boven de spoorstaaf; AF = afstand tussen de neuzen van twee gekoppelde stellen. */
-export const KOP = { DX: D.CAP, IN: 0.36, UIT: -0.5, HZ: 1.03, AF: 1.02, HOEK: 1.2 };
+/* Scharfenbergkoppeling Type 10 achter twee boegdeuren (de neuspunt tot x = DX): kop ingetrokken op IN, uitgeschoven op UIT; HZ = hoogte boven de spoorstaaf; AF = afstand tussen de neuzen van twee gekoppelde stellen.
+   Boegdeuren zoals bij een echte TGV: de helften gaan HOEK uit elkaar en schuiven dan SCHUIF naar achteren, de neus in. */
+export const KOP = { DX: D.CAP, IN: 0.36, UIT: -0.5, HZ: 1.03, AF: 1.02, HOEK: 0.28, SCHUIF: 1.6 };
 
 /* ---------------- model ---------------- */
 const V3 = THREE.Vector3, P = Math.PI, GC = {};
@@ -42,8 +43,7 @@ export function buildNimbus(o) {
   /* neus van een kopwagen: boegdeuren (twee helften van de neuspunt), schot, koppeling */
   function neus(car) { const K = { doors: [], cp: null }, us = rijen(0, uCap, 34), w = prof(D.CAP).w - 0.04;
     [-1, 1].forEach((sd) => { const pv = new THREE.Group(); pv.name = car.name + "_Boegdeur_" + (sd > 0 ? "L" : "R"); pv.position.set(D.CAP, sd * w, 0); car.add(pv); const ge = eens("kap" + sd, () => loft(LE, prof, sEnd, us, M, { half: sd, eind: [0] })); mk(ge, huidE, -D.CAP, -sd * w, 0, pv).name = pv.name + "_Paneel"; mk(eens("kapb" + sd, () => { const q = ge.clone(), I = q.index.array, n = q.attributes.normal; for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } for (let i = 0; i < n.array.length; i++) n.array[i] *= -1; return q; }), kapIn, -D.CAP, -sd * w, 0, pv).name = pv.name + "_Binnen"; K.doors.push({ g: pv, sd }); });
-    const nis = new THREE.Group(); nis.name = car.name + "_Nis"; car.add(nis); nis.add(schotNeus(D.CAP + 0.1, donker)); mk(new THREE.TorusGeometry(0.3, 0.05, 10, 28), rub, D.CAP + 0.09, 0, 1.03, nis).rotation.y = P / 2;
-    [-1, 1].forEach((q) => { mk(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 12).rotateZ(P / 2), alu, D.CAP - 0.1, q * 0.72, 1.35, nis).rotation.z = q * 0.5; box(0.08, 0.16, 0.9, iron, D.CAP + 0.06, q * 0.95, 1.15, nis); }); samen(nis, nis.name);
+    const nis = new THREE.Group(); nis.name = car.name + "_Nis"; car.add(nis); nis.add(neusNis(donker)); samen(nis, nis.name);
     const cp = koppeling(); cp.name = car.name + "_Koppeling"; samen(cp, cp.name); cp.position.set(KOP.IN, 0, KOP.HZ); car.add(cp); K.cp = cp; return K; }
   /* enkele deur in de bak: origineel op y0, schuift naar buiten en opzij */
   const ring = (cx, z0, z1, br, m, sd, nm, car) => { const x0 = cx, zc = (z0 + z1) / 2, y0 = sd * (1.45 + 0.004); const d = mk(eens("dp" + sd + br + (cx < 5 ? "a" : cx > 20 ? "b" : "c"), () => plaat(rechthoek(x0 - br / 2, x0 + br / 2, z0, z1), 1, 10, sd, 0.006, [x0, y0, zc], cx !== D.LE - 1.55)), m, x0, y0, zc, car); d.name = nm; return { d, x0, y0 }; };
@@ -83,8 +83,8 @@ export function buildNimbus(o) {
 }
 /* stand van de stroomafnemers: 0 = neer, 1 = tegen de rijdraad */
 export function setPan(g, a) { g.userData.pans.forEach((p) => { p.t = a; const t1 = 0.06 + 0.39 * a, t2 = 0.05 + 0.45 * a, l1 = 1.5, l2 = 1.4; p.a1.position.set(p.px, 0, p.pz); p.a1.rotation.set(0, -t1, 0); const kx = p.px + l1 * Math.cos(t1), kz = p.pz + l1 * Math.sin(t1); p.a2.position.set(kx, 0, kz); p.a2.rotation.set(0, -(P - t2), 0); const hx = kx - l2 * Math.cos(t2), hz = kz + l2 * Math.sin(t2); p.head.position.set(hx, 0, hz); p.horns.position.set(hx, 0, hz + 0.05); }); }
-/* koppeling: 0 = boegdeuren dicht en koppeling ingetrokken, 1 = deuren open en koppeling uitgeschoven (eerst de deuren) */
-export function setKop(g, a) { const cl = (v) => Math.max(0, Math.min(1, v)), d = cl(a / 0.55), c = cl((a - 0.45) / 0.55); (g.userData.kops || []).forEach((k) => { k.t = a; k.doors.forEach((x) => { x.g.rotation.z = -x.sd * KOP.HOEK * d; }); k.cp.position.x = KOP.IN + (KOP.UIT - KOP.IN) * c; }); }
+/* koppeling: 0 = boegdeuren dicht en koppeling ingetrokken, 1 = deuren in de neus geschoven en koppeling uit (eerst de deuren uit elkaar, dan naar binnen, dan de koppeling) */
+export function setKop(g, a) { const cl = (v) => Math.max(0, Math.min(1, v)), r = cl(a / 0.18), s = cl((a - 0.14) / 0.46), c = cl((a - 0.56) / 0.44); (g.userData.kops || []).forEach((k) => { k.t = a; k.doors.forEach((x) => { x.g.rotation.z = -x.sd * KOP.HOEK * r; x.g.position.x = KOP.DX + KOP.SCHUIF * s; x.g.position.z = 0.05 * cl((s - 0.35) / 0.3); }); k.cp.position.x = KOP.IN + (KOP.UIT - KOP.IN) * c; }); }
 /* personeelsdeuren van de cabine: draaien naar binnen */
 export function setPers(g, a) { g.userData.pers.forEach((d) => { d.g.rotation.z = d.sd * 1.45 * a; }); }
 /* reizigersdeuren: 0 = dicht, 1 = open (eerst iets naar buiten, dan opzij) */
@@ -175,7 +175,7 @@ export function mount(el, opt) {
   async function enter(kind, n) {
     if (S.busy) return;
     if (!BIN) { S.busy = true; ui(); await new Promise((r2) => setTimeout(r2, 30));
-      try { const B2 = await import("./hs-nimbus-binnen.js?v=20261231e"); await B2.laadSchermen(); B2.addBinnen(t); BIN = B2; } catch (e) { S.busy = false; BIN = null; ui(); return; } S.busy = false; }
+      try { const B2 = await import("./hs-nimbus-binnen.js?v=20261231f"); await B2.laadSchermen(); B2.addBinnen(t); BIN = B2; } catch (e) { S.busy = false; BIN = null; ui(); return; } S.busy = false; }
     S.inside = kind; S.sel = n; S.spin = false; fly = null; G.rotation.z = 0; G.updateMatrixWorld(true);
     const car = t.userData.cars[n - 1], end = n === 1 || n === COMP.length;
     let eye, look;
@@ -216,6 +216,6 @@ export function mount(el, opt) {
   }
   const smooth = (x) => x * x * (3 - 2 * x);
   ui(); loop();
-  el.n3d = { S, model: t, go, enter, kijk: (van, naar) => { cam.position.copy(van); ctl.target.copy(van).addScaledVector(naar.clone().sub(van).normalize(), 0.3); ctl.update(); }, state: () => ({ kop: S.kop, kopX: t.userData.kops[0].cp.position.x, inside: S.inside, busy: S.busy, pan: S.pan, door: S.door, sel: S.sel, spin: S.spin, ready: S.ready, frames: S.frames, panZ: t.userData.pans[0].head.position.z, doorX: t.userData.doors[0].m.position.x - t.userData.doors[0].x0 }) };
+  el.n3d = { S, model: t, go, enter, vlieg: (van, naar) => { fly = null; ctl.minDistance = 3; cam.position.copy(van); ctl.target.copy(naar); ctl.update(); }, kijk: (van, naar) => { cam.position.copy(van); ctl.target.copy(van).addScaledVector(naar.clone().sub(van).normalize(), 0.3); ctl.update(); }, state: () => ({ kop: S.kop, kopX: t.userData.kops[0].cp.position.x, inside: S.inside, busy: S.busy, pan: S.pan, door: S.door, sel: S.sel, spin: S.spin, ready: S.ready, frames: S.frames, panZ: t.userData.pans[0].head.position.z, doorX: t.userData.doors[0].m.position.x - t.userData.doors[0].x0 }) };
   return el.n3d;
 }

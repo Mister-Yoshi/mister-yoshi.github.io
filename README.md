@@ -984,7 +984,7 @@ Op een scherm tot 760 px breed wordt de startpagina een app (`start/10-app.js`, 
 - **Stoelen:** precies `n` uit `COMP`: 36, 60, 24 (1e klas) en 84, 84, 84, 84, 52 (2e klas), samen 508 (120 + 388).
 - **Schermen:** OBIS en DMI zijn beelden van de echte pagina's (`images/nimbus-obis.png` van `hs_obis.html`, `images/nimbus-dmi.png` van `HS_DMI.html?hs3d=1`; voorbeeldrit), niet nagebouwd. Treinscherm en GSM-R zijn getekend.
 - **Ramen:** de bak bewaart ramen en deuropeningen half doorzichtig; `openRamen()` zet ze open zodra het interieur gebouwd is (bij de eerste keer Binnenkijken of Cabine), anders donker glas.
-- **Koppeling:** Scharfenberg Type 10 achter twee boegdeuren (de neuspunt), `KOP` en `setKop()`; twee gekoppelde neuzen staan 1,02 m uit elkaar.
+- **Koppeling:** Scharfenberg Type 10 achter twee boegdeuren (de neuspunt), `KOP` en `setKop()`: de helften gaan iets uit elkaar en schuiven dan in de neus (`neusNis()`), zoals bij een echte TGV; de trekstang schuift in een vaste houder; twee gekoppelde neuzen staan 1,02 m uit elkaar.
 - **Cabine:** `EYE` = ogen van de machinist, `ruit()` = voorruit, één vloeiende vorm vanaf dat punt.
 - Knoppen: Draaien, Stroomafnemers, Deuren, Koppeling, Binnenkijken, Cabine, Foto, Volledig scherm. three.js r160 staat in `lib/three/`. Test `tests/nimbus3d.js` (alleen lokaal): onder meer beide zijwanden dicht, 508 stoelen en geen doorkijk naar de koppeling.
 

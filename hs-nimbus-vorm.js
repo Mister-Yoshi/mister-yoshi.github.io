@@ -143,12 +143,20 @@ export function koppeling() { const g = new THREE.Group(), cast = mat(0x5d636c, 
   const pin = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0052, 0.0052, 0.022, 6), mat(0xd9a441, { metalness: 0.95, roughness: 0.2 }), 14 * 4), M4 = new THREE.Matrix4(); for (let i = 0; i < 14; i++) for (let j = 0; j < 4; j++) { M4.makeRotationZ(P / 2).setPosition(-0.012, -0.15 + i * 0.023, -0.336 + j * 0.024); pin.setMatrixAt(i * 4 + j, M4); } g.add(pin);
   const kl = mk(yz(rr(0.4, 0.15, 0.025), 0.012, 0.004), cast, -0.04, 0, -0.425, g); kl.rotation.y = -1.35; kl.position.set(0.0, 0, -0.39);
   /* trekstang, balg, ondersteuning, slangen */
-  const st = mk(new THREE.CylinderGeometry(0.075, 0.09, 1.1, 32), cast, 0.9, 0, 0, g); st.rotation.z = P / 2; [0.42, 0.62].forEach((x) => { const q = mk(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 32), mach, x, 0, 0, g); q.rotation.z = P / 2; for (let i = 0; i < 6; i++) { const b = mk(new THREE.CylinderGeometry(0.014, 0.014, 0.075, 6), steel, x, Math.cos(i * P / 3) * 0.105, Math.sin(i * P / 3) * 0.105, g); b.rotation.z = P / 2; } });
+  const st = mk(new THREE.CylinderGeometry(0.075, 0.09, 2.05, 28), cast, 1.375, 0, 0, g); /* trekstang tot diep in de houder achter in de neus */ st.rotation.z = P / 2; [0.42, 0.62].forEach((x) => { const q = mk(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 32), mach, x, 0, 0, g); q.rotation.z = P / 2; for (let i = 0; i < 6; i++) { const b = mk(new THREE.CylinderGeometry(0.014, 0.014, 0.075, 6), steel, x, Math.cos(i * P / 3) * 0.105, Math.sin(i * P / 3) * 0.105, g); b.rotation.z = P / 2; } });
   for (let i = 0; i < 9; i++) { const q = mk(new THREE.TorusGeometry(0.115, 0.026, 12, 32), rub, 1.02 + i * 0.045, 0, 0, g); q.rotation.y = P / 2; }
-  [[-0.12, 0.13, rub], [0.12, 0.13, rub], [0.0, -0.16, org], [-0.08, -0.2, rub], [0.08, -0.2, rub]].forEach(([y, z, m]) => mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(0.3, y, z), new V3(0.55, y * 1.5, z - 0.1), new V3(0.95, y * 1.7, z - 0.13), new V3(1.45, y * 1.4, z)]), 30, 0.018, 10), m, 0, 0, 0, g));
+  [[-0.12, 0.13, rub], [0.12, 0.13, rub], [0.0, -0.16, org], [-0.08, -0.2, rub], [0.08, -0.2, rub]].forEach(([y, z, m]) => mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(0.3, y, z), new V3(0.55, y * 1.5, z - 0.1), new V3(0.95, y * 1.7, z - 0.13), new V3(1.45, y * 1.4, z), new V3(2.3, y * 1.2, z * 0.8)]), 40, 0.018, 10), m, 0, 0, 0, g));
   mk(yz(rr(0.05, 0.05, 0.01), 0.2, 0.002), org, 0.1, 0.23, 0.05, g); /* handontkoppeling */
   return g; }
-/* schot achter de boegdeuren */
-export function schotNeus(x, m) { const r = arc(prof(x), 128, 0.012), pos = [x, 0, 1.2], idx = []; r.forEach((q) => pos.push(x, q[0], q[1])); for (let i = 1; i <= 128; i++) idx.push(0, i, i + 1); const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return new THREE.Mesh(g, m); }
+/* ruimte in de neus waar de boegdeuren in schuiven: gladde binnenwand, plat plafond onder het cabinedek, dichte achterwand op NIS.X */
+export const NIS = { X: 3.0, Z: 2.2 };
+export function neusNis(m) { const g = new THREE.Group(), N = 12, M = 72, pos = [], idx = [], R = M + 1; for (let i = 0; i <= N; i++) { const x = D.CAP + 0.002 + (NIS.X - D.CAP) * i / N; arc(prof(x), M, 0.014).forEach((q) => pos.push(x, q[0], Math.min(NIS.Z, q[1]))); }
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * R + j; idx.push(a, a + R, a + 1, a + 1, a + R, a + R + 1); } const c = pos.length / 3; pos.push(NIS.X, 0, 1.2); for (let j = 0; j < M; j++) idx.push(c, N * R + j + 1, N * R + j);
+  const b = new THREE.BufferGeometry(); b.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); b.setIndex(idx); const f = b.toNonIndexed(); f.computeVertexNormals(); mk(f, m, 0, 0, 0, g);
+  /* houder van de koppeling: vast aan de achterwand, de trekstang schuift erin */
+  const W = 1.5, L = NIS.X - W; const q = (r, l, mt, x, y = 0, z = 1.03) => mk(new THREE.CylinderGeometry(r, r, l, 28).rotateZ(P / 2), mt, x + l / 2, y, z, g); q(0.17, L, iron, W); q(0.215, 0.07, steel, W - 0.02); q(0.215, 0.05, steel, W + 0.55); for (let i = 0; i < 8; i++) q(0.016, 0.03, alu, W - 0.045, Math.cos(i * P / 4) * 0.19, 1.03 + Math.sin(i * P / 4) * 0.19);
+  box(0.12, 0.66, 0.6, iron, NIS.X - 0.07, 0, 1.03, g); [-1, 1].forEach((s) => { const h = new THREE.Shape(); h.moveTo(W + 0.5, 0.95); h.lineTo(NIS.X, 0.78); h.lineTo(NIS.X, 1.28); h.lineTo(W + 0.5, 1.11); const e = new THREE.ExtrudeGeometry(h, { depth: 0.03, bevelEnabled: false }); e.rotateX(P / 2); mk(e, iron, 0, s * 0.18 + 0.015, 0, g); });
+  /* geleiderails van de boegdeuren */
+  [-1, 1].forEach((s) => { box(NIS.X - 2, 0.05, 0.04, alu, (NIS.X + 2) / 2, s * 0.62, NIS.Z - 0.025, g); }); return g; }
 
 export { steel, iron, blk, rub, yel, alu, rr, logo, inRR, C, S, hex };

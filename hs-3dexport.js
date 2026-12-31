@@ -1,12 +1,12 @@
 /* HS 3D-export: de Nimbus TGV als glTF-binair (.glb) voor Godot en andere 3D-programma's (ES-module, three.js uit lib/three).
    Zelfde model als HS Materieel (hs-nimbus3d.js) met interieur en cabine (hs-nimbus-binnen.js); niets dubbel gebouwd.
    Afspraken in het bestand: meters, Y omhoog (glTF), lengte langs X, nulpunt op de spoorstaaf (bovenkant rails = 0).
-   Animaties: "Deuren_open" (3 s, dicht → open), "Stroomafnemer_op" (2 s, neer → op) "Personeelsdeur_open" (2 s) en "Koppeling_uit" (4 s: boegdeuren open, Scharfenbergkoppeling uit); achteruit afspelen = dicht/neer/in.
+   Animaties: "Deuren_open" (3 s, dicht → open), "Stroomafnemer_op" (2 s, neer → op) "Personeelsdeur_open" (2 s) en "Koppeling_uit" (4 s: boegdeuren uit elkaar en de neus in, Scharfenbergkoppeling uit); achteruit afspelen = dicht/neer/in.
    maak({ wat: "stel" | "rijtuig" | "draaistel", nr, binnen, anim }) → { naam, data (ArrayBuffer), info } */
 import * as THREE from "./lib/three/three.module.min.js";
 import { GLTFExporter } from "./lib/three/GLTFExporter.js";
-import { buildNimbus, setDoors, setPan, setKop, setPers, COMP, DIM, KOP } from "./hs-nimbus3d.js?v=20261231e";
-import { addBinnen, laadSchermen } from "./hs-nimbus-binnen.js?v=20261231e";
+import { buildNimbus, setDoors, setPan, setKop, setPers, COMP, DIM, KOP } from "./hs-nimbus3d.js?v=20261231f";
+import { addBinnen, laadSchermen } from "./hs-nimbus-binnen.js?v=20261231f";
 
 const ss = (x) => x * x * (3 - 2 * x);
 /* animaties bemonsteren met setDoors/setPan (de functies van de viewer), alleen voor de onderdelen in `binnen` */
@@ -28,7 +28,7 @@ function clips(model, keep) {
     setPers(model, 0); out.push(new THREE.AnimationClip("Personeelsdeur_open", 2, pers.map((d, j) => new THREE.QuaternionKeyframeTrack(d.g.name + ".quaternion", T, V[j])))); }
   const kops = (ud.kops || []).filter((k) => keep(k.cp));
   if (kops.length) {
-    const T = [], tr = []; kops.forEach((k) => { k.doors.forEach((d) => tr.push({ o: d.g, k: "quaternion", V: [] })); tr.push({ o: k.cp, k: "position", V: [] }); });
+    const T = [], tr = []; kops.forEach((k) => { k.doors.forEach((d) => tr.push({ o: d.g, k: "quaternion", V: [] }, { o: d.g, k: "position", V: [] })); tr.push({ o: k.cp, k: "position", V: [] }); });
     for (let i = 0; i <= 32; i++) { const f = i / 32; T.push(4 * f); setKop(model, ss(f)); tr.forEach((t) => t.V.push(...t.o[t.k].toArray())); }
     setKop(model, 0); out.push(new THREE.AnimationClip("Koppeling_uit", 4, tr.map((t) => t.k === "position" ? new THREE.VectorKeyframeTrack(t.o.name + ".position", T, t.V) : new THREE.QuaternionKeyframeTrack(t.o.name + ".quaternion", T, t.V))));
   }
