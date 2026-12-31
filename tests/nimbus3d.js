@@ -51,6 +51,11 @@ const NET = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.jso
   if (process.env.SHOTS) await p.locator("#n3d").screenshot({ path: "/tmp/n3d-binnen.png" });
   await p.click('#n3d .n3ds [data-car="3"]'); ok((await st()).inside === "in" && (await st()).sel === 3, "binnen: rijtuig 3 kiezen loopt naar rijtuig 3");
   await p.click('#n3d [data-a="cab"]'); ok((await st()).inside === "cab" && await p.getAttribute('#n3d [data-a="cab"]', "aria-pressed") === "true", "Cabine: in de cabine van rijtuig 1");
+  const dak = await p.evaluate(async () => { const T = await import("./lib/three/three.module.min.js"), m = window.HSNimbus3D.model, cab = m.getObjectByName("Rijtuig_1_Cabine"), eye = cab.parent.parent.localToWorld(cab.userData.eye.clone());
+    const hit = (d) => { const h = new T.Raycaster(eye, d.normalize(), 0.05, 6).intersectObject(cab, true)[0]; if (!h) return ""; if (!/Bekleding/.test(h.object.name)) return h.object.name;
+      const c = h.object.material.map.image, a = c.getContext("2d").getImageData(Math.min(c.width - 1, Math.floor(h.uv.x * c.width)), Math.min(c.height - 1, Math.floor((1 - h.uv.y) * c.height)), 1, 1).data[3]; return a > 127 ? "Bekleding" : "voorruit"; };
+    return { up: hit(new T.Vector3(0, 0, 1)), side: hit(new T.Vector3(0, 1, 0.2)), fwd: hit(cab.parent.parent.localToWorld(new T.Vector3(-1, 0, 0.12)).sub(cab.parent.parent.localToWorld(new T.Vector3(0, 0, 0)))) }; });
+  ok(dak.up === "Bekleding" && dak.side === "Bekleding" && dak.fwd === "voorruit", "cabine: plafond en zijwand dicht, door de voorruit kijk je naar buiten (" + JSON.stringify(dak) + ")");
   if (process.env.SHOTS) await p.locator("#n3d").screenshot({ path: "/tmp/n3d-cabine.png" });
   await p.click('#n3d [data-a="foto"]'); await p.waitForFunction(() => { const i = document.querySelector("#n3d .n3dlb img"); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 30000 }).catch(() => {});
   ok(await p.isVisible("#n3d .n3dlb img") && /nimbus-tgv-2\.jpg/.test(await p.getAttribute("#n3d .n3dlb img", "src")), "Foto: de foto van het interieur");

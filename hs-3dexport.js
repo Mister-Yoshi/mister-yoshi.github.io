@@ -5,8 +5,8 @@
    maak({ wat: "stel" | "rijtuig" | "draaistel", nr, binnen, anim }) → { naam, data (ArrayBuffer), info } */
 import * as THREE from "./lib/three/three.module.min.js";
 import { GLTFExporter } from "./lib/three/GLTFExporter.js";
-import { buildNimbus, setDoors, setPan, COMP, DIM } from "./hs-nimbus3d.js?v=20261231a";
-import { addBinnen } from "./hs-nimbus-binnen.js?v=20261231a";
+import { buildNimbus, setDoors, setPan, COMP, DIM } from "./hs-nimbus3d.js?v=20261231b";
+import { addBinnen } from "./hs-nimbus-binnen.js?v=20261231b";
 
 const ss = (x) => x * x * (3 - 2 * x);
 /* animaties bemonsteren met setDoors/setPan (de functies van de viewer), alleen voor de onderdelen in `binnen` */

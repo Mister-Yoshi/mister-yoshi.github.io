@@ -246,7 +246,7 @@ export function mount(el, opt) {
   async function enter(kind, n) {
     if (S.busy) return;
     if (!BIN) { S.busy = true; ui(); await new Promise((r2) => setTimeout(r2, 30));
-      try { BIN = await import("./hs-nimbus-binnen.js?v=20261231a"); BIN.addBinnen(t); } catch (e) { S.busy = false; BIN = null; ui(); return; } S.busy = false; }
+      try { BIN = await import("./hs-nimbus-binnen.js?v=20261231b"); BIN.addBinnen(t); } catch (e) { S.busy = false; BIN = null; ui(); return; } S.busy = false; }
     S.inside = kind; S.sel = n; S.spin = false; fly = null; G.rotation.z = 0; G.updateMatrixWorld(true);
     const car = t.userData.cars[n - 1], { NOSE } = DIM, end = n === 1 || n === COMP.length;
     let eye, look;

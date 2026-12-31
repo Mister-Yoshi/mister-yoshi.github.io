@@ -226,18 +226,24 @@ function cabine(grp, prof, NOSE) {
   const M = mats(), cg = new THREE.Group(); cg.name = grp.name.replace("_Interieur", "") + "_Cabine"; grp.add(cg);
   const col = collector(), X = (lx) => CAB0 + lx;          /* x van de mockup (lessenaar op 0..1) naar het rijtuig */
   /* bekleding: de neus van binnen; waar buiten de zwarte kap zit (voor de machinist) is hij open: daar kijk je door de voorruit */
-  const xa = 4.0, xb = CABW + 0.05, N = 70, R = 64, pos = [], uv = [], idx = [];
+  const xa = 4.0, xb = CABW + 0.05, N = 120, R = 96, pos = [], uv = [], idx = [];
   const ring = (w, zb, zt, j) => { const a = (j / R) * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), s = Math.sin(a), ns = s > 0 ? 3.2 : 6, nc = 5.5, mid = (zb + zt) / 2, hh = (zt - zb) / 2;
     return [w * Math.sign(c) * Math.pow(Math.abs(c), 2 / nc), mid + hh * Math.sign(s) * Math.pow(Math.abs(s), 2 / ns)]; };
-  for (let i = 0; i <= N; i++) { const x = xa + (i / N) * (xb - xa), p = prof(x);
-    for (let j = 0; j <= R; j++) { const q = ring(p.w - 0.05, p.zb + 0.05, p.zt - 0.06, j % R); pos.push(x, q[0], q[1]); uv.push(i / N, j / R); } }
-  for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { const a = i * (R + 1) + j, b = a + 1, c = a + R + 1, d = c + 1; idx.push(a, b, c, b, d, c); }   /* binnenkant naar binnen */
+  /* punten op gelijke afstand langs de omtrek (zoals de buitenkant), anders trapt de rand van de ruit op de zijkant */
+  const arc = (w, zb, zt, K) => { const d = []; for (let j = 0; j <= 720; j++) d.push(ring(w, zb, zt, (j / 720) * R)); const cum = [0];
+    for (let j = 1; j < d.length; j++) cum.push(cum[j - 1] + Math.hypot(d[j][0] - d[j - 1][0], d[j][1] - d[j - 1][1]));
+    const T = cum[cum.length - 1], out = []; let m = 0; for (let k = 0; k <= K; k++) { const t = (k / K) * T; while (m < cum.length - 2 && cum[m + 1] < t) m++; const f = (t - cum[m]) / (cum[m + 1] - cum[m] || 1); out.push([d[m][0] + (d[m + 1][0] - d[m][0]) * f, d[m][1] + (d[m + 1][1] - d[m][1]) * f]); } return out; };
+  for (let i = 0; i <= N; i++) { const x = xa + (i / N) * (xb - xa), p = prof(x), rr = arc(p.w - 0.05, p.zb + 0.05, p.zt - 0.06, R);
+    for (let j = 0; j <= R; j++) { const q = rr[j]; pos.push(x, q[0], q[1]); uv.push(i / N, j / R); } }
+  for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { const a = i * (R + 1) + j, b = a + 1, c = a + R + 1, d = c + 1; idx.push(a, c, b, b, c, d); }   /* omgekeerde draairichting: de zichtbare kant wijst naar binnen */
   const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); lg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); lg.setIndex(idx); lg.computeVertexNormals();
-  const lt = cvTex(512, 256, (x, w, h) => { const im = x.createImageData(w, h), D = im.data;
+  const lt = cvTex(2048, 2048, (x, w, h) => { const im = x.createImageData(w, h), D = im.data;
     for (let i = 0; i < w; i++) { const xx = xa + ((i + 0.5) / w) * (xb - xa), p = prof(xx), zc = p.zb + (p.zt - p.zb) * (0.66 - 0.1 * p.t);
-      for (let j = 0; j < h; j++) { const q = ring(p.w, p.zb, p.zt, Math.floor((j / h) * R)), o = ((h - 1 - j) * w + i) * 4;
-        const open = xx > 4.2 && xx < 8.9 && q[1] > zc + 0.06 && q[1] < p.zt - 0.32;          /* voorruit */
-        const v = q[1] < FZ + 0.9 ? 38 : 60; D[o] = v; D[o + 1] = v + 4; D[o + 2] = v + 12; D[o + 3] = open ? 0 : 255; } }
+      const ra = arc(p.w, p.zb, p.zt, h);
+      for (let j = 0; j < h; j++) { const q = ra[j], o = ((h - 1 - j) * w + i) * 4;
+        /* voorruit: band van ca. 1 m boven de zwarte rand, vóór de lessenaar; daarboven en boven de machinist plafond; donkere rubberen rand eromheen */
+        const din = Math.min(xx - 4.4, 7.9 - xx, q[1] - zc - 0.06, zc + 1.0 - q[1]);
+        const v = din > -0.04 ? 16 : q[1] < FZ + 0.9 ? 38 : 60; D[o] = v; D[o + 1] = v + 4; D[o + 2] = v + 12; D[o + 3] = din > 0 ? 0 : 255; } }
     x.putImageData(im, 0, 0); });
   const lm = new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.5, roughness: 0.85 }); lm.name = "HS_Cabinebekleding";
   const lining = new THREE.Mesh(lg, lm); lining.name = cg.name + "_Bekleding"; cg.add(lining);
