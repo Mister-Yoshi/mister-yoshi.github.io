@@ -119,7 +119,7 @@ function begin() {
     if (T.B.sw) S.lim.push({ a: T.B.x0 - 5, b: S.L + 400, v: S.B.wv });
     startDmi(); }).catch(() => fail(t("3D lukt niet in deze browser.", "La 3D ne fonctionne pas dans ce navigateur.")));
 }
-let MP = null; const mod = () => MP || (MP = import("./hs-rit3d.js?v=20261230b"));
+let MP = null; const mod = () => MP || (MP = import("./hs-rit3d.js?v=20261231a"));
 function startDmi() { send({ hs3d: "start", line: S.line.id, dir: S.dir, from: S.a.id, to: S.b.id, train: "nimbus", lang: FR ? "fr" : "nl", lim: S.lim }); }
 addEventListener("message", (e) => { if (e.origin !== location.origin || e.source !== dmi.contentWindow) return; const m = e.data || {};
   if (m.hs3d === "ready") { S.dmiReady = true; begin(); }

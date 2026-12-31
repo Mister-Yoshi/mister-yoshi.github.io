@@ -30,7 +30,7 @@ A.sp = 16; B.sp = 22; { const l = N.ln.find((x) => x.id === "L1"); l.stops.find(
   const Y = s.world.yard; ok(Y.a.n === 16 && Y.a.sp === 8 && Y.a.kop && Y.b.n === 22 && Y.b.sp === 10 && !Y.b.kop, "sporen uit HS Net: Centraal 16 (kopstation), vertrek spoor 8; Airport 22, aankomst spoor 10");
   ok(Math.abs(s.world.y - Y.a.y) < 0.01 && Math.abs(Y.a.y) < 0.3 && Math.abs(Y.b.y) > 3, "spoor 8 ligt in het verlengde van het doorgaande spoor (rechtdoor); spoor 10 in Airport ligt " + Y.b.y.toFixed(1) + " m opzij (via de wissels)");
   ok(s.route.segs[0].v === 160 && s.route.segs[s.route.segs.length - 1].v === 80, "rechtdoor 160 km/h, over de afbuigende wissels naar spoor 10 80 km/h");
-  const lay = await p.evaluate(async () => { const m = await import("./hs-rit3d.js?v=20261230b"); const T = m.layout(1342, { n: 16, sp: 3 }, { n: 22, sp: 10 }); return { sw: T.A.sw, y: T.A.y, len: T.A.len }; });
+  const lay = await p.evaluate(async () => { const m = await import("./hs-rit3d.js?v=20261231a"); const T = m.layout(1342, { n: 16, sp: 3 }, { n: 22, sp: 10 }); return { sw: T.A.sw, y: T.A.y, len: T.A.len }; });
   ok(lay.sw && Math.abs(lay.y) > 20 && lay.len >= 200, "vertrek van spoor 3 zou wel over de wissels gaan (" + lay.y.toFixed(1) + " m opzij, wisselstraat " + lay.len.toFixed(0) + " m)");
   ok(s.world.tracks > 2000, "emplacementen met alle sporen getekend (" + s.world.tracks + " railstukken)");
   ok(s.route.next && s.route.next.p === "hcts" && s.route.next.e === "25", "daarna (HSL naar Adlersbrunn): 25 kV AC en HCTS");
@@ -39,6 +39,10 @@ A.sp = 16; B.sp = 22; { const l = N.ln.find((x) => x.id === "L1"); l.stops.find(
   ok(Math.abs(s.world.TL - 202) < 0.6, "trein: het Nimbus-stel van 202 m");
   const sg = s.world.signals; ok(sg.length >= 2 && sg[0].k === "dep" && sg[0].a === "r", "vertreksein " + sg[0].n + " staat op rood zolang er wordt ingestapt");
   const inr = sg.find((x) => x.k === "in"); ok(inr && inr.a === "y" && inr.t === "8", "inrijsein " + (inr && inr.n) + " geel met 8: over de wissels naar spoor 10");
+  ok(sg[0].beeld.l.join() === "r" && inr.beeld.l.join() === "y" && inr.beeld.c === "8", "seinen: rood brandt bij vertrek, inrijsein geel met cijfer 8 in de onderste bak");
+  { const B = s.world.borden, van = (k) => B.filter((u) => u.s === k), b8 = van("b")[0], a8 = van("a").find((u) => !u.plaat); ok(b8 && b8.t === 8 && a8 && a8.t === 8 && a8.x < b8.x && Math.abs(b8.x - s.route.segs[s.route.segs.length - 1].a) < 80, "snelheidsborden: aankondiging 8 (geel) op " + (a8 && a8.x) + " m, oorsprong 8 op " + (b8 && b8.x) + " m, waar de 80 km/h begint");
+    ok(van("baken").length >= 3 && van("baken").every((u) => sg.some((q) => Math.abs(q.x - u.x - u.t * 50) < 1)), "bakens: zoveel strepen als keer 50 m voor het sein (" + van("baken").map((u) => u.t).join() + ")"); ok(van("km").every((u) => u.x === u.t * 1000) && van("hm").length >= 5, "kilometer- en hectometerpalen (" + van("km").length + " en " + van("hm").length + ")"); }
+  { const pl = await p.evaluate(async () => { const m = await import("./hs-seinen3d.js?v=20261231a"); const h = "htc"; return m.bordPlan([{ a: 0, b: 3000, v: 140, p: h }, { a: 3000, b: 4000, v: 40, p: h }, { a: 4000, b: 5000, v: 80, p: h }, { a: 5000, b: 9000, v: 140, p: h }, { a: 9000, b: 12000, v: 300, p: "hcts" }], [2990], 12000).map((u) => u.s + u.t + (u.plaat || "")); }); ok(pl.join(" ") === "a4 a4BIS b4 bc8 c14", "bordplan 140 → 40 → 80 → 140: " + pl.join(" ") + ", niets op HCTS-spoor"); }
   ok(s.world.border === s.world.L + 150, "grens HTC → HCTS 150 m voorbij het stopbord van Rutledge Airport");
   const bg = s.world.balises; ok(bg.length === 4 && bg.filter((b) => b.n === "BG 1").every((b) => Math.abs(b.x - (s.world.border - 500)) <= 3) && bg.filter((b) => b.n === "BG 2").every((b) => Math.abs(b.x - s.world.border) <= 3), "Eurobalises: BG 1 500 m vóór de grens, BG 2 bij het CAB-bord, telkens twee");
   ok(s.world.wire > 4.8 && s.world.wire < 6.5, "rijdraad op de hoogte van de opgezette stroomafnemer (" + s.world.wire + " m)");
@@ -49,6 +53,7 @@ A.sp = 16; B.sp = 22; { const l = N.ln.find((x) => x.id === "L1"); l.stops.find(
   const px = await p.evaluate(() => { const c = document.querySelector(".r3dgl"), g = c.getContext("webgl2") || c.getContext("webgl"), w = g.drawingBufferWidth, h = g.drawingBufferHeight, b = new Uint8Array(4 * 40 * 40);
     let lit = 0; for (const [fx, fy] of [[0.3, 0.7], [0.5, 0.5], [0.7, 0.3]]) { g.readPixels(Math.floor(w * fx), Math.floor(h * fy), 40, 40, g.RGBA, g.UNSIGNED_BYTE, b); for (let i = 0; i < b.length; i += 4) if (b[i + 3] > 0 && b[i] + b[i + 1] + b[i + 2] > 120) lit++; } return lit; });
   ok(px > 50, "er staat iets getekend (" + px + " lichte pixels)");
+  ok(s.world.eigen === false, "cabinezicht: de eigen trein staat niet voor het beeld");
   if (process.env.SHOTS) await p.screenshot({ path: "/tmp/r3d-start.png" });
   /* hendel op vol gas vóór Vertrek: de trein blijft staan */
   await p.locator("#lv").fill("100"); await p.waitForTimeout(800); s = await S(); ok(s.dmi.v < 0.5 && s.world.door === 1, "vóór Vertrek: deuren open, trein rijdt niet weg");

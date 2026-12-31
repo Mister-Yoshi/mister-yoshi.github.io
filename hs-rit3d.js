@@ -6,7 +6,7 @@
      en bij aankomst weer via de wissels op zijn spoor; over afbuigende wissels geldt de stationssnelheid (st.wv: 80, of 100), op een HSL 160
    - doorgaand dubbelspoor ertussen (links rijden: wij op y = 0, de andere richting op y = -4.5)
    - bovenleiding per spoorstuk uit HS Net (sp.e): 3 kV DC = zwaardere portalen en twee rijdraden, 25 kV AC = één rijdraad, "0" = geen draad
-   - HTC-lichtseinen links van het spoor (voorlopige vorm), met het cijfer van het cabinesein op het bovenpaneel
+   - HTC-lichtseinen links van het spoor (hs-seinen3d.js), met het cijfer van het cabinesein in de onderste bak; ETCS-stopborden bij HCTS; snelheidsborden, bakens en kilometerpalen
    - de grens met het volgende spoorstuk als het systeem wisselt (sp.p): CAB- of HTC-bord met het oude systeem wit doorgestreept (ontwerp B),
      Eurobalise-groep BG 1 500 m ervoor (aankondiging) en BG 2 bij het bord (wissel)
    - een levend perronbord (hs_reisinformatie.html?m=pq) via CSS3D op het perron van de trein
@@ -14,6 +14,7 @@
    mount(el, {route, a, b, T}) -> {set({pos, pan, doors, dep, cam}), state()};  a/b = {id, name, n (sporen), sp (spoor van de trein), kop} */
 import * as THREE from "./lib/three/three.module.min.js";
 import { CSS3DRenderer, CSS3DObject } from "./lib/three/CSS3DRenderer.js";
+import { maakSein, maakEtcsBord, maakBord, bordPlan, BEELD } from "./hs-seinen3d.js?v=20261231a";
 import { buildNimbus, setPan, setDoors } from "./hs-nimbus3d.js?v=20261231j";
 
 /* cabinesein HTC, zoals in de DMI (CAB) */
@@ -126,12 +127,13 @@ export function mount(el, o) {
 
   /* stations: eilandperrons, kap, naamborden en een levend perronbord bij het spoor van de trein */
   const boards = [];
+  const naam = (k, m, x, y, z) => { along(m, x, y, z); m.material.side = THREE.FrontSide; if (!k) m.rotation.set(Math.PI / 2, Math.PI, 0); }; /* elk naambord leesbaar vanaf zijn eigen spoor */
   function platforms(Y, x0, x1, st) {
     const Lp = x1 - x0, c = (x0 + x1) / 2, isl = [];
     for (let i = 0; i < Y.length; i += 2) { const top = Y[i] - 1.8, bot = i + 1 < Y.length ? Y[i + 1] + 1.8 : Y[i] - 9; isl.push([bot, top]); }
     isl.forEach(([lo, hi]) => { const pl = new THREE.Mesh(new THREE.BoxGeometry(Lp, hi - lo, 1.1), M(0x6d6a66)); pl.position.set(c, (lo + hi) / 2, 0.1); sc.add(pl);
       [lo + 0.2, hi - 0.2].forEach((ye) => { const e = new THREE.Mesh(new THREE.BoxGeometry(Lp, 0.4, 0.02), M(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.3 })); e.position.set(c, ye, 0.66); sc.add(e); });
-      for (let x = x0 + 30; x < x1; x += 120) [hi - 0.25, lo + 0.25].forEach((ye) => along(plate(6, 1.1, (g, cw, ch) => { g.fillStyle = "#0c1630"; g.fillRect(0, 0, cw, ch);
+      for (let x = x0 + 30; x < x1; x += 120) [hi - 0.25, lo + 0.25].forEach((ye, k2) => naam(k2, plate(6, 1.1, (g, cw, ch) => { g.fillStyle = "#0c1630"; g.fillRect(0, 0, cw, ch);
         ["#ff4136", "#4d7cff", "#a5a8ab"].forEach((f, k) => { g.fillStyle = f; g.fillRect(k * cw / 3, ch - 6, cw / 3, 6); });
         logo(g, 14, 20, 1.6); g.fillStyle = "#fff"; g.font = "700 48px Outfit, system-ui, sans-serif"; g.textBaseline = "middle"; g.fillText(st.name, 100, ch / 2 - 2, cw - 116); }, 768), x, ye, 3.6));
       for (let x = x0 + Lp * 0.15; x < x0 + Lp * 0.85; x += 20) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 6.6), mastM); p.position.set(x, (lo + hi) / 2, 3.9); sc.add(p); } });
@@ -154,7 +156,7 @@ export function mount(el, o) {
 
   /* stopbord en km-paaltjes */
   facing(plate(0.8, 0.8, (g, w, h) => { g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.fillStyle = "#060b18"; g.font = "900 200px Outfit, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("8", w / 2, h / 2 + 10); }, 256), L + 1, latY(L) + 2.3, 2.6);
-  for (let k = 1; k * 1000 < L; k++) along(plate(0.5, 0.7, (g, w, h) => { g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.fillStyle = "#000"; g.font = "700 120px 'IBM Plex Mono', monospace"; g.textAlign = "center"; g.fillText(String(k), w / 2, h * 0.7); }, 200), k * 1000, latY(k * 1000) + 2.8, 1.2);
+/* kilometer- en hectometerpaaltjes: zie de borden bij de seinen */
 
   /* grens: systeem wisselt na het eindstation (bijv. Rutledge Airport -> HSL naar Adlersbrunn) */
   const last = segs[segs.length - 1], BORDER = !B0.kop && R.next && R.next.p && R.next.p !== last.p ? L + 150 : null, bal = [];
@@ -166,30 +168,26 @@ export function mount(el, o) {
     facing(brd(nw, 0), BORDER, by, 4.0); facing(brd(od, 1), BORDER, by, 2.7);
     const bm = M(0xffc917, { roughness: 0.6 }); [[BORDER - 500, "BG 1"], [BORDER, "BG 2"]].forEach(([x, n]) => { [0, 3].forEach((d) => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.36, 0.12), bm); b.position.set(x + d, latY(x + d), 0.1); b.rotation.z = yawOf(latY, x + d); sc.add(b); bal.push({ x: x + d, n }); }); }); }
 
-  /* HTC-lichtseinen (voorlopige vorm): paneel met groen, geel, rood en een bovenpaneel met het cijfer van het cabinesein; in een emplacement tussen de sporen */
-  const lampG = new THREE.SphereGeometry(0.16, 16, 12), COL = { g: 0x1fd38a, y: 0xffc917, r: 0xff3030, off: 0x141414 };
-  const inYard = (x) => yards.some(([a, b]) => x >= a && x <= b);
-  const SIG = signalPlan(L).map((s) => { const g = new THREE.Group(), mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 5.6, 10), mastM); mast.rotation.x = Math.PI / 2; mast.position.z = 2.8; g.add(mast);
-    const pn = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.86, 1.75), M(0x0a0a0a)); pn.position.set(0, 0, 5.2); g.add(pn);
-    s.L = ["g", "y", "r"].map((k, i) => { const l = new THREE.Mesh(lampG, new THREE.MeshBasicMaterial({ color: COL.off })); l.position.set(-0.14, 0, 5.75 - i * 0.55); g.add(l); return l; });
-    s.top = plate(0.7, 0.5, () => {}, 256); s.top.rotation.set(Math.PI / 2, -Math.PI / 2, 0); s.top.position.set(-0.12, 0, 6.45); g.add(s.top);
-    const tb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.78, 0.58), M(0x0a0a0a)); tb.position.set(0, 0, 6.45); g.add(tb);
-    const np = plate(0.6, 0.3, (c, w, h) => { c.fillStyle = "#fff"; c.fillRect(0, 0, w, h); c.fillStyle = "#000"; c.font = "700 64px 'IBM Plex Mono', monospace"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(s.n, w / 2, h / 2); }, 256);
-    np.rotation.set(Math.PI / 2, -Math.PI / 2, 0); np.position.set(-0.13, 0, 3.7); g.add(np); g.position.set(s.x, latY(s.x) + (inYard(s.x) ? 2.3 : 3.0), 0); g.rotation.z = yawOf(latY, s.x); sc.add(g); s.a = ""; s.t = null; return s; });
-  function aspect(s, a, t) { if (s.a === a && s.t === t) return; s.a = a; s.t = t; s.L.forEach((l, i) => l.material.color.setHex(["g", "y", "r"][i] === a ? COL[a] : COL.off));
-    const cv = s.top.userData.cv, c = cv.getContext("2d"); c.fillStyle = "#0a0a0a"; c.fillRect(0, 0, cv.width, cv.height);
-    if (t) { c.fillStyle = "#f4f4f4"; c.shadowColor = "#fff"; c.shadowBlur = 12; c.font = "700 " + (t.length > 1 ? 120 : 150) + "px 'IBM Plex Mono', monospace"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(t, cv.width / 2, cv.height / 2 + 6); c.shadowBlur = 0; }
-    s.top.material.map.needsUpdate = true; }
+  /* HTC-lichtseinen (vorm naar een echt Belgisch lichtsein); op spoor met HCTS staat op die plek een ETCS-stopbord. In een emplacement staan ze tussen de sporen */
+  const inYard = (x) => yards.some(([a, b]) => x >= a && x <= b), zetLangs = (g, x, d) => { g.position.set(x, latY(x) + (inYard(x) ? 2.3 : d), 0); g.rotation.z = yawOf(latY, x); sc.add(g); return g; };
+  const SIG = signalPlan(L).map((s) => { s.hcts = segAt(s.x + 1).p === "hcts"; s.g = zetLangs(s.hcts ? maakEtcsBord({ n: s.n.replace("A", "H ") }) : maakSein({ n: s.n, smal: inYard(s.x) }), s.x, 3.0); s.a = ""; s.t = null; return s; });
+  function aspect(s, a, t) { if (s.a === a && s.t === t) return; s.a = a; s.t = t; if (!s.hcts) s.g.zet(a === "r" ? BEELD.stop : a === "g" ? BEELD["140"] : t ? { l: ["y"], c: t } : BEELD["40"]); }
+  if (BORDER) for (let x = BORDER + 250, k = 1; x < X1; x += 500, k++) zetLangs(maakEtcsBord({ n: "H " + String(k).padStart(3, "0") }), x, 3.0);
+  /* borden langs de baan: snelheidsborden bij elke wijziging, bakens 250, 150 en 50 m voor een sein (een streep per 50 m), kilometer- en hectometerpalen */
+  const sx = SIG.map((s) => s.x), BRD = bordPlan(segs, sx, L, o.vmax || 450).map((u) => ({ x: u.x, s: u.s, t: u.t, plaat: u.plaat || "" }));
+  SIG.forEach((s, i) => { if (s.k === "dep" || s.hcts) return; [5, 3, 1].forEach((n) => { const x = s.x - n * 50; if (x > (i ? sx[i - 1] : 0) + 30 && !BRD.some((u) => u.s !== "baken" && Math.abs(u.x - x) < 12)) BRD.push({ x, s: "baken", t: n, plaat: "" }); }); });
+  BRD.forEach((u) => zetLangs(maakBord(u.s, { t: u.t, plaat: u.plaat }), u.x, 2.6)); for (let h = 1; h * 100 < L; h++) { const x = h * 100, km = h % 10 === 0; if (sx.concat(BRD.map((u) => u.x)).some((q) => Math.abs(q - x) < 3)) continue; const t = km ? h / 10 : h % 10; zetLangs(maakBord(km ? "km" : "hm", { t }), x, 2.2); BRD.push({ x, s: km ? "km" : "hm", t, plaat: "" }); }
   /* beeld per sein: rood als de trein in het blok staat of het vertrek nog niet vrij is, anders wat het cabinesein na het sein wordt */
   function signals(pos, dep) { const tail = pos - TL, cap = o.vmax || 450;
     SIG.forEach((s, i) => { const nx = SIG[i + 1], occ = pos > s.x + 4 && tail < (nx ? nx.x : L + 200);
       if (occ || (s.k === "dep" && !dep && pos < s.x)) return aspect(s, "r", null);
-      const c = cabFor(Math.min(segAt(s.x + 1).v, cap)); aspect(s, c.c, c.t || null); }); }
+      if (s.hcts) return aspect(s, "etcs", null); const c = cabFor(Math.min(segAt(s.x + 1).v, cap)); aspect(s, c.c, c.t || null); }); }
 
   /* camera: cabine (over de lange neus) of buiten (schuin achter de trein) */
   const S = { pos: 0, pan: 0, pt: 0, door: 1, dt: 1, dep: false, cam: "cab", ready: false, frames: 0, h: 0 }, tgt = new THREE.Vector3();
   function place() { const x = S.pos, yn = latY(x), yt = latY(x - TL), h = Math.atan2(yn - yt, TL); hold.position.set(x, yn, 0); hold.rotation.z = h; S.h = h;
-    if (S.cam === "cab") { cam.fov = 58; cam.position.set(x - 9.5 * Math.cos(h), yn - 9.5 * Math.sin(h), 4.05); tgt.set(x + 120, latY(x + 120), 2.2); }
+    hold.visible = S.cam !== "cab"; /* uit de cabine: oogplek van de machinist, de eigen trein niet tekenen (anders kijk je tegen de binnenkant van de neus) */
+    if (S.cam === "cab") { cam.fov = 58; cam.position.set(x - 5.9 * Math.cos(h), yn - 5.9 * Math.sin(h), 3.05); tgt.set(x + 120, latY(x + 120), 1.9); }
     else { cam.fov = 45; cam.position.set(x - 70, yn + 26, 16); tgt.set(x + 30, latY(x + 30) - 2, 3); }
     cam.updateProjectionMatrix(); cam.lookAt(tgt); sky.position.x = cam.position.x; sky.position.y = cam.position.y; }
   function fit() { const b = el.getBoundingClientRect(), w = Math.max(1, b.width), h = Math.max(1, b.height); r.setSize(w, h, false); r.domElement.style.width = w + "px"; r.domElement.style.height = h + "px"; css.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
@@ -203,9 +201,9 @@ export function mount(el, o) {
   setDoors(train, 1); S.ready = true; raf = requestAnimationFrame(loop);
   return {
     set(p) { if (p.pos != null && isFinite(p.pos)) S.pos = p.pos; if (p.pan != null) S.pt = Math.max(0, Math.min(1, p.pan)); if (p.doors != null) S.dt = p.doors ? 1 : 0; if (p.dep != null) S.dep = !!p.dep; if (p.cam) S.cam = p.cam; },
-    state: () => ({ ready: S.ready, frames: S.frames, pos: S.pos, cam: S.cam, door: S.door, pan: S.pan, L, TL, wire: WIRE, border: BORDER, balises: bal.slice(), y: latY(S.pos), heading: S.h,
+    state: () => ({ eigen: hold.visible, ready: S.ready, frames: S.frames, pos: S.pos, cam: S.cam, door: S.door, pan: S.pan, L, TL, wire: WIRE, border: BORDER, balises: bal.slice(), y: latY(S.pos), heading: S.h,
       yard: { a: { n: A0.n, sp: A0.sp, kop: !!A0.kop, y: TA.y, x0: TA.x0, x1: TA.x1 }, b: { n: B0.n, sp: B0.sp, kop: !!B0.kop, y: TB.y, x0: TB.x0, x1: TB.x1 } },
-      tracks: TR.rail.length, signals: SIG.map((s) => ({ x: s.x, n: s.n, k: s.k, a: s.a, t: s.t })), boards: boards.map((b) => ({ id: b.st.id, live: !!b.obj, side: b.side, src: b.obj ? b.obj.element.firstChild.src : "" })) }),
+      tracks: TR.rail.length, signals: SIG.map((s) => ({ x: s.x, n: s.n, k: s.k, a: s.a, t: s.t, beeld: s.g.beeld || null })), borden: BRD.map((u) => ({ ...u })), boards: boards.map((b) => ({ id: b.st.id, live: !!b.obj, side: b.side, src: b.obj ? b.obj.element.firstChild.src : "" })) }),
     stop() { cancelAnimationFrame(raf); ro.disconnect(); }
   };
 }

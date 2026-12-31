@@ -21,4 +21,4 @@ Haal een punt weg als het af is. Zet nieuwe losse eindjes en ideeën erbij.
 
 - Horloge gekoppeld (stap 2): de planning op het horloge (volgende rit, aanmeldstation, pauzes, overstappen volgens planning).
 - **3D-treinen, vervolg**: locomotieven (HLE 18, Vectron, TRAXX) met rijtuigen (ICRm, DD-AR, M6); toilet van binnen; andere treinen in de HS 3D-rit laten rijden.
-- **HS 3D-rit, vervolg**: HTC-seinen in Infrabel-vorm (eerst foto's bekijken, dan een mockup); verder rijden over de grens de HSL op (HCTS, BD); geluid van de trein; andere ritten en treinen; omroep op het perron.
+- **HS 3D-rit, vervolg**: tijdelijke snelheidsborden bij werkzaamheden uit HS Net; verder rijden over de grens de HSL op (HCTS, BD); geluid van de trein; andere ritten en treinen; omroep op het perron.

@@ -42,6 +42,7 @@ ul{color:var(--dim);line-height:1.6;padding-left:20px;margin:0}
 code{font-family:"IBM Plex Mono",monospace;font-size:13px;background:rgba(255,255,255,.06);border-radius:6px;padding:1px 6px;color:var(--ink)}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:600}
 td.mono{text-align:right}
+[hidden]{display:none!important}
 </style></head>
 <body>
 <header class="top">
@@ -57,12 +58,13 @@ td.mono{text-align:right}
     <div class="stripe" aria-hidden="true"><i style="background:#ff4136"></i><i style="background:#4d7cff"></i><i style="background:#a5a8ab"></i></div>
     <p><span class="nl">Hetzelfde 3D-model als in HS Materieel, als .glb-bestand (glTF). Sleep het in Godot of Blender en het staat er, met interieur, cabine en bewegende deuren en stroomafnemers.</span><span class="fr">Le même modèle 3D que dans Matériel CFH, en fichier .glb (glTF). Glissez-le dans Godot ou Blender : il y est, avec l’intérieur, la cabine et les portes et pantographes animés.</span></p>
     <div class="opt"><label style="cursor:default"><span><span class="nl">Trein</span><span class="fr">Train</span></span><select id="tr" aria-label="Trein"><option value="nimbus">Nimbus TGV</option></select></label></div>
-    <div class="opt" role="radiogroup" aria-label="Wat">
+    <div class="opt" role="radiogroup" aria-label="Wat" data-trein>
       <label><input type="radio" name="wat" value="stel" checked><span><span class="nl" id="sn">Hele stel (8 rijtuigen, 202 m)</span><span class="fr" id="sf">Rame entière (8 voitures, 202 m)</span></span></label>
       <label><input type="radio" name="wat" value="rijtuig"><span><span class="nl">Eén rijtuig</span><span class="fr">Une voiture</span></span><select id="nr" aria-label="Rijtuig"></select></label>
       <label><input type="radio" name="wat" value="draaistel"><span><span class="nl">Los draaistel</span><span class="fr">Bogie seul</span></span></label>
     </div>
-    <div class="opt">
+    <p data-sein hidden><span class="nl">Alle HTC-seinen (één per seinbeeld), het ETCS-stopbord, de snelheidsborden, bakens en kilometerpalen naast elkaar in één bestand. Elk heeft een eigen naam, bijvoorbeeld <code>HTC_sein_80</code>, <code>ETCS_stopbord</code> of <code>Bord_a_4</code>. De voorkant kijkt naar −X, de voet staat op 0.</span><span class="fr">Tous les signaux HTC (un par indication), le repère d’arrêt ETCS, les panneaux de vitesse, balises et poteaux kilométriques côte à côte dans un fichier. Chacun a son nom, par exemple <code>HTC_sein_80</code>, <code>ETCS_stopbord</code> ou <code>Bord_a_4</code>. La face avant regarde vers −X, le pied est à 0.</span></p>
+    <div class="opt" data-trein>
       <label><input type="checkbox" id="bin" checked><span><span class="nl">Met interieur en cabine</span><span class="fr">Avec intérieur et cabine</span></span></label>
       <label><input type="checkbox" id="ani" checked><span><span class="nl">Met animaties (deuren en stroomafnemers)</span><span class="fr">Avec animations (portes et pantographes)</span></span></label>
     </div>
@@ -70,7 +72,7 @@ td.mono{text-align:right}
     <div id="st" role="status" aria-live="polite"></div>
     <div id="res"></div>
   </section>
-  <section class="card">
+  <section class="card" data-trein>
     <h3><span class="nl">Afspraken in het bestand</span><span class="fr">Conventions du fichier</span></h3>
     <ul>
       <li><span class="nl">Maten in meters, Y omhoog, de trein ligt langs de X-as.</span><span class="fr">Dimensions en mètres, Y vers le haut, le train est orienté selon l’axe X.</span></li>
@@ -84,7 +86,7 @@ td.mono{text-align:right}
       <li><span class="nl">Een los rijtuig loopt van x = 0 tot zijn lengte, in de rijrichting van het stel. Zet ze achter elkaar met de tabel hieronder.</span><span class="fr">Une voiture seule va de x = 0 à sa longueur, dans le sens de la rame. Alignez-les avec le tableau ci-dessous.</span></li>
     </ul>
   </section>
-  <section class="card">
+  <section class="card" data-trein>
     <h3><span class="nl">Plek van de rijtuigen in het stel</span><span class="fr">Position des voitures dans la rame</span></h3>
     <table><thead><tr><th><span class="nl">Rijtuig</span><span class="fr">Voiture</span></th><th><span class="nl">Klasse</span><span class="fr">Classe</span></th><th style="text-align:right">x (m)</th><th style="text-align:right"><span class="nl">Lengte (m)</span><span class="fr">Longueur (m)</span></th></tr></thead><tbody id="tb"></tbody></table>
   </section>
@@ -102,15 +104,15 @@ window.HS3DLang=F;
 </script>
 <script type="module">
 import { maak, indeling } from "./hs-3dexport.js?v=20261231j";
-import { maakTrein, lijst, indelingTrein } from "./hs-3dexport-trein.js?v=20261231a";
+import { maakTrein, maakSeinen, lijst, indelingTrein } from "./hs-3dexport-trein.js?v=20261231b";
 const $ = (i) => document.getElementById(i), fr = () => window.HS3DLang && window.HS3DLang();
 const T = (nl, f) => '<span class="nl">' + nl + '</span><span class="fr">' + (f == null ? nl : f) + "</span>";
 const ind = indeling(), mb = (b) => (b / 1048576).toLocaleString(fr() ? "fr-BE" : "nl-NL", { maximumFractionDigits: 1 }) + " MB";
 $("kaf").textContent = ind.koppelafstand.toLocaleString("nl-NL"); $("kaf2").textContent = ind.koppelafstand.toLocaleString("fr-BE");
 /* de Nimbus heeft een eigen model en eigen onderdelen; alle andere treinen komen uit hs-treinen3d.js */
-$("tr").insertAdjacentHTML("beforeend", lijst().map((t) => '<option value="' + t.k + '">' + t.n + "</option>").join(""));
+$("tr").insertAdjacentHTML("beforeend", lijst().map((t) => '<option value="' + t.k + '">' + t.n + "</option>").join("") + '<option value="seinen">Seinen en borden / Signaux et panneaux</option>');
 const nim = () => $("tr").value === "nimbus";
-function kies() { const k = $("tr").value, r = nim() ? ind.rijtuigen : indelingTrein(k), t = lijst().find((q) => q.k === k), m = nim() ? 202 : Math.round(t.lengte), w = nim() ? ["rijtuigen", "voitures"] : ["bakken", "caisses"];
+function kies() { const sein = $("tr").value === "seinen"; document.querySelectorAll("[data-trein]").forEach((e) => { e.hidden = sein; }); document.querySelectorAll("[data-sein]").forEach((e) => { e.hidden = !sein; }); if (sein) { $("tn").innerHTML = T("Seinen en borden", "Signaux et panneaux"); $("terug").href = "hs_rit3d.html"; return; } const k = $("tr").value, r = nim() ? ind.rijtuigen : indelingTrein(k), t = lijst().find((q) => q.k === k), m = nim() ? 202 : Math.round(t.lengte), w = nim() ? ["rijtuigen", "voitures"] : ["bakken", "caisses"];
   $("tn").textContent = $("tr").selectedOptions[0].textContent; $("terug").href = "hs_materieel.html#" + k; $("sn").textContent = "Hele stel (" + r.length + " " + w[0] + ", " + m + " m)"; $("sf").textContent = "Rame entière (" + r.length + " " + w[1] + ", " + m + " m)";
   document.querySelectorAll("[data-nim]").forEach((e) => { e.hidden = !nim(); }); document.querySelectorAll("[data-rest]").forEach((e) => { e.hidden = nim(); });
   $("nr").innerHTML = r.map((q) => '<option value="' + q.nr + '">' + q.nr + "</option>").join("");
@@ -124,7 +126,7 @@ $("go").addEventListener("click", async () => {
   $("go").disabled = true; $("res").style.display = "none"; $("st").innerHTML = T("Model wordt gebouwd en ingepakt…", "Construction et emballage du modèle…");
   await new Promise((r) => setTimeout(r, 30));
   try {
-    const r = await (nim() ? maak : maakTrein)({ trein: $("tr").value, wat, nr: +$("nr").value, binnen: $("bin").checked, anim: $("ani").checked });
+    const r = await ($("tr").value === "seinen" ? maakSeinen : nim() ? maak : maakTrein)({ trein: $("tr").value, wat, nr: +$("nr").value, binnen: $("bin").checked, anim: $("ani").checked });
     if (url) URL.revokeObjectURL(url);
     url = URL.createObjectURL(new Blob([r.data], { type: "model/gltf-binary" }));
     const a = document.createElement("a"); a.href = url; a.download = r.naam; document.body.appendChild(a); a.click(); a.remove();
