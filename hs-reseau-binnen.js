@@ -2,9 +2,9 @@
    Zelfde afspraken als hs-duplex-binnen.js: gebouwd met de instap bij x = 0, +y = kant van de dubbele stoelen en de wc; rijtuigen met de instap aan de andere kant worden als geheel gedraaid (reseauFlip).
    Altijd hetzelfde ?v= als hs-treinen3d.js. */
 import { THREE, mat, tex, mk, box, samen, soft, kus, buis, plane, rr } from "./hs-nimbus-vorm.js?v=20261231j";
-import { X2, wandnet } from "./hs-treinen3d.js?v=20270101d";
-import { stijlM, schermMat } from "./hs-treinen-binnen.js?v=20270101d";
-import { rijen, schot, glasdeur, rek, laagrek, wc, vloer, dienst, bordje, letters, deel, md } from "./hs-duplex-binnen.js?v=20270101d";
+import { X2, wandnet } from "./hs-treinen3d.js?v=20270101e";
+import { stijlM, schermMat } from "./hs-treinen-binnen.js?v=20270101e";
+import { rijen, schot, glasdeur, rek, laagrek, wc, vloer, dienst, bordje, letters, deel, md } from "./hs-duplex-binnen.js?v=20270101e";
 const V3 = THREE.Vector3, P = Math.PI;
 
 /* rijen van de instap naar het andere eind; r[0] = +y (dubbele stoelen), r[1] = -y (1e klas: losse stoelen). Tekens als bij de Duplex, plus "|" = glazen schot, fTb = twee losse stoelen met tafeltje, fW = losse stoel met rolstoelplaats.

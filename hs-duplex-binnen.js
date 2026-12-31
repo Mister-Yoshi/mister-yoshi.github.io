@@ -2,8 +2,8 @@
    Alles staat in "vaste" richting: instap bij x = 0, +y = kant van de wc en de dubbele stoelen, trap aan -y. Rijtuigen met de instap aan de andere kant worden als geheel een halve slag gedraaid (flip).
    Altijd hetzelfde ?v= als hs-treinen3d.js. */
 import { THREE, mat, tex, mk, box, samen, soft, kus, buis, plane, rr, alu, logo } from "./hs-nimbus-vorm.js?v=20261231j";
-import { X2, wandnet, mm } from "./hs-treinen3d.js?v=20270101d";
-import { stijlM, schermMat } from "./hs-treinen-binnen.js?v=20270101d";
+import { X2, wandnet, mm } from "./hs-treinen3d.js?v=20270101e";
+import { stijlM, schermMat } from "./hs-treinen-binnen.js?v=20270101e";
 const V3 = THREE.Vector3, P = Math.PI;
 
 /* ---------- indeling per rijtuig: rijen van de instap naar het andere eind ----------
@@ -49,8 +49,8 @@ function stoel(kl) { const d = md(), g = new THREE.Group(), r = new THREE.Group(
 const SG = {}; function zetStoelen(g, nm, pl) { [1, 2, 3].forEach((kl) => { const l = pl.filter((p) => p.kl === kl); if (!l.length) return; const v = SG[kl] || (SG[kl] = samen(stoel(kl), "Stoel")); v.children.filter((c) => c.isMesh).forEach((c) => { const im = new THREE.InstancedMesh(c.geometry, c.material, l.length), M = new THREE.Matrix4(); im.name = nm + "_Stoelen_" + kl + "_" + c.name; l.forEach((p, i) => { M.makeRotationZ(p.om < 0 ? P : 0).setPosition(p.x, p.y, p.z); im.setMatrixAt(i, M); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; g.add(im); }); }); }
 
 /* rijen van een kant op maat leggen: eerst de kleinste maat, wat overblijft gaat naar bagagerekken, de ruimte tussen ruggen en de beenruimte */
-export function rijen(tekst, a, b, kl) { const T = tekst.split(" "), tw = kl === 1 ? 2.02 : 1.84, p0 = kl === 1 ? 0.93 : 0.86, it = []; T.forEach((t, k) => { const vorige = k ? T[k - 1] : ""; if (k && /B$|b$/.test(vorige) && /^F|^f/.test(t)) it.push({ t: "R", w: 0.1, m: 0.72 }); it.push(t === "L" ? { t, w: 0.42, m: 0.95 } : t === "E" ? { t, w: 1.4, m: 2.3 } : t === "fWb" ? { t, w: 2.25, m: 2.5 } : t === "fW" ? { t, w: 1.75, m: 1.9 } : t === "|" ? { t, w: 0.12, m: 0.16 } : t === "fTb" ? { t, w: tw, m: tw + 0.1 } : t === "K" ? { t, w: 1.9, m: 2.1 } : t === "FTB" ? { t, w: tw, m: tw + 0.12 } : { t, w: p0, m: p0 + 0.14 }); });
-  let over = b - a - it.reduce((s, q) => s + q.w, 0); [["L", 1], ["R", 1], ["F", 1], ["B", 1], ["E", 1], ["FTB", 1], ["fWb", 1]].forEach(([t]) => { const l = it.filter((q) => q.t === t), r = l.reduce((s, q) => s + q.m - q.w, 0); if (!r || over <= 0) return; const f = Math.min(1, over / r); l.forEach((q) => { const e = (q.m - q.w) * f; q.w += e; over -= e; }); });
+export function rijen(tekst, a, b, kl) { const T = tekst.split(" "), tw = kl === 1 ? 2.02 : 1.84, p0 = kl === 1 ? 0.93 : 0.86, it = []; T.forEach((t, k) => { const vorige = k ? T[k - 1] : ""; if (k && t !== "FB" && vorige !== "FB" && /B$|b$/.test(vorige) && /^F|^f/.test(t)) it.push({ t: "R", w: 0.1, m: 0.72 }); it.push(t === "L" ? { t, w: 0.42, m: 0.95 } : t === "E" ? { t, w: 1.4, m: 2.3 } : t === "fWb" ? { t, w: 2.25, m: 2.5 } : t === "fW" ? { t, w: 1.75, m: 1.9 } : t === "|" ? { t, w: 0.12, m: 0.16 } : t === "fTb" ? { t, w: tw, m: tw + 0.1 } : t === "K" ? { t, w: 1.9, m: 2.1 } : t === "FTB" ? { t, w: tw, m: tw + 0.12 } : t === "FB" ? { t, w: 1.6, m: 1.8 } : { t, w: p0, m: p0 + 0.14 }); });
+  let over = b - a - it.reduce((s, q) => s + q.w, 0); [["L", 1], ["R", 1], ["F", 1], ["B", 1], ["E", 1], ["FTB", 1], ["FB", 1], ["fWb", 1]].forEach(([t]) => { const l = it.filter((q) => q.t === t), r = l.reduce((s, q) => s + q.m - q.w, 0); if (!r || over <= 0) return; const f = Math.min(1, over / r); l.forEach((q) => { const e = (q.m - q.w) * f; q.w += e; over -= e; }); });
   /* nog ruimte over: gelijk verdelen, of bij tekort alles een fractie krapper */ const som = it.reduce((s, q) => s + q.w, 0), f = (b - a) / som; let x = a; it.forEach((q) => { q.w *= f < 1 ? f : Math.min(f, 1.06); q.x = x; x += q.w; }); return it; }
 
 /* ---------- onderdelen ---------- */
