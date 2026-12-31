@@ -33,7 +33,7 @@ A.sp = 16; B.sp = 22; { const l = N.ln.find((x) => x.id === "L1"); l.stops.find(
   const lay = await p.evaluate(async () => { const m = await import("./hs-rit3d.js?v=20261231a"); const T = m.layout(1342, { n: 16, sp: 3 }, { n: 22, sp: 10 }); return { sw: T.A.sw, y: T.A.y, len: T.A.len }; });
   ok(lay.sw && Math.abs(lay.y) > 20 && lay.len >= 200, "vertrek van spoor 3 zou wel over de wissels gaan (" + lay.y.toFixed(1) + " m opzij, wisselstraat " + lay.len.toFixed(0) + " m)");
   ok(s.world.tracks > 2000, "emplacementen met alle sporen getekend (" + s.world.tracks + " railstukken)");
-  ok(s.route.next && s.route.next.p === "hcts" && s.route.next.e === "25", "daarna (HSL naar Adlersbrunn): 25 kV AC en HCTS");
+  ok(s.route.next && s.route.next.p === "htc" && s.route.next.e === "3" && Math.abs(s.route.next.len - 4000) < 1, "daarna (HSL naar Adlersbrunn): eerst nog 4 km HTC onder 3 kV, de grens ligt pas daarna");
   ok(s.dmi && s.dmi.lvl === "HTC" && s.dmi.cab.v === 140 && s.dmi.cab.c === "g", "de echte DMI rijdt onder HTC, cabinesein 140 (groen)");
   ok(await p.frameLocator("#dmi").locator("body.hs3d #c").count() === 1, "DMI in het iframe toont alleen het cabinescherm");
   ok(Math.abs(s.world.TL - 202) < 0.6, "trein: het Nimbus-stel van 202 m");
@@ -43,8 +43,7 @@ A.sp = 16; B.sp = 22; { const l = N.ln.find((x) => x.id === "L1"); l.stops.find(
   { const B = s.world.borden, van = (k) => B.filter((u) => u.s === k), b8 = van("b")[0], a8 = van("a").find((u) => !u.plaat); ok(b8 && b8.t === 8 && a8 && a8.t === 8 && a8.x < b8.x && Math.abs(b8.x - s.route.segs[s.route.segs.length - 1].a) < 80, "snelheidsborden: aankondiging 8 (geel) op " + (a8 && a8.x) + " m, oorsprong 8 op " + (b8 && b8.x) + " m, waar de 80 km/h begint");
     ok(van("baken").length >= 3 && van("baken").every((u) => sg.some((q) => Math.abs(q.x - u.x - u.t * 50) < 1)), "bakens: zoveel strepen als keer 50 m voor het sein (" + van("baken").map((u) => u.t).join() + ")"); ok(van("km").every((u) => u.x === u.t * 1000) && van("hm").length >= 5, "kilometer- en hectometerpalen (" + van("km").length + " en " + van("hm").length + ")"); }
   { const pl = await p.evaluate(async () => { const m = await import("./hs-seinen3d.js?v=20261231a"); const h = "htc"; return m.bordPlan([{ a: 0, b: 3000, v: 140, p: h }, { a: 3000, b: 4000, v: 40, p: h }, { a: 4000, b: 5000, v: 80, p: h }, { a: 5000, b: 9000, v: 140, p: h }, { a: 9000, b: 12000, v: 300, p: "hcts" }], [2990], 12000).map((u) => u.s + u.t + (u.plaat || "")); }); ok(pl.join(" ") === "a4 a4BIS b4 bc8 c14", "bordplan 140 → 40 → 80 → 140: " + pl.join(" ") + ", niets op HCTS-spoor"); }
-  ok(s.world.border === s.world.L + 150, "grens HTC → HCTS 150 m voorbij het stopbord van Rutledge Airport");
-  const bg = s.world.balises; ok(bg.length === 4 && bg.filter((b) => b.n === "BG 1").every((b) => Math.abs(b.x - (s.world.border - 500)) <= 3) && bg.filter((b) => b.n === "BG 2").every((b) => Math.abs(b.x - s.world.border) <= 3), "Eurobalises: BG 1 500 m vóór de grens, BG 2 bij het CAB-bord, telkens twee");
+  ok(s.world.border === null, "geen systeemgrens bij het station: een station ligt altijd in HTC-gebied");
   ok(s.world.wire > 4.8 && s.world.wire < 6.5, "rijdraad op de hoogte van de opgezette stroomafnemer (" + s.world.wire + " m)");
   await p.waitForFunction(() => window.HSRit3D.state().world.boards[0].live, null, { timeout: 20000 });
   s = await S(); ok(/hs_reisinformatie\.html\?hs=s2&m=pq&tv=1/.test(s.world.boards[0].src), "levend perronbord in Rutledge Centraal: hs_reisinformatie.html?hs=s2&m=pq");

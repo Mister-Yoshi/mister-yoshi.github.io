@@ -318,7 +318,7 @@ function startTr(to){
 }
 function doTr(){
   const t=tr;tr=null;hn=null;
-  if(t.to=='HTC'){lvl='HTC';nl=null;msg(CAB[cab].bd?['bd']:['lvH'],1);CAB[cab].bd?beeps():play('b')}else{lvl='HCTS';msg(['lv2']);if(RT&&RT.on)setLim(Math.min(RT.segs[RT.si].v,TR().vmax))/* rit uit HS Net: de grens van het spoor hier, niet die van het vertrek */}
+  if(t.to=='HTC'){lvl='HTC';nl=null;if(RT&&RT.on){const g=RT.segs.find(z=>RT.pos+20<z.b);if(g)setCab(cabFor(Math.min(g.v,TR().vmax)))}/* rit uit HS Net: cabinesein van het spoor hier */msg(CAB[cab].bd?['bd']:['lvH'],1);CAB[cab].bd?beeps():play('b')}else{lvl='HCTS';msg(['lv2']);if(RT&&RT.on)setLim(Math.min(RT.segs[RT.si].v,TR().vmax))/* rit uit HS Net: de grens van het spoor hier, niet die van het vertrek */}
   if(!t.ack&&$('brk').checked){tb=true;msg(['noack'],1)}
 }
 $('t1').onclick=()=>startTr('HTC');$('t2').onclick=()=>startTr('HCTS');$('tcn').onclick=()=>{if(tr){tr=null;msg(['cancel'],1)}};
@@ -529,13 +529,19 @@ let RT=null,RTL=0;
 function rtFill(n){const L=n.ln.filter(l=>l.stops.length>1);$('rtl').innerHTML=L.length?L.map(l=>`<option value="${l.id}">${HS.net.lab(l,lang=='fr')}${l.n?' · '+l.n:''}</option>`).join(''):'<option value="">Nog geen HS-lijnen</option>';rtDirs()}
 function rtDirs(){const H=HS.net,l=H.line($('rtl').value);if(!l){$('rtd').innerHTML='';return}const nm=id=>H.name(H.st(id),lang=='fr'),a=nm(l.stops[0].s),b=nm(l.stops[l.stops.length-1].s);$('rtd').innerHTML=`<option value="1">${a} → ${b}</option><option value="-1">${b} → ${a}</option>`}
 $('rtl').onchange=rtDirs;
+/* Vaste regel: een station ligt altijd in HTC-gebied onder 3 kV, de HSL is altijd HCTS onder 25 kV. Wie de HSL op of af gaat, krijgt dus
+   HSLZ meter van het station een systeemwissel én een spanningssluis. Rijdt een trein zonder stoppen van HSL naar HSL, dan blijft hij op de HSL. */
+const HSLZ=4000,HTCV=140;
+function hslZones(segs,stops){const o=[],stopt=x=>stops.some(z=>Math.abs(z.pos-x)<1);segs.forEach((g,k)=>{if(!g.hsl){o.push(g);return}
+  const z=Math.min(HSLZ,(g.b-g.a)/3),van=!k||!segs[k-1].hsl||stopt(g.a),naar=k==segs.length-1||!segs[k+1].hsl||stopt(g.b),st=(a,b)=>({a,b,v:Math.min(g.v,HTCV),e:'3',p:'htc'});let a=g.a,b=g.b;
+  if(van){o.push(st(a,a+z));a+=z}if(naar)b-=z;o.push(Object.assign({},g,{a,b}));if(naar)o.push(st(b,g.b))});return o}
 function rtBuild(l,dir){const H=HS.net,N=H.get(),o=H.offsets(l,dir,0),S=o.idx.map(i=>l.stops[i].s),segs=[],stops=[{pos:0,id:S[0]}];let pos=0;
   const seg=(a,b)=>N.sp.find(g=>H.segKey(g.a,g.b)==H.segKey(a,b));
   for(let i=1;i<S.length;i++){const r=H.routeFor?H.routeFor(l,S[i-1],S[i]):H.route(S[i-1],S[i]),P=r?r.path:[S[i-1],S[i]];
     for(let j=1;j<P.length;j++){const g=seg(P[j-1],P[j]),A=H.st(P[j-1]),B=H.st(P[j]),len=A&&B?H.km(A,B)*1000:2000,hsl=g&&g.t=='hsl';
-      segs.push({a:pos,b:pos+len,v:g?(+g.v||(hsl?300:160)):160,e:g?(g.e||(hsl?'25':'3')):'3',p:g?(g.p||(hsl?'hcts':'htc')):'htc'});pos+=len}
+      segs.push({a:pos,b:pos+len,v:g?(+g.v||(hsl?300:160)):160,e:g?(g.e||(hsl?'25':'3')):'3',p:g?(g.p||(hsl?'hcts':'htc')):'htc',hsl:!!hsl});pos+=len}
     stops.push({pos,id:S[i]})}
-  return{l,segs,stops,pos:0,si:0,ni:1,dw:0,on:1}}
+  return{l,segs:hslZones(segs,stops),stops,pos:0,si:0,ni:1,dw:0,on:1}}
 const cabFor=s=>{let k=0;CAB.forEach((c,i)=>{if(!c.bd&&c.v<=s&&c.v>=CAB[k].v)k=i});return k};
 const rtName=id=>HS.net.name(HS.net.st(id),lang=='fr');
 $('rts').onclick=()=>{if($('rta').checked){$('pau').checked=true}if(!window.HS||!HS.net)return;if(v>=.5){msg(['lvst'],1);return}const l=HS.net.line($('rtl').value);if(!l)return;
@@ -564,10 +570,10 @@ function rtStep(dt){if(!RT||!RT.on)return;const P=TR(),cap=s=>Math.min(s,P.vmax)
       /* beveiliging wisselt bij deze halte: omschakelen bij stilstand */
       const np=RT.segs.find(z=>z.a>=RT.pos-600&&z.a<=RT.pos+600),to=np&&(np.p=='hcts'&&P.etcs?'HCTS':'HTC');if(to&&to!=lvl){tr=null;swLvl(to)}}
     else if(RT.pos>s.pos+150){msg(['rtskip',rtName(s.id)],1);RT.ni++;nl=null;if(lvl=='HCTS')setLim(cap(g.v))}}
-  /* vooruitkijken (4 km): laagste remcurve van lagere snelheden en de volgende halte */
-  if(lvl=='HCTS'){let best=null,bv=1e9;const sv=(vv,d)=>Math.sqrt((vv/3.6)**2+2*DEC*Math.max(0,d))*3.6;
-    for(let k=RT.si+1;k<RT.segs.length;k++){const d=RT.segs[k].a-RT.pos;if(d>4000)break;const vv=cap(RT.segs[k].v);if(vv<lim){const c=sv(vv,d);if(c<bv){bv=c;best=[vv,d]}}}
-    const st=RT.stops[RT.ni];if(st&&RT.dw<=0){const d=st.pos-RT.pos;if(d<=4000){const c=sv(0,d);if(c<bv){bv=c;best=[0,Math.max(25,d)]}}}
+  /* vooruitkijken (zo ver als de remweg vanaf de grens, minstens 4 km): laagste remcurve van lagere snelheden en de volgende halte */
+  if(lvl=='HCTS'){let best=null,bv=1e9;const sv=(vv,d)=>Math.sqrt((vv/3.6)**2+2*DEC*Math.max(0,d))*3.6,ver=Math.max(4000,(lim/3.6)**2/(2*DEC)+1500);
+    for(let k=RT.si+1;k<RT.segs.length;k++){const d=RT.segs[k].a-RT.pos;if(d>ver)break;const vv=cap(RT.segs[k].v);if(vv<lim){const c=sv(vv,d);if(c<bv){bv=c;best=[vv,d]}}}
+    const st=RT.stops[RT.ni];if(st&&RT.dw<=0){const d=st.pos-RT.pos;if(d<=ver){const c=sv(0,d);if(c<bv){bv=c;best=[0,Math.max(25,d)]}}}
     if(best){nl=best[0];nd=best[1]}else nl=null}
   else{let best=null;for(let k=RT.si+1;k<RT.segs.length;k++){const d=RT.segs[k].a-RT.pos;if(d>2000)break;const ci=cabFor(cap(RT.segs[k].v));if(CAB[ci].v<CAB[cab].v){best=[ci,d];break}}if(best){hn=best[0];hd=Math.max(1,best[1])}}
   /* vangnet: rijdt de trein op spoor met een ander systeem (bijv. halte gemist), dan alsnog een overgang over 400 m */
@@ -587,7 +593,7 @@ function rtAuto(g,P){const cap=s=>Math.min(s,P.vmax),A=.5,cv=(vv,d)=>Math.sqrt((
   if(tr&&tr.w&&!tr.ack)$('ack').click();if(tb&&!eb)$('ack').click();if(eb&&v<.5)$('ack').click();
   if(RT.dw>0||!RT.on){if(set)setSpd(0);return}
   let t=lvl=='HTC'?Math.min(cap(g.v),CAB[cab].v):cap(g.v);
-  for(let k=RT.si+1;k<RT.segs.length;k++){const d=RT.segs[k].a-RT.pos;if(d>6000)break;let vv=cap(RT.segs[k].v);if(lvl=='HTC')vv=Math.min(vv,CAB[cabFor(vv)].v);t=Math.min(t,cv(vv,d-30))}
+  for(let k=RT.si+1;k<RT.segs.length;k++){const d=RT.segs[k].a-RT.pos;if(d>17000)break;let vv=cap(RT.segs[k].v);if(lvl=='HTC')vv=Math.min(vv,CAB[cabFor(vv)].v);t=Math.min(t,cv(vv,d-30))}
   const s=RT.stops[RT.ni];if(s){const d=s.pos-RT.pos-8;t=Math.min(t,d<=2?0:Math.max(6,cv(0,d)))}
   if(tc&&tc.ph==1)t=Math.min(t,Math.max(v,40));
   const c=calc();if(c.vp>0)t=Math.min(t,c.vp-2);
@@ -613,20 +619,26 @@ function railUp(){const mv=v>=.5,c=CAB[cab],h=lvl=='HTC',P=TR();$('rtn').textCon
 hold('tup',()=>setSpd(clamp(set+5,0,TR().vmax)));
 hold('tdn',()=>setSpd(clamp(set-5,0,SMAX)));
 cv.addEventListener('pointerdown',e=>{
- const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*640,py=(e.clientY-r.top)/r.height*480;
+ const r=cv.getBoundingClientRect();cvTik((e.clientX-r.left)/r.width*640,(e.clientY-r.top)/r.height*480);
+ e.preventDefault();
+});
+/* tik op het scherm (640 × 480); ook vanuit HS Godot, waar het beeld op het cabinescherm staat */
+function cvTik(px,py){
  /* ACK-vak (65,270,35,37) met ruime tikmarge */
  if(px>=45&&px<=120&&py>=255&&py<=312){play('k');$('ack').onclick()}
  /* niveau- en modusvak (0,313,55,100): tik = HCTS <-> HTC, alleen bij stilstand */
  else if(px<55&&py>=313&&py<=413){play('k');lvlTap()}
  if(px>=581&&py>=12&&py<=262&&!document.body.classList.contains('hide')){play('k');const i=Math.min(4,Math.floor((py-12)/50));openM(mi===i?-1:i)}
- e.preventDefault();
-});
+}
 setInterval(()=>{const t=$('tv');if(t)t.textContent=Math.round(set)+' km/h';railUp();$('tak').classList.toggle('need',!$('ack').disabled)},250);
 /* ---- HS 3D-rit (hs_rit3d.html, ?hs3d=1): de DMI zit in een iframe en praat via postMessage met de 3D-wereld ----
-   In: start {line, dir, from, to, train, lang, lim: [{a, b, v}] = lagere snelheid over wissels}, lv (hendel -1..1), hold (vertrek nog niet vrij), ack, lang.
+   In: start {line, dir, from, to, train, lang, lim: [{a, b, v}] = lagere snelheid over wissels}, lv (hendel -1..1), hold (vertrek nog niet vrij), ack, lang, beeld {fps}, tik {x, y} (0..1).
    Uit: ready, err, route {segs, stops, next, train} en elk beeld st {v, pos, on, lvl, cab, st, eb, sb, pp, vs, ack}. Alleen met de eigen pagina (zelfde origin). */
 function h3Say(m){try{if(parent!==window)parent.postMessage(m,location.origin)}catch(e){}try{if(window.ipc&&ipc.postMessage)ipc.postMessage(JSON.stringify(m))}catch(e){}} /* ook naar een eigen webview (HS Godot, add-on Godot WRY: window.ipc.postMessage); terug via window.postMessage(m,location.origin) */
 function h3Post(c){const C=CAB[cab];if(RT&&!RT.on)H3.end=1;h3Say({hs3d:'st',v,pos:RT?RT.pos:0,on:RT?RT.on:0,lvl,cab:{v:C.v,c:C.c,t:C.t,bd:!!C.bd},st:c.st,eb,sb,pp,vs,ack:!$('ack').disabled,tc:tc?{to:tc.to,ph:tc.ph,d:Math.max(0,tc.ph?tc.l:tc.d)}:null,tr:tr?{to:tr.to,d:Math.max(0,tr.d)}:null})} /* tc = spanningswissel (ph 0: nog d m, ph 1: in het spanningsloze stuk, nog d m), tr = overgang HCTS/HTC over d m */
+/* het beeld van dit scherm als plaatje naar een eigen webview (HS Godot zet het op het scherm in de cabine): in beeld {fps} (0 = uit), uit beeld {d: jpeg als data-URL} */
+let h3B=null,h3C=null;function h3Beeld(f){clearInterval(h3B);h3B=null;if(!(f>0)||!(window.ipc&&ipc.postMessage))return;if(!h3C){h3C=document.createElement('canvas');h3C.width=1024;h3C.height=768}
+  const g=h3C.getContext('2d');h3B=setInterval(()=>{try{g.drawImage(cv,0,0,1024,768);ipc.postMessage(JSON.stringify({hs3d:'beeld',d:h3C.toDataURL('image/jpeg',.86)}))}catch(e){clearInterval(h3B)}},1000/Math.min(30,f))}
 function h3Start(m){const H=window.HS&&HS.net,l=H&&H.line(m.line);if(!l)return h3Say({hs3d:'err',why:'lijn'});if(v>=.5)return;
   if(m.train&&TRAINS[m.train]&&trn!=m.train){trn=m.train;$('trn').value=trn;if(set>TR().vmax)setSpd(TR().vmax)} /* niet bewaren: de gewone DMI houdt zijn eigen trein */
   const r=rtBuild(l,m.dir==-1?-1:1),i=r.stops.findIndex(z=>z.id==m.from),j=r.stops.findIndex((z,k)=>k>i&&z.id==m.to);if(i<0||j<0)return h3Say({hs3d:'err',why:'route'});
@@ -642,7 +654,7 @@ const H3=/[?&]hs3d=1/.test(location.search)?{lv:0,on:0,hold:1,end:0}:null;
 if(H3){document.body.classList.add('hs3d','hide');document.body.prepend(cv);$('rta').checked=false;
   const st=document.createElement('style');st.textContent='body.hs3d{margin:0;background:#031122;overflow:hidden;height:100vh}body.hs3d>:not(#c):not(style):not(script){display:none!important}body.hs3d #c{position:absolute;inset:0;margin:auto;display:block;width:min(100vw,133.333vh);height:min(75vw,100vh);touch-action:none}';document.head.appendChild(st);
   addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent)return;const m=e.data||{};
-    if(m.hs3d=='start')h3Start(m);else if(m.hs3d=='lv')H3.lv=clamp(+m.lv||0,-1,1);else if(m.hs3d=='hold')H3.hold=m.on?1:0;else if(m.hs3d=='pan')$(m.on?'pup':'pdn').onclick();else if(m.hs3d=='ack'){play('k');$('ack').onclick()}else if(m.hs3d=='lang'&&T[m.lang])setLang(m.lang);else if(m.hs3d=='snd'&&ac&&ac.resume)ac.resume();else if(m.hs3d=='ping'&&window.HS&&HS.net&&HS.net.get())h3Say({hs3d:'ready'})})}
+    if(m.hs3d=='start')h3Start(m);else if(m.hs3d=='lv')H3.lv=clamp(+m.lv||0,-1,1);else if(m.hs3d=='hold')H3.hold=m.on?1:0;else if(m.hs3d=='pan')$(m.on?'pup':'pdn').onclick();else if(m.hs3d=='ack'){play('k');$('ack').onclick()}else if(m.hs3d=='lang'&&T[m.lang])setLang(m.lang);else if(m.hs3d=='snd'&&ac&&ac.resume)ac.resume();else if(m.hs3d=='beeld')h3Beeld(+m.fps||0);else if(m.hs3d=='tik')cvTik(clamp(+m.x||0,0,1)*640,clamp(+m.y||0,0,1)*480);else if(m.hs3d=='ping'&&window.HS&&HS.net&&HS.net.get())h3Say({hs3d:'ready'})})}
 load();if(!H3)try{const k=localStorage.getItem('hsdmi_trn');if(k&&TRAINS[k]){trn=k;$('trn').value=k;if(!TRAINS[k].etcs){lvl='HTC'}}}catch(e){}requestAnimationFrame(loop);
 </script>
 </body>
