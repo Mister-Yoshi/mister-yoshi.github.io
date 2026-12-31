@@ -23,7 +23,7 @@ function controle(bron, nu) {
   if (X) versies.push([" (concept)", Object.assign(kopie(net), { ln: kopie(X.ln), st: N.nxApply(kopie(net.st), X.dst), sp: N.nxApply(kopie(net.sp), X.dsp), nx: null }), Math.max(nu, new Date(X.d + "T00:00:00").getTime())]);
   for (const [tag, V, van] of versies) {
     /* 1. het kale net: zonder storingen en bijzondere dagen moet elke lijn rijden */
-    N.setDis(null); N.use(Object.assign(kopie(V), { plan: [], cal: [], td: [] }));
+    N.setDis(null); N.use(Object.assign(kopie(V), { plan: [], cal: [], nb: [], td: [] }));
     const nm = (id) => { const s = N.st(id); return s ? s.n || id : "“" + id + "”"; }, P = new Set(N.get().st.concat(N.get().wp).map((s) => s.id));
     N.get().sp.forEach((g) => { if (!P.has(g.a) || !P.has(g.b)) fout("spoor|" + tag + g.id, "Los spoorstuk" + tag + " bij " + nm(P.has(g.a) ? g.a : g.b) + ": eindpunt bestaat niet."); });
     const D0 = new Date(van), dagen = [0, 1, 2, 3, 4, 5, 6].map((i) => new Date(D0.getFullYear(), D0.getMonth(), D0.getDate() + i));

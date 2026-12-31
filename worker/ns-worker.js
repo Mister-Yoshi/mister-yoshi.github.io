@@ -593,6 +593,11 @@ async function handle(req, env, ctx) {
           d: c.d, t: c.t, n: txt2(c.n, 60), x2: c.x2 ? 1 : 0, ln: (Array.isArray(c.ln) ? c.ln : []).filter(sid).slice(0, 60),
           ...(/^\d{4}-\d{2}-\d{2}$/.test(c.d2 || "") && c.d2 > c.d && (Date.parse(c.d2) - Date.parse(c.d)) <= 14 * 864e5 ? { d2: c.d2 } : {}),
           ...(/^\d{1,2}:\d{2}$/.test(c.h0 || "") ? { h0: c.h0 } : {}), ...(/^\d{1,2}:\d{2}$/.test(c.h1 || "") ? { h1: c.h1 } : {}) }));
+        // nachtonderbreking: van … tot … rijdt er niets, één keer (rp "") of elke week (rp "w", wd = dagen waarop hij begint); voorbije eenmalige regels vallen na 7 dagen weg
+        const nbD = /^\d{4}-\d{2}-\d{2}$/, nbH = /^([01]\d|2[0-3]):[0-5]\d$/, nbOld = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+        const nb = (Array.isArray(n.nb) ? n.nb : []).filter((x) => x && sid(x.id) && nbH.test(x.h0 || "") && nbH.test(x.h1 || "") && (x.rp === "w" ? Array.isArray(x.wd) && x.wd.some((d) => Number.isInteger(d) && d >= 0 && d <= 6) : nbD.test(x.d || "") && (x.d2 || x.d) >= nbOld)).slice(0, 60).map((x) => ({
+          id: x.id, n: txt2(x.n, 60), on: x.on === 0 ? 0 : 1, rp: x.rp === "w" ? "w" : "", d: nbD.test(x.d || "") ? x.d : "", d2: nbD.test(x.d2 || "") && (!x.d || x.d2 > x.d) ? x.d2 : "", h0: x.h0, h1: x.h1,
+          wd: x.rp === "w" ? [...new Set(x.wd.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))] : [], ln: (Array.isArray(x.ln) ? x.ln : []).filter(sid).slice(0, 60) }));
         // sneeuw op de borden: perioden (lokale tijd JJJJ-MM-DDTUU:MM), waar (overal, gewesten, stations), hoeveel (1-3), welke borden; voorbije perioden ouder dan 7 dagen vallen weg
         const snRe = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, snOld = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 16);
         const sn = (Array.isArray(n.sn) ? n.sn : []).filter((x) => x && snRe.test(x.a || "") && snRe.test(x.z || "") && x.z > x.a && x.z >= snOld && (Date.parse(x.z) - Date.parse(x.a)) <= 31 * 864e5).slice(0, 100).map((x) => ({
@@ -628,8 +633,8 @@ async function handle(req, env, ctx) {
         }
         // concept ingegaan (door dit opslaan, of de app had het al toegepast): de oude dienstregeling naar het archief
         if (prev && prev.nx && prev.nx.d <= hsToday() && !nx) { if (!cfg.drf) { cfg.drf = prev.nx.d; cfg.drn = txt2(prev.nx.n, 60); cfg.drnf = txt2(prev.nx.nf, 60); } await hsArchive(env, prev, prev.nx.d); }
-        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st, sp, ln, poi, wp, cfg, plan, cal, sn, sx, td, snet, fl, ...(nx ? { nx } : {}) };
-        await env.HS_KV.put("hsnet-v1", JSON.stringify(net)); await jaarPlan(env, plan);
+        const net = { v: 1, rev: Date.now().toString(36), t: Date.now(), st, sp, ln, poi, wp, cfg, plan, cal, nb, sn, sx, td, snet, fl, ...(nx ? { nx } : {}) };
+        await env.HS_KV.put("hsnet-v1", JSON.stringify(net)); await jaarPlan(env, plan); await nbBewaar(env, net);
         if (prev) await env.HS_KV.put("hsnet-prev", JSON.stringify(prev)); // één stap terug, voor de zekerheid
         // systeembericht in Discord: wat er in de huidige en de concept-dienstregeling veranderd is (en het sein als het concept nu ingaat)
         const job = (async () => { if (!(prev && prev.nx && prev.nx.d <= hsToday() && !nx && await hsNxSein(env, prev, net))) await dcHsNet(env, prev, net); /* concept is nu ingegaan: alleen het sein */ })().catch(() => {});
@@ -734,6 +739,7 @@ async function handle(req, env, ctx) {
       if ((st.type === "nacht" || st.type === "informatie") && st.until && Date.now() > st.until) st = { type: "operationeel", nl: "", fr: "", t: st.until, ended: st.type }; // nachtonderbreking of informatie voorbij: meteen normaal
       if (st.until && Date.now() > st.until && !st.rec) st = hsRecover(st, st.until); // einde bereikt: eerst afbouwen
       if (st.rec && Date.now() > st.norm) st = { type: "operationeel", nl: "", fr: "", t: st.norm, ended: st.type }; // daarna vanzelf weer normaal
+      if (st.type === "operationeel") st = (await nbStatus(env).catch(() => null)) || st; // nachtonderbreking uit HS Net loopt nu: de status gaat vanzelf mee
       return out({ ok: true, status: st }, 200, 15);
     }
 
@@ -2486,6 +2492,18 @@ async function hsWisselEmbed(env) {
 /* ================= HS-rekenmotor in de Worker (hs-net.js, meegebundeld): /hs en /ochtend =================
    De motor rekent met "lokale" tijd; de Worker draait in UTC. Daarom rekent hij hier in Amsterdamse kloktijd alsof het UTC is
    (Date.now even verschoven) en tonen we de uitkomst met getUTCHours. */
+/* Nachtonderbreking uit HS Net (net.nb en bijzondere dagen "geen treinen" met een tijdvak): bij het opslaan los in KV "hsnb" (klein),
+   en per Worker-proces 60 s onthouden, zodat ?hsstatus niet elke keer het hele net hoeft te lezen. */
+let NBC = null;
+async function nbBewaar(env, net) { const v = { nb: globalThis.HS.net.nbList(net) }; NBC = { t: Date.now(), v }; await env.HS_KV.put("hsnb", JSON.stringify(v)); }
+async function nbStatus(env) {
+  if (!NBC || Date.now() - NBC.t > 6e4) { let v = JSON.parse((await env.HS_KV.get("hsnb")) || "null");
+    if (!v) { const n = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null"); if (!n) { NBC = { t: Date.now(), v: { nb: [] } }; return null; } await nbBewaar(env, n); } else NBC = { t: Date.now(), v }; }
+  if (!NBC.v.nb.length) return null;
+  const H = globalThis.HS.net, off = amsOff(Date.now()), now = Date.now() + off, w = H.nbNow(now, { nb: NBC.v.nb }); if (!w) return null; // kloktijd van Amsterdam, zie hsAms
+  const ut = (x) => { const t = x - off; return x - amsOff(t); };
+  return { type: "nacht", nl: "Nachtonderbreking" + (w.n ? " (" + w.n + ")" : "") + ". " + H.nbTx(w, "nl", now), fr: "Interruption de nuit. " + H.nbTx(w, "fr", now), de: "Nachtunterbrechung. " + H.nbTx(w, "de", now), dis: [], ln: [], hsl: [], from: ut(w.from), until: ut(w.to), t: ut(w.from), auto: 1 };
+}
 function amsOff(t) { const s = new Date(t).toLocaleString("sv-SE", { timeZone: "Europe/Amsterdam" }); return Date.parse(s.replace(" ", "T") + "Z") - Math.floor(t / 1000) * 1000; }
 async function hsMotor(env) {
   const H = globalThis.HS && globalThis.HS.net; if (!H || !env.HS_KV) return null;

@@ -37,7 +37,7 @@
     NETP = new Promise(function (res, rej) {
       var go = function () { HS.net.load().then(res, rej); };
       if (window.HS && HS.net && HS.net.trips) return go();
-      var s = document.createElement("script"); s.src = "hs-net.js?v=20261231b"; s.onload = go; s.onerror = rej; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "hs-net.js?v=20261231c"; s.onload = go; s.onerror = rej; document.head.appendChild(s);
     }).catch(function (e) { NETP = null; throw e; });
     return NETP;
   }

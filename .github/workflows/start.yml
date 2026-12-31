@@ -75,6 +75,7 @@ on:
       - "tests/social-promo.js"
       - "tests/social-ui.js"
       - "tests/sneeuw.js"
+      - "tests/nachtonder.js"
       - "hs-sneeuw.js"
       - "hs_net.html"
       - "hs_reisinformatie.html"
@@ -158,6 +159,9 @@ jobs:
       - name: Sneeuw op de borden (ingepland in HS Net)
         if: ${{ !cancelled() }}
         run: node tests/sneeuw.js
+      - name: Nachtonderbreking op de borden en in HS Net
+        if: ${{ !cancelled() }}
+        run: node tests/nachtonder.js
       - name: HS Nieuws (pagina en schrijven)
         if: ${{ !cancelled() }}
         run: node tests/nieuws.js

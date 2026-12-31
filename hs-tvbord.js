@@ -67,13 +67,13 @@
   }
   /* ---------- nachtstand ---------- */
   function night() {
-    if (!L.nacht || !hs) return; var d = new Date(), hr = d.getHours(); if (hr >= 6 && hr < 22) { if (N) { N.remove(); N = null; } return; }
+    if (!L.nacht || !hs) return; var d = new Date(), hr = d.getHours(), nb = null; try { nb = HS.net.nbNow(); } catch (e) {} if (!nb && hr >= 6 && hr < 22) { if (N) { N.remove(); N = null; } return; }
     var D = deps(hs, 6), nx = D.filter(function (x) { return !x.x; })[0];
     if (!nx && !D.length) { try { if (!HS.net.st(hs)) return; } catch (e) { return; } }
     var far = !nx || nx.t - Date.now() > 60 * 6e4;
     if (!far) { if (N) { N.remove(); N = null; } return; }
     if (!N) { N = document.createElement("div"); N.id = "tvn"; N.className = "notr"; document.body.appendChild(N); }
-    N.innerHTML = '<div class="ck">' + A.hhmm(d) + "</div><p>" + esc(stName(hs)) + "</p>" + (nx ? "<p>" + esc(W("Eerste trein", "Premier train", "Erster Zug")) + " <b>" + A.hhmm(new Date(nx.t)) + "</b> · " + esc(lab(nx.line)) + " " + esc(W("naar", "vers", "nach")) + " <b>" + esc(stName(nx.dest)) + "</b></p>" : "<p>" + esc(W("Geen treinen", "Pas de trains", "Keine Züge")) + "</p>");
+    N.innerHTML = '<div class="ck">' + A.hhmm(d) + "</div><p>" + esc(stName(hs)) + "</p>" + (nb ? "<p><b>🌙 " + esc(W("Nachtonderbreking", "Interruption de nuit", "Nachtunterbrechung")) + "</b></p>" : "") + (nx ? "<p>" + esc(W("Eerste trein", "Premier train", "Erster Zug")) + " <b>" + A.hhmm(new Date(nx.t)) + "</b> · " + esc(lab(nx.line)) + " " + esc(W("naar", "vers", "nach")) + " <b>" + esc(stName(nx.dest)) + "</b></p>" : "<p>" + esc(W("Geen treinen", "Pas de trains", "Keine Züge")) + "</p>");
     N.style.transform = "translate(" + (Math.round(Math.random() * 40) - 20) + "px," + (Math.round(Math.random() * 40) - 20) + "px)";
   }
   /* ---------- rondrit ---------- */

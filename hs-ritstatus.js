@@ -32,7 +32,7 @@
     NETP = new Promise(function (res) {
       function go() { HS.net.load().then(function (n) { if (!n || !n.st || !n.st.length) { NETP = null; NETFAIL = Date.now(); res(false); return; } NETOK = true; res(true); chg(); }, function () { NETP = null; NETFAIL = Date.now(); res(false); }); }
       if (window.HS && HS.net) return go();
-      var s = document.createElement("script"); s.src = "hs-net.js?v=20261231b"; s.onload = go; s.onerror = function () { NETP = null; res(false); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "hs-net.js?v=20261231c"; s.onload = go; s.onerror = function () { NETP = null; res(false); }; document.head.appendChild(s);
     });
     return NETP;
   }
@@ -44,7 +44,7 @@
     if (!a) { var N0 = HS.net.get() || {}, nn = norm(i.an), s0 = (N0.st || []).find(function (s) { return norm(s.n) === nn || norm(s.nf) === nn; }); a = s0 ? s0.id : ""; } /* oudere planning zonder station-id: op naam */
     if (!a || /^NS:/.test(a)) return { k: "nd", src: "hs" };
     var L0;
-    try { L0 = HS.net.departures(a, new Date(i.t0 - 3 * 6e4), 40, {}); } catch (e) { return { k: "nd", src: "hs" }; }
+    try { L0 = HS.net.departures(a, new Date(i.t0 - 3 * 6e4), 40, { nacht: 1 }); } catch (e) { return { k: "nd", src: "hs" }; }
     /* delen van een gesplitste trein hebben hetzelfde nummer: kies het deel dat naar jouw eindstation gaat, daarna het dichtstbij in tijd */
     var naar = function (d) { return i.b && d.trip && d.trip.stops && d.trip.stops.some(function (s, k) { return k > d.j && s.s === i.b; }) ? 0 : 1; };
     var e = (L0 || []).filter(function (d) { return !d.bus && String(d.nr) === String(i.nr) && Math.abs(d.t - i.t0) < 3 * 6e4; }).sort(function (p, q) { return naar(p) - naar(q) || Math.abs(p.t - i.t0) - Math.abs(q.t - i.t0); })[0] || (L0 || []).find(function (d) { return !d.bus && Math.abs(d.t - i.t0) < 6e4; });

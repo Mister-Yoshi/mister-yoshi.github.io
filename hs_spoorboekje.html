@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- og:end -->
 <link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
-<script src="hs-de.js?v=20261231d"></script><script src="hs-net.js?v=20261231b"></script>
+<script src="hs-de.js?v=20261231d"></script><script src="hs-net.js?v=20261231c"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -115,11 +115,11 @@ function LAB(l){var a=H.lab(l,false),b=H.lab(l,true);return L()==="b"&&!BD()&&a!
 function F(){return L()==="fr"}
 function dTx(d,fr){return new Date(d+"T12:00").toLocaleDateString(fr==="de"?"de-DE":fr?"fr-BE":"nl-NL",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
 /* een werkdag en een weekenddag zonder bijzondere dag (feestdag e.d.), vanaf vandaag of vanaf de ingangsdatum */
-function pickDay(from,we){var d=new Date(from+"T12:00");for(var i=0;i<40;i++){var w=d.getDay(),isWe=w===0||w===6,k=H.ymd(d);if(isWe===we&&!(RAW.cal||[]).some(function(c){return c&&(c.d===k||(c.d2&&k>c.d&&k<=c.d2))}))return new Date(d);d.setDate(d.getDate()+1)}return new Date(from+"T12:00")}
+function pickDay(from,we){var d=new Date(from+"T12:00");for(var i=0;i<40;i++){var w=d.getDay(),isWe=w===0||w===6,k=H.ymd(d);if(isWe===we&&!(RAW.nb||[]).some(function(x){return x&&x.on!==0&&x.rp!=="w"&&x.d<=k&&k<=(x.d2||x.d)})&&!(RAW.cal||[]).some(function(c){return c&&(c.d===k||(c.d2&&k>c.d&&k<=c.d2))}))return new Date(d);d.setDate(d.getDate()+1)}return new Date(from+"T12:00")}
 /* het net van de gekozen versie, zonder storingen en geplande werkzaamheden: alleen de dienstregeling */
 var ARCH={},ALIST=[];
 /* oude dienstregeling uit het archief: alleen stations, spoor en lijnen van toen */
-function useArch(v){var A=ARCH[v.slice(2)];if(!A)return null;var N={};for(var k in RAW)N[k]=RAW[k];N.st=A.st||[];N.sp=A.sp||[];N.ln=A.ln||[];N.wp=A.wp||RAW.wp||[];N.poi=A.poi||[];N.cal=[];N.plan=[];N.td=[];N.sx=[];N.fl=[];N.nx=null;H.setDis(null);H.use(N);return N}
+function useArch(v){var A=ARCH[v.slice(2)];if(!A)return null;var N={};for(var k in RAW)N[k]=RAW[k];N.st=A.st||[];N.sp=A.sp||[];N.ln=A.ln||[];N.wp=A.wp||RAW.wp||[];N.poi=A.poi||[];N.cal=[];N.nb=[];N.plan=[];N.td=[];N.sx=[];N.fl=[];N.nx=null;H.setDis(null);H.use(N);return N}
 function archVal(fr){var A=ARCH[$("ver").value.slice(2)];if(!A)return"";var de=fr==="de",d=function(x){return new Date(x+"T12:00").toLocaleDateString(de?"de-DE":fr?"fr-BE":"nl-NL",{day:"numeric",month:"long",year:"numeric"})};return de?(A.from?"vom "+d(A.from)+" bis "+d(A.until):"bis "+d(A.until)):A.from?(fr?"du "+d(A.from)+" au "+d(A.until):"van "+d(A.from)+" t/m "+d(A.until)):(fr?"jusqu’au "+d(A.until):"tot en met "+d(A.until))}
 function verChange(after){var v=$("ver").value;if(v.indexOf("a:")===0&&!ARCH[v.slice(2)]){$("msg").textContent=S("Archief laden…","Chargement des archives…");fetch(H.API+"?hsarch="+encodeURIComponent(v.slice(2))).then(function(r){return r.json()}).then(function(j){if(j.ok)ARCH[v.slice(2)]=j.arch;after()}).catch(function(){$("msg").textContent=S("Archief niet bereikbaar","Archives indisponibles")});return}after()}
 function useVer(v){if(v&&v.indexOf("a:")===0){var NA=useArch(v);if(NA)return NA;v="cur"}var N={};for(var k in RAW)N[k]=RAW[k];N.plan=[];N.td=[];N.sx=[];

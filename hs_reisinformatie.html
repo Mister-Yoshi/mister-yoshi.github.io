@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=IBM+Plex+Mono:wght@700&display=swap" rel="stylesheet">
-<script src="hs.js"></script><script src="hs-net.js?v=20261231b"></script><script src="hs-impact.js?v=20261225a"></script><script src="hs-dotmatrix.js?v=20261224e"></script><script src="hs-tekstbord.js?v=20261226a"></script><script src="hs-halbord.js?v=20261228d"></script><script src="hs-tvapp.js?v=20261229d"></script><script src="hs-sneeuw.js?v=20261224a"></script>
+<script src="hs.js"></script><script src="hs-net.js?v=20261231c"></script><script src="hs-impact.js?v=20261225a"></script><script src="hs-dotmatrix.js?v=20261224e"></script><script src="hs-tekstbord.js?v=20261226a"></script><script src="hs-halbord.js?v=20261228d"></script><script src="hs-tvapp.js?v=20261229d"></script><script src="hs-sneeuw.js?v=20261224a"></script>
 <style>
 :root{
   /* HS-huisstijl: donker blauw, rood/blauw/grijs uit het logo, geel perronbord */
@@ -587,8 +587,11 @@ addEventListener("resize",fit);
 
 /* ---------- gegevens ---------- */
 /* HS-modus: vertrekken uit HS Net (puur HS-data) */
+var NBW=null; /* nachtonderbreking uit HS Net of de status: {from, to, n} */
+function nbH(){return w("st_nacht")}
+function nbP(){return HS.net.nbTx(NBW,lang)}
 var NIGHT=false; /* HS: treindienst voor de nacht onderbroken, dan geen tijden */
-function hsDeps(noTrim){if(!HSOK)return[];var fr=lang==="fr",H=HS.net;var DL=H.departures(CFG.hs,new Date(Date.now()-6e4),noTrim?80:40,{pass:1}),NT=noTrim?{list:DL,night:false}:H.nightTrim(DL,Date.now()-6e4,CFG.hs);if(!noTrim)NIGHT=NT.night;return NT.list.map(function(x){var l=x.line,mat=l.mat||"",parts=[],m=/^(\d)\s*[×x]\s*(.+)$/.exec(mat.trim());
+function hsDeps(noTrim){if(!HSOK)return[];var fr=lang==="fr",H=HS.net;var DL=H.departures(CFG.hs,new Date(Date.now()-6e4),noTrim?80:40,{pass:1}),NT=noTrim?{list:DL,night:false}:H.nightTrim(DL,Date.now()-6e4,CFG.hs);if(!noTrim){NIGHT=NT.night;NBW=NT.night&&NT.nb||null}return NT.list.map(function(x){var l=x.line,mat=l.mat||"",parts=[],m=/^(\d)\s*[×x]\s*(.+)$/.exec(mat.trim());
   var TY=H.TYPES||{};if(TY[l.mt]){for(var i=0;i<(+l.mtn||1);i++)parts.push(TY[l.mt].n);if(TY[l.mt2]&&!l.vl&&!l.wing)for(i=0;i<(+l.mtn2||1);i++)parts.push(TY[l.mt2].n)} /* materieel uit HS Net (ook gekoppeld, bijv. ICNG 8 + ICNG 5) */
   else if(m)for(var i=0;i<+m[1];i++)parts.push(m[2].trim());else if(mat)parts=mat.split(/\s*\+\s*/).filter(Boolean);
   var U=H.stock&&x.trip&&!l.bus?H.stock(x.trip):null,nrs=null;if(U&&U.length){nrs=U.map(function(f){return f.nr});if(U.length>=parts.length)parts=U.map(function(f){return TY[f.mt]?TY[f.mt].n:f.mt})} /* treinstelnummers uit de omloop (HS Net → Materieel) */
@@ -656,7 +659,7 @@ function drawOv(){[].forEach.call(document.querySelectorAll("[data-l]"),function
  var slb=SLC?(function(){var x=slTx(SLC,lang);return '<div class="slc" role="status"><i>🔒</i><div><b>'+esc(x.h)+'</b><small>'+esc(x.p)+'</small></div></div>'})():"";
  if(!OWN&&!DATA){R.innerHTML='<div class="empty">'+logoC()+'<b>'+(ERR?w("err"):w("load"))+'</b>'+(ERR?'<small>'+w("errsub")+'</small>':"")+'</div>';return}
  if(!L.length&&SLC){R.innerHTML=slb;return}
- if(!L.length){R.innerHTML='<div class="empty">'+logoC()+'<b>'+(HSM&&NIGHT?'🌙 '+w("night"):w("none"))+'</b><small>'+(HSM&&NIGHT?w("nightsub"):w("nonesub"))+'</small></div>';return}
+ if(!L.length){R.innerHTML='<div class="empty">'+logoC()+'<b>'+(HSM&&NIGHT?'🌙 '+(NBW?nbH():w("night")):w("none"))+'</b><small>'+(HSM&&NIGHT?(NBW?esc(nbP()):w("nightsub")):w("nonesub"))+'</small></div>';return}
  R.innerHTML=slb+L.map(function(d){var dl=delay(d),x=d.cancelled,s=sub(d,4),t=trk(d);
   return '<div class="row'+(x?" cx":"")+(d.pass?" ps":"")+'">'+
    '<span class="t1">'+hm(d.plannedDateTime)+'</span><span class="l1">'+lineLab(d)+'</span><span class="d1">'+esc(d.direction||"")+(d.dx?' <s class="odx">'+esc(d.dx)+'</s>':'')+((d.wing?' <span class="wg">/ '+esc(d.wing.direction)+'</span>':'')+(d.wx||[]).map(function(o){return ' <span class="wg">/ '+esc(o.direction)+'</span>'}).join(''))+'</span>'+
@@ -701,7 +704,7 @@ function drawPr(){var E=$("pr");
  var A0=deps(),L=A0.filter(onTrack),d=L[0],n=L[1];
  /* HS: is de eerste trein uitgevallen, dan in de voet de eerstvolgende trein die wél rijdt */
  if(HSM&&d&&d.cancelled){var nr=L.slice(1).filter(function(x){return !x.cancelled})[0];if(nr)n=nr}
- if(!d){E.innerHTML='<div class="pr-none">'+logoC()+'<b>'+(HSM&&NIGHT?'🌙 '+w("night"):w("prnone"))+'</b>'+(HSM&&NIGHT?'<small>'+w("nightsub")+'</small>':'')+'<small>'+esc(CFG.n||CFG.s)+'</small></div>'+foot(null);return}
+ if(!d){E.innerHTML='<div class="pr-none">'+logoC()+'<b>'+(HSM&&NIGHT?'🌙 '+(NBW?nbH():w("night")):w("prnone"))+'</b>'+(HSM&&NIGHT?'<small>'+(NBW?esc(nbP()):w("nightsub"))+'</small>':'')+'<small>'+esc(CFG.n||CFG.s)+'</small></div>'+foot(null);return}
  var dl=delay(d),x=d.cancelled,s=sub(d,7),st=d.stock&&d.stock.parts&&d.stock.parts.length?d.stock:null,info="";
  if(d.pass){E.innerHTML='<div class="pr-main"><div class="pr-t"><b>'+hm(d.plannedDateTime)+'</b><span class="sp"></span><div class="pr-id">'+lineLab(d)+'<span class="opn">'+esc(tnr(d)?w("tr",{n:tnr(d)}):"")+'</span></div></div>'+
   '<div class="pr-d pr-ps">'+esc(d.direction)+'</div><div class="pr-v msg"><span class="mi">⚠</span>'+esc(d.messages[0].message)+'</div></div>'+foot(n);return}
@@ -832,10 +835,10 @@ function drawPq(){var E=$("pq"),F=lang==="fr",now=new Date(),clk='<div class="pq
  /* einde dienstregeling (HS, geen treinen meer, ook geen nachttreinen): eerste trein morgen */
  /* spoor waar volgens HS Net nooit een trein komt: geen 'einde dienstregeling', maar 'geen trein' */
  var trkUsed=!CFG.t||(function(){var c=ntrk(CFG.t),hit=false;HS.net.lines().forEach(function(l){(l.stops||[]).forEach(function(x){if(x.s===CFG.hs&&[x.tr,x.tb].some(function(t){return t&&ntrk(t)===c}))hit=true})});return hit})();
- if(!d&&HSM&&NIGHT&&trkUsed){var fst=null;try{var nw=Date.now();fst=hsDeps(true).filter(function(o){return onTrack(o)&&!o.pass&&!o.np&&!o.cancelled&&new Date(o.plannedDateTime).getTime()>nw})[0]||null}catch(e){}
-  E.innerHTML=clk+'<div class="pq-left"><div class="pq-end">'+TRI+'<div class="hd"><span class="mn">🌙</span><b>'+(L3("Einde<br>dienstregeling","Fin du<br>service"))+'</b></div><div class="bd">'+(L3("Vandaag vertrekken er geen treinen meer van dit spoor.","Plus aucun train ne part de cette voie aujourd’hui."))+'</div>'+pqNxRow(fst,true)+'</div></div>'+
-   '<div class="pq-big">'+PQMOON+'<h3>'+(L3("Einde dienstregeling","Fin du service"))+'</h3>'+(fst?'<p>'+(L3("Eerste trein ","Premier train "))+(new Date(fst.plannedDateTime).toDateString()!==now.toDateString()?(L3("morgen ","demain ")):"")+hm(fst.plannedDateTime)+'</p>':'')+'</div>'+
-   '<div class="pq-band off"><div class="rw"><span class="k">'+(L3("Spoor","Voie"))+'</span><span class="v">'+esc((CFG.t?tshow(ntrk(CFG.t))+" · ":"")+here)+'</span></div><div class="rw"><span class="k">'+(L3("Bestemming","Destination"))+'</span><span class="v">'+(L3("Geen treinen meer vandaag","Plus de trains aujourd’hui"))+'</span></div></div>';return}
+ if(!d&&HSM&&NIGHT&&(trkUsed||NBW)){var fst=null;try{var nw=Date.now();fst=hsDeps(true).filter(function(o){return onTrack(o)&&!o.pass&&!o.np&&!o.cancelled&&new Date(o.plannedDateTime).getTime()>nw})[0]||null}catch(e){}
+  E.innerHTML=clk+'<div class="pq-left"><div class="pq-end">'+TRI+'<div class="hd"><span class="mn">🌙</span><b>'+(NBW?L3("Nacht-<br>onderbreking","Interruption<br>de nuit"):L3("Einde<br>dienstregeling","Fin du<br>service"))+'</b></div><div class="bd">'+(NBW?esc(nbP()):L3("Vandaag vertrekken er geen treinen meer van dit spoor.","Plus aucun train ne part de cette voie aujourd’hui."))+'</div>'+pqNxRow(fst,true)+'</div></div>'+
+   '<div class="pq-big">'+PQMOON+'<h3>'+(NBW?nbH():L3("Einde dienstregeling","Fin du service"))+'</h3>'+(fst?'<p>'+(L3("Eerste trein ","Premier train "))+(new Date(fst.plannedDateTime).toDateString()!==now.toDateString()?(L3("morgen ","demain ")):"")+hm(fst.plannedDateTime)+'</p>':'')+'</div>'+
+   '<div class="pq-band off"><div class="rw"><span class="k">'+(L3("Spoor","Voie"))+'</span><span class="v">'+esc((CFG.t?tshow(ntrk(CFG.t))+" · ":"")+here)+'</span></div><div class="rw"><span class="k">'+(L3("Bestemming","Destination"))+'</span><span class="v">'+(NBW?L3("Geen treinen","Aucun train"):L3("Geen treinen meer vandaag","Plus de trains aujourd’hui"))+'</span></div></div>';return}
  /* treindienst: trein die van dit spoor naar een ander spoor is verplaatst (tot hij vertrokken is) */
  var mvT=HSM&&CFG.t?A0.filter(function(o){return o.sw&&!o.pass&&!o.np&&ntrk(o.plannedTrack)===ntrk(CFG.t)&&!onTrack(o)})[0]:null;
  if(mvT&&(!d||new Date(mvT.plannedDateTime)<=new Date(d.plannedDateTime))){var mt=tshow(trk(mvT)),dlm=delay(mvT);
@@ -911,6 +914,10 @@ var H=HS.net,NT=H.get()||{},dd=function(k){return new Date(k+"T00:00")},fl=L3("n
    var p=F?when.charAt(0).toUpperCase()+when.slice(1)+", "+svc+".":when.charAt(0).toUpperCase()+when.slice(1)+" "+svc+".";
    var nw=now>=a;L.push({k:"cal:"+c.d+(c.d2||"")+(c.h0||"")+(c.h1||"")+c.t,n:c.n||"",p:p,tag:nw?(L3("Nu","En cours")):inIn(a,F),now:nw,meta:per,a:a})});
 
+  /* nachtonderbreking uit HS Net die nog moet beginnen: één keer = een week van tevoren, elke week = drie uur van tevoren */
+  if(H.nbList)H.nbList(NT).forEach(function(x){if(x.cal)return;var W=H.nbWins(x,now,now+(x.rp==="w"?3*36e5:7*864e5))[0];if(!W)return;var ls=(x.ln||[]).map(function(id){var l=H.line(id);return l?H.lab(l,F):""}).filter(Boolean),nw=W[0]<=now;if(nw&&!ls.length)return; /* loopt hij al, dan staat hij bij de status */
+   var LJ=HS.impact.andJ(ls,fl),pl=ls.length>1,a=inDay(W[0],F),z=inDay(W[1],F);
+   L.push({k:"nb:"+x.id+W[0],n:x.n||"",p:F?"Interruption de nuit du "+a+" au "+z+" : "+(ls.length?(pl?"les "+LJ+" ne circulent pas":"le "+LJ+" ne circule pas"):"aucun train ne circule")+".":"Nachtonderbreking van "+a+" tot "+z+": "+(ls.length?LJ+(pl?" rijden niet":" rijdt niet"):"er rijden geen treinen")+".",tag:nw?(L3("Nu","En cours")):inIn(W[0],F),now:nw,meta:inPer(W[0],W[1],F),a:W[0]})});
  return L.sort(function(x,y){return(y.now?1:0)-(x.now?1:0)||(x.a-y.a)})}
 function inDay(t,F){return HS.impact.dayTx(t,L3("nl","fr"))+" "+HS.impact.hmTx(t,L3("nl","fr"))}
 function inPer(a,b,F){return inDay(a,F)+(b?" – "+(new Date(a).toDateString()===new Date(b).toDateString()?HS.impact.hmTx(b,L3("nl","fr")):inDay(b,F)):(L3(" · tot nader bericht"," · jusqu’à nouvel ordre")))}
@@ -972,7 +979,7 @@ function drawDm0(){if(!window.HSDot)return;if(!$("dm").firstChild)HSDot.mount($(
   return{k:k,nr:(d.product&&d.product.number)||"",dest:d.direction,via:v.join(", "),tm:lang==="fr"?pad(pt.getHours())+"h"+pad(pt.getMinutes()):hm(pt),tr:d.actualTrack||d.plannedTrack||"",ch:!!d.sw,x:!!d.cancelled,min:Math.max(0,Math.floor((t-now)/6e4)),dl:delay(d)}});
  var n=new Date(),clk=lang==="fr"?pad(n.getHours())+"h"+pad(n.getMinutes()):hm(n);
  HSDot.set({size:CFG.dz,lang:lang,st:HSST&&H?H.name(HSST,F):(CFG.n||CFG.s||"HS"),brand:NSM?"Nederlandse Spoorwegen":D3("Hoggynesische Spoorwegen","Chemin de Fer Hoggynesiéns","Hoggynesische Eisenbahnen"),logo:NSM?"ns":"",clock:clk,head:CFG.dz==="2"?"":D3("Vertrek","Départs","Abfahrt"),rows:rows,
-  msg:CFG.dz==="2"?null:NSM?nsDmMsg():dmMsg(),snow:CFG.dz==="2"?0:snowQ(),none:OWN?D3("Alleen voor HS- en NS-stations","Uniquement pour les gares CFH et NS","Nur für HE- und NS-Bahnhöfe"):NSM?(ERR||(DATA&&nsOld())?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):DATA?D3("Geen vertrekken","Aucun départ","Keine Abfahrten"):D3("Laden…","Chargement…","Laden…")):ERR?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):HSOK?(NIGHT?D3("Geen treinen","Pas de trains","Keine Züge"):D3("Geen vertrekken","Aucun départ","Keine Abfahrten")):D3("Laden…","Chargement…","Laden…")})}
+  msg:CFG.dz==="2"?null:NSM?nsDmMsg():dmMsg(),snow:CFG.dz==="2"?0:snowQ(),none:OWN?D3("Alleen voor HS- en NS-stations","Uniquement pour les gares CFH et NS","Nur für HE- und NS-Bahnhöfe"):NSM?(ERR||(DATA&&nsOld())?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):DATA?D3("Geen vertrekken","Aucun départ","Keine Abfahrten"):D3("Laden…","Chargement…","Laden…")):ERR?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):HSOK?(NIGHT?(NBW?nbH():D3("Geen treinen","Pas de trains","Keine Züge")):D3("Geen vertrekken","Aucun départ","Keine Abfahrten")):D3("Laden…","Chargement…","Laden…")})}
 /* Halbord (m=hb): groot bord in Belgische stijl, HS- en NS-stations; onderaan de berichten van het informatiebord (alleen HS) */
 function drawHb(){try{drawHb0()}catch(e){if(window.console)console.warn("hb",e)}}
 function drawHb0(){if(!window.HSHal)return;if(!$("hb").firstChild)HSHal.mount($("hb"));var now=Date.now(),H=window.HS&&HS.net,L=[],NSM=!HSM&&!OWN;
@@ -980,7 +987,7 @@ function drawHb0(){if(!window.HSHal)return;if(!$("hb").firstChild)HSHal.mount($(
  L=L.filter(function(d){return !d.pass&&!d.np&&new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4});
  var rows=L.map(function(d){var l=d.hsl,lab=l&&H?H.lab(l,lang!=="nl"):(d.product&&(d.product.shortCategoryName||d.product.categoryCode))||"",k=l&&l.cat==="HS"?String(lab).split(" ")[0]:String(lab).split(" ")[0],pt=new Date(d.plannedDateTime);
   return{k:k,dest:d.direction,tm:hm(pt) /* ook in het Frans 18:13, zoals op de Belgische borden */,tr:d.actualTrack||d.plannedTrack||"",ch:!!d.sw,x:!!d.cancelled,dl:delay(d)}});
- var none=OWN?D3("Alleen voor HS- en NS-stations","Uniquement pour les gares CFH et NS","Nur für HE- und NS-Bahnhöfe"):NSM?(ERR||(DATA&&nsOld())?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):DATA?D3("Geen vertrekken","Aucun départ","Keine Abfahrten"):D3("Laden…","Chargement…","Laden…")):ERR?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):HSOK?(NIGHT?D3("Geen treinen","Pas de trains","Keine Züge"):D3("Geen vertrekken","Aucun départ","Keine Abfahrten")):D3("Laden…","Chargement…","Laden…");
+ var none=OWN?D3("Alleen voor HS- en NS-stations","Uniquement pour les gares CFH et NS","Nur für HE- und NS-Bahnhöfe"):NSM?(ERR||(DATA&&nsOld())?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):DATA?D3("Geen vertrekken","Aucun départ","Keine Abfahrten"):D3("Laden…","Chargement…","Laden…")):ERR?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):HSOK?(NIGHT?(NBW?nbH():D3("Geen treinen","Pas de trains","Keine Züge")):D3("Geen vertrekken","Aucun départ","Keine Abfahrten")):D3("Laden…","Chargement…","Laden…");
  var msg=null;if(HSM&&HSOK){try{var m=dmMsg();if(m&&m.t&&!/^\S+dag |^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) |^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag),? /i.test(m.t))msg=m}catch(e){}} /* de datum (geen bericht) hoort niet op het halbord */
  HSHal.set({sk:CFG.hk,lang:lang,rows:rows,msg:msg,none:rows.length?"":none,logo:NSM?"ns":"hs"})}
 function drawIn(){var E=$("in"),F=lang==="fr",here=HSM&&HSST?HS.net.name(HSST,F):(CFG.n||CFG.s||"HS"),L=inMsgs(),now=Date.now();
@@ -1001,7 +1008,7 @@ function drawWk0(){var E=$("wk"),now=Date.now(),H=window.HS&&HS.net,L=[],NSM=!HS
  if(HSM&&HSOK){try{L=hsDeps()}catch(e){L=[]}}else if(NSM&&DATA&&!nsOld()){try{L=deps()}catch(e){L=[]}}
  L=L.filter(function(d){return !d.pass&&!d.np&&new Date(d.actualDateTime||d.plannedDateTime).getTime()>now-3e4}).slice(0,7);
  var here=HSM&&HSST?HS.net.name(HSST,lang==="fr"):(CFG.n||CFG.s||"");
- var none=OWN?D3("Alleen voor HS- en NS-stations","Uniquement pour les gares CFH et NS","Nur für HE- und NS-Bahnhöfe"):NSM?(ERR||(DATA&&nsOld())?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):DATA?D3("Geen vertrekken","Aucun départ","Keine Abfahrten"):D3("Laden…","Chargement…","Laden…")):ERR?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):HSOK?(NIGHT?D3("Geen treinen","Pas de trains","Keine Züge"):D3("Geen vertrekken","Aucun départ","Keine Abfahrten")):D3("Laden…","Chargement…","Laden…");
+ var none=OWN?D3("Alleen voor HS- en NS-stations","Uniquement pour les gares CFH et NS","Nur für HE- und NS-Bahnhöfe"):NSM?(ERR||(DATA&&nsOld())?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):DATA?D3("Geen vertrekken","Aucun départ","Keine Abfahrten"):D3("Laden…","Chargement…","Laden…")):ERR?D3("Geen live data","Pas de données en direct","Keine Live-Daten"):HSOK?(NIGHT?(NBW?nbH():D3("Geen treinen","Pas de trains","Keine Züge")):D3("Geen vertrekken","Aucun départ","Keine Abfahrten")):D3("Laden…","Chargement…","Laden…");
  function K(d){var l=d.hsl,lab=l&&H?H.lab(l,F):(d.product&&(d.product.shortCategoryName||d.product.categoryCode))||"",k=String(lab).split(" ")[0];return lang==="de"&&k==="HST"?"TGV":k}
  function NR(d){return d.product&&d.product.number?String(d.product.number):""}
  function TR(d){return d.actualTrack||d.plannedTrack||""}
@@ -1213,6 +1220,6 @@ try{document.fonts.ready.then(function(){if(onBoard())draw()});document.fonts.ad
  window.HSTvBoard={go:go};
 })();
 </script>
-<script src="hs-tvbord.js?v=20261229c"></script>
+<script src="hs-tvbord.js?v=20261231a"></script>
 </body>
 </html>
