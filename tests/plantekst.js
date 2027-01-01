@@ -43,9 +43,9 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
     if (q.has("from") && q.has("to")) return { trips: q.get("from") === "ASN" && q.get("to") === "MP" ? [
       { legs: [{ o: { n: "Assen", pt: T(9, 52), ptr: "3" }, d: { n: "Meppel", pt: T(10, 21), ptr: "2" }, p: { c: "SPR", n: "Sprinter", nr: "8812" } }] },
       { legs: [{ o: { n: "Assen", pt: T(9, 52), ptr: "3" }, d: { n: "Meppel", pt: T(10, 21), ptr: "2" }, p: { c: "SPR", n: "Sprinter", nr: "8812" } }, { walk: true, o: { n: "Meppel" }, d: { n: "Meppel" } }] },
-      { legs: [{ o: { n: "Assen", pt: T(10, 22), ptr: "3" }, d: { n: "Meppel", pt: T(10, 51), ptr: "2" }, p: { c: "SPR", n: "Sprinter", nr: "8816" } }] }] : [] };
+      { legs: [{ o: { n: "Assen", pt: T(10, 22), ptr: "3" }, d: { n: "Meppel", pt: T(10, 51), ptr: "2" }, p: { c: "SPR", n: "Sprinter", nr: "8816" } }] }] : q.get("from") === "ZL" ? [{ legs: [{ o: { n: "Zwolle", pt: T(13, 52), ptr: "16" }, d: { n: "Assen", pt: T(14, 50), ptr: "2" }, p: { c: "ST", n: "Blauwnet Arriva Stoptrein", nr: "36141" } }] }] : [] };
     if (q.has("station")) return { payload: { departures: DEP[q.get("station")] || [] } };
-    if (q.has("journey")) return { stops: JRN[q.get("journey")] || [] };
+    if (q.has("journey")) return { op: q.get("journey") === "35743" ? "Blauwnet K" : "NS", stops: JRN[q.get("journey")] || [] };
     if (q.has("bushalte")) return /groningen/i.test(q.get("bushalte")) ? { stops: [{ id: "stG", n: "Groningen", a: "Groningen" }] } : { stops: [{ id: "stS", n: "Sneek, Busstation", a: "Sneek" }] };
     if (q.has("btmdep") && q.get("rail") === "1") return { deps: q.get("btmdep") === "stG" ? [{ pt: T(17, 32), line: "RE6", nr: "81234", dir: "Leer (Ostfriesl)", op: "Arriva", t: "tripRE6", tr: "3b", sn: "Groningen", mode: "REGIONAL_RAIL" }, { pt: T(20, 48), line: "RS6", nr: "37588", dir: "Delfzijl", op: "Arriva", t: "tripRS6", tr: "4b", sn: "Groningen", mode: "REGIONAL_RAIL" }, { pt: T(20, 49), line: "RS6", nr: "37590", dir: "Delfzijl West", op: "Arriva", t: "tripRS6w", tr: "4a", sn: "Groningen", mode: "REGIONAL_RAIL" }] : [] };
     if (q.has("btmdep")) return { deps: [{ pt: T(12, 46), line: "99", dir: "Harlingen", op: "Arriva", col: "7b2d8e", t: "trip99", tr: "B", sn: "Sneek, Busstation", mode: "BUS" }, { pt: T(12, 46), line: "98", dir: "Leeuwarden", op: "Arriva", col: "7b2d8e", t: "trip98", tr: "C", sn: "Sneek, Busstation", mode: "BUS" }] };
@@ -95,6 +95,18 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   const lst = await (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify({ op: "list", d: DAY, token: ADM }) }), env, wctx)).json();
   const v = (lst.list || []).filter((x) => x.pid === "HS-102")[0], it = (v && v.items) || [];
   ok(it.length === 5 && it.some((x) => x.nr === "37588" && x.bn === "Delfzijl") && it.every((x) => x.k === "ns" && x.pg === 1) && it.some((x) => x.bt === "bus" && x.sp === "B") && it.some((x) => x.nr === "8812" && x.sp === "3" && x.sp2 === "2") && it.some((x) => x.nr === "81234" && !x.bt && x.bn === "Weener"), "opgeslagen: 5 ritten als passagieren, bus met perron B, trein met sporen, Transitous-trein naar Weener");
+  // de echte vervoerder: niet elke Nederlandse trein is van NS
+  const nm = await A.evaluate(() => ["NS", "Blauwnet A", "Blauwnet K", "RRReis Keolis Sprinter", "RRReis A", "R-net Qb", "R-net NS Sprinter", "Arriva Stoptrein", "Deutsche Bahn Sneltrein", "DB", "Eurobahn Stoptrein", "EUROSTAR", "ICE", "NS Int", "VIAS", "Sprinter", "GoVolta", ""].map(HS.opNaam).join("|"));
+  ok(nm === "NS|Arriva|Keolis|Keolis|Arriva|Qbuzz|NS|Arriva|DB|DB|Eurobahn|Eurostar|NS International|NS International|VIAS||GoVolta|", "namen van NS worden de echte vervoerder: " + nm);
+  const zet = async (x) => (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify(Object.assign({ token: ADM, d: DAY, pid: "HS-102" }, x)) }), env, wctx)).json();
+  await zet({ op: "save", rev: v.rev, items: [{ k: "ns", nr: "35743", c: "ST", op: "NS", a: "NS:ZL", an: "Zwolle", b: "NS:GN", bn: "Groningen", t0: Date.parse(T(8, 0)), t1: Date.parse(T(9, 0)) }] });
+  await A.evaluate(() => HSPlanning.load()); await A.waitForTimeout(600); await A.evaluate((d) => HSPlanning.edit("HS-102", d), DAY);
+  await A.waitForFunction(() => /Keolis/.test((document.querySelector("#pld ol.pli") || {}).innerText || ""), null, { timeout: 6000 }).catch(() => {});
+  ok(/35743\s*Keolis/.test(await A.locator("#pld ol.pli").innerText()), "oude rit die ten onrechte NS kreeg: vervoerder verbeterd bij het openen");
+  await A.click('#pld [data-k="tx"]'); await A.fill("#pltx", "Zwolle - Assen | 13:52 - 14:50"); await A.click("#pld [data-txgo]"); await A.waitForSelector("#pld [data-txadd]", { timeout: 8000 });
+  ok(/Stoptrein 36141 · Arriva/.test(await A.locator("#pld .pltxr").first().innerText()), "Uit tekst: Arriva in plaats van NS"); await A.click("#pld [data-txadd]"); await A.waitForTimeout(200);
+  const ar = A.locator("#pld ol.pli li.nsr", { hasText: "36141" }); ok((await ar.locator(".plns").innerText()) === "Arriva", "in de dienst staat Arriva");
+  if (process.env.SHOTS) await A.locator("#pld .plsec").nth(2).screenshot({ path: "/tmp/vervoerder.png" });
   ok(!errs.length, "geen fouten" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close(); srv.close(); console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

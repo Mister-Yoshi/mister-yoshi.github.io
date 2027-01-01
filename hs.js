@@ -32,7 +32,7 @@
     draw(); return w;
   }
   function setLang(c) { ls("hsstart4", c === "de" ? { nl: true, fr: false, de: true } : c === "fr" ? { nl: false, fr: true } : { nl: true, fr: false }); location.reload(); }
-  if (DE && !document.documentElement.hasAttribute("data-hsnotr")) { try { document.write('<script src="hs-de.js?v=20270101e"><\/script>'); } catch (e) {} }
+  if (DE && !document.documentElement.hasAttribute("data-hsnotr")) { try { document.write('<script src="hs-de.js?v=20270101f"><\/script>'); } catch (e) {} }
   /* ---- Duits: tekst en attributen vertalen, ook alles wat later verschijnt ---- */
   function deOne(v) {
     var D = w.HSDE; if (!D || v == null) return v; var k = String(v).trim(); if (!k) return v;
@@ -92,7 +92,14 @@
   function logo(h) {
     return '<svg viewBox="0 0 48 30" height="' + (h || 30) + '" aria-hidden="true"><path d="M10 2h12L14 28H2z" fill="#ff4136"/><path d="M24 2h12l-8 26H16z" fill="#4d7cff"/><path d="M38 2h8l-8 26h-8z" fill="#a5a8ab"/></svg>';
   }
-  w.HS = { T: T, esc: esc, ls: ls, lang: lang, logo: logo, langCode: langCode, setLang: setLang, nfLang: nfLang, nfSeg: nfSeg, de: deOne, deNode: deNode, deFree: deFree, isDE: function () { return DE; } };
+  /* de echte vervoerder van een trein, uit de naam die NS, Transitous of treinposities geeft. NS plakt het merk van de provincie ervoor:
+     "Blauwnet A" of "Blauwnet Arriva Stoptrein" = Arriva, "RRReis K" = Keolis, "R-net Qb" = Qbuzz. Onbekend = de naam zelf; leeg blijft leeg. */
+  function opNaam(x) {
+    var s = String(x || "").replace(/\s+/g, " ").trim().replace(/\s*\b(stoptrein|sneltrein|sprinter|intercity direct|intercity|nachttrein)$/i, "").trim(), m = s.match(/^(?:Blauwnet|RRReis|R-net)\s+(.+)$/i); if (m) s = m[1];
+    return /^(a|arr|arriva)\b/i.test(s) ? "Arriva" : /^(k|keolis|syntus)\b/i.test(s) ? "Keolis" : /^(q|qb|qbuzz)\b/i.test(s) ? "Qbuzz" : /^(ns int|ice$|ecd?$|eurocity)/i.test(s) ? "NS International" : /^(ns\b|nederlandse spoorwegen)/i.test(s) ? "NS"
+      : /^(eurostar|eur$|thalys)/i.test(s) ? "Eurostar" : /^(db\b|deutsche bahn)/i.test(s) ? "DB" : /^(nmbs|sncb)/i.test(s) ? "NMBS" : /^vias\b/i.test(s) ? "VIAS" : /^eurobahn/i.test(s) ? "Eurobahn" : /^(bea$|bentheimer)/i.test(s) ? "Bentheimer Eisenbahn" : s.slice(0, 26);
+  }
+  w.HS = { T: T, esc: esc, ls: ls, lang: lang, logo: logo, langCode: langCode, setLang: setLang, nfLang: nfLang, nfSeg: nfSeg, de: deOne, deNode: deNode, deFree: deFree, isDE: function () { return DE; }, opNaam: opNaam };
   if (!w.T) w.T = T;
   if (!w.esc) w.esc = esc;
   if (!w.ls) w.ls = ls;

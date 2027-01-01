@@ -127,7 +127,7 @@
   /* bt = bus, tram, metro of veer (echte OV, altijd passagieren) */
   const BTL = { bus: ["Bus", "Bus"], tram: ["Tram", "Tram"], metro: ["Metro", "Métro"], veer: ["Veer", "Bateau"] };
   const btL = (i) => (BTL[i.bt] || BTL.bus)[lang === "fr" ? 1 : 0];
-  const opTag = (i) => { const o = String(i.op || "").trim(); return /^NS\b/.test(o) ? "NS" : o.split(/\s+/)[0] || (i.bt ? btL(i) : "NS"); };
+  const opTag = (i) => HS.opNaam(i.op) || (i.bt ? btL(i) : "NS");
   const ritLab = (i) => i.bt ? btL(i) + " " + i.nr : i.nr;
   function begOf(v) { return hasPend(v) && "beg" in v.pend ? v.pend.beg : v.beg; }
   function endOf(v) { return hasPend(v) && "end" in v.pend ? v.pend.end : v.end; }

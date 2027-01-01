@@ -1280,7 +1280,7 @@ async function handle(req, env, ctx) {
         legs: (t.legs || []).map((l) => ({
           o: pt(l.origin), d: pt(l.destination), dir: l.direction, x: !!l.cancelled,
           walk: l.travelType === "WALK",
-          p: l.product ? { c: l.product.categoryCode, n: l.product.displayName || l.product.shortCategoryName || "", nr: l.product.number } : null,
+          p: l.product ? { c: l.product.categoryCode, n: l.product.displayName || l.product.shortCategoryName || "", nr: l.product.number, op: l.product.operatorName || "" } : null,
           m: (l.messages || []).map((m) => m.text || m.message).filter(Boolean)[0] || "",
         })),
       }));

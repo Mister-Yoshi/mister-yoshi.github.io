@@ -96,7 +96,7 @@
     var x = items(v), m = 64 * K, y = head(v, nsOnly, 150 * K) + 10 * K, rows = [], tall = Ht > Wd * 1.4;
     if (x.B) rows.push({ t: x.B.t, w: P3("Aanmelden", "Prise de service", "Dienstbeginn") + " · " + (PL() === "fr" ? x.B.anf || x.B.an : x.B.an), c: "#1fd38a" });
     x.I.forEach(function (i) {
-      if (isRide(i)) rows.push({ t: i.t0, t1: i.t1, i: i, w: nmA(i) + " → " + nmB(i), s: [isNsI(i) ? (i.op && !/^NS/.test(i.op) ? i.op : "NS") : "", i.k === "ps" || i.pg ? P3("meerijden", "en voyageur", "Mitfahrt") : "", i.sp ? (i.bt ? P3("perron ", "quai ", "Steig ") : P3("spoor ", "voie ", "Gleis ")) + i.sp : ""].filter(Boolean).join(" · "), c: i.bt ? col(i)[0] : isNsI(i) ? "#ffc917" : i.k === "ps" ? "#9b6bff" : "#4d7cff" });
+      if (isRide(i)) rows.push({ t: i.t0, t1: i.t1, i: i, w: nmA(i) + " → " + nmB(i), s: [isNsI(i) ? (HS.opNaam(i.op) || "NS") : "", i.k === "ps" || i.pg ? P3("meerijden", "en voyageur", "Mitfahrt") : "", i.sp ? (i.bt ? P3("perron ", "quai ", "Steig ") : P3("spoor ", "voie ", "Gleis ")) + i.sp : ""].filter(Boolean).join(" · "), c: i.bt ? col(i)[0] : isNsI(i) ? "#ffc917" : i.k === "ps" ? "#9b6bff" : "#4d7cff" });
       else rows.push({ t: i.t0, w: (i.k === "pz" ? P3("Pauze", "Pause", "Pause") : P3("Reserve", "Réserve", "Reserve")) + (nmA(i) ? " · " + nmA(i) : "") + (i.k === "pz" ? " · " + Math.round((i.t1 - i.t0) / 6e4) + " min" : ""), c: "#ffc917", pz: 1 });
     });
     if (x.E) rows.push({ t: x.E.t, w: P3("Uit dienst", "Fin de service", "Dienstende") + " · " + (PL() === "fr" ? x.E.anf || x.E.an : x.E.an), c: "#1fd38a" });
