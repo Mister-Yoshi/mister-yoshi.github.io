@@ -1182,10 +1182,10 @@ async function handle(req, env, ctx) {
       return out({ disruptions: list }, 200, 60);
     }
 
-    // Grensstations (?border=1), 60 s in de cache. Rotterdam C. en Breda: alleen NS International; Arnhem C.: NS International en VIAS; Hengelo: alle internationale treinen (IC Berlijn, eurobahn, GoVolta);
+    // Grensstations (?border=1), 60 s in de cache. Rotterdam C. en Breda: alleen NS International; Arnhem C.: NS International en VIAS; Venlo: RE13; Hengelo: alle internationale treinen (IC Berlijn, eurobahn, GoVolta);
     // de andere grensstations: alle treinen naar of uit het buitenland.
     if (q.has("border")) {
-      const ck = new Request("https://hs-cache.local/border-v5");
+      const ck = new Request("https://hs-cache.local/border-v6");
       const cache = /** @type {any} */ (caches).default;
       const hit = await cache.match(ck);
       if (hit) return new Response(hit.body, { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "max-age=30" } });
@@ -1208,7 +1208,7 @@ async function handle(req, env, ctx) {
         await cache.put(sk, new Response(JSON.stringify(land), { headers: { "Cache-Control": "max-age=86400" } }));
       }
       const L = (n) => land.names[String(n || "").toLowerCase()] || "";
-      const BORDER = ["Rotterdam Centraal", "Breda", "Roosendaal", "Eygelshoven Markt", "Eijsden", "Coevorden", "Bad Nieuweschans", "Hengelo", "Arnhem Centraal"];
+      const BORDER = ["Rotterdam Centraal", "Breda", "Roosendaal", "Eygelshoven Markt", "Eijsden", "Coevorden", "Bad Nieuweschans", "Hengelo", "Arnhem Centraal", "Venlo"];
       // Alleen NS International: vervoerder "NS Int(ernational)", of ICE / Eurostar (verkocht door NS International). Geen ICD, Arriva, NMBS, VIAS enz.
       const NSI = (p) => /NS\s*Int/i.test(p.operatorName || "") || /^(ICE|EST|EUR|THA)$/i.test(p.categoryCode || "");
       const ONLY_NSI = { "rotterdam centraal": 1, "breda": 1 };
@@ -1232,14 +1232,16 @@ async function handle(req, env, ctx) {
           const intl = abroad(end) || via.some(abroad) || FAST.test(p.categoryCode || "");
           // Hengelo: alle treinen over de grens (IC Berlijn heet bij NS gewoon "IC", eurobahn naar Bielefeld), plus NS International en GoVolta
           if (key === "hengelo") return intl || NSI(p) || GV(p) || /eurobahn|^db\b|deutsche bahn/i.test(p.operatorName || "");
+          // Venlo: de RE13 naar Mönchengladbach en Hamm (NS noemt de vervoerder DB of eurobahn), ook als NS het eindpunt niet kent
+          if (key === "venlo") return intl || /^RE\s*13$/i.test(p.lineNumber || "") || /eurobahn|^db\b|deutsche bahn/i.test(p.operatorName || "");
           if (key === "arnhem centraal") return NSI(p) || (/vias/i.test(p.operatorName || "") && intl);
           return intl;
         };
         ((d && d.payload && d.payload.departures) || []).forEach((x) => {
-          if (keep(x, x.direction) && o.dep.length < 3) o.dep.push({ t: x.plannedDateTime, at: x.actualDateTime, to: x.direction, l: L(x.direction), tr: x.actualTrack || x.plannedTrack || "", ch: !!(x.plannedTrack && x.actualTrack && x.plannedTrack !== x.actualTrack), cat: prod(x).categoryCode || "", nr: prod(x).number || "", op: prod(x).operatorName || "", cx: !!x.cancelled });
+          if (keep(x, x.direction) && o.dep.length < 3) o.dep.push({ t: x.plannedDateTime, at: x.actualDateTime, to: x.direction, l: L(x.direction), tr: x.actualTrack || x.plannedTrack || "", ch: !!(x.plannedTrack && x.actualTrack && x.plannedTrack !== x.actualTrack), cat: prod(x).categoryCode || "", nr: prod(x).number || "", ln: prod(x).lineNumber || "", cl: prod(x).longCategoryName || "", op: prod(x).operatorName || "", cx: !!x.cancelled });
         });
         ((a && a.payload && a.payload.arrivals) || []).forEach((x) => {
-          if (keep(x, x.origin) && o.arr.length < 2) o.arr.push({ t: x.plannedDateTime, at: x.actualDateTime, from: x.origin, l: L(x.origin), tr: x.actualTrack || x.plannedTrack || "", cat: prod(x).categoryCode || "", nr: prod(x).number || "", op: prod(x).operatorName || "", cx: !!x.cancelled });
+          if (keep(x, x.origin) && o.arr.length < 2) o.arr.push({ t: x.plannedDateTime, at: x.actualDateTime, from: x.origin, l: L(x.origin), tr: x.actualTrack || x.plannedTrack || "", cat: prod(x).categoryCode || "", nr: prod(x).number || "", ln: prod(x).lineNumber || "", cl: prod(x).longCategoryName || "", op: prod(x).operatorName || "", cx: !!x.cancelled });
         });
         return o;
       }));

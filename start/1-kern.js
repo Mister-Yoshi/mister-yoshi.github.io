@@ -55,17 +55,17 @@ var VST={c:"ASN",n:"Assen"},vstMsg="";try{var _v=JSON.parse(localStorage.getItem
 var bdata=null,bErr=false,CTRY={D:"DE",B:"BE",F:"FR",GB:"GB",CH:"CH",A:"AT",L:"LU"};
 function bdUp(){if(!$("p-grens").classList.contains("on")&&bdata&&Date.now()-bdata.t<5*6e4)return;fetch(TRAIN_API+"?border=1").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){bdata=j;bErr=false;bdDraw()}).catch(function(){bErr=true;bdDraw()})}
 var BDG=[{k:"nsi",nl:"NS International",fr:"NS International",snl:"ICE, Eurostar en EuroCity (Arnhem ook VIAS; Hengelo alle treinen over de grens: IC Berlijn, eurobahn en GoVolta)",sfr:"ICE, Eurostar et EuroCity (Arnhem aussi VIAS ; Hengelo tous les trains transfrontaliers : IC Berlin, eurobahn et GoVolta)",s:["Rotterdam Centraal","Breda","Hengelo","Arnhem Centraal"]},
- {k:"reg",nl:"Regionaal over de grens",fr:"Régional transfrontalier",snl:"Stoptreinen naar België en Duitsland",sfr:"Trains régionaux vers la Belgique et l’Allemagne",s:[]}];
-var BDC={"Rotterdam Centraal":"BE FR GB","Breda":"BE","Roosendaal":"BE","Eygelshoven Markt":"DE","Eijsden":"BE","Coevorden":"DE","Bad Nieuweschans":"DE","Hengelo":"DE","Arnhem Centraal":"DE"};
+ {k:"reg",nl:"Regionaal over de grens",fr:"Régional transfrontalier",snl:"Regionale treinen naar België en Duitsland",sfr:"Trains régionaux vers la Belgique et l’Allemagne",s:[]}];
+var BDC={"Rotterdam Centraal":"BE FR GB","Breda":"BE","Roosendaal":"BE","Eygelshoven Markt":"DE","Eijsden":"BE","Coevorden":"DE","Bad Nieuweschans":"DE","Hengelo":"DE","Arnhem Centraal":"DE","Venlo":"DE"};
 var BCAT={EST:"Eurostar",ECC:"EuroCity",ECD:"EuroCity Direct",ICE:"ICE",ST:"Stoptrein",S:"Stoptrein",SPR:"Sprinter",IC:"Intercity",GV:"GoVolta"};
 function bdOp(o){return /^ns\s*int/i.test(o||"")?"NS International":(o||"")}
 function bdDraw(){var el=$("bdl");if(!el)return;if($("bdt"))$("bdt").innerHTML=bdata?T("Bijgewerkt "+hm(bdata.t),"Mis à jour "+hm(bdata.t)):"";if(!bdata){el.innerHTML='<p class="bdm">'+(bErr?T("Geen live data","Pas de données en direct"):T("Laden…","Chargement…"))+'</p>';return}
  var now=Date.now(),live=function(x){return new Date(x.at||x.t).getTime()>now-3e4};
- function row(x,ar,nsi){var dl=x.at?Math.max(0,Math.round((new Date(x.at)-new Date(x.t))/6e4)):0,c=CTRY[x.l]||x.l||"",nm=ar?x.from:x.to,cat=BCAT[x.cat]||x.cat||"",op=bdOp(x.op);
+ function row(x,ar,nsi){var dl=x.at?Math.max(0,Math.round((new Date(x.at)-new Date(x.t))/6e4)):0,c=CTRY[x.l]||x.l||"",nm=ar?x.from:x.to,cat=x.cat==="S"&&/sneltrein/i.test(x.cl||"")?(L.fr&&!L.nl?"Train express":"Sneltrein"):BCAT[x.cat]||x.cat||"",ln=!nsi&&x.ln?String(x.ln):"",op=bdOp(x.op);
   var pl=x.tr?'<span class="bpl'+(x.ch?" ch":"")+'" title="'+(x.ch?(L.fr&&!L.nl?"Voie modifiée":"Gewijzigd spoor"):(L.fr&&!L.nl?"Voie":"Spoor"))+'">'+esc(x.tr)+'</span>':'<span class="bpl no">–</span>';
   return '<div class="bdi'+(ar?" ar":"")+(x.cx?" cx":"")+'"><span class="t">'+hm(x.t)+(dl&&!x.cx?'<s>+'+dl+'</s>':"")+'</span>'+
   '<span class="d"><b>'+(ar?T("uit ","de "):"")+esc(String(nm||""))+(c&&c!=="NL"?'<span class="bcc c">'+esc(c)+'</span>':"")+'</b>'+
-  '<small>'+esc((cat+" "+(x.nr||"")).trim())+(op&&!/^ns$/i.test(op)&&!(nsi&&op==="NS International")?" · "+esc(op):"")+(x.cx?' · <span class="x">'+T("vervalt","supprimé")+'</span>':"")+'</small></span>'+pl+'</div>'}
+  '<small>'+(ln?'<span class="bln">'+esc(ln)+'</span> ':"")+esc((cat+" "+(x.nr||"")).trim())+(op&&!/^ns$/i.test(op)&&!(nsi&&op==="NS International")?" · "+esc(op):"")+(x.cx?' · <span class="x">'+T("vervalt","supprimé")+'</span>':"")+'</small></span>'+pl+'</div>'}
  function card(s,gi){var nsi=gi==="nsi";var d=s.dep.filter(live).slice(0,3),a=s.arr.filter(live).slice(0,2),ops={};
   d.concat(a).forEach(function(x){var o=bdOp(x.op);if(o&&!/^ns$/i.test(o))ops[o]=1});
   var h='<div class="bsh"><b>'+esc(s.n)+'</b>'+(BDC[s.n]||"").split(" ").filter(Boolean).map(function(c){return '<span class="bcc">'+c+'</span>'}).join("")+Object.keys(ops).map(function(o){return '<span class="bop">'+esc(o)+'</span>'}).join("")+'</div>';

@@ -52,7 +52,7 @@ function worker(u) {
   if (q.has("bushalte")) return { stops: [] };
   if (q.has("bus")) return { deps: [] };
   if (q.has("disruptions")) return { disruptions: [] };
-  if (q.has("border")) return { stations: [] };
+  if (q.has("border")) return { t: Date.now(), stations: [{ n: "Venlo", c: "VL", dep: [{ t: iso(20), at: iso(20), to: "Hamm (Westf.)", l: "D", tr: "1a", cat: "S", nr: "20075", ln: "RE13", cl: "Sneltrein", op: "DB" }], arr: [] }] };
   return DEP;
 }
 
@@ -112,6 +112,8 @@ const server = http.createServer((req, res) => {
   {
     const { pg, errs, ctx } = await page({ ls: { hs_mtr: JSON.stringify([{ a: "ASN", an: "Assen", b: "GN", bn: "Groningen" }]) } });
     await check("Start laadt zonder JavaScript-fouten", async () => ok(!errs.length, errs.join(" | ")));
+    await check("Grensstations: Venlo met de RE13 bij Regionaal", async () => { await pg.evaluate(() => { location.hash = "#grens"; go("grens"); }); await pg.waitForSelector("#bdl .bdg.reg .bds"); const t = await pg.$eval("#bdl .bdg.reg", (e) => e.textContent);
+      ok(/Venlo/.test(t) && /RE13 Sneltrein 20075/.test(t) && /Hamm/.test(t), t.slice(0, 200)); if (process.env.SHOT) await (await pg.$("#p-grens")).screenshot({ path: process.env.SHOT }); await pg.evaluate(() => go("home")); });
     await check("Start: vertrek uit Assen toont 3 treinen", async () => ok((await pg.$$("#sdep .sdr")).length === 3, "aantal rijen: " + (await pg.$$("#sdep .sdr")).length));
     await check("Start: HS-net vandaag en volgende HS-trein gevuld", async () => {
       const a = await pg.textContent("#shs"), b = await pg.textContent("#shn");

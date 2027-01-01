@@ -4,6 +4,7 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  "Sneltrein": "Regionalexpress",
   /* HS Social, onderwerp Uitval (hs-uitvalkaart.js) */
   "Welke treinen rijden niet, met reden": "Welche Züge ausfallen, mit Grund", "Oorzaak": "Ursache", "Alles samen": "Alles zusammen", "Reden van uitval": "Grund des Ausfalls", "Geen reden noemen": "Keinen Grund nennen", "Alleen treinen die helemaal niet rijden": "Nur Züge, die ganz ausfallen", "Ook treinen die een deel rijden": "Auch Züge, die nur teilweise fahren", "Treinsoort": "Zugart", "Alleen treinen die nog moeten komen": "Nur Züge, die noch kommen", "De hele dag": "Den ganzen Tag", "Alle treinnummers": "Alle Zugnummern", "Aantal per lijn": "Anzahl pro Linie", "bijv. Te weinig treinen": "z. B. Fahrzeugmangel", "Automatisch: geen reden bekend": "Automatisch: kein Grund bekannt", "Er vallen deze dag geen treinen uit. Bij een dag met ❌ staat er iets in de planning.": "An diesem Tag fallen keine Züge aus. Bei einem Tag mit ❌ steht etwas in der Planung.", "Niet alle treinen passen op één plaatje. Sla ze één voor één op, samen zijn ze een carrousel. Een ander formaat kan een ander aantal plaatjes geven.": "Nicht alle Züge passen auf ein Bild. Speichern Sie die Bilder einzeln, zusammen ergeben sie ein Karussell. Ein anderes Format kann eine andere Anzahl Bilder ergeben.",
   /* HS 3D-rit (hs_rit3d.html) */
