@@ -17,7 +17,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   const mk = async (vp) => {
     const ctx = await browser.newContext({ viewport: vp || { width: 1600, height: 900 }, timezoneId: "Europe/Amsterdam" }); await ctx.clock.install({ time: NOON });
     await ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url();
-      if (/workers\.dev/.test(u)) { let b = { ok: true }; const q = new URL(u).searchParams; if (q.get("station")) { NSN = q.get("n"); b = { payload: { departures: Array.from({ length: +NSN }, (_, i) => { const t = new Date(T0 + (i + 1) * 3e5).toISOString(), w = i % 2; return { direction: w ? "Emmen" : "Groningen", plannedDateTime: t, actualDateTime: t, plannedTrack: w ? "16" : "3", product: { number: String(500 + i), categoryCode: w ? "ST" : "IC", shortCategoryName: w ? "Blauwnet A Stoptrein" : "NS Intercity", operatorName: w ? "Blauwnet A" : "NS" }, routeStations: w ? [] : [{ mediumName: "Meppel" }, { mediumName: "Assen" }], messages: [] }; }) } }; } else if (/hsnet/.test(u)) b = { ok: true, net: NET }; else if (/hsstatus/.test(u)) b = { ok: true, status: STAT };
+      if (/workers\.dev/.test(u)) { let b = { ok: true }; const q = new URL(u).searchParams; if (q.has("stations")) b = { stations: [{ c: "VDM", n: "Veendam", l: "NL" }] }; else if (q.get("station")) { NSN = q.get("n"); b = { payload: { departures: Array.from({ length: +NSN }, (_, i) => { const t = new Date(T0 + (i + 1) * 3e5).toISOString(), w = i % 2; return { direction: w ? "Emmen" : "Groningen", plannedDateTime: t, actualDateTime: t, plannedTrack: w ? "16" : "3", product: { number: String(500 + i), categoryCode: w ? "ST" : "IC", shortCategoryName: w ? "Blauwnet A Stoptrein" : "NS Intercity", operatorName: w ? "Blauwnet A" : "NS" }, routeStations: w ? [] : [{ mediumName: "Meppel" }, { mediumName: "Assen" }], messages: [] }; }) } }; } else if (/hsnet/.test(u)) b = { ok: true, net: NET }; else if (/hsstatus/.test(u)) b = { ok: true, status: STAT };
         return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) }); }
       return r.fulfill({ status: 200, contentType: "text/plain", body: "" }); });
     const p = await ctx.newPage(); p.errs = []; p.on("pageerror", (e) => p.errs.push(e.message)); return p; };
@@ -70,6 +70,9 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   ok(m.rows[0].k === "IC" && m.rows[1].k === "ST" && m.rows[0].via === "VIA MEPPEL, ASSEN", "NS: soort IC/ST in plaats van NS/BLAUW, met via (" + m.rows[0].k + ", " + m.rows[1].k + ", " + m.rows[0].via + ")");
   if (process.env.SHOT) await p.screenshot({ path: "/tmp/halbord-ns.png" });
   ok(!p.errs.length, "NS: geen fouten " + p.errs.join(" | ")); await p.context().close();
+  /* 5d. alleen de stationscode in de link: toch de volledige naam, op elk bord */
+  for (const [md, sel] of [["ov", "#stn"], ["hb", null], ["pq&t=5", "#pq"], ["in", "#in"]]) { p = await mk(); await p.goto(base + "hs_reisinformatie.html?s=VDM&m=" + md + "&l=nl"); await p.waitForTimeout(2200);
+    const t = sel ? await p.innerText(sel) : (await MO(p)).name; ok(/Veendam/i.test(t) && !/VDM/.test(t) && /^Veendam/.test(await p.title()), "alleen code VDM: Veendam op bord " + md); await p.context().close(); }
   /* 6. telefoon: past */
   p = await mk({ width: 390, height: 844 }); await p.goto(base + U + "nl"); await p.waitForSelector("#hb canvas"); await p.waitForTimeout(1500);
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "telefoon: past in de breedte"); await p.context().close();
