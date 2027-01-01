@@ -1959,7 +1959,7 @@ var UV={d:0,R:null,k:"",c:"",p:"",q:"",st:null,ok:0,at:0,o:0,m:200};
 function uvDay(t){var d=new Date(t||Date.now());d.setHours(0,0,0,0);return d.getTime()}
 function uvAdd(t,n){var d=new Date(t);d.setDate(d.getDate()+n);return uvDay(d.getTime())}
 function uvCat(l){var c=HS.net.catTx(l.cat,L.fr&&!L.nl);return c==="SPR"?"S":c||TX("Trein","Train")}
-function uvLb(l,nr){return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(uvCat(l)+" "+(nr||l.nr||""))+'</span>'}
+function uvLb(l,nr){if(l.cat==="S")return '<span class="lb slg" style="background:'+esc(l.col||"#00a3a6")+'"><i>S</i>'+esc(nr||l.nr||"")+'</span>';return '<span class="lb" style="background:'+esc(l.col||"#4d7cff")+'">'+esc(uvCat(l)+" "+(nr||l.nr||""))+'</span>'}
 function uvHm(t){var d=new Date(t);return pad2(d.getHours())+(L.fr&&!L.nl?"h":":")+pad2(d.getMinutes())}
 function uvNm(id){return nm(stById(id))||HS.net.name(HS.net.st(id),L.fr&&!L.nl)||"?"}
 function uvMat(l){var t=(HS.net.TYPES||{})[l.mt];return t?t.n:l.mat||""}
