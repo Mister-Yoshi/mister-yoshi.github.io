@@ -3204,6 +3204,7 @@ const RS_PT = {
   fb: [["Geen reactie van de bijsturing", "Volg je oorspronkelijke dienst{nx}."], ["Pas de réponse de la régulation", "Suis ton service d’origine{nx}."], ["Keine Antwort der Disposition", "Folge deinem ursprünglichen Dienst{nx}."]],
   vrij: [["{vsoort}", "{dag}: {vtx}{vx}"], ["{vsoort}", "{dag} : {vtx}{vx}"], ["{vsoort}", "{dag}: {vtx}{vx}"]],
   vrijr: [["{vsoort}", "{vtx} van {van2} tot en met {tot2}.{vx}"], ["{vsoort}", "{vtx} du {van2} au {tot2}.{vx}"], ["{vsoort}", "{vtx} vom {van2} bis {tot2}.{vx}"]],
+  kvnee: [["Koppelen niet goedgekeurd", "De bijsturing heeft je aanvraag om gekoppeld te worden afgewezen."], ["Association refusée", "La régulation a refusé ta demande d’association à un collègue."], ["Kopplung abgelehnt", "Die Disposition hat deine Anfrage zur Kopplung abgelehnt."]],
   haaknee: [["Aanhaken niet goedgekeurd", "De bijsturing heeft je aanvraag om aan te haken afgewezen."], ["Rejoindre : refusé", "La régulation a refusé ta demande pour rejoindre un collègue."], ["Einsteigen abgelehnt", "Die Disposition hat deine Anfrage zum Einsteigen abgelehnt."]],
   test: [["Meldingen over je dienst staan aan", "Je krijgt hier een seintje als je dienst verandert."], ["Notifications de service activées", "Tu recevras un signal ici si ton service change."], ["Dienst-Benachrichtigungen sind an", "Du bekommst hier ein Signal, wenn sich dein Dienst ändert."]],
 };
@@ -3238,7 +3239,7 @@ async function rsPush(env, ctx, kind, v) {
     if (!env.HS_KV || !v || !v.pid) return 0;
     const L = ((await kern(env, { op: "get", k: "rspush" })).v || {})[v.pid] || []; if (!L.length) return 0;
     const key = await vapidKeys(env.HS_KV), gone = []; let sent = 0;
-    await Promise.all(L.map(async (s) => { try { const r = await pushOne(key, s, JSON.stringify({ ...rsPtx(kind, v, s.lang), tag: "hs-dienst-" + v.d, url: "hs_in_dienst.html#dienst" }));
+    await Promise.all(L.map(async (s) => { try { const r = await pushOne(key, s, JSON.stringify({ ...rsPtx(kind, v, s.lang), tag: "hs-dienst-" + v.d, url: kind === "kvnee" ? "hs_diensten.html#bijsturing" : "hs_in_dienst.html#dienst" }));
       if (r === 404 || r === 410) gone.push(s.endpoint); else if (r >= 200 && r < 300) sent++; } catch (e) { /* volgende */ } }));
     if (gone.length) { const P = (await kern(env, { op: "get", k: "rspush" })).v || {}, R = (P[v.pid] || []).filter((x) => !gone.includes(x.endpoint)); await kern(env, { op: "mset", k: "rspush", key: v.pid, val: R.length ? R : null }); }
     return sent;
@@ -3263,7 +3264,7 @@ async function rsTick(env) {
 }
 /* Koppelingen per dag in HsKern "rskop": { "YYYY-MM-DD": [{ id, p: [pid…], src: "plan"|"code"|"ploeg", t, by }] }. Een collega zit per dag in ten hoogste één groep.
    Ploegen in "hsploeg": { id: { nm, leden: [pid…], t } }. Codes (zelf koppelen) in "rskcode": { code: { pid, d, exp } } (5 minuten, één keer). */
-const KOP_SRC = ["plan", "code", "ploeg"];
+const KOP_SRC = ["plan", "code", "ploeg", "vraag"];
 function kopKort(nm) { const w = String(nm || "").trim().split(/\s+/).filter(Boolean); return w.length > 1 ? w[0] + " " + w[w.length - 1].charAt(0).toUpperCase() + "." : w[0] || ""; }
 async function kopAll(env) { return (await kern(env, { op: "get", k: "rskop" })).v || {}; }
 async function kopDay(env, d) { return ((await kopAll(env))[d] || []).map((g) => ({ id: g.id, p: g.p, src: g.src, t: g.t })); }
@@ -3389,6 +3390,50 @@ async function kopOp(env, ctx, me, adm, b, X) {
     const G = kopMerge((await kopAll(env))[today] || [], [q.bron, pid], "code", by, now); await kopSave(env, today, G, today);
     await audit(env, { pid: me.pid || "", a: "haak.ok", wie: pid, bron: q.bron });
     return [{ ok: true, st: "ok", dienst: r.val }];
+  }
+  /* E: dienst "Bijsturing" (HS-Diensten): de bijsturing vragen je aan een collega te koppelen, vandaag of de komende 6 dagen (HsKern "rskv", key dag|pid).
+     Heb je die dag zelf dienst: alleen koppelen. Geen dienst: aanhaken vanaf een rit van de collega. */
+  if (op === "kv" || op === "kvweg") {
+    if (!self || !dienstFn(self)) return [{ ok: false, error: "rol" }, 403];
+    const Q = (await kern(env, { op: "get", k: "rskv" })).v || {}, d = RS_DAY.test(b.d || "") ? b.d : "";
+    if (op === "kvweg") { const q = Q[d + "|" + self]; if (!q || q.st !== "open") return [{ ok: false, error: "al" }, 409]; await kern(env, { op: "mmerge", k: "rskv", val: { [d + "|" + self]: null } }); return [{ ok: true }]; }
+    const A = await all(), K = await kopAll(env), heeft = (v) => !!v && !v.vrij && (v.items || []).length > 0, span = (v) => ({ t0: v.beg ? v.beg.t : v.items[0].t0, t1: v.end ? v.end.t : v.items[v.items.length - 1].t1 });
+    const dag = (x) => { const eig = A[x + "|" + self], g = (K[x] || []).find((y) => y.p.includes(self)), col = [];
+      for (const y of Object.keys(P)) { if (y === self || !dienstFn(y)) continue; const v = A[x + "|" + y]; if (!heeft(v)) continue; const s = span(v); if (x === today && s.t1 < now) continue;
+        const L = v.items[v.items.length - 1], ritten = haakRitten(v, x, today, now).map((o) => ({ van: o.k, t0: o.i.t0, nr: o.i.nr || "", c: o.i.c || "", an: o.i.an || "", anf: o.i.anf || o.i.an || "", bn: o.i.bn || "", bnf: o.i.bnf || o.i.bn || "" }));
+        col.push({ pid: y, nm: kopKort(P[y].nm) || y, fn: P[y].fn, ...s, an: v.beg ? v.beg.an : v.items[0].an || "", bn: v.end ? v.end.an : L.bn || L.an || "", kop: !!g && g.p.includes(y), ritten }); }
+      col.sort((m, n) => m.t0 - n.t0); return { d: x, eigen: heeft(eig) ? span(eig) : null, vrij: (eig && eig.vrij) || "", col }; };
+    if (!b.met) { const V = []; for (let k = 0; k < 7; k++) V.push(dag(rsDay(k))); return [{ ok: true, self, today, now, dagen: V, vragen: Object.keys(Q).filter((k) => Q[k].pid === self && k.slice(0, 10) >= today).map((k) => Q[k]).sort((m, n) => (m.d < n.d ? -1 : 1)) }]; }
+    if (!d || d < today || d > rsDay(6)) return [{ ok: false, error: "dag" }, 400];
+    const D = dag(d), c = D.col.find((y) => y.pid === okPid(b.met)); if (D.vrij) return [{ ok: false, error: "vrij" }, 409]; if (!c) return [{ ok: false, error: "geendienst" }, 400]; if (c.kop && D.eigen) return [{ ok: false, error: "alkop" }, 409];
+    const r = D.eigen ? null : c.ritten.find((y) => y.van === Math.floor(+b.van)); if (!D.eigen && !r) return [{ ok: false, error: "van" }, 400];
+    const rl = await rlTake(env, "kv:" + self, { max: 20, ttl: 36e5 }); if (!rl.go) return [{ ok: false, error: "veel" }, 429];
+    const q = { d, pid: self, nm: P[self].nm || self, fn: P[self].fn || "", met: c.pid, mnm: c.nm, kind: r ? "haak" : "kop", ...(r ? { van: r.van, nr: r.nr, c: r.c, t0: r.t0, an: r.an, anf: r.anf } : {}), x: rsTxt(b.x, 140), t: now, st: "open" }, V = { [d + "|" + self]: q };
+    for (const k of Object.keys(Q)) if (k.slice(0, 10) < today) V[k] = null; // oude dagen opruimen
+    await kern(env, { op: "mmerge", k: "rskv", val: V });
+    await rsDM(env, ctx, "Koppelen gevraagd: " + q.nm, { d, pid: self }, ["Wil op " + rsDayTx(d) + " gekoppeld worden aan " + c.nm + (r ? " en aanhaken vanaf " + ((r.c ? r.c + " " : "") + r.nr).trim() + " om " + dcHM(r.t0) + " in " + r.an : "") + ".", q.x ? "“" + q.x + "”" : "", "Goedkeuren of afwijzen in HS-Diensten → Planning."], 0xffc917);
+    await audit(env, { pid: self, a: "kop.vraag", bron: c.pid, d });
+    return [{ ok: true, vraag: q }];
+  }
+  if (op === "kvok") { // bijsturing: koppelvraag goedkeuren of afwijzen (verkeersleiding alleen vandaag)
+    const d = RS_DAY.test(b.d || "") ? b.d : "", pid = okPid(b.pid), key = d + "|" + pid;
+    if (!adm && !(can(pm, "plbij") && d === today)) return [{ ok: false, error: "rol" }, 403];
+    const q = ((await kern(env, { op: "get", k: "rskv" })).v || {})[key]; if (!q || q.st !== "open" || d < today) return [{ ok: false, error: "al" }, 409];
+    const by = me.pid || "beheer", klaar = (st) => kern(env, { op: "mmerge", k: "rskv", val: { [key]: Object.assign({}, q, { st, rsp: now, by }) } });
+    if (!b.ok) { await klaar("nee"); rsPush(env, ctx, "kvnee", { d, pid }); await audit(env, { pid: me.pid || "", a: "kop.nee", wie: pid }); return [{ ok: true, st: "nee" }]; }
+    const A = await all(), src = A[d + "|" + q.met], cur = A[key], heb = !!cur && (cur.items || []).length > 0; let dienst = null;
+    if (cur && cur.vrij) return [{ ok: false, error: "heb" }, 409];
+    if (!src || src.vrij || !(src.items || []).length) return [{ ok: false, error: "voorbij" }, 409];
+    if (!heb) { // (nog) geen eigen dienst: aanhaken vanaf de gekozen rit
+      if (q.kind !== "haak" || !haakRitten(src, d, today, now).some((o) => o.k === q.van && (o.i.nr || "") === q.nr)) return [{ ok: false, error: "voorbij" }, 409];
+      const v = haakDienst(src, q.van, pid, P[pid] || { nm: q.nm, fn: q.fn }, by, d, today, now); rsLog(v, "plan", "aangehaakt bij " + q.mnm + (q.nr ? " vanaf " + q.nr : "") + " (aanvraag, goedgekeurd)");
+      const r = await kern(env, { op: "mcas", k: "hsrooster", key, rev: cur ? cur.rev || 0 : 0, val: v, prune: rsDay(-14) }); if (!r.ok) return [{ ok: false, error: "rev" }, 409];
+      dienst = r.val; rsPush(env, ctx, "plan", r.val); }
+    await klaar("ok");
+    const G = kopMerge((await kopAll(env))[d] || [], [q.met, pid], "vraag", by, now); await kopSave(env, d, G, today);
+    kopPush(env, ctx, "kop", src); kopPush(env, ctx, "kop", dienst || cur);
+    await audit(env, { pid: me.pid || "", a: "kop.ok", wie: pid, bron: q.met });
+    return [{ ok: true, st: "ok", kind: dienst ? "haak" : "kop" }];
   }
   /* C: ploegen (alleen beheerder) */
   if (!adm) return [{ ok: false, error: "rol" }, 403];
@@ -3540,7 +3585,7 @@ async function rooster(env, ctx, me, b) {
     return r;
   }
   /* ---------- collega's koppelen: in de planning (A), zelf met een code (B), ploegen (C) ---------- */
-  if (/^(kop|ontkop|kcode|kjoin|plg|plgsave|plgdel|plgplan|plghaak|haak|haakweg|haakok)$/.test(op)) return kopOp(env, ctx, me, adm, b, { all, today, now, okPid });
+  if (/^(kop|ontkop|kcode|kjoin|plg|plgsave|plgdel|plgplan|plghaak|haak|haakweg|haakok|kv|kvweg|kvok)$/.test(op)) return kopOp(env, ctx, me, adm, b, { all, today, now, okPid });
   const pm = adm ? null : await perms(env, me);
   if (!adm && !(op === "list" && can(pm, "plview")) && !((op === "save" || op === "keep") && can(pm, "plbij"))) return [{ ok: false, error: "rol" }, 403];
   if (op === "list") {
@@ -3548,7 +3593,8 @@ async function rooster(env, ctx, me, b) {
     const SD = d === today ? (await kern(env, { op: "get", k: "rsstand" })).v || {} : {};
     for (const k of Object.keys(A)) { const v = A[k]; if (v.d === d) list.push(SD[k] ? Object.assign({}, v, { stand: SD[k] }) : v); if (v.d === today && ((v.pend && v.pend.st !== "ok") || (v.req && v.req.st === "open"))) inbox.push(v); }
     const HQ = (await kern(env, { op: "get", k: "rshaak" })).v || {}, haak = Object.keys(HQ).filter((k) => k.slice(0, 10) === today && HQ[k] && HQ[k].st === "open").map((k) => HQ[k]);
-    return [{ ok: true, d, today, now, list, inbox, haak, kop: await kopDay(env, d) }];
+    const KQ = (await kern(env, { op: "get", k: "rskv" })).v || {}, kv = Object.keys(KQ).filter((k) => KQ[k] && KQ[k].st === "open" && (adm ? k.slice(0, 10) >= today : k.slice(0, 10) === today)).map((k) => KQ[k]).sort((m, n) => (m.d < n.d ? -1 : m.d > n.d ? 1 : m.t - n.t));
+    return [{ ok: true, d, today, now, list, inbox, haak, kv, kop: await kopDay(env, d) }];
   }
   if (op === "vrijreeks") { // vrij of verlof voor een reeks dagen (van–tot, max 31); bestaande diensten alleen met vervang
     if (!adm) return [{ ok: false, error: "rol" }, 403];
@@ -3691,7 +3737,7 @@ function jaarTel(v, y) {
     if (e.a < a1 && z > a0) { if (e.a >= a0) n[e.ty]++; if (e.ty !== "werkzaamheden") ms += Math.max(0, Math.min(z, a1) - Math.max(e.a, a0)); } });
   return { n, u: Math.round(ms / 36e5), m: m && m.n ? { n: m.n, u: +m.u || 0 } : null };
 }
-const KERN_KEYS = { hsjaar: "o", ovban: "o", dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
+const KERN_KEYS = { hsjaar: "o", ovban: "o", dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskv: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);
@@ -3788,7 +3834,7 @@ async function kern(env, b) {
   return kernRun(async (k) => kernParse(await KV.get(k)), (k, v) => KV.put(k, JSON.stringify(v)), b, X);
 }
 /* geen reservekopie naar KV voor sleutels die vaak veranderen en af te leiden zijn (KV: 1.000 schrijfacties per dag op het gratis plan) */
-const KERN_NOKV = ["rsstand", "kvidx", "gz", "rshaak", "dsync", "dwcode"];
+const KERN_NOKV = ["rsstand", "kvidx", "gz", "rshaak", "rskv", "dsync", "dwcode"];
 /* meteen naar KV (zelden veranderd, lastig opnieuw te maken); al het andere gaat 's nachts om 03:00 (Amsterdam) in de reservekopie */
 const KERN_NU = ["hspers", "hsauth"];
 export class HsKern {

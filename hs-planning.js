@@ -5,7 +5,7 @@
    Nodig op de pagina: hs.js (T, esc, HS.logo), $, L, TOK, unl en TRAIN_API. Gebruikt de vormgeving van de andere vensters (ab*). */
 (function () {
   "use strict";
-  var HAAK = [], KOP = [], KPICK = "", PLG = null, PLGE = null, PLGP = null, PLH = { bron: "", van: -1 };
+  var HAAK = [], KV = [], KOP = [], KPICK = "", PLG = null, PLGE = null, PLGP = null, PLH = { bron: "", van: -1 };
   var DAY = "", LIST = null, INBOX = [], NOW = 0, PERS = null, VIEW = "ov", ED = null, ADD = null, MSG = "", BAD = false, ARM = 0, OPENLOG = {}, NETP = null, POLL = 0;
   var FN = { mc: ["Machinist", "Conducteur de train"], co: ["Conducteur", "Chef de train"], st: ["Stationsmedewerker", "Employé de gare"], vl: ["Verkeersleiding", "Régulation"], kt: ["Kantoor", "Bureau"], ov: ["Overig", "Autre"] };
   var WHY = { pauze: ["vraagt een (langere) pauze", "demande une pause (plus longue)"], rit: ["haalt de volgende rit niet", "ne peut pas assurer le prochain train"], uitval: ["voertuig valt uit of rijdt niet verder", "véhicule supprimé ou limité"], mat: ["probleem met het materieel", "problème de matériel"], stop: ["moet eerder stoppen", "doit arrêter plus tôt"], tijd: ["al over de diensttijd", "dépasse déjà son temps de service"], bevoegd: ["niet bevoegd voor dit materieel of deze lijn", "pas habilité pour ce matériel ou cette ligne"], anders: ["anders", "autre"] };
@@ -144,8 +144,8 @@
     return api({ op: "list", d: dag }).then(function (j) {
       if (dag !== DAY) return; // intussen een andere dag gekozen: dit antwoord hoort daar niet bij
       if (!j.ok) { MSG = errTx(j); BAD = true; LIST = LIST || []; draw(); return; }
-      LIST = j.list || []; INBOX = j.inbox || []; HAAK = j.haak || []; KOP = j.kop || []; NOW = j.now || Date.now(); if (VIEW === "ov" || (VIEW === "ed" && ED && !ED.had)) draw();
-      if (window.dzRooster) dzRooster(INBOX.concat(HAAK.map(function (q) { return { pid: q.pid, d: q.d, nm: q.nm, req: { st: "open" }, haakq: 1 }; })));
+      LIST = j.list || []; INBOX = j.inbox || []; HAAK = j.haak || []; KV = j.kv || []; KOP = j.kop || []; NOW = j.now || Date.now(); if (VIEW === "ov" || (VIEW === "ed" && ED && !ED.had)) draw();
+      if (window.dzRooster) dzRooster(INBOX.concat(HAAK.concat(KV).map(function (q) { return { pid: q.pid, d: q.d, nm: q.nm, req: { st: "open", t: q.t }, haakq: q.bnm || q.mnm }; })));
     }).catch(function () { MSG = W("Geen verbinding met de Worker.", "Pas de connexion avec le Worker."); BAD = true; LIST = LIST || []; draw(); });
   }
   function pers() {
@@ -226,7 +226,7 @@
   function kort(nm) { var w = String(nm || "").trim().split(/\s+/).filter(Boolean); return w.length > 1 ? w[0] + " " + w[w.length - 1].charAt(0).toUpperCase() + "." : w[0] || ""; }
   function rides(v) { var p = v.pend && v.pend.st === "open" && v.pend.items ? v.pend.items : v.items || []; return p.filter(isRit).map(function (i) { return (i.nr || "") + "@" + Math.round(i.t0 / 6e4); }); }
   function shared(a, b) { var B = rides(b); return rides(a).filter(function (x) { return B.indexOf(x) >= 0 && !/^@/.test(x); }); }
-  var SRC = { plan: ["planning", "planning"], code: ["met code", "par code"], ploeg: ["ploeg", "équipe"] };
+  var SRC = { plan: ["planning", "planning"], code: ["met code", "par code"], ploeg: ["ploeg", "équipe"], vraag: ["op aanvraag", "sur demande"] };
   function kopBlock(v) {
     if (v.vrij || DAY < today()) return "";
     var g = grp(v.pid), ck = canKop(), h = "";
@@ -284,6 +284,11 @@
     return h;
   }
   function haakClick(ds, b) {
+    if (ds.kvok || ds.kvnee) { var kk = (ds.kvok || ds.kvnee).split("|"), kq = KV.filter(function (q) { return q.d === kk[0] && q.pid === kk[1]; })[0] || { nm: kk[1], mnm: "" }; b.disabled = true;
+      api({ op: "kvok", d: kk[0], pid: kk[1], ok: !!ds.kvok }).then(function (j) { BAD = !j.ok;
+        MSG = j.ok ? (j.st === "ok" ? W(kq.nm + " is gekoppeld aan " + kq.mnm + (j.kind === "haak" ? " en heeft nu ook een dienst" : "") + ".", kq.nm + " est associé à " + kq.mnm + (j.kind === "haak" ? " et a maintenant aussi un service" : "") + ".") : W("Aanvraag afgewezen.", "Demande refusée."))
+          : j.error === "voorbij" ? W("Die rit is al vertrokken of de dienst van de collega is veranderd. Plan het zelf of wijs af.", "Ce train est parti ou le service du collègue a changé. Planifie-le toi-même ou refuse.") : j.error === "heb" ? W("Die collega heeft intussen vrij of verlof.", "Ce collègue a entre-temps un repos ou un congé.") : j.error === "al" ? W("Deze aanvraag is al afgehandeld.", "Cette demande a déjà été traitée.") : errTx(j);
+        LIST = null; load(); draw(); }); return true; }
     if (ds.hok || ds.hnee) { var hpid = ds.hok || ds.hnee, hq = HAAK.filter(function (q) { return q.pid === hpid; })[0]; b.disabled = true;
       api({ op: "haakok", pid: hpid, ok: !!ds.hok }).then(function (j) { BAD = !j.ok;
         MSG = j.ok ? (j.st === "ok" ? W((hq ? hq.nm : hpid) + " haakt aan bij " + (hq ? hq.bnm : "") + " en is gekoppeld. De dienst staat in HS In dienst.", (hq ? hq.nm : hpid) + " rejoint " + (hq ? hq.bnm : "") + " et est associé. Le service est dans CFH En service.") : W("Aanvraag afgewezen.", "Demande refusée."))
@@ -326,7 +331,10 @@
     IN += HAAK.map(function (q) { var nr = ((q.c && String(q.nr).indexOf(q.c) !== 0 ? q.c + " " : "") + q.nr).trim();
       return '<div class="plq y plhq"><span class="ic"><span>🔗</span></span><span><b>' + esc(q.nm) + ' · ' + esc(q.pid) + '</b><small>' + esc(W("Wil aanhaken bij " + q.bnm + " vanaf " + nr + " om " + hm(q.t0) + " in " + q.an + " (gekoppeld met een code, heeft vandaag geen dienst)", "Veut rejoindre " + q.bnm + " à partir du " + nr + " à " + hm(q.t0) + " à " + (q.anf || q.an) + " (associé par code, pas de service aujourd’hui)")) + '</small></span>' +
         '<span class="qa"><button type="button" class="abnew" data-hok="' + esc(q.pid) + '">' + esc(W("Goedkeuren", "Accepter")) + '</button><button type="button" data-hnee="' + esc(q.pid) + '">' + esc(W("Afwijzen", "Refuser")) + '</button></span></div>'; }).join("");
-    if (IN) h += '<section class="plin" aria-label="' + esc(W("Postbak", "À traiter")) + '"><h4>' + esc(W("Wacht op jou (vandaag)", "En attente (aujourd’hui)")) + '</h4>' + IN + '</section>';
+    IN += KV.map(function (q) { var nr = ((q.c && String(q.nr).indexOf(q.c) !== 0 ? q.c + " " : "") + (q.nr || "")).trim(), k = esc(q.d + "|" + q.pid), vd = q.d === today() ? W("vandaag", "aujourd’hui") : dayTx(q.d);
+      return '<div class="plq y plkv"><span class="ic"><span>👥</span></span><span><b>' + esc(q.nm) + ' · ' + esc(q.pid) + '</b><small>' + esc(W("Wil gekoppeld worden aan " + q.mnm, "Veut être associé à " + q.mnm) + " · " + vd + (q.kind === "haak" ? W(" · heeft geen dienst, haakt aan vanaf " + nr + " om " + hm(q.t0) + " in " + q.an, " · pas de service, rejoint à partir du " + nr + " à " + hm(q.t0) + " à " + (q.anf || q.an)) : W(" · heeft al dienst", " · a déjà un service"))) + (q.x ? '<br>“' + esc(q.x) + '”' : '') + '</small></span>' +
+        '<span class="qa"><button type="button" class="abnew" data-kvok="' + k + '">' + esc(W("Goedkeuren", "Accepter")) + '</button><button type="button" data-kvnee="' + k + '">' + esc(W("Afwijzen", "Refuser")) + '</button></span></div>'; }).join("");
+    if (IN) h += '<section class="plin" aria-label="' + esc(W("Postbak", "À traiter")) + '"><h4>' + esc(KV.some(function (q) { return q.d !== today(); }) ? W("Wacht op jou", "En attente") : W("Wacht op jou (vandaag)", "En attente (aujourd’hui)")) + '</h4>' + IN + '</section>';
     if (LIST === null) return h + '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>';
     var L = LIST.slice().sort(function (a, b) { return (a.vrij ? 1 : 0) - (b.vrij ? 1 : 0) || ((a.items[0] || {}).t0 || 0) - ((b.items[0] || {}).t0 || 0); });
     h += '<div class="plc">' + L.map(card).join("") + (DAY >= t && ADM() ? '<button type="button" class="pce" data-new="1"><span><b>+ ' + esc(W("Dienst plannen", "Planifier un service")) + '</b>' + esc(L.length ? W("voor een andere collega", "pour un autre collègue") : W("Nog niemand ingepland op deze dag.", "Personne n’est encore planifié ce jour-là.")) + '</span></button>' : '') + '</div>';
@@ -829,7 +837,7 @@
     if (ds.new) { if (ADM()) { if (TPD && ds.tpd) TPD.pick = tpDay(); edit("", TPD && ds.tpd ? TPD.pick : DAY >= today() ? DAY : today()); if (TPD && ds.tpd) { ADD.k = "tp"; draw(); } } return; }
     if (ds.ed) { edit(ds.ed, ds.d); return; }
     if (ds.log) { OPENLOG[ds.log] = !OPENLOG[ds.log]; draw(); return; }
-    if ((ds.hok || ds.hnee) && haakClick(ds, b)) return;
+    if ((ds.hok || ds.hnee || ds.kvok || ds.kvnee) && haakClick(ds, b)) return;
     if (VIEW === "plg" && plgClick(ds, b)) return;
     if (ds.ploegen) { VIEW = "plg"; MSG = ""; PLGE = null; PLGP = null; pers(); plgLoad(); draw(); return; }
     if (ds.kpick !== undefined) { KPICK = ds.kpick; draw(); return; }

@@ -86,7 +86,7 @@
     return n.length ? "  👥 " + n.join(", ") : ""; }
   function fnL(k) { var x = FNL[k]; return x ? (F() ? x[1] : W(x[0], x[0])) : ""; }
   function kopCard(v) { var K = kop(v.d); if (!K || !K.met.length) return "";
-    var SRCT = { plan: W("gekoppeld door de planning", "associé par la régulation"), code: W("gekoppeld met een code", "associé par code"), ploeg: W("zelfde ploeg", "même équipe") };
+    var SRCT = { plan: W("gekoppeld door de planning", "associé par la régulation"), code: W("gekoppeld met een code", "associé par code"), ploeg: W("zelfde ploeg", "même équipe"), vraag: W("gekoppeld door de bijsturing, op aanvraag", "associé par la régulation, sur demande") };
     return '<div class="mpkop"><b>👥 ' + esc(W("Samen met", "Avec")) + '</b>' + K.met.map(function (m) { var sh = (v.items || []).filter(function (i) { return m.items.some(function (x) { return x.nr && x.nr === i.nr && Math.abs(x.t0 - i.t0) < 6e4; }); }).length;
       return '<div class="mpkm"><span class="mpka" style="background:' + (FNC[m.fn] || "#4d7cff") + '">' + esc(m.nm.split(" ").map(function (w) { return w.charAt(0); }).join("").slice(0, 2)) + '</span><span><b>' + esc(m.nm) + '</b> · ' + esc(fnL(m.fn)) +
         '<small>' + esc((sh ? W(sh + " " + (sh === 1 ? "rit" : "ritten") + " samen", sh + " trajet" + (sh === 1 ? "" : "s") + " ensemble") : W("geen gezamenlijke rit", "aucun trajet commun")) + (m.st ? " · " + (m.st.k === "uit" ? W("uit dienst", "hors service") : W("in dienst", "en service")) : "")) + '</small></span></div>'; }).join("") +
@@ -145,6 +145,7 @@
         : !v.bev ? '<button type="button" class="r" data-bev="1"' + (BUSY ? " disabled" : "") + '>' + esc(W("Akkoord, ik accepteer deze planning", "D’accord, j’accepte ce planning")) + '</button>' : '';
       if (v.bev && !P) h += '<p class="mpok">✓ ' + esc(W("Geaccepteerd", "Accepté")) + ' · ' + esc(new Date(v.bev.t).toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "short" }) + " " + hm(v.bev.t)) + '</p>';
       if (okb || td) h += '<div class="mpa">' + okb + (td ? '<a href="hs_in_dienst.html#dienst">' + esc(P ? W("Niet akkoord of bijsturing vragen", "Pas d’accord ou demander une régulation") : W("Bijsturing vragen", "Demander une régulation")) + '</a>' : '') + '</div>';
+      if (window.HSBijsturing) h += '<button type="button" data-bs="1">👥 ' + esc(W("Koppelen aan een collega vragen", "Demander à être associé à un collègue")) + '</button>';
       if (window.HSDienstDeel && (v.items || []).length) h += '<button type="button" class="mpsh" data-share="1">📤 ' + esc(W("Dienst delen op sociale media", "Partager le service sur les réseaux")) + '</button>';
       if (td) h += '<a class="mpgo" href="hs_in_dienst.html">🕒 ' + esc(W("Naar HS In dienst om je aan te melden", "Vers CFH En service pour prendre ton service")) + ' →</a>';
       else h += '<p class="mpro">' + esc(W("Klopt er iets niet? Vraag het bij de planning.", "Un souci ? Demande à la régulation.")) + '</p>';
@@ -152,6 +153,7 @@
     M.innerHTML = h;
   }
   function click(e) {
+    if (e.target.closest("[data-bs]")) { var bd = SEL; $("mpd").close(); HSBijsturing.open(bd); return; }
     if (e.target.closest("[data-share]")) { var sv = byDay(SEL); if (sv && window.HSDienstDeel) HSDienstDeel.open(sv, { pid: RS.pid, back: draw }); return; }
     if (window.HSDienstDeel && HSDienstDeel.active()) return; // klikken in het deelscherm regelt hs-dienstdeel.js
     var tb = e.target.closest("[data-tab]"); if (tb) { TAB = tb.dataset.tab; COL = ""; if (TAB === "team" && !TM) loadTeam(); draw(); return; }

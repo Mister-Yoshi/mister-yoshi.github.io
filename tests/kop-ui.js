@@ -127,6 +127,18 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(/haakt aan bij Jules M\./.test(await A.textContent("#pld .abmsg")) && (await A.locator("#pld .plhq").count()) === 0, "goedgekeurd, uit de postbak");
   await AL.reload(); await AL.waitForSelector("#rs .rskop", { timeout: 8000 });
   ok(/2312/.test(await AL.textContent("#rs")) && /Jules M\./.test(await AL.textContent("#rs .rskop")) && (await AL.locator("#rs .rshk").count()) === 0, "HS In dienst: Ali heeft nu de dienst vanaf 2312, samen met Jules");
+  // E. HS-Diensten → Bijsturing: koppelen aan een collega aanvragen, goedkeuren in de Planning
+  await kern({ op: "mset", k: "hspers", key: "HS-110", val: { nm: "Mia Koppel", fn: "co", tr: 1 } }); const P110 = (await kern({ op: "sesNew", via: "pin", pid: "HS-110", role: "pers" })).token;
+  const B = await page(P110, "pers", { width: 390, height: 844 }); await B.goto(base + "hs_diensten.html"); await B.waitForTimeout(1500);
+  ok(await B.locator('[data-act="bs"]').count() >= 1, "tegel Bijsturing voor personeel"); await B.evaluate(() => document.querySelector('[data-act="bs"]').click()); await B.waitForSelector("#bsd .bsc", { timeout: 8000 });
+  ok(/Je hebt op deze dag geen dienst/.test(await B.textContent("#bsd")) && /Jules M\./.test(await B.textContent("#bsd")), "venster: geen eigen dienst, collega's met dienst");
+  await B.click('#bsd [data-met="HS-102"]'); await B.selectOption("#bsv", "1"); await B.fill("#bsx", "Ik loop mee"); if (process.env.SHOT) await B.screenshot({ path: "/tmp/bs-vraag.png" }); await B.click("#bsd [data-go]"); await B.waitForSelector("#bsd .bsok", { timeout: 8000 });
+  ok(/Wacht op de bijsturing/.test(await B.textContent("#bsd .bsq")) && /Jules M\./.test(await B.textContent("#bsd .bsq")) && (await B.locator("#bsd [data-go]").count()) === 0, "aanvraag verstuurd en in Mijn aanvragen"); if (process.env.SHOT) await B.screenshot({ path: "/tmp/bs-wacht.png" });
+  ok(await B.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "telefoon: past in de breedte");
+  await A.reload(); await A.waitForTimeout(2000); ok(/wil gekoppeld worden aan Jules M\./.test(await A.textContent("#wq")), "overzicht: staat in Wacht op jou"); await A.evaluate(() => HSPlanning.open()); await A.waitForSelector("#pld .plkv", { timeout: 8000 });
+  ok(/Wil gekoppeld worden aan Jules M\. · vandaag · heeft geen dienst, haakt aan vanaf 2312/.test(await A.textContent("#pld .plkv")) && /Ik loop mee/.test(await A.textContent("#pld .plkv")), "Planning: aanvraag met rit en bericht"); if (process.env.SHOT) await A.screenshot({ path: "/tmp/bs-planning.png" });
+  await A.click("#pld [data-kvok]"); await A.waitForTimeout(900); ok(/Mia Koppel is gekoppeld aan Jules M\. en heeft nu ook een dienst/.test(await A.textContent("#pld .abmsg")) && (await A.locator("#pld .plkv").count()) === 0, "goedgekeurd");
+  await B.evaluate(() => HSBijsturing.open()); await B.waitForSelector("#bsd .bst.ok", { timeout: 8000 }); ok(/Goedgekeurd/.test(await B.textContent("#bsd .bsq")) && /Jouw dienst/.test(await B.textContent("#bsd .bsi")), "aanvrager ziet: goedgekeurd, en heeft nu zelf dienst");
   ok(!errs.length, "geen fouten " + errs.join(" | "));
   await browser.close(); srv.close();
   console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);

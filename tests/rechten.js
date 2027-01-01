@@ -125,7 +125,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
 
   // machinist, stationsmedewerker, verkeersleiding, kantoor
   p = await page("mc", "hs_diensten.html"); s = await seen(p);
-  ok(has(s.tiles, /HS DMI/) && has(s.tiles, /HS In dienst/) && has(s.tiles, /^Storingen/) && s.tiles.filter((x) => !/HS Bijstand|Achtergronden|HS Nieuws/.test(x)).length === 5 && has(s.tiles, /^Uitval/) && has(s.tiles, /Mijn planning/) && has(s.tiles, /Achtergronden/), "machinist: DMI, HS In dienst, Mijn planning, storingen en Achtergronden (" + s.tiles.join(", ") + ")");
+  ok(has(s.tiles, /HS DMI/) && has(s.tiles, /HS In dienst/) && has(s.tiles, /^Storingen/) && s.tiles.filter((x) => !/HS Bijstand|Achtergronden|HS Nieuws/.test(x)).length === 6 && has(s.tiles, /^Bijsturing/) && has(s.tiles, /^Uitval/) && has(s.tiles, /Mijn planning/) && has(s.tiles, /Achtergronden/), "machinist: DMI, HS In dienst, Mijn planning, Bijsturing, storingen en Achtergronden (" + s.tiles.join(", ") + ")");
   p = await page("st", "hs_diensten.html"); s = await seen(p);
   ok(has(s.tiles, /HS Reisinformatie/) && has(s.tiles, /Kaartje scannen/) && has(s.tiles, /Meldingen op mijn station/) && !has(s.tiles, /UvB|DMI/), "stationsmedewerker: borden, kaartje scannen, meldingen op mijn station (" + s.tiles.join(", ") + ")");
   p = await page("vl", "hs_diensten.html"); s = await seen(p);

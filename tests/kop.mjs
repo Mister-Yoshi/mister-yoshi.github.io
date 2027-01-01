@@ -104,4 +104,24 @@ r = await call(ADM, { op: "haakok", pid: "HS-107", ok: false }); ok(r.ok && r.st
 r = await call(T["HS-107"], { op: "mine" }); ok(r.haak.st === "nee" && !r.list.some((v) => v.d === today && (v.items || []).length), "Noor ziet: afgewezen, geen dienst");
 r = await call(T["HS-107"], { op: "haakweg" }); ok(r.error === "al", "afgehandeld: niet meer in te trekken");
 r = await call(ADM, { op: "plgdel", id: pid0 }); ok(r.ok && !(await call(ADM, { op: "plg" })).ploegen[pid0], "ploeg verwijderd");
+// E. dienst Bijsturing: koppelen aan een collega aanvragen (kv / kvweg / kvok)
+{ await kern({ op: "mset", k: "hspers", key: "HS-110", val: { nm: "Mia Koppel", fn: "co", tr: 1 } }); await kern({ op: "mset", k: "hspers", key: "HS-111", val: { nm: "Bas Bron", fn: "mc", tr: 1 } }); await kern({ op: "mset", k: "hspers", key: "HS-112", val: { nm: "Eva Eigen", fn: "co", tr: 1 } });
+  for (const p of ["HS-110", "HS-111", "HS-112"]) T[p] = (await kern({ op: "sesNew", via: "pin", pid: p, role: "pers" })).token;
+  const t2 = Date.parse(d2 + "T09:00:00Z"), R2 = [rit("3310", "Diest", "Sneek", t2, t2 + 60 * min), rit("3312", "Sneek", "Diest", t2 + 80 * min, t2 + 140 * min)];
+  await call(ADM, { op: "save", d: d2, pid: "HS-111", rev: 0, items: R2 }); await call(ADM, { op: "save", d: d2, pid: "HS-112", rev: 0, items: [rit("9910", "Diest", "Sneek", t2 + 30 * min, t2 + 90 * min)] });
+  await call(ADM, { op: "save", d: today, pid: "HS-111", rev: 0, items: [rit("3510", "Diest", "Sneek", now + 40 * min, now + 100 * min)] });
+  r = await call(T["HS-110"], { op: "kv" }); let dg = r.dagen.find((x) => x.d === d2), bas = dg && dg.col.find((c) => c.pid === "HS-111");
+  ok(r.ok && r.dagen.length === 7 && !dg.eigen && bas && bas.ritten.length === 2 && bas.nm === "Bas B." && !dg.col.some((c) => c.pid === "HS-110"), "Bijsturing: collega's met dienst per dag, met hun ritten");
+  ok((await call(T["HS-106"], { op: "kv" }))._s === 403, "kantoor kan niet aanvragen"); ok((await call(T["HS-110"], { op: "kv", d: d2, met: "HS-111", van: 7 })).error === "van" && (await call(T["HS-110"], { op: "kv", d: d2, met: "HS-108" })).error === "geendienst", "rit of dienst die er niet is: geweigerd");
+  const dm0 = DM.length; r = await call(T["HS-110"], { op: "kv", d: d2, met: "HS-111", van: 1, x: "Ik <b>leer</b> mee" }); ok(r.ok && r.vraag.kind === "haak" && r.vraag.nr === "3312" && DM.length > dm0, "zonder dienst: aanvraag om aan te haken, bijsturing krijgt bericht");
+  ok((await call(T["HS-110"], { op: "kv" })).vragen.length === 1, "eigen aanvraag terug te zien"); ok((await call(ADM, { op: "list", d: today })).kv.some((q) => q.pid === "HS-110" && q.d === d2), "aanvraag voor later staat bij de planning");
+  ok(!(await call(T["HS-105"], { op: "list", d: today })).kv.length && (await call(T["HS-105"], { op: "kvok", d: d2, pid: "HS-110", ok: true }))._s === 403, "verkeersleiding: alleen vandaag"); ok((await call(T["HS-110"], { op: "kvok", d: d2, pid: "HS-110", ok: true }))._s === 403, "zelf goedkeuren kan niet");
+  r = await call(ADM, { op: "kvok", d: d2, pid: "HS-110", ok: true }); let Ld = await call(ADM, { op: "list", d: d2 }), vm = Ld.list.find((v) => v.pid === "HS-110");
+  ok(r.ok && r.kind === "haak" && vm && vm.items.length === 1 && vm.items[0].nr === "3312" && vm.beg.t === t2 + 65 * min && Ld.kop.some((g) => g.src === "vraag" && g.p.includes("HS-110") && g.p.includes("HS-111")), "goedgekeurd: dienst vanaf 3312 en gekoppeld");
+  ok((await call(ADM, { op: "kvok", d: d2, pid: "HS-110", ok: true })).error === "al", "twee keer goedkeuren kan niet");
+  r = await call(T["HS-112"], { op: "kv", d: d2, met: "HS-111" }); ok(r.ok && r.vraag.kind === "kop", "met eigen dienst: alleen koppelen"); r = await call(ADM, { op: "kvok", d: d2, pid: "HS-112", ok: true }); Ld = await call(ADM, { op: "list", d: d2 });
+  ok(r.ok && r.kind === "kop" && Ld.list.find((v) => v.pid === "HS-112").items[0].nr === "9910" && Ld.kop.some((g) => g.p.length === 3), "eigen dienst blijft, groep van drie"); ok((await call(T["HS-112"], { op: "kv", d: d2, met: "HS-111" })).error === "alkop", "al gekoppeld: niet nog eens");
+  await call(T["HS-110"], { op: "kv", d: today, met: "HS-111", van: 0 }); r = await call(T["HS-105"], { op: "kvok", d: today, pid: "HS-110", ok: false }); ok(r.ok && r.st === "nee" && (await call(T["HS-110"], { op: "kv" })).vragen.some((q) => q.d === today && q.st === "nee"), "verkeersleiding wijst af (vandaag), aanvrager ziet het");
+  await call(T["HS-110"], { op: "kv", d: today, met: "HS-111", van: 0 }); r = await call(T["HS-110"], { op: "kvweg", d: today }); ok(r.ok && !(await call(ADM, { op: "list", d: today })).kv.length, "opnieuw aangevraagd en ingetrokken"); }
+
 console.log("\n" + (n - fails) + " van " + n + " tests geslaagd"); process.exit(fails ? 1 : 0);
