@@ -65,7 +65,7 @@
       rc[j].classList.toggle("t", j < 5 && !msg); /* geel alleen voor de tijd, niet voor berichten */
     }
   }
-  function fitTo(s, n, right) { s = norm(s); if (s.length > n) s = s.slice(0, n); while (s.length < n) s = right ? " " + s : s + " "; return s; }
+  function fitTo(s, n, right) { s = norm(s); if (s.length > n) s = s.replace(" AAN DEN ", " A/D ").replace(" HOLLANDS SPOOR", " HS"); if (s.length > n) s = s.slice(0, n); while (s.length < n) s = right ? " " + s : s + " "; return s; }
   function dlTx(m) { return m > 0 ? "+" + Math.floor(m / 60) + "H" + (m % 60 < 10 ? "0" : "") + (m % 60) : ""; }
   function kTx(k) { return norm(k).slice(0, 5); }
   function line(d) {

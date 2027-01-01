@@ -1363,9 +1363,31 @@ async function handle(req, env, ctx) {
       } catch (e) {}
     }));
 
+    if (q.has("vol")) await volNamen(deps.concat(j.first ? [j.first] : []), H); /* borden: volledige stationsnamen */
     return new Response(JSON.stringify(j), {
       headers: { ...cors, "Cache-Control": "max-age=20" },
     });
+}
+
+/* ---------- volledige stationsnamen op de borden (?station=…&vol=1) ----------
+   NS geeft tussenstations met de middellange naam ("Amersfoort C.", "Sloterdijk", "Alexander"); via de UIC-code uit de stationslijst
+   wordt dat de lange naam. De paar afkortingen die NS ook in de lange naam heeft, schrijft volNm() uit. */
+function volNm(n) { return String(n || "").replace(/^Den Haag HS$/, "Den Haag Hollands Spoor").replace(/\bLaan v NOI\b/, "Laan van NOI").replace(/ a\/d Zaan\b/, " aan de Zaan").replace(/ a\/d /, " aan den ").replace(/ C\.(?![A-Za-z])/g, " Centraal").replace(/ CS$/, " Centraal").replace(/ Flugh\.(?![A-Za-z])/, " Flughafen").replace("(M) Hbf", "(Main) Hbf"); }
+async function volLijst(H) {
+  const k = new Request("https://hs-cache.local/stations-vol-v1"), c = /** @type {any} */ (globalThis.caches || {}).default, hit = c && (await c.match(k)); if (hit) return hit.json();
+  const r = await xf("https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/stations", H); if (!r.ok) return null;
+  const V = { u: {}, m: {} }, L = ((await r.json()).payload || []).filter((s) => s.namen && s.namen.lang);
+  L.forEach((s) => { if (s.UICCode) V.u[s.UICCode] = s.namen.lang; const k2 = String(s.namen.middel || "").toLowerCase(); if (k2 && s.land === "NL") V.m[k2] = V.m[k2] === undefined ? s.namen.lang : ""; /* dubbele korte naam: niet gokken */ });
+  if (c && L.length) await c.put(k, new Response(JSON.stringify(V), { headers: { "Cache-Control": "max-age=86400" } })); return V;
+}
+async function volNamen(deps, H) {
+  let V = null; try { V = await volLijst(H); } catch (e) { /* dan alleen de afkortingen uitschrijven */ }
+  const u = (V && V.u) || {}, m = (V && V.m) || {}, een = (n) => volNm(m[String(n).toLowerCase()] || n);
+  deps.forEach((d) => {
+    if (d.direction) d.direction = volNm(d.direction);
+    (d.routeStations || []).forEach((s) => { s.mediumName = volNm(u[s.uicCode] || s.mediumName); });
+    (d.messages || []).forEach((x) => { if (x.message) x.message = volNm(String(x.message).replace(/^(Stopt (?:niet|ook|alleen) in )(.+)$/i, (a, b, c) => b + c.split(/(, | en )/).map((y, i) => (i % 2 ? y : een(y))).join(""))); });
+  });
 }
 
 /* ---------- Diensten: code-token en passkeys (WebAuthn) ---------- */
