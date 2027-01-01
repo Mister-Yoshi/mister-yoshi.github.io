@@ -104,6 +104,7 @@
       m = m || {}; var nm = { msgs: (m.msgs || []).filter(function (x) { return x && (x.h || x.p); }).slice(0, 8), lang: /^(nl|fr|de)$/.test(m.lang) ? m.lang : "nl", n: m.n || "" };
       var sg = JSON.stringify(nm); if (sg === SIG) return; SIG = sg; M = nm; PI = 0; render();
     },
+    F: G, /* 5×7-letters, ook voor het halbord */
     _wrap: wrap, _norm: norm, _pages: function () { return PAGES; }, _next: function () { PI = (PI + 1) % (PAGES.length || 1); render(); }
   };
 })();
