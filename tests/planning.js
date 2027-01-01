@@ -85,6 +85,24 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   const n0 = await items(); await A.click('#pld [data-k="pz"]'); await A.click("#pld [data-addx]");
   ok(await items() === n0 + 1, "pauze erachter, op het eindstation van het laatste onderdeel");
   ok(await A.locator('#pld [data-k="ps"]').count() === 1, "tabblad Passagieren bij Toevoegen");
+  // ---------- een rit aanpassen zonder hem te verwijderen (✎) ----------
+  const rij = () => A.locator("#pld ol.pli li:not(.be):not(.plw):not(.pled)"), t0 = await rij().first().innerText();
+  await A.click('#pld [data-itm="0"]'); await A.waitForSelector("#pld .pled #plib", { timeout: 8000 });
+  await shot(A, "a-aanpassen.png");
+  ok(await A.locator("#pld .pled #plib option").count() >= 1 && (await A.inputValue("#pli0")) === t0.slice(0, 5), "✎ opent de rit met de echte haltes en zijn eigen tijden");
+  const uit = await A.$$eval("#plib option", (o) => o.map((x) => [x.value, x.textContent]));
+  if (uit.length > 1) { await A.selectOption("#plib", uit[uit.length - 1][0]); ok(uit[uit.length - 1][1].endsWith(await A.inputValue("#pli1")), "verder meerijden: aankomsttijd volgt uit de dienstregeling (" + uit[uit.length - 1][1] + ")"); await A.selectOption("#plib", uit[0][0]); }
+  await A.fill("#plis", "9b"); await A.fill("#pli1", "13:30"); await A.click("#pld [data-idone]");
+  ok(/na het vertrek/.test(await A.locator("#pld .pled").innerText()), "aankomst voor vertrek wordt geweigerd");
+  await A.click("#pld [data-ix]"); ok((await rij().first().innerText()) === t0, "Annuleren laat de rit zoals hij was");
+  await A.click('#pld [data-itm="0"]'); await A.waitForSelector("#pld .pled #plis"); await A.fill("#plis", "9b"); await A.click("#pld [data-idone]");
+  ok(/spoor 9b/.test(await rij().first().innerText()) && await items() === n0 + 1, "spoor aangepast, niets dubbel");
+  await A.click('#pld [data-itm="0"]'); await A.click("#pld [data-irep]"); await A.waitForSelector("#pld .plrep"); await A.waitForSelector("#pld [data-dep]");
+  ok((await A.inputValue("#plst")) === first.n && (await A.inputValue("#pltm")) === t0.slice(0, 5), "Andere rit kiezen: begint op hetzelfde station en dezelfde tijd");
+  await A.click('#pld [data-dep="0"]'); await A.click('#pld [data-off="0"]');
+  ok(await items() === n0 + 1 && !(await A.locator("#pld .plrep").count()) && !/9b/.test(await rij().first().innerText()), "de gekozen rit vervangt de oude");
+  const pz = (await items()) - 1; await A.click('#pld [data-itm="' + pz + '"]'); const e1 = await A.inputValue("#pli1"), e2 = e1.slice(0, 3) + "59"; await A.fill("#pli1", e2); await A.click("#pld [data-idone]");
+  ok((await A.locator("#pld ol.pli li.pz").innerText()).includes(" min") && await A.evaluate((x) => !document.querySelector(".pled"), 0), "pauze aangepast (tot " + e2 + ")");
   await A.click("#pld [data-save]"); await A.waitForSelector("#pld .pc", { timeout: 8000 });
   ok(/Jules Martin/.test(await A.locator("#pld .pc").first().innerText()), "kaart van de collega in het overzicht (variant B)");
 
@@ -260,6 +278,10 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   ok(/Zwolle · 08:30/.test(await G.locator("#pld .plch").innerText()), "NS: uitstappen met de echte aankomsttijd");
   await G.click('#pld [data-off="0"]');
   ok(/IC5 537/.test(await G.locator("#pld ol.pli").innerText()) && await G.locator("#pld ol.pli li.nsr").count() === 1, "NS: NS-trein als dienstrit in de dienst");
+  await G.click('#pld [data-itm="0"]'); await G.waitForSelector("#pld .pled #plia", { timeout: 6000 }); await G.selectOption("#plia", "0");
+  ok((await G.inputValue("#pli0")) === "07:20" && (await G.$$eval("#plib option", (o) => o.length)) === 2, "NS: rit aanpassen, eerder instappen (Groningen 07:20) uit de echte haltes");
+  await G.setViewportSize({ width: 390, height: 800 }); await shot(G, "aanpassen-telefoon.png"); ok(await G.evaluate(() => { const e = document.querySelector("#pld .pled"); return e.scrollWidth <= e.clientWidth + 1; }), "aanpassen past op een telefoon"); await G.setViewportSize({ width: 1300, height: 900 });
+  await G.click("#pld [data-ix]");
   // meerijden met een NS-trein
   await G.click('#pld [data-k="ps"]'); await G.click('#pld .plnet:not(.sm) [data-net="ns"]'); await G.fill("#plst", "Assen"); await G.fill("#pltm", "07:30"); await G.dispatchEvent("#plst", "change"); await G.waitForSelector("#pld [data-dep]");
   // pauze zonder station

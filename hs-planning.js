@@ -104,7 +104,8 @@
       "#pld .pltxl{display:flex;flex-direction:column;gap:3px}#pld .pltxr{display:grid;grid-template-columns:22px 92px auto minmax(0,1fr) minmax(0,1.1fr) 26px;gap:8px;align-items:center;padding:5px 8px;border-radius:10px;font-size:13px}#pld .pltxr:nth-child(odd){background:rgba(255,255,255,.025)}#pld .pltxr .ic{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;background:rgba(255,255,255,.06)}#pld .pltxr .tm{font:600 12px 'IBM Plex Mono',ui-monospace,monospace}#pld .pltxr .rt,#pld .pltxr .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pld .pltxr .lb{color:var(--dm,#93a3c2);font-size:12px}#pld .pltxr.ok .lb{color:#1fd38a}#pld .pltxr.kies{outline:1px solid rgba(255,201,23,.5)}#pld .pltxr.kies .lb{color:#ffc917}#pld .pltxr.no{outline:1px solid rgba(255,65,54,.4)}#pld .pltxr.no .lb{color:#ff6b62;white-space:normal}#pld .pltxr button{background:none;border:0;color:var(--dm,#93a3c2);cursor:pointer;font-size:13px}#pld .pltxk{margin:0 0 4px 30px}" +
       "#pld .plnsl{background:#ffc917;color:#060b18;border-radius:5px;padding:0 6px;font-weight:800}" +
       "#pld ol.pli li.dn{opacity:.5}#pld ol.pli li.nw{box-shadow:inset 3px 0 #ffc917}#pld ol.pli li.pz{color:#ffcf70}#pld ol.pli li.rs{color:#cfd9ef;font-style:italic}#pld ol.pli .tm{font:600 12.5px 'IBM Plex Mono',ui-monospace,monospace;color:#cfd9ef}" +
-      "#pld ol.pli .x{width:30px;height:30px;padding:0;border-radius:9px;font-size:13px}#pld .pc .pa{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}#pld .pc .pa button{font-size:13.5px}" +
+      "#pld .plib{display:flex;gap:5px}#pld ol.pli li.edt{outline:2px solid #4d7cff}#pld ol.pli li.pled{display:flex;flex-direction:column;gap:10px;align-items:stretch;padding:12px;background:#0c1838;border:1px solid #2c4581}#pld .pled .abf{flex:1 1 130px;min-width:0}#pld .pled select,#pld .pled input{width:100%;max-width:none;box-sizing:border-box}#pld .pled .abnote{margin:0}#pld .pled select{min-height:42px;border-radius:11px;padding:8px 12px;background:#040814;color:#eef3fc;border:1px solid var(--ln);font:600 15px Outfit,system-ui,sans-serif;color-scheme:dark}#pld .pled .pa{display:flex;gap:8px;flex-wrap:wrap}#pld .plrep{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:12px;padding:10px 12px;background:rgba(77,124,255,.14);border:1px solid #4d7cff;font-size:14px}" +
+      "#pld ol.pli .x{width:34px;height:34px;padding:0;border-radius:9px;font-size:13px}#pld .pc .pa{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}#pld .pc .pa button{font-size:13.5px}" +
       "#pld .plg{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dm);border-top:1px solid var(--ln);padding-top:8px}#pld .plg span{font-family:'IBM Plex Mono',ui-monospace,monospace;color:#cfd9ef;margin-right:6px}" +
       "#pld .pce{border:1px dashed #2c4581;border-radius:18px;padding:14px;display:grid;place-items:center;text-align:center;color:var(--dm);min-height:120px;background:transparent;font:inherit;cursor:pointer}#pld .pce b{display:block;color:#cfe0ff;font-size:15px}" +
       "#pld .plsec{display:flex;flex-direction:column;gap:10px;border:1px solid var(--ln);border-radius:16px;padding:14px;background:#081022}" +
@@ -115,7 +116,7 @@
       "#pld .plch{display:flex;gap:6px;flex-wrap:wrap}#pld .plch button{font-size:13px;border-radius:999px;padding:6px 12px}#pld .plch button[aria-pressed=true]{background:#1f4e8c;border-color:#4d7cff;color:#fff}" +
       "#pld .plw{font-size:12.5px;color:#ffcf70;padding:0 0 0 56px}#pld .plw.bad{color:#ff8a80;font-weight:600}" +
       "#pld .plpers{display:flex;gap:6px;flex-wrap:wrap}#pld .plpers button{border-radius:12px;padding:8px 12px;font-size:13.5px;text-align:left}#pld .plpers button small{display:block;color:var(--dm);font-size:11.5px}#pld .plpers button[aria-pressed=true]{background:#1f4e8c;border-color:#4d7cff}" +
-      "@media(max-width:700px){#pld .plm{padding:14px}#pld .plq{grid-template-columns:auto minmax(0,1fr)}#pld .plq .qa{grid-column:1/-1;justify-content:flex-start}#pld .plw{padding-left:0}}";
+      "@media(max-width:700px){#pld .plm{padding:14px}#pld .plend{grid-template-columns:auto minmax(0,1fr)}#pld .plend>:nth-child(n+3){grid-column:2}#pld .plend .std{padding:0}#pld .plend .std:empty{display:none}#pld .plend .ico{align-self:start;margin-top:26px}#pld .plq{grid-template-columns:auto minmax(0,1fr)}#pld .plq .qa{grid-column:1/-1;justify-content:flex-start}#pld .plw{padding-left:0}}";
     document.head.appendChild(st);
     var d = document.createElement("dialog");
     d.id = "pld"; d.className = "abx"; d.setAttribute("aria-labelledby", "pltt");
@@ -128,7 +129,7 @@
     d.addEventListener("close", function () { clearInterval(POLL); POLL = 0; });
     $("plm").addEventListener("click", click);
     $("plm").addEventListener("change", change);
-    $("plm").addEventListener("input", function (e) { if (e.target.id === "pltx") TX.s = e.target.value; if (e.target.id === "plx" && ED) ED.x = e.target.value; if (e.target.id === "plbh" && ADD) { ADD.bstop = null; ADD.bdeps = null; ADD.bpick = null; btmFind(e.target.value); } });
+    $("plm").addEventListener("input", function (e) { if (e.target.id === "pltx") TX.s = e.target.value; itmInput(e.target.id, e.target.value); if (e.target.id === "plx" && ED) ED.x = e.target.value; if (e.target.id === "plbh" && ADD) { ADD.bstop = null; ADD.bdeps = null; ADD.bpick = null; btmFind(e.target.value); } });
   }
   function open() {
     if (!unl) return;
@@ -138,8 +139,9 @@
     clearInterval(POLL); POLL = setInterval(function () { if (!document.hidden && VIEW === "ov") load(); }, 30000);
   }
   function load() {
-    if (!LIST) draw();
-    return api({ op: "list", d: DAY }).then(function (j) {
+    if (!LIST) draw(); var dag = DAY;
+    return api({ op: "list", d: dag }).then(function (j) {
+      if (dag !== DAY) return; // intussen een andere dag gekozen: dit antwoord hoort daar niet bij
       if (!j.ok) { MSG = errTx(j); BAD = true; LIST = LIST || []; draw(); return; }
       LIST = j.list || []; INBOX = j.inbox || []; HAAK = j.haak || []; KOP = j.kop || []; NOW = j.now || Date.now(); if (VIEW === "ov" || (VIEW === "ed" && ED && !ED.had)) draw();
       if (window.dzRooster) dzRooster(INBOX.concat(HAAK.map(function (q) { return { pid: q.pid, d: q.d, nm: q.nm, req: { st: "open" }, haakq: 1 }; })));
@@ -196,8 +198,8 @@
       var tx = isRit(i) ? (i.bt ? '<b>' + esc(W(BTMC[i.bt][0], BTMC[i.bt][1])) + '</b> ' + btmChip(i.nr, i.col) : '<b>' + esc((i.c ? i.c + " " : "") + i.nr) + '</b>') + (i.k === "ps" || i.pg ? '<span class="pltg">' + esc(W("meerijden", "voyage")) + '</span>' : '') + (i.k === "ns" ? '<span class="plns" title="' + esc(i.op || "") + '">' + esc(opTag(i)) + '</span>' : '') + ' ' + esc(iName(i)) + ' → ' + esc(iName(i, true)) + (i.sp ? ' · ' + (i.bt ? W("perron ", "quai ") : W("spoor ", "voie ")) + esc(i.sp) : '') + (i.k === "ns" && i.mat ? ' · ' + esc(i.mat) : '')
         : i.k === "pz" ? W("Pauze", "Pause") + (i.an ? ' · ' + esc(iName(i)) + nsTag(i) : '') + ' · ' + Math.round((i.t1 - i.t0) / 6e4) + ' min'
         : W("Reserve", "Réserve") + ' · ' + esc(iName(i)) + nsTag(i) + ' · ' + W("tot ", "jusqu’à ") + hm(i.t1);
-      var del = lock === "ed" ? (ED && ED.bij && i.t0 <= now ? '<span aria-label="vast">🔒</span>' : '<button type="button" class="x" data-del="' + k + '" aria-label="' + esc(W("Weghalen", "Retirer")) + '">✕</button>') : '';
-      return '<li class="' + cls.trim() + '"><span class="tm">' + hm(i.t0) + '</span><span>' + tx + '</span>' + del + '</li>' + (lock === "ed" ? warn(items, k) : '');
+      var del = lock === "ed" ? (ED && ED.bij && i.t0 <= now ? '<span aria-label="vast">🔒</span>' : '<span class="plib"><button type="button" class="x" data-itm="' + k + '" aria-expanded="' + !!(EDI && EDI.i === i) + '" aria-label="' + esc(W("Aanpassen", "Modifier") + ": " + hm(i.t0) + " " + (isRit(i) ? i.nr || "" : "")) + '" title="' + esc(W("Aanpassen", "Modifier")) + '">✎</button><button type="button" class="x" data-del="' + k + '" aria-label="' + esc(W("Weghalen", "Retirer")) + '">✕</button></span>') : '';
+      return '<li class="' + cls.trim() + (lock === "ed" && EDI && EDI.i === i ? " edt" : "") + '"><span class="tm">' + hm(i.t0) + '</span><span>' + tx + '</span>' + del + '</li>' + (lock === "ed" && EDI && EDI.i === i ? '<li class="pled">' + itmH() + '</li>' : '') + (lock === "ed" ? warn(items, k) : '');
     }).join("") + be(end, "Uit dienst", "Fin de service") + '</ol>';
   }
   function vrTx(k) { return k === "verlof" ? W("Verlof", "Congé") : W("Vrij", "Repos"); }
@@ -342,7 +344,7 @@
       beg: B ? Object.assign({}, B) : null, end: E ? Object.assign({}, E) : null, bAuto: !B, eAuto: !E, sp: v ? spOf(v.pid) : "" };
     if (v && !B && !E) ends();
     ADD = { k: "rit", net: "hs", st: "", tm: "", deps: null, pick: null, dur: 30, t1: "" }; addDefaults();
-    VIEW = "ed"; MSG = ""; BAD = false; draw(); net().then(function () { if (VIEW === "ed") { if (ED.beg && !ED.beg.a) { var b = stObj(ED.beg.an); if (b) ED.beg = Object.assign(b, { t: ED.beg.t }); } if (ED.end && !ED.end.a) { var e = stObj(ED.end.an); if (e) ED.end = Object.assign(e, { t: ED.end.t }); } addDefaults(); draw(); } }).catch(function () { MSG = W("HS-net kon niet laden.", "Le réseau CFH n’a pas pu être chargé."); BAD = true; draw(); });
+    EDI = null; VIEW = "ed"; MSG = ""; BAD = false; draw(); net().then(function () { if (VIEW === "ed") { if (ED.beg && !ED.beg.a) { var b = stObj(ED.beg.an); if (b) ED.beg = Object.assign(b, { t: ED.beg.t }); } if (ED.end && !ED.end.a) { var e = stObj(ED.end.an); if (e) ED.end = Object.assign(e, { t: ED.end.t }); } addDefaults(); draw(); } }).catch(function () { MSG = W("HS-net kon niet laden.", "Le réseau CFH n’a pas pu être chargé."); BAD = true; draw(); });
   }
   function last() { return ED.items[ED.items.length - 1] || null; }
   function isMe(pid) { // je eigen kaart: ingelogd met je personeelsnummer, of met de hoofdcode en "Dit ben ik" in HS-personeel
@@ -403,7 +405,7 @@
   function nsList() { return NSST ? '<datalist id="plnsl">' + NSST.map(function (x) { return '<option value="' + esc(x.n) + '">'; }).join("") + '</datalist>' : ''; }
   function hhmm(t) { var d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
   function at(tm) { return new Date(DAY + "T" + (tm || "00:00")).getTime(); }
-  function addDefaults() { var l = last(); if (l) { var e = endSt(l); ADD.st = F() ? e.nf || e.n : e.n; ADD.tm = hhmm(l.t1); if (e.id) ADD.net = isNs(e.id) ? "ns" : "hs"; if (ADD.net === "ns") nsStations(); } else { ADD.tm = ADD.tm || (DAY === today() ? hhmm(Date.now() + 10 * 6e4) : "06:00"); } ADD.deps = null; ADD.pick = null; if (ADD.st && (ADD.net === "ns" ? NSST : window.HS && HS.net && HS.net.get())) deps(); }
+  function addDefaults() { var l = last(); if (EDI && EDI.rep) { var q = EDI.i; ADD.st = F() ? q.anf || q.an : q.an; ADD.tm = hhmm(q.t0); ADD.net = isNs(q.a) || (q.k === "ns" && !q.bt) ? "ns" : "hs"; if (ADD.net === "ns") nsStations(); } else if (l) { var e = endSt(l); ADD.st = F() ? e.nf || e.n : e.n; ADD.tm = hhmm(l.t1); if (e.id) ADD.net = isNs(e.id) ? "ns" : "hs"; if (ADD.net === "ns") nsStations(); } else { ADD.tm = ADD.tm || (DAY === today() ? hhmm(Date.now() + 10 * 6e4) : "06:00"); } ADD.deps = null; ADD.pick = null; if (ADD.st && (ADD.net === "ns" ? NSST : window.HS && HS.net && HS.net.get())) deps(); }
   function deps() {
     if (ADD.net === "ns") return nsDeps();
     var s = stFind(ADD.st); if (!s) { ADD.deps = []; return; }
@@ -455,7 +457,7 @@
       pk.stops = i0 < 0 ? [] : S.slice(i0 + 1).map(function (x) { return { n: x.n, arr: Date.parse(x.pa || x.pt || ""), tr: x.ptr || x.tr || "", x: x.x }; }).filter(function (x) { return x.arr > 0 && !x.x; }); draw();
     }).catch(function () { if (ADD.bpick !== pk) return; pk.stops = []; draw(); }); }
   function addBtm(k) { var p = ADD.bpick, e = p.e, x = p.stops[k]; if (!x) return; var bt = e.bt || "bus";
-    ED.items.push({ k: "ns", pg: 1, bt: bt, nr: String(e.line).slice(0, 12), c: BTMC[bt][0], op: e.op, dir: e.dir, col: btmCol(e.col), a: "", an: e.sn, anf: e.sn, b: "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr, sp2: x.tr });
+    put({ k: "ns", pg: 1, bt: bt, nr: String(e.line).slice(0, 12), c: BTMC[bt][0], op: e.op, dir: e.dir, col: btmCol(e.col), a: "", an: e.sn, anf: e.sn, b: "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr, sp2: x.tr });
     ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); ADD.bpick = null; ADD.bdeps = null; ADD.bstop = null; ADD.bq = x.n; ADD.tm = hhmm(x.arr); MSG = ""; draw(); btmFind(x.n); }
   function btmH() {
     var h = '<p class="abmsg">' + esc(W("Echte dienstregeling van bus, tram, metro en veer. Je reist altijd mee als passagier.", "Horaires réels des bus, trams, métros et bateaux. Tu voyages toujours comme passager.")) + '</p>' +
@@ -598,7 +600,7 @@
       '<div id="pltxr">' + txRes() + '</div>';
   }
   function txAdd() {
-    var n = 0; TX.rows.forEach(function (R) { if (R.st !== "ok" && R.st !== "kies") return; var it = Object.assign({}, R.opts[R.ch].it); if (!it.bt && !R.opts[R.ch].hs) { if (TX.pg) it.pg = 1; else delete it.pg; } if (R.opts[R.ch].hs && !TX.pg) it.k = "rit"; ED.items.push(it); n++; });
+    var n = 0; TX.rows.forEach(function (R) { if (R.st !== "ok" && R.st !== "kies") return; var it = Object.assign({}, R.opts[R.ch].it); if (!it.bt && !R.opts[R.ch].hs) { if (TX.pg) it.pg = 1; else delete it.pg; } if (R.opts[R.ch].hs && !TX.pg) it.k = "rit"; put(it); n++; });
     ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); TX.rows = null; MSG = W(n + (n === 1 ? " rit" : " ritten") + " toegevoegd. Vergeet niet op te slaan.", n + (n === 1 ? " trajet ajouté" : " trajets ajoutés") + ". N’oublie pas d’enregistrer."); BAD = false; draw();
   }
   function txClick(ds) {
@@ -611,9 +613,78 @@
   }
   function addNs(k) {
     var p = ADD.pick, e = p.e, x = p.stops[k]; if (!x) return;
-    ED.items.push({ k: "ns", pg: ADD.k === "ps" ? 1 : 0, nr: e.nr, c: e.ln, op: e.op, a: "NS:" + e.st.c, an: e.st.n, anf: e.st.n, b: x.c ? "NS:" + x.c : "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr, sp2: x.tr });
-    if (!ED.items[ED.items.length - 1].pg) delete ED.items[ED.items.length - 1].pg;
+    var nw = { k: "ns", pg: ADD.k === "ps" ? 1 : 0, nr: e.nr, c: e.ln, op: e.op, a: "NS:" + e.st.c, an: e.st.n, anf: e.st.n, b: x.c ? "NS:" + x.c : "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr, sp2: x.tr };
+    if (!nw.pg) delete nw.pg; put(nw);
     ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); var kk = ADD.k; addDefaults(); ADD.k = kk; MSG = ""; draw();
+  }
+  /* ---------- een onderdeel aanpassen (✎): instappen/uitstappen uit de echte haltes, tijden en spoor met de hand, of een andere rit kiezen die hem vervangt ----------
+     EDI = { i: het onderdeel in ED.items, d: concept, S: haltes | null (laden) | [] (geen), rep: 1 = de volgende keuze bij Toevoegen vervangt hem } */
+  var EDI = null;
+  function put(it) { if (EDI && EDI.rep) { var k = ED.items.indexOf(EDI.i); if (k >= 0) ED.items.splice(k, 1); EDI = null; } ED.items.push(it); }
+  function itmTx(i) { return hm(i.t0) + "–" + hm(i.t1) + " " + (isRit(i) ? ((i.c && String(i.nr).indexOf(i.c) !== 0 ? i.c + " " : "") + (i.nr || "") + " " + iName(i) + " → " + iName(i, true)) : (i.k === "pz" ? W("Pauze", "Pause") : W("Reserve", "Réserve")) + (i.an ? " " + iName(i) : "")); }
+  function near(tm, ref) { var t = at(tm); return ref >= at("00:00") + 864e5 && tm < "12:00" ? t + 864e5 : t; } // een rit na middernacht blijft op de volgende dag
+  function itmOpen(k) {
+    var i = ED.items[k]; if (!i) return; if (EDI && EDI.i === i) { EDI = null; draw(); return; }
+    EDI = { i: i, d: JSON.parse(JSON.stringify(i)), S: isRit(i) && !i.bt ? null : [], rep: 0 }; MSG = ""; itmStops(); draw(); var b = $("pld").querySelector("li.pled"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest" });
+  }
+  function itmStops() {
+    var X = EDI, i = X.i; if (X.S) return;
+    if (i.k !== "ns") { X.S = [];
+      if (!(window.HS && HS.net && HS.net.get())) { X.S = null; net().then(function () { if (EDI === X) { X.S = null; itmHs(X); draw(); } }).catch(function () { X.S = []; draw(); }); return; }
+      itmHs(X); return; }
+    var nr = String(i.nr || "").replace(/\D/g, ""); if (!nr) { X.S = []; return; }
+    Promise.all([fetch(TRAIN_API + "?journey=" + encodeURIComponent(nr) + "&dateTime=" + encodeURIComponent(nsIso(i.t0))).then(function (q) { return q.json(); }), nsStations()]).then(function (RR) { var j = RR[0];
+      if (EDI !== X) return; var S = ((j && j.stops) || []).filter(function (x) { return !x.x && (x.pa || x.pd); }).map(function (x) { var n = NSST && NSST.filter(function (z) { return z.u && z.u === x.uic; })[0]; return { id: n ? "NS:" + n.c : "", n: x.n, nf: x.n, arr: nsT(x.pa), dep: nsT(x.pd), tr: x.ptr || "" }; });
+      X.S = S.some(function (x) { return itmAt(x, i.a, i.an); }) ? S : []; /* andere trein met hetzelfde nummer: niet gebruiken */ draw();
+    }).catch(function () { if (EDI === X) { X.S = []; draw(); } });
+  }
+  function itmHs(X) {
+    var i = X.i, e = (HS.net.departures(i.a, new Date(i.t0 - 6e4), 30) || []).filter(function (e) { return e.trip && e.trip.stops && e.pt === i.t0 && tnr(e) === String(i.nr); }).sort(function (p, q) { var h = function (e) { return e.trip.stops.slice(e.j + 1).some(function (x) { return x.s === i.b && !x.ps; }) ? 0 : 1; }; return h(p) - h(q); })[0];
+    X.S = e ? e.trip.stops.filter(function (x) { return !x.ps && !x.cx; }).map(function (x) { return { id: x.s, n: stName(x.s, false), nf: stName(x.s, true), arr: x.arr != null ? HS.net.ms(e.trip, x.arr) : NaN, dep: x.dep != null ? HS.net.ms(e.trip, x.dep) : NaN, tr: x.s === i.a ? String(e.tr || "") : null }; }) : [];
+  }
+  function itmAt(x, id, n) { return id && x.id ? x.id === id : txEq(x.n, n); }
+  function itmIx() { var S = EDI.S || [], d = EDI.d, a = -1, b = -1; S.forEach(function (x, k) { if (a < 0 && itmAt(x, d.a, d.an)) a = k; }); S.forEach(function (x, k) { if (b < 0 && k > a && itmAt(x, d.b, d.bn)) b = k; }); return [a, b]; }
+  function itmH() {
+    var d = EDI.d, i = EDI.i, rit = isRit(i), h = "", inp = function (id, lb, v, x) { return '<label class="abf"><span>' + esc(lb) + '</span><input id="' + id + '" value="' + esc(v == null ? "" : v) + '" ' + (x || 'type="text" autocomplete="off"') + '></label>'; };
+    if (rit) {
+      if (!i.bt) h += '<div class="pltab" role="group" aria-label="' + esc(W("Soort", "Type")) + '">' + [[0, W("Rit (dienst)", "Train (service)")], [1, W("Passagieren", "Voyager")]].map(function (x) { return '<button type="button" data-ipg="' + x[0] + '" aria-pressed="' + ((d.k === "ps" || !!d.pg) === !!x[0]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div>';
+      if (EDI.S === null) h += '<p class="abnote">' + esc(W("Haltes laden…", "Chargement des arrêts…")) + '</p>';
+      else if (EDI.S.length) { var ix = itmIx(), opt = function (x, k, t, sel) { return '<option value="' + k + '"' + (sel ? " selected" : "") + '>' + esc((F() ? x.nf : x.n) + " · " + hm(t)) + '</option>'; };
+        h += '<div class="plrow"><label class="abf"><span>' + esc(W("Instappen in", "Monter à")) + '</span><select id="plia">' + (ix[0] < 0 ? '<option value="">' + esc(iName(d)) + '</option>' : '') + EDI.S.map(function (x, k) { return x.dep > 0 && k < EDI.S.length - 1 ? opt(x, k, x.dep, k === ix[0]) : ""; }).join("") + '</select></label>' +
+          '<label class="abf"><span>' + esc(W("Uitstappen in", "Descendre à")) + '</span><select id="plib">' + (ix[1] < 0 ? '<option value="">' + esc(iName(d, true)) + '</option>' : '') + EDI.S.map(function (x, k) { return x.arr > 0 && k > ix[0] ? opt(x, k, x.arr, k === ix[1]) : ""; }).join("") + '</select></label></div>'; }
+      else if (!i.bt) h += '<p class="abnote">' + esc(W("De haltes van deze trein zijn niet gevonden. Pas de tijden zelf aan of kies een andere rit.", "Arrêts de ce train introuvables. Modifie les heures toi-même ou choisis un autre train.")) + '</p>';
+      h += '<div class="plrow">' + inp("pli0", W("Vertrek", "Départ"), hhmm(d.t0), 'type="time"') + inp("pli1", W("Aankomst", "Arrivée"), hhmm(d.t1), 'type="time"') + inp("plis", i.bt ? W("Perron", "Quai") : W("Spoor", "Voie"), d.sp, 'type="text" maxlength="8" autocomplete="off"') + (d.k === "ns" && !i.bt && i.mat ? inp("plim", W("Materieel", "Matériel"), d.mat, 'type="text" maxlength="30" autocomplete="off"') : "") + '</div>';
+    } else h += '<div class="plrow">' + inp("plin", i.k === "pz" ? W("Plaats (mag leeg)", "Lieu (facultatif)") : W("Station", "Gare"), iName(d), 'list="' + (isNs(d.a) ? "plnsl" : "plstl") + '" autocomplete="off"') + inp("pli0", W("Van", "De"), hhmm(d.t0), 'type="time"') + inp("pli1", W("Tot", "À"), hhmm(d.t1), 'type="time"') + '</div>';
+    return h + (EDI.err ? '<p class="abnote bad" role="alert">' + esc(EDI.err) + '</p>' : '') + '<div class="pa"><button type="button" class="abnew" data-idone="1">✓ ' + esc(W("Klaar", "Terminé")) + '</button>' + (rit ? '<button type="button" data-irep="1">⇄ ' + esc(W("Andere rit kiezen", "Choisir un autre train")) + '</button>' : '') + '<button type="button" data-ix="1">' + esc(W("Annuleren", "Annuler")) + '</button></div>';
+  }
+  function itmInput(id, v) { if (!EDI || !ED) return false; var d = EDI.d;
+    if (id === "pli0" || id === "pli1") { if (v) { var k = id === "pli0" ? "t0" : "t1"; d[k] = near(v, EDI.i[k]); if (d.t1 < d.t0 && d.t0 - d.t1 > 12 * 36e5) d.t1 += 864e5; else if (d.t1 - d.t0 >= 864e5) d.t1 -= 864e5; } }
+    else if (id === "plis") d.sp = v.trim(); else if (id === "plim") d.mat = v.trim(); else if (id === "plin") EDI.plek = v.trim(); else return false; return true; }
+  function itmChange(id, v) {
+    if (!EDI || !ED) return false; if (itmInput(id, v)) return true; var d = EDI.d, x = EDI.S && v !== "" ? EDI.S[+v] : null; if (id !== "plia" && id !== "plib") return false; if (!x) return true;
+    if (id === "plia") { d.a = x.id; d.an = x.n; d.anf = x.nf; d.t0 = x.dep; d.sp = x.tr !== null ? x.tr : itmSp(x); var ix = itmIx(); if (ix[1] < 0) { var y = EDI.S.slice(+v + 1).filter(function (z) { return z.arr > 0; })[0]; if (y) { d.b = y.id; d.bn = y.n; d.bnf = y.nf; d.t1 = y.arr; } } }
+    else { d.b = x.id; d.bn = x.n; d.bnf = x.nf; d.t1 = x.arr; if (d.k === "ns" && x.tr) d.sp2 = x.tr; }
+    draw(); return true;
+  }
+  function itmSp(x) { var e = (HS.net.departures(x.id, new Date(x.dep - 6e4), 30) || []).filter(function (e) { return e.pt === x.dep && tnr(e) === String(EDI.i.nr); })[0]; return e ? String(e.tr || "") : ""; } // spoor op het nieuwe instapstation
+  function itmDone(stil) {
+    var X = EDI, d = X.d, now = Date.now(); X.err = "";
+    if (X.plek != null && X.plek !== iName(d)) { var s = X.plek ? (isNs(d.a) ? nsFind(X.plek) : stFind(X.plek)) : null; if (s) { var ns = isNs(d.a); d.a = ns ? "NS:" + s.c : s.id; d.an = s.n; d.anf = ns ? s.n : s.nf || s.n; } else if (d.k === "pz") { d.a = ""; d.an = d.anf = X.plek.slice(0, 60); } else X.err = W("Kies een station uit de lijst.", "Choisis une gare dans la liste."); }
+    if (!X.err && !(d.t1 > d.t0)) X.err = isRit(d) ? W("De aankomst moet na het vertrek liggen.", "L’arrivée doit suivre le départ.") : W("De eindtijd moet na de begintijd liggen.", "L’heure de fin doit suivre l’heure de début.");
+    if (!X.err && ED.bij && d.t0 <= now) X.err = W("Die vertrektijd is al voorbij.", "Cette heure de départ est déjà passée.");
+    if (X.err) { draw(); return false; }
+    var k = ED.items.indexOf(X.i), zelfde = JSON.stringify(X.i) === JSON.stringify(d); if (k >= 0) ED.items[k] = d; EDI = null; if (zelfde) { if (!stil) draw(); return true; }
+    ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); if (!stil) { var kk = ADD.k; if (kk === "rit" || kk === "ps") { addDefaults(); ADD.k = kk; } MSG = W("Aangepast. Vergeet niet op te slaan.", "Modifié. N’oublie pas d’enregistrer."); BAD = false; draw(); } return true;
+  }
+  function itmClick(ds) {
+    if (ds.itm) { itmOpen(+ds.itm); return true; } if (!EDI) return false;
+    if (ds.ix || ds.irepx) { EDI = null; if (ds.irepx) { var k0 = ADD.k; addDefaults(); ADD.k = k0; } draw(); return true; }
+    if (ds.ipg) { var d = EDI.d, p = ds.ipg === "1"; if (d.k === "ns") { if (p) d.pg = 1; else delete d.pg; } else d.k = p ? "ps" : "rit"; draw(); return true; }
+    if (ds.idone) { itmDone(); return true; }
+    if (ds.irep) { var i = EDI.i; EDI.rep = 1; MSG = ""; ADD.k = i.bt ? "btm" : i.k === "ps" || i.pg ? "ps" : "rit"; ADD.pick = null;
+      if (i.bt) { ADD.bstop = null; ADD.bdeps = null; ADD.bpick = null; ADD.tm = hhmm(i.t0); draw(); var q = $("plbh"); if (q) q.value = i.an; btmFind(i.an); } else { var kk = ADD.k; addDefaults(); ADD.k = kk; draw(); if (ADD.net === "ns" && !NSST) nsStations().then(function () { if (EDI && EDI.rep) { addDefaults(); ADD.k = kk; draw(); } }); }
+      var b = $("pladd"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "start" }); return true; }
+    return false;
   }
   function warn(items, k) {
     if (!k) return ""; var p = items[k - 1], c = items[k], pe = endSt(p).id, gap = Math.round((c.t0 - p.t1) / 6e4);
@@ -624,6 +695,7 @@
     return "";
   }
   function editor() {
+    if (EDI && ED.items.indexOf(EDI.i) < 0) EDI = null;
     var v = (LIST || []).filter(function (x) { return x.pid === ED.pid; })[0];
     var h = '<div class="pldb"><button type="button" data-back="1">‹ ' + esc(W("Overzicht", "Aperçu")) + '</button><h3>' + esc(ED.had ? (ED.bij ? W("Bijsturen", "Réguler") : W("Dienst bewerken", "Modifier le service")) : W("Dienst plannen", "Planifier un service")) + ' · ' + esc(dayTx(DAY)) + '</h3></div>';
     if (ED.bij) h += '<p class="abmsg">' + esc(W("Wat al gereden is (🔒) blijft staan. De collega krijgt de wijziging in HS In dienst en zegt Akkoord of Niet akkoord; tot dan geldt de oude dienst.", "Ce qui a déjà roulé (🔒) reste. Le collègue reçoit la modification dans CFH En service et répond D’accord ou Pas d’accord ; d’ici là, l’ancien service reste valable.")) + '</p>';
@@ -647,7 +719,7 @@
       (ED.items.length ? endRow("b", ED.beg) + rows(ED.items, v && ED.bij ? v.items : null, "ed", ED.beg, ED.end) + checks() + endRow("e", ED.end) : '<p class="abnote">' + esc(W("Nog leeg. Voeg hieronder ritten, pauzes of reserve toe. Aanmelden en uit dienst komen dan vanzelf op de standplaats.", "Encore vide. Ajoute ci-dessous des trains, des pauses ou de la réserve. La prise et la fin de service se mettent sur la résidence.")) + '</p>') + '</section>';
     // toevoegen
     var net0 = window.HS && HS.net && HS.net.get(), S = net0 ? (net0.st || []) : [];
-    h += '<section class="plsec"><h4>' + esc(W("Toevoegen", "Ajouter")) + '</h4><div class="pltab" role="group">' + [["rit", W("Rit", "Train")], ["ps", W("Passagieren", "Voyager")], ["btm", W("Bus/tram/metro", "Bus/tram/métro")], ["tx", W("✎ Uit tekst", "✎ Depuis un texte")], ["pz", W("Pauze", "Pause")], ["res", W("Reserve", "Réserve")]].concat(ADM() ? [["tp", W("Reisdag inlezen", "Importer une journée")]] : []).map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (ADD.k === x[0]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div>' +
+    h += '<section class="plsec" id="pladd"><h4>' + esc(EDI && EDI.rep ? W("Andere rit kiezen", "Choisir un autre train") : W("Toevoegen", "Ajouter")) + '</h4>' + (EDI && EDI.rep ? '<div class="plrep"><span>⇄ ' + esc(W("Vervangt: ", "Remplace : ")) + '<b>' + esc(itmTx(EDI.i)) + '</b></span><button type="button" data-irepx="1">' + esc(W("Toch niet", "Annuler")) + '</button></div>' : '') + '<div class="pltab" role="group">' + [["rit", W("Rit", "Train")], ["ps", W("Passagieren", "Voyager")], ["btm", W("Bus/tram/metro", "Bus/tram/métro")], ["tx", W("✎ Uit tekst", "✎ Depuis un texte")], ["pz", W("Pauze", "Pause")], ["res", W("Reserve", "Réserve")]].concat(ADM() ? [["tp", W("Reisdag inlezen", "Importer une journée")]] : []).map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (ADD.k === x[0]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div>' +
       (ADD.k === "ps" ? '<p class="abmsg">' + esc(W("Meerijden als reiziger om op je plek te komen. Telt niet als dienstrit.", "Voyager comme passager pour rejoindre ton poste. Ne compte pas comme train de service.")) + '</p>' : '') + (ED.items.length ? '' : '<datalist id="plstl">' + S.map(function (s) { return '<option value="' + esc(F() ? s.nf || s.n : s.n) + '">'; }).join("") + '</datalist>') +
       (ADD.k !== "tp" && ADD.k !== "btm" && ADD.k !== "tx" ? '<div class="plnet" role="group" aria-label="' + esc(W("Stations", "Gares")) + '">' + netBtns("", ADD.net).replace('>' + esc(W("HS", "CFH")) + '<', '>' + esc(W("HS-stations", "Gares CFH")) + '<').replace('>NS<', '><img src="images/ns-logo-wit.png" alt="" height="12"> ' + esc(W("NS-stations", "Gares NS")) + '<') + '</div>' : '');
     if (ADD.k === "tp") {
@@ -724,16 +796,17 @@
   function addRit(e, k) {
     var tr = e.trip, nx = tr.stops.slice(e.j + 1).filter(function (x) { return !x.ps; }), x = nx[k]; if (!x) return;
     var a = tr.stops[e.j].s;
-    ED.items.push({ k: ADD.k === "ps" ? "ps" : "rit", nr: tnr(e), c: HS.net.catTx(e.line.cat, false) || "", a: a, an: stName(a, false), anf: stName(a, true), b: x.s, bn: stName(x.s, false), bnf: stName(x.s, true), t0: e.pt, t1: HS.net.ms(tr, x.arr), sp: String(e.tr || "") });
+    put({ k: ADD.k === "ps" ? "ps" : "rit", nr: tnr(e), c: HS.net.catTx(e.line.cat, false) || "", a: a, an: stName(a, false), anf: stName(a, true), b: x.s, bn: stName(x.s, false), bnf: stName(x.s, true), t0: e.pt, t1: HS.net.ms(tr, x.arr), sp: String(e.tr || "") });
     ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); var kk = ADD.k; addDefaults(); ADD.k = kk; MSG = ""; draw();
   }
   function addX() {
     var q = String(($("plst") || {}).value || "").trim(), ns = ADD.net === "ns", s = ns ? nsFind(q) : stFind(q), t0 = at(($("pltm") || {}).value), t1 = ADD.k === "pz" ? t0 + Math.max(5, Math.min(480, +($("pldur") || {}).value || 30)) * 6e4 : at(($("plt1") || {}).value);
     if (!s && ADD.k !== "pz") { MSG = W("Kies een station uit de lijst.", "Choisis une gare dans la liste."); BAD = true; draw(); return; } // pauze mag zonder station, of met een eigen plaats (bijv. een bushalte)
     if (!(t1 > t0)) { MSG = W("De eindtijd moet na de begintijd liggen.", "L’heure de fin doit suivre l’heure de début."); BAD = true; draw(); return; }
-    ED.items.push(!s ? { k: "pz", a: "", an: q.slice(0, 60), anf: q.slice(0, 60), t0: t0, t1: t1 } : ns ? { k: ADD.k, a: "NS:" + s.c, an: s.n, anf: s.n, t0: t0, t1: t1 } : { k: ADD.k, a: s.id, an: s.n, anf: s.nf || s.n, t0: t0, t1: t1 }); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); ADD.k = "rit"; addDefaults(); MSG = ""; draw();
+    put(!s ? { k: "pz", a: "", an: q.slice(0, 60), anf: q.slice(0, 60), t0: t0, t1: t1 } : ns ? { k: ADD.k, a: "NS:" + s.c, an: s.n, anf: s.n, t0: t0, t1: t1 } : { k: ADD.k, a: s.id, an: s.n, anf: s.nf || s.n, t0: t0, t1: t1 }); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); ADD.k = "rit"; addDefaults(); MSG = ""; draw();
   }
   function save() {
+    if (EDI && !EDI.rep && !itmDone(1)) return; EDI = null; // een open aanpassing telt gewoon mee
     var b = $("pld").querySelector("[data-save]"); if (b) b.disabled = true;
     if (ED.vrij) ED.vx = ($("plvx1") || {}).value || "";
     api(ED.vrij ? { op: "save", d: DAY, pid: ED.pid, rev: ED.rev, vrij: ED.vrij, x: ED.vx } : { op: "save", d: DAY, pid: ED.pid, rev: ED.rev, items: ED.items, beg: ED.beg, end: ED.end, x: ED.x }).then(function (j) {
@@ -775,15 +848,16 @@
       ED.items.push({ k: ds.gk === "res" ? "res" : "pz", a: ge.id || "", an: ge.n, anf: ge.nf || ge.n, t0: gp.t1, t1: gc.t0 }); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); MSG = ""; draw(); return; }
     if (ds.tp) { tpLoad(); return; }
     if (ds.tpc) { try { navigator.clipboard.writeText(BM); MSG = W("Code gekopieerd. Maak er een bladwijzer van met deze code als adres.", "Code copié. Crée un favori avec ce code comme adresse."); BAD = false; } catch (e) {} draw(); return; }
-    if (ds.del) { ED.items.splice(+ds.del, 1); ends(); addDefaults(); draw(); return; }
+    if (itmClick(ds)) return;
+    if (ds.del) { if (EDI && ED.items[+ds.del] === EDI.i) EDI = null; ED.items.splice(+ds.del, 1); ends(); addDefaults(); draw(); return; }
     if (ds.sug) { var it = SUG[ds.sug]; if (!it) return; ED.items.push(it); ED.items.sort(function (p, q) { return p.t0 - q.t0; }); if (ds.sug === "e" && ED.end && ED.end.t < it.t1 + 5 * 6e4) ED.end.t = it.t1 + 10 * 6e4; ends(); draw(); return; }
     if (ds.fixb) { var f0 = ED.items[0]; ED.beg = { a: f0.a, an: f0.an, anf: f0.anf, t: ED.beg ? Math.min(ED.beg.t, f0.t0) : f0.t0 - 15 * 6e4 }; ED.bAuto = false; draw(); return; }
     if (ds.fixe) { var l0 = endSt(last()); ED.end = { a: l0.id, an: l0.n, anf: l0.nf, t: ED.end ? Math.max(ED.end.t, last().t1) : last().t1 + 10 * 6e4 }; ED.eAuto = false; draw(); return; }
     if (ds.enet) { ED[ds.enet + "Net"] = ds.net; if (ds.net === "ns") nsStations(); draw(); return; }
     if (ds.net && !ds.enet) { if (ADD.net !== ds.net) { ADD.net = ds.net; ADD.st = ""; ADD.deps = null; ADD.pick = null; if (ds.net === "ns") nsStations(); } draw(); return; }
     if (txClick(ds)) return;
-    if (ds.k === "btm") { ADD.k = "btm"; var lb = last(); if (lb && !ADD.bstop) { ADD.tm = hhmm(lb.t1); } else if (!ADD.tm) ADD.tm = DAY === today() ? hhmm(Date.now() + 10 * 6e4) : "06:00"; draw(); var fb = $("plbh"); if (fb && !ADD.bstop) fb.focus(); return; }
-    if (ds.k) { ADD.k = ds.k; if (ds.k !== "rit" && ds.k !== "ps") { var l = last(); ADD.st = ds.k === "pz" ? "" : l ? iName(l, true) : ADD.st; if (l && endSt(l).id) ADD.net = isNs(endSt(l).id) ? "ns" : "hs"; ADD.tm = l ? hhmm(l.t1) : ADD.tm; ADD.t1 = l ? hhmm(l.t1 + 2 * 36e5) : ""; } else addDefaults(); draw(); return; }
+    if (ds.k === "btm") { ADD.k = "btm"; var lb = last(); if (lb && !ADD.bstop) { ADD.tm = hhmm(EDI && EDI.rep ? EDI.i.t0 : lb.t1); } else if (!ADD.tm) ADD.tm = DAY === today() ? hhmm(Date.now() + 10 * 6e4) : "06:00"; draw(); var fb = $("plbh"); if (fb && !ADD.bstop) fb.focus(); return; }
+    if (ds.k) { ADD.k = ds.k; if (ds.k !== "rit" && ds.k !== "ps") { var l = last(); ADD.st = ds.k === "pz" ? "" : l ? iName(l, true) : ADD.st; if (l && endSt(l).id) ADD.net = isNs(endSt(l).id) ? "ns" : "hs"; ADD.tm = l ? hhmm(l.t1) : ADD.tm; ADD.t1 = l ? hhmm(l.t1 + 2 * 36e5) : ""; if (EDI && EDI.rep) { ADD.tm = hhmm(EDI.i.t0); ADD.t1 = hhmm(EDI.i.t1); ADD.dur = Math.round((EDI.i.t1 - EDI.i.t0) / 6e4); } } else addDefaults(); draw(); return; }
     if (ds.dep) { var dp = ADD.deps[+ds.dep]; if (dp && dp.ns) { nsPick(dp); return; } ADD.pick = dp; draw(); return; }
     if (ds.unpick) { ADD.pick = null; draw(); return; }
     if (ds.bhs) { var bs = ADD.bhs && ADD.bhs[+ds.bhs]; if (bs) { ADD.bstop = { id: bs.id, n: bs.n }; ADD.bq = bs.n; ADD.bln = ""; btmDeps(); } return; }
@@ -803,6 +877,7 @@
     if (e.target.id === "plhb") { PLH = { bron: e.target.value, van: -1 }; draw(); return; }
     if (e.target.id === "plhv") { PLH.van = +e.target.value; return; }
     if (!ED || !ADD) return; var id = e.target.id;
+    if (itmChange(id, e.target.value)) return;
     if (/^pl[be][st]$/.test(id)) { var k = id[2], key = k === "b" ? "beg" : "end", cur = ED[key] || {}; if (id[3] === "s") { var o = stObj(e.target.value, ED[k + "Net"] || (cur.a && isNs(cur.a) ? "ns" : "hs")); if (o) ED[key] = Object.assign(o, { t: cur.t || (k === "b" ? ED.items[0].t0 - 15 * 6e4 : last().t1 + 10 * 6e4) }); }
       else if (e.target.value) ED[key] = Object.assign({}, cur, { t: at(e.target.value) }); ED[k === "b" ? "bAuto" : "eAuto"] = false; draw(); return; }
     if (ADD.k === "btm") { if (id === "pltm") { ADD.tm = e.target.value; if (ADD.bstop && ADD.bstop.id) btmDeps(); } return; }
