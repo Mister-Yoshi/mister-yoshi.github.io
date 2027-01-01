@@ -24,7 +24,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   const env = { HS_KV: KV, DIENSTEN_CODE: "482915", KERN: ns(mod.HsKern, { HS_KV: KV }), TEGOED: ns(mod.HsTegoed, {}) }, wctx = { waitUntil() {} };
   const realFetch = globalThis.fetch; globalThis.fetch = async (u) => { throw new TypeError("geen internet in de test"); };
   globalThis.caches = globalThis.caches || { default: { match: async () => undefined, put: async () => {} } };
-  const net = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8")); M.set("hsnet-v1", JSON.stringify(net.net || net));
+  const net = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8")), NETO = net.net || net, M0 = new Date(); M0.setHours(24, 0, 0, 0); NETO.plan = [{ id: "pU", type: "werkzaamheden", w: "ln", ln: ["L0"], from: M0.getTime() + 8 * 36e5, until: M0.getTime() + 12 * 36e5 }]; /* morgen valt serie L0 uit */ M.set("hsnet-v1", JSON.stringify(NETO));
   const kern = async (b) => (await env.KERN.get("kern").fetch("https://kern/", { method: "POST", body: JSON.stringify(b) })).json();
   const FN = { co: "HS-201", mc: "HS-202", st: "HS-203", vl: "HS-204", kt: "HS-205" };
   for (const f in FN) await kern({ op: "mset", k: "hspers", key: FN[f], val: { nm: "HS-Personeel " + f, fn: f, tr: 1 } });
@@ -57,7 +57,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
 
   // beheerder: alles
   let p = await page("adm", "hs_diensten.html"), s = await seen(p);
-  ok(has(s.tiles, /HS Abonnementen/) && has(s.tiles, /HS-personeel/) && has(s.tiles, /^Planning/) && has(s.tiles, /HS Storingen/) && !has(s.tiles, /^Storingen$/), "beheerder: alle tegels, en HS Storingen (niet de alleen-bekijken-variant)");
+  ok(has(s.tiles, /HS Abonnementen/) && has(s.tiles, /HS-personeel/) && has(s.tiles, /^Planning/) && has(s.tiles, /HS Storingen/) && has(s.tiles, /^Uitval/) && !has(s.tiles, /^Storingen$/), "beheerder: alle tegels, en HS Storingen (niet de alleen-bekijken-variant)");
   ok(has(s.chips, /Kaartje maken/) && has(s.chips, /Social-plaatje/), "beheerder: alle snelknoppen");
 
   // conducteur
@@ -72,6 +72,14 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await p.waitForFunction(() => /Alleen bekijken/.test(document.getElementById("szd").innerText), null, { timeout: 15000 }).catch(() => {});
   ok(/Alleen bekijken/.test(await p.locator("#szd").innerText()), "conducteur: storingen openen alleen-lezen");
   await p.keyboard.press("Escape");
+  // Uitval: welke treinen vallen uit (treinsoort + treinnummer), alleen lezen
+  ok(has(s.tiles, /^Uitval/), "conducteur: tegel Uitval"); await p.click('#g-diensten [data-act="ut"] >> nth=0'); await p.waitForSelector("#utd[open] .uvd", { timeout: 15000 });
+  ok(/Vandaag/.test(await p.innerText("#utd")) && /Er vallen deze dag geen treinen uit/.test(await p.innerText("#utd .uvl")), "Uitval: vandaag niets"); await p.click('#utd [data-ud="1"]');
+  let ur = await p.$$eval("#utd .uvr", (l) => l.map((e) => e.innerText.replace(/\s+/g, " ").trim())); if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "uitval-co.png") });
+  ok(ur.length > 0 && ur.every((x) => /^\d\d:\d\d IC \d+ (Rijdt niet|Deels) .+ICNG/.test(x)), "Uitval: morgen " + ur.length + " treinen met soort, nummer en materieel (" + ur[0] + ")");
+  await p.evaluate(() => { tog("fr"); tog("nl"); HSUitval.open(); }); await p.waitForTimeout(600); await p.click('#utd [data-ud="1"]'); ok(/Supprimé/.test(await p.innerText("#utd .uvroot")) && !/Rijdt niet|Morgen|treinen/.test(await p.innerText("#utd .uvroot")), "Uitval in het Frans"); await p.evaluate(() => { tog("nl"); tog("fr"); }); await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  ok(!(await p.evaluate(() => document.getElementById("utd").open)), "Uitval sluit met Escape");
+  await p.evaluate(() => HSStoringZien.open()); await p.waitForSelector("#szd [data-uit]"); await p.click("#szd [data-uit]"); await p.waitForSelector("#utd[open] .uvd"); ok(!(await p.evaluate(() => document.getElementById("szd").open)), "vanuit Storingen naar Uitval"); await p.keyboard.press("Escape"); await p.waitForTimeout(300);
   // Mijn planning: eigen diensten, ook over een paar dagen
   const rsCall = async (t, b) => (await W.fetch(new Request("https://x/?hsrooster=1", { method: "POST", body: JSON.stringify(Object.assign({ token: t }, b)) }), env, wctx)).json();
   const d3 = (await rsCall(TOK.co, { op: "mine" })).today, D3 = new Date(Date.parse(d3 + "T12:00:00Z") + 3 * 864e5).toISOString().slice(0, 10), T3 = Date.parse(D3 + "T08:00:00");
@@ -117,15 +125,17 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
 
   // machinist, stationsmedewerker, verkeersleiding, kantoor
   p = await page("mc", "hs_diensten.html"); s = await seen(p);
-  ok(has(s.tiles, /HS DMI/) && has(s.tiles, /HS In dienst/) && has(s.tiles, /^Storingen/) && s.tiles.filter((x) => !/HS Bijstand|Achtergronden|HS Nieuws/.test(x)).length === 4 && has(s.tiles, /Mijn planning/) && has(s.tiles, /Achtergronden/), "machinist: DMI, HS In dienst, Mijn planning, storingen en Achtergronden (" + s.tiles.join(", ") + ")");
+  ok(has(s.tiles, /HS DMI/) && has(s.tiles, /HS In dienst/) && has(s.tiles, /^Storingen/) && s.tiles.filter((x) => !/HS Bijstand|Achtergronden|HS Nieuws/.test(x)).length === 5 && has(s.tiles, /^Uitval/) && has(s.tiles, /Mijn planning/) && has(s.tiles, /Achtergronden/), "machinist: DMI, HS In dienst, Mijn planning, storingen en Achtergronden (" + s.tiles.join(", ") + ")");
   p = await page("st", "hs_diensten.html"); s = await seen(p);
   ok(has(s.tiles, /HS Reisinformatie/) && has(s.tiles, /Kaartje scannen/) && has(s.tiles, /Meldingen op mijn station/) && !has(s.tiles, /UvB|DMI/), "stationsmedewerker: borden, kaartje scannen, meldingen op mijn station (" + s.tiles.join(", ") + ")");
   p = await page("vl", "hs_diensten.html"); s = await seen(p);
-  ok(has(s.tiles, /HS Storingen/) && has(s.tiles, /^Planning/) && has(s.tiles, /Lijnkaart live/) && !has(s.tiles, /^Storingen$|Abonnementen|UvB schrijven/) && has(s.tiles, /UvB’s bekijken/), "verkeersleiding: storingen zetten, planning, lijnkaart live en UvB's bekijken (" + s.tiles.join(", ") + ")");
+  ok(has(s.tiles, /^Uitval/) && has(s.tiles, /HS Storingen/) && has(s.tiles, /^Planning/) && has(s.tiles, /Lijnkaart live/) && !has(s.tiles, /^Storingen$|Abonnementen|UvB schrijven/) && has(s.tiles, /UvB’s bekijken/), "verkeersleiding: storingen zetten, planning, lijnkaart live en UvB's bekijken (" + s.tiles.join(", ") + ")");
   await p.evaluate(() => HSPlanning.open()); await p.waitForSelector("#pld[open]"); await p.waitForTimeout(600);
   ok(await p.locator("#pld [data-new]").count() === 0, "verkeersleiding: in de planning geen knop Dienst plannen");
   p = await page("kt", "hs_diensten.html"); s = await seen(p);
   ok(/geen tools/.test(s.empty) && !s.tiles.filter((x) => !/HS Bijstand/.test(x)).length, "kantoor: lege staat 'geen tools'");
+
+  p = await page("kt", "hs_diensten.html#uitval"); ok(!(await p.evaluate(() => !!document.querySelector("#utd[open]"))), "kantoor: #uitval opent niets"); p = await page("mc", "hs_diensten.html#uitval", { width: 380, height: 800 }); await p.waitForSelector("#utd[open] .uvd"); await p.click('#utd [data-ud="1"]'); ok(await p.evaluate(() => { const e = document.querySelector("#utd .uvsc"); return e.scrollWidth <= e.clientWidth + 1 && document.querySelectorAll("#utd .uvr").length > 0; }), "machinist: #uitval opent het venster, past op een telefoon"); if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "uitval-mc.png") });
 
   // hoofdcode + "Dit ben ik": knop Voor mezelf accepteren in Planning
   await W.fetch(new Request("https://x/?hspers=1", { method: "POST", body: JSON.stringify({ token: TOK.adm, op: "save", old: "HS-202", pid: "HS-202", nm: "HS-Personeel mc", fn: "mc", tr: true, ik: true }) }), env, wctx);

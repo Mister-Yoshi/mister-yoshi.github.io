@@ -45,7 +45,8 @@
     if (sts.length) h += '<h4>' + esc(W("Stations", "Gares")) + '</h4><ul>' + sts.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>';
     if (ln.length) h += '<h4>' + esc(W("Lijnen", "Lignes")) + '</h4><ul>' + ln.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>';
     if (k === "operationeel" && !s.rec && !msg) h += '<p class="szn">' + esc(W("Geen storingen of werkzaamheden op het HS-net.", "Aucune perturbation ni travaux sur le réseau CFH.")) + '</p>';
-    E.innerHTML = h + RO();
+    h += '<button type="button" class="abnew" data-uit="1">❌ ' + esc(W("Welke treinen vallen uit?", "Quels trains sont supprimés ?")) + '</button>';
+    E.innerHTML = h + RO(); var ub = E.querySelector("[data-uit]"); if (ub) ub.onclick = function () { $("szd").close(); setTimeout(function () { HSUitval.open(); }, 80); };
   }
   function open() {
     if (!unl) return; shell(); var d = $("szd"); if (!d.open) d.showModal(); CUR = null; draw();

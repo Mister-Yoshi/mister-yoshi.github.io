@@ -99,6 +99,7 @@ on:
       - "hs-personeel.js"
       - "hs-planning.js"
       - "hs-storingzien.js"
+      - "hs-uitval.js"
       - "hs_qr_ticketing_styled.html"
       - "tests/rechten.js"
       - "hs-rooster.js"
