@@ -599,7 +599,7 @@ Onderwerpen: Storingen en reisinformatie (zie hieronder), Nieuw op het net, Prom
 - Nieuwe functie toevoegen: zet hem bovenaan in `FEAT` in `hs_social.html` (id, datum, beeld `dm`/`ser`/`map`, onderwerp, titel en tekst in NL/FR/DE). Test: `tests/social-promo.js`.
 
 ### Uitval (`hs-uitvalkaart.js`, ontwerp B)
-Welke treinen rijden niet, per lijn en richting, met treinnummer, vertrektijd en de **reden**. Zelfde lijst als HS Net en HS-Diensten (`HS.net.uitval`). Kies dag, oorzaak, reden (automatisch uit de storing, uit de lijst, eigen tekst of geen), ook treinen die een deel rijden, treinsoort en weergave. Vandaag standaard alleen treinen die nog moeten komen. Past niet alles op één plaatje, dan meer plaatjes (1/2, 2/2); bij heel veel uitval (staking) het aantal per lijn. Redenen staan in `R` met dezelfde sleutels als `RSN` in `hs-storing.js`. Test: `tests/social-uitval.js`.
+Welke treinen rijden niet, per lijn en richting, met treinnummer, vertrektijd en de **reden**. Zelfde lijst als HS Net en HS-Diensten (`HS.net.uitval`). Kies dag, oorzaak, reden (automatisch uit de storing, uit de lijst, eigen tekst of geen), ook treinen die een deel rijden, treinsoort en weergave. Vandaag standaard alleen treinen die nog moeten komen. Past niet alles op één plaatje, dan meer plaatjes (1/2, 2/2); bij heel veel uitval (staking) het aantal per lijn. Redenen staan in `R` (kort, op het plaatje) en `Z` (als stukje zin, voor het bijschrift) met dezelfde sleutels als `RSN` in `hs-storing.js`. Test: `tests/social-uitval.js`.
 
 ### Storingen en reisinformatie (`hs-meldkaart.js`, ontwerp B)
 

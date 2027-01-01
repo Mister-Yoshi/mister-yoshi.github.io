@@ -22,8 +22,8 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) fails++; console.log((
   await p.goto(base + "hs_social.html?c=ut"); await p.waitForFunction(() => window.READY && LOGO.complete); await p.waitForTimeout(300);
   ok(await p.$eval('[data-c="ut"]', (b) => b.classList.contains("on")), "?c=ut opent het onderwerp Uitval");
   const kies = async (d) => { await p.selectOption("#o_d", ymd(d)); await p.waitForTimeout(150); }, cap = () => p.inputValue("#cap");
-  const sleutels = await p.evaluate(async () => { const s = await (await fetch("hs-storing.js")).text(), a = s.indexOf("var RSN ="), b = s.indexOf("};", a), R = new Function(s.slice(a, b + 2) + "return RSN")(), k = await (await fetch("hs-uitvalkaart.js")).text(), c = k.indexOf("var R ="), e = k.indexOf("};", c), Q = new Function(k.slice(c, e + 2) + "return R")();
-    const mis = []; Object.keys(R).forEach((t) => R[t].forEach((r) => { const q = (Q[t] || []).find((x) => x[0] === r[0]); if (!q || !q[1] || !q[2] || !q[3]) mis.push(t + "." + r[0]); })); return mis; });
+  const sleutels = await p.evaluate(async () => { const s = await (await fetch("hs-storing.js")).text(), a = s.indexOf("var RSN ="), b = s.indexOf("};", a), R = new Function(s.slice(a, b + 2) + "return RSN")(), k = await (await fetch("hs-uitvalkaart.js")).text(), c = k.indexOf("var R ="), e = k.indexOf("};", c), Q = new Function(k.slice(c, e + 2) + "return R")(), g = k.indexOf("var Z ="), h = k.indexOf("};", g), Y = new Function(k.slice(g, h + 2) + "return Z")();
+    const mis = []; Object.keys(R).forEach((t) => R[t].forEach((r) => { const q = (Q[t] || []).find((x) => x[0] === r[0]); if (!q || !q[1] || !q[2] || !q[3]) mis.push(t + "." + r[0]); const y = (Y[t] || {})[r[0]]; if (!y || y.length !== 3) mis.push("zin " + t + "." + r[0]); })); return mis; });
   ok(!sleutels.length, "elke reden uit Storingsbeheer heeft een tekst in NL, FR en DE " + sleutels.join(", "));
   await kies(dag(1));
   const q = await p.evaluate((t) => { const A = HS.net.uitval(new Date(t), null).filter((x) => !x.np && x.k === "uit"); return A.map((x) => x.line.wing ? x.nr.slice(0, -1) : x.nr); }, dag(1)), uniq = [...new Set(q)];
@@ -31,16 +31,16 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) fails++; console.log((
   for (const f of ["sq", "pt", "st", "wd"]) { await p.click('[data-f="' + f + '"]'); await p.waitForTimeout(120);
     const r = await p.evaluate(() => { W = cv.width; window.H = cv.height; K = Math.min(W, window.H) / 1080; const P = HSUitvalKaart._plan(); return { m: P.m, n: P.P.length, nr: [].concat(...P.P.map((a) => [].concat(...a.map((k) => [].concat(...k.R.map((x) => x.map((y) => y.nr))))))), hoog: P.P.every((a) => a.reduce((s, k) => s + k.h, 0) <= P.B.h) }; });
     ok(r.m === "nr" && r.nr.length === q.length && uniq.every((x) => r.nr.includes(x)) && r.hoog, f + ": alle treinnummers staan erop (" + r.n + " plaatje" + (r.n > 1 ? "s" : "") + "), niets buiten beeld"); }
-  ok(/Reden: Storing aan de bovenleiding/.test(await cap()), "bijschrift: reden uit de storing");
-  const c1 = await cap(); ok(uniq.every((x) => c1.includes(x)) && c1.includes(q.length + " treinen rijden niet"), "bijschrift: alle treinnummers en het aantal: " + c1);
-  await p.selectOption("#o_rd", "storing.koper"); ok(/Reden: Koperdiefstal/.test(await cap()), "reden zelf kiezen uit de lijst");
-  await p.selectOption("#o_rd", "geen"); ok(!/Reden/.test(await cap()), "geen reden noemen");
+  ok(/rijden \d+ treinen niet door een storing aan de bovenleiding\./.test(await cap()), "bijschrift: reden uit de storing");
+  const c1 = await cap(); ok(uniq.every((x) => c1.includes(x)) && c1.includes(q.length + " treinen niet"), "bijschrift: alle treinnummers en het aantal: " + c1);
+  await p.selectOption("#o_rd", "storing.koper"); ok(/niet door koperdiefstal\./.test(await cap()), "reden zelf kiezen uit de lijst");
+  await p.selectOption("#o_rd", "geen"); ok(!/Reden|door /.test(await cap()), "geen reden noemen");
   await p.selectOption("#o_rd", "eigen"); await p.fill("#o_tx", "Hert op het spoor"); ok(/Reden: Hert op het spoor/.test(await cap()), "eigen reden");
-  await p.selectOption("#o_rd", "auto"); await p.click('[data-t="fr"]'); ok(/Raison : Panne de caténaire/.test(await cap()) && /TGV|IC|S /.test(await cap()) && /#CFH/.test(await cap()), "Frans");
-  await p.click('[data-t="de"]'); ok(/Grund: Oberleitungsstörung/.test(await cap()) && /Züge fallen aus/.test(await cap()), "Duits"); await p.click('[data-t="nl"]');
-  await p.selectOption("#o_rd", "storing.koper"); await kies(dag(2)); ok((await p.inputValue("#o_rd")) === "auto" && (await p.inputValue("#o_w")) === "al" && /rijden een deel/.test(await cap()), "andere dag: reden weer automatisch; treinen die een deel rijden komen er vanzelf bij");
-  await kies(dag(3)); const s = await p.evaluate(() => HSUitvalKaart._plan().m); ok(s === "aant" && /Staking van machinisten/.test(await cap()) && /\(\d+\)/.test(await cap()), "staking op het hele net: aantal per lijn");
-  await kies(dag(5)); ok(!(await p.$("#o_rd")) && /rijden alle HS-treinen/.test(await cap()), "dag zonder uitval: geen verzonnen treinen");
+  await p.selectOption("#o_rd", "auto"); await p.click('[data-t="fr"]'); ok(/supprimés en raison d’une panne de caténaire\./.test(await cap()) && /TGV|IC|S /.test(await cap()) && /#CFH/.test(await cap()), "Frans");
+  await p.click('[data-t="de"]'); ok(/^Am .*fallen \d+ Züge wegen einer Oberleitungsstörung aus\./.test(await cap()), "Duits"); await p.click('[data-t="nl"]');
+  await p.selectOption("#o_rd", "storing.koper"); await kies(dag(2)); ok((await p.inputValue("#o_rd")) === "auto" && (await p.inputValue("#o_w")) === "al" && /niet het hele traject\./.test(await cap()), "andere dag: reden weer automatisch; treinen die een deel rijden komen er vanzelf bij");
+  await kies(dag(3)); const s = await p.evaluate(() => HSUitvalKaart._plan().m); ok(s === "aant" && /door een staking van machinisten/.test(await cap()) && /lijnen/.test(await cap()), "staking op het hele net: aantal per lijn");
+  await kies(dag(5)); ok(!(await p.$("#o_rd")) && /geen uitval gepland/.test(await cap()), "dag zonder uitval: geen verzonnen treinen");
   ok(!errs.length, "geen JavaScript-fouten " + errs.join(" | ").slice(0, 300));
   await browser.close(); srv.close(); console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
