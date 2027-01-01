@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20270101a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20270101b"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530}
 *{box-sizing:border-box}
@@ -183,7 +183,7 @@ function hslNr(g){var I=sgIdx();return g.hn||I.gn[g.id]||""}
 function trackRuns(ids){var I=sgIdx(),R=[];for(var j=1;j<ids.length;j++){var g=I.seg[H.segKey(ids[j-1],ids[j])],t=!g?"x":g.t==="hsl"?"h"+hslNr(g):"n",A=H.st(ids[j-1]),B=H.st(ids[j]),km=A&&B?H.km(A,B):0,last=R[R.length-1];
  if(last&&last.t===t){last.to=ids[j];last.km+=km;last.via.push(ids[j-1]);last.j1=j}else R.push({t:t,from:ids[j-1],to:ids[j],km:km,via:[],j0:j-1,j1:j})}return R}
 function runCls(t){return t[0]==="h"?"h":t==="x"?"x":"n"}
-function runTx(t){return t[0]==="h"?TT("HSL ","LGV ")+t.slice(1):t==="x"?TT("geen spoor","pas de voie"):TT("klassiek","voie classique")}
+function runTx(t){return t[0]==="h"?H.hslName(t.slice(1),fr()):t==="x"?TT("geen spoor","pas de voie"):TT("klassiek","voie classique")}
 function lineIds(l){var ids=[];for(var i=(l.wing?l.vx+1:1);i<l.stops.length;i++){var P=legPath(l,l.stops[i-1].s,l.stops[i].s);if(!ids.length)ids.push(P[0]);ids=ids.concat(P.slice(1))}return ids}
 function tripIds(tr){var ids=[];for(var j=0;j<tr.stops.length-1;j++){var P=pathOf(tr,j);if(!ids.length)ids.push(P[0]);ids=ids.concat(P.slice(1))}return ids}
 /* positie van een trein als index in tripIds: {seg: stuk waarop hij rijdt} of {st: station waar hij staat} */
@@ -273,7 +273,7 @@ function draw(){var S=$("sv");if(!VB)return;S.setAttribute("viewBox",VB.x+" "+VB
  var OVL='',OV=USE?null:selRoute();if(OV&&OV.ids.length>1){trackRuns(OV.ids).forEach(function(r){var pts=OV.ids.slice(r.j0,r.j1+1).map(H.st).filter(Boolean);if(pts.length<2)return;var pp=pts.map(function(q){return q.x+","+q.y}).join(" "),c=runCls(r.t);
    if(OV.glow)h+='<polyline points="'+pp+'" fill="none" stroke="#ffc917" stroke-opacity=".22" stroke-width="'+(18*k)+'" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/><polyline points="'+pp+'" fill="none" stroke="'+(c==="h"?"#ff4136":c==="x"?"#ffc917":"#9fb3ff")+'" stroke-width="'+(5*k)+'" stroke-linejoin="round" stroke-linecap="round"'+(c==="h"?' stroke-dasharray="'+(10*k)+' '+(5*k)+'"':c==="x"?' stroke-dasharray="'+(3*k)+' '+(6*k)+'"':'')+' pointer-events="none"/>';
    if(c!=="h")return;var L0=[0];for(var i=1;i<pts.length;i++)L0.push(L0[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));var g=L0[L0.length-1]/2,mx=pts[0].x,my=pts[0].y;for(i=1;i<pts.length;i++)if(g<=L0[i]){var q=(g-L0[i-1])/((L0[i]-L0[i-1])||1);mx=pts[i-1].x+(pts[i].x-pts[i-1].x)*q;my=pts[i-1].y+(pts[i].y-pts[i-1].y)*q;break}
-   var tx=runTx(r.t),tw=tx.length*7.2+18;OVL+='<g transform="translate('+mx+','+my+') scale('+k+')" pointer-events="none"><rect x="'+(14)+'" y="-11" width="'+tw+'" height="22" rx="11" fill="#3a0f14" stroke="#ff4136" stroke-width="1.5"/><text x="'+(14+tw/2)+'" y="4.5" text-anchor="middle" fill="#ff8a80" font-size="12" font-weight="800" font-family="inherit">'+esc(tx)+'</text></g>'})}
+   var tx=r.t[0]==="h"?TT("HSL ","LGV ")+r.t.slice(1):runTx(r.t),tw=tx.length*7.2+18;OVL+='<g transform="translate('+mx+','+my+') scale('+k+')" pointer-events="none"><rect x="'+(14)+'" y="-11" width="'+tw+'" height="22" rx="11" fill="#3a0f14" stroke="#ff4136" stroke-width="1.5"/><text x="'+(14+tw/2)+'" y="4.5" text-anchor="middle" fill="#ff8a80" font-size="12" font-weight="800" font-family="inherit">'+esc(tx)+'</text></g>'})}
  /* namen zonder overlap: hoofdstad en overstapstations eerst, dan rechts, links, boven of onder; past het nergens, dan pas bij inzoomen */
  var boxes=[],LB={},ord=N.st.slice().sort(function(a,b){return(b.cap?9:0)+linesAt(b.id).length-((a.cap?9:0)+linesAt(a.id).length)});
  N.st.forEach(function(s){boxes.push([s.x-9*k,s.y-9*k,s.x+9*k,s.y+9*k])});

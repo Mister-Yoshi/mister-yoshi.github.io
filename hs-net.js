@@ -264,7 +264,38 @@
     return Object.keys(G).sort(function (a, b) { return (parseInt(a, 10) || 1e9) - (parseInt(b, 10) || 1e9) || (a < b ? -1 : 1); }).map(function (n) {
       var S = {}; G[n].forEach(function (g) { S[g.a] = 1; S[g.b] = 1; }); return { n: n, auto: !!G[n].auto, segs: G[n].map(function (g) { return g.id; }), st: Object.keys(S) }; });
   }
-  function hslName(n, fr) { return (fr ? "LGV " : "HSL ") + n; }
+  /* naam van een HSL: HSL-nummer -> {a, b} (twee HS-stations) of {nl, fr} (eigen naam) uit NET.cfg.hsl; anders rekent HS Net zelf de
+     twee uiterste HS-stations uit. Een eind op een spoorpunt telt als het dichtstbijzijnde HS-station langs het andere spoor. */
+  function hslEnds(g) {
+    var inG = {}, deg = {}, adj = {}; g.segs.forEach(function (id) { inG[id] = 1; });
+    NET.sp.forEach(function (s) { var A = st(s.a), B = st(s.b); if (!A || !B) return;
+      if (inG[s.id]) { deg[s.a] = (deg[s.a] || 0) + 1; deg[s.b] = (deg[s.b] || 0) + 1; return; }
+      var d = km(A, B); (adj[s.a] || (adj[s.a] = [])).push([s.b, d]); (adj[s.b] || (adj[s.b] = [])).push([s.a, d]); });
+    var near = function (id) { /* dichtstbijzijnde station, niet over deze HSL zelf */
+      var D = {}, done = {}, Q = [id]; D[id] = 0;
+      while (Q.length) { Q.sort(function (x, y) { return D[x] - D[y]; }); var u = Q.shift(); if (done[u]) continue; done[u] = 1; var s = st(u); if (s && !s.wp) return s;
+        (adj[u] || []).forEach(function (e) { var v = D[u] + e[1]; if (D[e[0]] == null || v < D[e[0]]) { D[e[0]] = v; Q.push(e[0]); } }); }
+      return null; };
+    var C = []; Object.keys(deg).forEach(function (id) { var s = st(id); if (!s) return; if (!s.wp) C.push([s, s]); else if (deg[id] === 1) { var q = near(id); if (q) C.push([q, s]); } });
+    var best = null, bd = -1; C.forEach(function (x, i) { C.slice(i + 1).forEach(function (y) { if (x[0].id === y[0].id) return; var d = Math.hypot(x[1].x - y[1].x, x[1].y - y[1].y); if (d > bd) { bd = d; best = [x[0], y[0]]; } }); });
+    if (!best) return null;
+    return (+best[1].sp || 0) > (+best[0].sp || 0) ? [best[1].id, best[0].id] : [best[0].id, best[1].id]; /* het grootste station eerst */
+  }
+  var HNC = { k: "", v: {} };
+  /* alle HSL-namen: {nummer: {nl, fr, a, b, own}}; bewaard tot het spoor, de stations of de namen veranderen */
+  function hslNames() {
+    var cf = (NET.cfg && NET.cfg.hsl) || {}, k = NET.sp.map(function (s) { return s.id + s.a + s.b + (s.t === "hsl" ? "h" + (s.hn || "") : ""); }).join() + NET.st.map(function (s) { return s.id + s.n + s.nf + s.sp + s.x + s.y; }).join() + JSON.stringify(cf);
+    if (HNC.k === k) return HNC.v;
+    var V = {}, seen = {}, G = hslGroups(), sh = function (id, fr) { return name(st(id), fr).replace(/ (Centraal|Centrale|Central|Hbf|Hauptbahnhof)$/i, ""); };
+    G.forEach(function (g) {
+      var c = cf[g.n] || {}, e = c.a && c.b && st(c.a) && st(c.b) ? [c.a, c.b] : hslEnds(g), o = { a: e ? e[0] : "", b: e ? e[1] : "", own: c.nl || c.fr ? 2 : c.a && c.b ? 1 : 0 };
+      ["nl", "fr"].forEach(function (l) { o[l] = c[l] || c[l === "nl" ? "fr" : "nl"] || (e ? sh(e[0], l === "fr") + " – " + sh(e[1], l === "fr") : ""); });
+      V[g.n] = o; if (o.nl) (seen[o.nl] || (seen[o.nl] = [])).push(g.n);
+    });
+    Object.keys(seen).forEach(function (q) { if (seen[q].length > 1) seen[q].forEach(function (n) { V[n].nl = n + " " + V[n].nl; V[n].fr = n + " " + V[n].fr; }); }); /* twee keer dezelfde naam: nummer ervoor */
+    HNC = { k: k, v: V }; return V;
+  }
+  function hslName(n, fr) { var o = hslNames()[n]; return (fr ? "LGV " : "HSL ") + ((o && o[fr ? "fr" : "nl"]) || n); }
   /* kortste route zonder de gesloten spoorstukken (DSEG) van de storing die nu wordt toegepast */
   function routeAvoidSegs(a, b) {
     var D = {}, P = {}, Q = [a], seen = {}; D[a] = 0;
@@ -1158,7 +1189,7 @@
 
   w.HS = w.HS || {};
   w.HS.net = { fix: fixNet, intNr: intNr, wingParts: wingParts, API: API, ats: ats, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, nrMode: nrMode, autoNrFor: autoNrFor, nrRange: nrRange, serBase: serBase, serNeed: serNeed, labT: labT, km: km, segKey: segKey, bundle: bundle, busNeed: busNeed, tdFind: tdFind, tdLid: tdLid, segMin: segMin,
-    brand: brand, gwInfo: gwInfo, gwLang: gwLang, snowAt: snowAt, GWDEF: GWDEF, ms: ms, nxApply: nxApply, nxNew: nxNew, nxSt: nxSt, withNx: withNx, nxDiff: nxDiff, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, uitval: uitval, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, nbNow: nbNow, nbNext: nbNext, nbWins: nbWins, nbList: nbList, nbTx: nbTx, nbHd: nbHd, nbNm: nbNm, nbIc: nbIc, nbWhy: nbWhy, nbKind: nbKind, NBR: NBR, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, RTG: RTG, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
+    brand: brand, gwInfo: gwInfo, gwLang: gwLang, snowAt: snowAt, GWDEF: GWDEF, ms: ms, nxApply: nxApply, nxNew: nxNew, nxSt: nxSt, withNx: withNx, nxDiff: nxDiff, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslNames: hslNames, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, uitval: uitval, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, nbNow: nbNow, nbNext: nbNext, nbWins: nbWins, nbList: nbList, nbTx: nbTx, nbHd: nbHd, nbNm: nbNm, nbIc: nbIc, nbWhy: nbWhy, nbKind: nbKind, NBR: NBR, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, RTG: RTG, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },

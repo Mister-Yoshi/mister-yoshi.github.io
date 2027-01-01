@@ -3,7 +3,7 @@
    Nodig op de pagina: hs.js (T, esc), $, L, TX, TOK, unl en TRAIN_API. HS Net (hs-net.js) wordt pas geladen als het venster opent. */
 (function () {
   "use strict";
-  var NETV = "hs-net.js?v=20270101a";
+  var NETV = "hs-net.js?v=20270101b";
   var ST = {
     operationeel: { c: "#1fd38a", i: "✓", l: "Operationeel", lf: "Opérationnel" },
     storing: { c: "#ff4136", i: "⚠", l: "Storing", lf: "Perturbation" },
@@ -194,7 +194,7 @@
       var HG = NN.hslGroups();
       w += HG.length ? '<div class="sbchips">' + HG.map(function (g) {
         var on = (DHS.hsl || []).indexOf(g.n) >= 0;
-        return '<label class="sbchip hsl' + (on ? " on" : "") + '"><input type="checkbox" data-hs="' + esc(g.n) + '"' + (on ? " checked" : "") + '><b>' + esc(NN.hslName(g.n, fr)) + '</b><small>' + esc(g.st.map(function (id) { return NN.name(NN.st(id), fr); }).slice(0, 3).join(" – ") + (g.st.length > 3 ? " …" : "")) + '</small></label>';
+        return '<label class="sbchip hsl' + (on ? " on" : "") + '"><input type="checkbox" data-hs="' + esc(g.n) + '"' + (on ? " checked" : "") + '><b>' + esc(NN.hslName(g.n, fr)) + '</b><small>' + esc((fr ? "LGV " : "HSL ") + g.n) + '</small></label>';
       }).join("") + '</div>' : note(T("Er is nog geen HSL in het net.", "Il n’y a pas encore de LGV dans le réseau."));
     }
     h += step(n++, "Waar?", "Où ?", w, true);

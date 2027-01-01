@@ -19,6 +19,7 @@ for (const [w, f] of [["frequentie is geen getal", (q) => { q.ln[0].tt.wk.f = "v
   ["dubbel station", (q) => { q.st.push(Object.assign({}, q.st[0])); }], ["lijn zonder haltes", (q) => { delete q.ln[0].stops; }], ["spoorstuk naar zichzelf", (q) => { q.sp[0].b = q.sp[0].a; }], ["leeg station in de lijst", (q) => { q.st.push(null); }], ["fout in het concept", (q) => { q.nx = { d: "2099-01-01", n: "x", ln: [{ id: "Z", cat: "IC", nr: "9", stops: [{ s: "A" }, { s: "B" }], tt: { wk: { a: "06:00", z: "xx", f: 30 } } }] }; }]]) {
   r = await bewaar(makeNet(f)); ok(!r.ok && r.st_ === 422 && r.error === "fout" && r.fouten.length && r.fouten[0].nl && r.fouten[0].fr && M.get("hsnet-v1") === voor, "geweigerd: " + w + " (" + ((r.fouten || [])[0] || {}).nl + ")"); }
 
+r = await bewaar(makeNet((q) => { q.cfg.hsl = { 1: { a: "A", b: "D", nl: "<b>Kust</b>", x: 1 }, 2: { a: "A", b: "A" }, "../": { nl: "x" } }; })); ok(r.ok && JSON.stringify(nu().cfg.hsl) === JSON.stringify({ 1: { a: "A", b: "D", nl: "bKust/b" } }), "HSL-namen bewaard, rommel eruit (" + JSON.stringify(nu().cfg.hsl) + ")");
 const groot = () => makeNet((q) => { for (let i = 0; i < 30; i++) q.st.push({ id: "G" + i, n: "G" + i, x: i, y: 9 }); });
 ok((await bewaar(groot())).ok, "groter net opgeslagen"); r = await bewaar(makeNet());
 ok(r.st_ === 422 && r.error === "krimp" && r.st.join() === "35,5" && nu().st.length === 35, "ineens 35 → 5 stations: eerst bevestigen"); ok((await bewaar(makeNet(), { krimp: 1 })).ok && nu().st.length === 5, "bevestigd: wel opgeslagen");

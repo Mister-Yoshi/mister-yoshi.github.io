@@ -492,13 +492,23 @@ test("HSL-groepen: automatisch genummerd, eigen nummer gaat voor", () => {
   eq(N.hslGroups().map((g) => g.n), ["7"], "eigen nummer");
 });
 
+test("HSL-namen: twee HS-stations, zelf gekozen stations, eigen naam, spoorpunt telt als het dichtste station, dubbel krijgt het nummer", () => {
+  setup(); eq([N.hslName("1", false), N.hslName("1", true).slice(0, 4), N.hslNames()["1"].own], ["HSL " + N.name(N.st(N.hslNames()["1"].a)) + " – " + N.name(N.st(N.hslNames()["1"].b)), "LGV ", 0], "automatisch");
+  eq([N.hslNames()["1"].a, N.hslNames()["1"].b].sort(), ["A", "D"], "uiterste stations A en D"); eq(N.hslName("9", false), "HSL 9", "onbekend nummer: nummer");
+  setup({ extra: (n) => { n.cfg.hsl = { 1: { a: "B", b: "C" } }; } }); eq([N.hslNames()["1"].a, N.hslNames()["1"].b, N.hslNames()["1"].own], ["B", "C", 1], "zelf gekozen stations");
+  setup({ extra: (n) => { n.cfg.hsl = { 1: { nl: "Kustlijn" } }; } }); eq([N.hslName("1", false), N.hslName("1", true)], ["HSL Kustlijn", "LGV Kustlijn"], "eigen naam");
+  setup({ extra: (n) => { const A = n.st.find((s) => s.id === "A"), g = n.sp.find((s) => s.id === "4"); n.wp = [{ id: "w1", x: A.x + 1, y: A.y }]; if (g.a === "A") g.a = "w1"; else g.b = "w1"; n.sp.push({ id: "wx", a: "A", b: "w1", t: "n", v: 160 }); } });
+  eq([N.hslNames()["1"].a, N.hslNames()["1"].b].sort(), ["A", "D"], "begint op een spoorpunt bij A");
+  setup({ extra: (n) => { n.sp.find((s) => s.id === "4").hn = "1"; n.sp.push({ id: "dub", a: "A", b: "D", t: "hsl", hn: "2" }); } }); ok(/^HSL 1 .+ – /.test(N.hslName("1", false)) && /^HSL 2 .+ – /.test(N.hslName("2", false)), "zelfde naam twee keer: nummer ervoor");
+});
+
 test("HSL afsluiten: alleen de HSL dicht, IC rijdt om over het gewone spoor, sprinter merkt niets", () => {
   setup({ dis: { type: "werkzaamheden", hsl: ["1"] } });
   const d = deps("A", 12), ic = d.filter((x) => x.line.id === "IC" && !x.bus);
   ok(ic.length && ic.every((x) => x.om && x.om.seg && !x.x), "IC rijdt om, kreeg " + ic.map((x) => N.fxText(x, false) || "normaal").join(" / "));
   eq(ic[0].om.via, ["A", "B", "C", "D"], "omweg via het gewone spoor");
   ok(!d.some((x) => x.line.id === "SPR" && (x.x || x.cut || x.om || x.dl)), "SPR niet geraakt");
-  ok(/HSL 1/.test(N.whyText(ic[0].why, false)), "oorzaak noemt HSL 1");
+  ok(/op HSL [^ ]+ – [^ ]+/.test(N.whyText(ic[0].why, false)), "oorzaak noemt de HSL met zijn stations: " + N.whyText(ic[0].why, false));
 });
 
 test("HSL afsluiten tijdens een staking-achtige situatie zonder omweg: inkorten met bus", () => {

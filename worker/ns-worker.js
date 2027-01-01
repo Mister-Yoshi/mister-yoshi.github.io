@@ -564,6 +564,11 @@ async function handle(req, env, ctx) {
           if (n.cfg.ft && typeof n.cfg.ft === "object") { const ft = {}, hm = (v) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v || "") ? v : null); // eerste/laatste trein (standaard)
             ["wk", "we"].forEach((d) => { const x = n.cfg.ft[d]; if (x && hm(x.a) && hm(x.z)) ft[d] = { a: hm(x.a), z: hm(x.z) }; }); cfg.ft = ft; }
           if (n.cfg.max != null && isFinite(+n.cfg.max)) cfg.max = Math.round(Math.max(0, Math.min(999, +n.cfg.max)) * 100) / 100; // maximaal tarief 2e klas (0 = geen)
+          // namen van de HSL's: nummer -> twee HS-stations of een eigen naam
+          if (n.cfg.hsl && typeof n.cfg.hsl === "object") { const H = {}, sid2 = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,44}$/.test(v);
+            Object.keys(n.cfg.hsl).slice(0, 60).forEach((k) => { const x = n.cfg.hsl[k]; if (!/^[A-Za-z0-9 _-]{1,10}$/.test(k) || !x) return; const o = {}, t = (v) => String(v || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 60);
+              if (sid2(x.a) && sid2(x.b) && x.a !== x.b) { o.a = x.a; o.b = x.b; } if (t(x.nl)) o.nl = t(x.nl); if (t(x.fr)) o.fr = t(x.fr); if (Object.keys(o).length) H[k] = o; });
+            if (Object.keys(H).length) cfg.hsl = H; }
           if (n.cfg.fla != null) cfg.fla = n.cfg.fla ? 1 : 0; // materieel: altijd genoeg treinstellen (automatisch aanvullen)
           if (n.cfg.flr != null && isFinite(+n.cfg.flr)) cfg.flr = Math.max(0, Math.min(30, Math.round(+n.cfg.flr))); // reserve in %
           if (typeof n.cfg.drn === "string") cfg.drn = n.cfg.drn.slice(0, 60); // naam van de geldende dienstregeling (bijv. DR 2027)
@@ -2272,7 +2277,7 @@ async function dcHsStatus(env, st, prev) {
   else if (st.at) f.push({ name: X.st, value: sn(st.at), inline: true });
   if ((st.dis || []).length) f.push({ name: X.tr, value: st.dis.map((d) => sn(d.a) + " ↔ " + sn(d.b)).join("\n").slice(0, 1000), inline: true });
   if ((st.ln || []).length) f.push({ name: X.ln, value: st.ln.map(lnm).join(", ").slice(0, 1000), inline: true });
-  if ((st.hsl || []).length) f.push({ name: X.hsl, value: st.hsl.join(", "), inline: true });
+  if ((st.hsl || []).length) f.push({ name: X.hsl, value: (() => { try { globalThis.HS.net.use(net); return st.hsl.map((h) => globalThis.HS.net.hslName(h, lg === "fr").replace(/^(HSL|LGV) /, "")).join("\n"); } catch (e) { return st.hsl.join(", "); } })().slice(0, 1000), inline: true });
   if (st.mode === "vt") f.push({ name: X.vt, value: "± " + st.dl + " min", inline: true });
   if (st.mode === "ds") f.push({ name: X.st, value: X.ds, inline: true });
   if (st.from) f.push({ name: X.van, value: when(st.from), inline: true });

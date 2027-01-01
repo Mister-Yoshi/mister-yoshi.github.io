@@ -4,6 +4,11 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  "✎ Naam": "✎ Name",
+  "Eigen naam NL (mag leeg)": "Eigener Name NL (optional)",
+  "Eigen naam FR (mag leeg)": "Eigener Name FR (optional)",
+  "Aan deze HSL": "An dieser Strecke",
+  "Andere stations": "Andere Bahnhöfe",
   "Vervoerder verbeterd. Sla op om het te bewaren.": "Verkehrsunternehmen korrigiert. Speichere, um es zu behalten.",
   /* Planning: rit aanpassen */
   "Andere rit kiezen": "Andere Fahrt wählen", "Toch niet": "Doch nicht", "Vervangt: ": "Ersetzt: ", "Vervangt:": "Ersetzt:", "Haltes laden…": "Halte werden geladen…", "Instappen in": "Einsteigen in", "Uitstappen in": "Aussteigen in", "De haltes van deze trein zijn niet gevonden. Pas de tijden zelf aan of kies een andere rit.": "Die Halte dieses Zuges wurden nicht gefunden. Ändere die Zeiten selbst oder wähle eine andere Fahrt.", "De aankomst moet na het vertrek liggen.": "Die Ankunft muss nach der Abfahrt liegen.", "Die vertrektijd is al voorbij.": "Diese Abfahrtszeit ist schon vorbei.", "Rit (dienst)": "Fahrt (Dienst)", "Perron": "Bahnsteig",
@@ -1103,6 +1108,7 @@ x: {
 "Stationssluiting":"Bahnhofsschließung","Kaartjesautomaat":"Fahrkartenautomat","Automaat":"Automat","Pendelbus":"Pendelbus","Station gesloten":"Bahnhof geschlossen","station gesloten":"Bahnhof geschlossen","Rijdt niet":"Fährt nicht","Vertraging":"Verspätung","Op tijd":"Pünktlich","Overstappen":"Umsteigen","overstap":"Umstieg","overstappen":"Umstiege","Rechtstreeks":"Direkt","Geldig":"Gültig","Ongeldig":"Ungültig","Verlopen":"Abgelaufen","Volwassene":"Erwachsener","Kind":"Kind","Senior":"Senior","Enkele reis":"Einfache Fahrt","Retour":"Hin und zurück","Dagkaart":"Tageskarte"
 },
 p: [
+    [/^HSL (.+) · naam automatisch$/, "HSL $1 · Name automatisch"],
 [/^(❌ )?Vandaag · (.+)$/,"$1Heute · $2"],
 [/^(❌ )?Morgen · (.+)$/,"$1Morgen · $2"],
 [/^(\d+) van (\d+)$/,"$1 von $2"],
