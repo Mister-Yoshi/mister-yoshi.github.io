@@ -104,8 +104,8 @@ h3{margin:0 0 10px;font-size:12.5px;color:var(--dm);font-weight:700;letter-spaci
 <nav class="mtab" id="mtab" aria-label="HS Social"><button type="button" data-m="cat"></button><button type="button" data-m="edit"></button><button type="button" data-m="share"></button></nav>
 <div class="rec" id="rec" hidden></div>
 <div class="lock" id="lock" hidden><span class="hsk" style="justify-content:center" aria-hidden="true"><i></i><i></i><i></i></span><h1>HS Social</h1><p id="lockp"></p><a class="btn" href="hs_diensten.html" id="lockb"></a></div>
-<script src="hs-de.js?v=20270101b"></script>
-<script src="hs-net.js?v=20270101a"></script><script src="hs-impact.js?v=20261231a"></script><script src="hs-meldkaart.js?v=20261225a"></script>
+<script src="hs-de.js?v=20270101c"></script>
+<script src="hs-net.js?v=20270101a"></script><script src="hs-impact.js?v=20261231a"></script><script src="hs-meldkaart.js?v=20261225a"></script><script src="hs-uitvalkaart.js?v=20270101a"></script>
 <script>
 /* HS Social: beeldstudio voor sociale media (HS-dienst, achter de personeelslogin van HS Diensten).
    Alles wordt getekend op een <canvas> (betrouwbaar opslaan als PNG). Gegevens: HS-net (stations, lijnen, materieel, dienstregeling) en de HS-status. */
@@ -125,7 +125,7 @@ var IC={mega:'<path d="M3 10v4h3l6 4V6L6 10z"/><path d="M16 9a4 4 0 0 1 0 6M19 6
  users:'<circle cx="9" cy="8" r="3"/><path d="M3 20c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5M16 11a3 3 0 1 0 0-6M21 20c-.5-2.2-1.8-3.6-3.6-4.2"/>',spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'};
 function ic(n,s){s=s||20;return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n]+'</svg>'}
 /* ---------- onderwerpen ---------- */
-var CATS=[["st","alert","Storingen en reisinformatie","Perturbations et infos","Met kaartje, ook wat eraan komt","Avec carte, aussi ce qui arrive"],["nw","net","Nieuw op het net","Nouveau sur le réseau","Spoor, stations, infra","Voies, gares, infra"],["pr","mega","Promotie","Promotion","Nieuwe functies, HS-net, acties","Nouveautés, réseau, actions"],
+var CATS=[["st","alert","Storingen en reisinformatie","Perturbations et infos","Met kaartje, ook wat eraan komt","Avec carte, aussi ce qui arrive"],["ut","alert","Uitval","Trains supprimés","Welke treinen rijden niet, met reden","Quels trains, avec la raison"],["nw","net","Nieuw op het net","Nouveau sur le réseau","Spoor, stations, infra","Voies, gares, infra"],["pr","mega","Promotie","Promotion","Nieuwe functies, HS-net, acties","Nouveautés, réseau, actions"],
  ["stn","pin","Station in beeld","Gare à la une","Lijnen en vertrekken","Lignes et départs"],["lin","map","Lijn op de kaart","Ligne sur la carte","Route, rijtijd, materieel","Parcours, durée, matériel"],
  ["mat","train","Materieel","Matériel roulant","Treinen en push-pull","Trains et réversibles"],["dr","clock","Dienstregelingswissel","Changement d’horaire","Dit verandert er","Ce qui change"],
  ["cij","chart","HS in cijfers","La CFH en chiffres","Uit HS-net berekend","Calculé depuis le réseau"],["rz","card","Reizigers","Voyageurs","Mijn HS, tarief, melden","Mon CFH, tarif, signaler"],
@@ -195,6 +195,8 @@ TPL.st0={opts:function(){var s=HST||{},t=s.type||"operationeel";return sel("type
   var lim=base(P("Kijk voor je reis altijd in Mijn HS","Consultez toujours Mon CFH avant de voyager"));kicker(P(c[3],c[4]),70*K,110*K,c[2]);var y=150*K+90*K;y+=title(ti,70*K,y,W-420*K,110,3);
   /* groot statusbord */
   textCard(tx,tx2,y+40*K,lim,c[2])}};
+/* 1c. uitval: welke treinen rijden niet, per lijn, met de reden (hs-uitvalkaart.js) */
+TPL.ut=window.HSUitvalKaart;
 /* 1b. storingen en reisinformatie met kaartje (hs-meldkaart.js, ontwerp B); "Eigen bericht" = het oude tekstplaatje */
 var MK={L:[],t:0};function mkList(){if(!window.HSMeldkaart)return[];if(Date.now()-MK.t>6e4){try{MK.L=HSMeldkaart.list(HST,Date.now())}catch(e){console.error(e);MK.L=[]}MK.t=Date.now()}return MK.L}
 function mkL(){return S.tl==="both"?"nl":S.tl}
@@ -532,8 +534,8 @@ function inp(k,lb,v,ph,lang){if(lang==="nl"&&S.tl==="de"&&DEK[k]){k=k+"d";lb=(HS
 function area(k,lb,v,ph,lang){if(lang==="nl"&&S.tl==="de"&&DEK[k]){k=k+"d";lb=(HS.de?HS.de(lb):lb).replace("(NL","(DE");ph=HS.de?HS.de(ph||""):ph}else if(lang&&S.tl!=="both"&&S.tl!==lang)return"";return '<label for="o_'+k+'">'+esc(lb)+'</label><textarea id="o_'+k+'" data-k="'+k+'" placeholder="'+esc(ph||"")+'" maxlength="600">'+esc(v)+'</textarea>'}
 function sel(k,lb,A,v){return '<label for="o_'+k+'">'+esc(lb)+'</label><select id="o_'+k+'" data-k="'+k+'">'+A.map(function(a){return '<option value="'+esc(a[0])+'"'+(String(a[0])===String(v)?" selected":"")+'>'+esc(a[1])+'</option>'}).join("")+'</select>'}
 /* onderwerpen in groepen; teller bij storingen, "nieuw" bij promotie */
-var GRP=[["Actueel","Actuel",["st","pr","dr"]],["Het net","Le réseau",["nw","stn","lin","mat","cij"]],["Mensen","Les gens",["rz","pers","gr"]]];
-function badge(k){try{if(k==="st"){var n=mkList().length;return n?'<span class="bd n">'+n+'</span>':""}if(k==="pr"&&window.FEAT&&FEAT[0]&&Date.now()-new Date(FEAT[0].d+"T12:00").getTime()<14*864e5)return '<span class="bd">'+esc(TX("nieuw","nouveau"))+'</span>'}catch(e){}return ""}
+var GRP=[["Actueel","Actuel",["st","ut","pr","dr"]],["Het net","Le réseau",["nw","stn","lin","mat","cij"]],["Mensen","Les gens",["rz","pers","gr"]]];
+function badge(k){try{if(k==="st"){var n=mkList().length;return n?'<span class="bd n">'+n+'</span>':""}if(k==="ut"){var u=TPL.ut.teller();return u?'<span class="bd n">'+u+'</span>':""}if(k==="pr"&&window.FEAT&&FEAT[0]&&Date.now()-new Date(FEAT[0].d+"T12:00").getTime()<14*864e5)return '<span class="bd">'+esc(TX("nieuw","nouveau"))+'</span>'}catch(e){}return ""}
 function drawCats(){var C={};CATS.forEach(function(c){C[c[0]]=c});var used={};
  $("cats").innerHTML=GRP.map(function(g){return '<h3>'+esc(TX(g[0],g[1]))+'</h3>'+g[2].filter(function(k){return C[k]&&(used[k]=1)}).map(function(k){var c=C[k];return catBtn(c)}).join("")}).join("")+
   CATS.filter(function(c){return!used[c[0]]}).map(catBtn).join("")}
@@ -564,7 +566,7 @@ function drawInto(c,fk){var sv=[X,W,H,K],f=FMT[fk];W=f[0];H=f[1];K=Math.min(W,H)
  try{TPL[S.c].draw()}catch(e){console.error(e)}X=sv[0];W=sv[1];H=sv[2];K=sv[3];return c}
 function draw(){var f=FMT[S.f];W=f[0];H=f[1];K=Math.min(W,H)/1080;cv.width=W;cv.height=H;X.setTransform(1,0,0,1,0,0);X.clearRect(0,0,W,H);
  try{TPL[S.c].draw()}catch(e){console.error(e);X.fillStyle="#ff8a80";font("600",30);X.fillText(TX("Dit plaatje lukte niet: ","Échec : ")+e.message,70,H/2)}
- if(!CAPED){var cp=TPL[S.c].cap();$("cap").value=S.tl==="de"&&window.HSDE&&HS.de?HS.de(cp):cp}drawTags();stripLater();remember()}
+ if(!CAPED){var cp=TPL[S.c].cap();$("cap").value=S.tl==="de"&&!TPL[S.c].eigenDe&&window.HSDE&&HS.de?HS.de(cp):cp}drawTags();stripLater();remember()}
 /* formaten-strip: de andere formaten klein, even na de laatste wijziging */
 var STT0=0,OFF=document.createElement("canvas");
 function stripLater(){clearTimeout(STT0);STT0=setTimeout(drawStrip,350)}
@@ -601,11 +603,11 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
  else if(t.dataset.v){setO("m",t.dataset.v);CAPED=false;drawOpts();draw()}});
 ["opts","opts2"].forEach(function(id){
  $(id).addEventListener("input",function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k)return;setO(k,e.target.value);CAPED=false;var lb=e.target.previousElementSibling,au=lb&&lb.querySelector&&lb.querySelector(".au");if(au)au.hidden=!!e.target.value;draw()});
- $(id).addEventListener("change",function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k)return;setO(k,e.target.value);CAPED=false;if(e.target.tagName==="SELECT")drawOpts();draw()});
+ $(id).addEventListener("change",function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k)return;setO(k,e.target.value);if(k!=="pg")CAPED=false;if(e.target.tagName==="SELECT")drawOpts();draw()});
  /* eigen foto voor Promotie: alleen in het geheugen, niet bewaard */
  $(id).addEventListener("change",function(e){if(e.target.id!=="o_foto"||!e.target.files||!e.target.files[0])return;var f=e.target.files[0];if(!/^image\//.test(f.type))return;var u=URL.createObjectURL(f),im=new Image();im.onload=function(){if(PHOTO&&PHOTO._u)URL.revokeObjectURL(PHOTO._u);im._u=u;PHOTO=im;drawOpts();draw()};im.src=u})});
 $("cap").addEventListener("input",function(){CAPED=true;drawTags()});
-function fname(fk){return "hs-social-"+S.c+"-"+fk+"-"+new Date().toISOString().slice(0,10)+".png"}
+function fname(fk){return "hs-social-"+S.c+"-"+fk+(TPL[S.c].sfx?TPL[S.c].sfx(fk):"")+"-"+new Date().toISOString().slice(0,10)+".png"}
 function saveBlob(bl,nm){var a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=nm;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
 function blobOf(c){return new Promise(function(res){c.toBlob(function(b){res(b)},"image/png")})}
 $("dl").onclick=function(){var b=this,nm=fname(S.f);b.disabled=true;blobOf(cv).then(function(bl){b.disabled=false;if(!bl){$("msg").textContent=TX("Opslaan lukte niet.","Échec de l’enregistrement.");return}saveBlob(bl,nm);recAdd();$("msg").textContent="✓ "+nm})};

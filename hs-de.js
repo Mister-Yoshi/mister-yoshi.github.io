@@ -4,6 +4,8 @@
    Wat hier niet in staat, blijft Nederlands staan (nooit leeg). Vertalingen zijn een eerste versie: laat ze gerust nakijken. */
 window.HSDE = {
 x: {
+  /* HS Social, onderwerp Uitval (hs-uitvalkaart.js) */
+  "Welke treinen rijden niet, met reden": "Welche Züge ausfallen, mit Grund", "Oorzaak": "Ursache", "Alles samen": "Alles zusammen", "Reden van uitval": "Grund des Ausfalls", "Geen reden noemen": "Keinen Grund nennen", "Alleen treinen die helemaal niet rijden": "Nur Züge, die ganz ausfallen", "Ook treinen die een deel rijden": "Auch Züge, die nur teilweise fahren", "Treinsoort": "Zugart", "Alleen treinen die nog moeten komen": "Nur Züge, die noch kommen", "De hele dag": "Den ganzen Tag", "Alle treinnummers": "Alle Zugnummern", "Aantal per lijn": "Anzahl pro Linie", "bijv. Te weinig treinen": "z. B. Fahrzeugmangel", "Automatisch: geen reden bekend": "Automatisch: kein Grund bekannt", "Er vallen deze dag geen treinen uit. Bij een dag met ❌ staat er iets in de planning.": "An diesem Tag fallen keine Züge aus. Bei einem Tag mit ❌ steht etwas in der Planung.", "Niet alle treinen passen op één plaatje. Sla ze één voor één op, samen zijn ze een carrousel. Een ander formaat kan een ander aantal plaatjes geven.": "Nicht alle Züge passen auf ein Bild. Speichern Sie die Bilder einzeln, zusammen ergeben sie ein Karussell. Ein anderes Format kann eine andere Anzahl Bilder ergeben.",
   /* HS 3D-rit (hs_rit3d.html) */
   "HS 3D-rit": "HE 3D-Fahrt", "GAS / REM": "FAHREN / BREMSEN", "Vertrek": "Abfahrt", "Buiten": "Außen", "Cabine": "Führerstand", "Opnieuw": "Neu starten", "nul": "null",
   "HS Net en de DMI worden geladen…": "HE-Netz und DMI werden geladen…", "Nimbus TGV wordt gebouwd…": "Nimbus TGV wird gebaut…", "HS Net is niet bereikbaar.": "HE-Netz ist nicht erreichbar.",
@@ -1097,6 +1099,9 @@ x: {
 "Stationssluiting":"Bahnhofsschließung","Kaartjesautomaat":"Fahrkartenautomat","Automaat":"Automat","Pendelbus":"Pendelbus","Station gesloten":"Bahnhof geschlossen","station gesloten":"Bahnhof geschlossen","Rijdt niet":"Fährt nicht","Vertraging":"Verspätung","Op tijd":"Pünktlich","Overstappen":"Umsteigen","overstap":"Umstieg","overstappen":"Umstiege","Rechtstreeks":"Direkt","Geldig":"Gültig","Ongeldig":"Ungültig","Verlopen":"Abgelaufen","Volwassene":"Erwachsener","Kind":"Kind","Senior":"Senior","Enkele reis":"Einfache Fahrt","Retour":"Hin und zurück","Dagkaart":"Tageskarte"
 },
 p: [
+[/^(❌ )?Vandaag · (.+)$/,"$1Heute · $2"],
+[/^(❌ )?Morgen · (.+)$/,"$1Morgen · $2"],
+[/^(\d+) van (\d+)$/,"$1 von $2"],
 [/^Instappen in (.+), spoor (\S+)\. Druk op Vertrek als iedereen binnen is\.$/,"Einsteigen in $1, Gleis $2. Drücke auf Abfahrt, wenn alle eingestiegen sind."],
 [/^Aangekomen in (.+), spoor (\S+): (\S+) m van het stopbord, rit in (\S+)\. Deuren links open\.$/,"Angekommen in $1, Gleis $2: $3 m von der Haltetafel, Fahrt in $4. Türen links offen."],
 [/^Aangekomen in (.+), spoor (\S+): (\S+) m van het stopbord, rit in (\S+)\. Deuren rechts open\.$/,"Angekommen in $1, Gleis $2: $3 m von der Haltetafel, Fahrt in $4. Türen rechts offen."],

@@ -83,6 +83,7 @@ on:
       - "hs-dotmatrix.js"
       - "hs_social.html"
       - "hs-meldkaart.js"
+      - "hs-uitvalkaart.js"
       - "hs-impact.js"
       - "data/hsr-geo.json"
       - "hs-omloopcode.js"
@@ -320,6 +321,9 @@ jobs:
       - name: HS Social, meldingsplaatje met kaartje (kust uit de Azgaar-kaart)
         if: ${{ !cancelled() }}
         run: node tests/social-melding.js
+      - name: HS Social, uitval (treinen per lijn met de reden)
+        if: ${{ !cancelled() }}
+        run: node tests/social-uitval.js
       - name: HS Social, promotie (nieuwe functies, HS-net, acties)
         if: ${{ !cancelled() }}
         run: node tests/social-promo.js
