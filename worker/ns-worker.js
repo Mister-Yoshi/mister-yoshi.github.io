@@ -1063,7 +1063,7 @@ async function handle(req, env, ctx) {
       const deps = (j.stopTimes || []).filter((s) => s.tripId && (rail ? /RAIL|TRAIN/i.test(s.mode || "") : !/RAIL|TRAIN/i.test(s.mode || ""))).map((s) => {
         const p = s.place || {};
         return { pt: p.scheduledDeparture || p.departure || null, sn: p.name || "", sid: p.stopId || "", line: s.routeShortName || s.displayName || "", dir: s.headsign || "",
-          x: !!s.cancelled, tr: p.scheduledTrack || p.track || "", op: s.agencyName || "", col: s.routeColor || "", t: s.tripId, mode: s.mode || "BUS", nr: s.tripShortName || "" };
+          x: !!s.cancelled, tr: p.scheduledTrack || p.track || "", op: s.agencyName || "", col: s.routeColor || "", t: s.tripId, mode: s.mode || "BUS", nr: s.tripShortName || "", rt: !!s.realTime, at: p.departure || null };
       });
       return out({ deps }, 200, 60);
     }
@@ -1277,7 +1277,7 @@ async function handle(req, env, ctx) {
       const j = await rjson(r);
       const pt = (x) => x && {
         n: x.name, pt: x.plannedDateTime, at: x.actualDateTime,
-        ptr: x.plannedTrack, atr: x.actualTrack,
+        ptr: x.plannedTrack, atr: x.actualTrack, c: x.stationCode || "",
       };
       const trips = (j.trips || []).map((t) => ({
         pd: t.plannedDurationInMinutes, ad: t.actualDurationInMinutes,
@@ -2068,6 +2068,14 @@ async function discord(req, env, ctx) {
       }
     } catch (e) { ch = []; }
     return dcJson({ type: 8, data: { choices: ch } });
+  }
+  // knoppen onder "Rit rijdt niet" (rv|id|versie|keuze): alleen voor de eigenaar
+  if (it.type === 3 && /^rv\|/.test((it.data && it.data.custom_id) || "")) {
+    if (!env.DISCORD_OWNER_ID || String(user.id) !== String(env.DISCORD_OWNER_ID).trim()) return dcJson({ type: 4, data: { content: "Alleen de eigenaar kan hier kiezen.", flags: 64 } });
+    const [, id, qn, nn] = it.data.custom_id.split("|"), V = (await kern(env, { op: "get", k: "rsvr" })).v || {}, key = Object.keys(V).find((k) => V[k].id === id), r = key ? await rvKies(env, ctx, key, Math.floor(+nn), "bij", "Discord", qn) : { ok: false, error: "al" };
+    const E = { al: "Deze vraag is al afgehandeld.", oud: "De keuzes zijn intussen veranderd. Kies in de Planning.", voorbij: "Die rit is al vertrokken. Kies in de Planning.", pend: "Er loopt al een bijsturing voor deze dienst.", anders: "De dienst is intussen aangepast. Kies in de Planning.", weg: "Deze rit staat niet meer in de dienst." };
+    if (!r.ok) return dcJson({ type: 4, data: { content: E[r.error] || "Dat lukte niet. Kies in de Planning.", flags: 64 } });
+    const e0 = (it.message && it.message.embeds && it.message.embeds[0]) || {}; return dcJson({ type: 7, data: { embeds: [{ ...e0, color: 0x1fd38a, description: ((e0.description || "") + "\n\n**Gekozen: " + rvOptTx(r.o) + "**" + (r.zelf ? "" : "\n" + V[key].nm + " krijgt een melding en bevestigt in HS In dienst.")).slice(0, 4000) }], components: [] } });
   }
   if (it.type !== 2) return dcJson({ type: 4, data: { content: "Onbekend verzoek.", flags: 64 } });
 
@@ -3171,7 +3179,7 @@ function rsItems(a) {
     if (k === "rit" || k === "ps") { Object.assign(it, { nr: rsTxt(x.nr, 12), b: rsTxt(x.b, 40), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf, 60), sp: rsTxt(x.sp, 8), c: rsTxt(x.c, 10) }); /* treinnummer mag leeg (lijnen zonder eerste treinnummer) */ if (!it.an || !it.bn) return "items"; }
     else if (k === "ns") { Object.assign(it, { nr: rsTxt(x.nr, 12), c: rsTxt(x.c, 10), op: rsTxt(x.op, 30), b: rsTxt(x.b, 40), bn: rsTxt(x.bn, 60), bnf: rsTxt(x.bnf || x.bn, 60), sp: rsTxt(x.sp, 8), sp2: rsTxt(x.sp2, 8), mat: rsTxt(x.mat, 30) }); if (x.pg) it.pg = 1; /* pg = meerijden als reiziger in een echte (NS-)trein */
       /* bt = bus, tram, metro of veer (echte OV-dienstregeling, altijd passagieren); col = lijnkleur */
-      if (/^(bus|tram|metro|veer)$/.test(x.bt || "")) { it.bt = x.bt; it.pg = 1; it.dir = rsTxt(x.dir, 60); if (/^#?[0-9a-f]{6}$/i.test(String(x.col || ""))) it.col = "#" + String(x.col).replace("#", "").toLowerCase(); }
+      if (/^(bus|tram|metro|veer)$/.test(x.bt || "")) { it.bt = x.bt; it.pg = 1; it.dir = rsTxt(x.dir, 60); if (x.sid) it.sid = rsTxt(x.sid, 80); if (x.sid2) it.sid2 = rsTxt(x.sid2, 80); /* halte-codes van Transitous: rijdt de rit? */ if (/^#?[0-9a-f]{6}$/i.test(String(x.col || ""))) it.col = "#" + String(x.col).replace("#", "").toLowerCase(); }
       if (!it.an || !it.bn) return "items"; }
     else if (k === "pz") { /* pauze mag zonder station */ } // echte trein (reisdag van treinposities.nl via de bladwijzerknop in Planning), apart van HS
     else if (!it.an) return "items";
@@ -3246,6 +3254,195 @@ async function rsPush(env, ctx, kind, v) {
   })().catch(() => 0);
   if (ctx && ctx.waitUntil) { ctx.waitUntil(job); return 0; } return job;
 }
+/* ---------- Rijdt de rit? (echte ritten in de planning) ----------
+   De minuutklok vraagt voor de diensten van vandaag bij NS (trein) en Transitous (bus, tram, metro, veer) of de rit rijdt. Stand in HsKern "rslive":
+   sleutel rvKey(i) onder de dag → { k: ok|dl|x|nd, d: minuten, sp, t, sid }. Alleen echte ritten (k "ns"); HS-ritten blijven buiten beschouwing.
+   Rijdt een rit niet, dan komt er één vraag in HsKern "rsvr" (sleutel dag|pid|id): eerst bij de collega (push + Discord), na 10 minuten ook bij de bijsturing. */
+const RV_MAX = 6, RV_OV = 2 * 6e4, RV_ESC = 10 * 6e4;
+function rvKey(i) { return [i.bt || "ns", i.nr || "", i.t0, i.an || "", i.bn || ""].join("|"); }
+function rvNorm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""); }
+/* zelfde plek? trein en bus hebben andere haltenamen ("Groningen" en "Groningen, Hoofdstation"): dan telt alleen de plaatsnaam */
+function rvPlek(a, b) { const p = (s) => rvNorm(String(s || "").split(/[\s,]/)[0]); return rvNorm(a.an) === rvNorm(b.an) || (!!a.bt !== !!b.bt && p(a.an) === p(b.an)); }
+async function rvGet(env, qs) { try { const r = await route(new Request("https://hs/?" + qs), env, { waitUntil() {} }); return r.ok ? await r.json() : null; } catch (e) { return null; } }
+function rvIso(t) { const o = Math.round(amsOff(t) / 6e4), p = (n) => String(Math.abs(n)).padStart(2, "0"); return new Date(t + o * 6e4).toISOString().slice(0, 19) + (o < 0 ? "-" : "+") + p(Math.trunc(o / 60)) + ":" + p(o % 60); }
+const RV_BT = { BUS: "bus", COACH: "bus", TRAM: "tram", SUBWAY: "metro", METRO: "metro", FERRY: "veer" }, RV_C = { bus: "Bus", tram: "Tram", metro: "Metro", veer: "Veer" };
+/* stand van één rit; L = de vorige stand (onthoudt de halte-code) */
+async function rvStand(env, i, L) {
+  const t = Date.now(), nd = { k: "nd", t, sid: (L && L.sid) || "" };
+  if (!i.bt) {
+    const nr = String(i.nr || "").replace(/\D/g, ""); if (!nr) return nd;
+    const j = await rvGet(env, "journey=" + nr + "&dateTime=" + encodeURIComponent(rvIso(i.t0 - 6e4))), S = (j && j.stops) || []; if (!S.length) return nd;
+    const A = S.find((s) => rvNorm(s.n) === rvNorm(i.an)), B = S.find((s) => rvNorm(s.n) === rvNorm(i.bn)), alx = S.every((s) => s.x);
+    if (!alx && (!A || !A.pd || Math.abs(Date.parse(A.pd) - i.t0) > 5 * 6e4)) return nd; // een andere trein met hetzelfde nummer telt niet
+    if (alx || A.x || (B && B.x)) return { k: "x", t };
+    const d = A.ad && A.pd ? Math.max(0, Math.round((Date.parse(A.ad) - Date.parse(A.pd)) / 6e4)) : 0;
+    return { k: d ? "dl" : "ok", d, sp: A.atr && A.atr !== String(i.sp || A.ptr || "") ? A.atr : "", t };
+  }
+  let H = i.sid || (L && L.sid) ? [i.sid || L.sid] : [];
+  if (!H.length) { const g = await rvGet(env, "bushalte=" + encodeURIComponent(i.an)); H = ((g && g.stops) || []).filter((x) => rvNorm(x.n) === rvNorm(i.an)).slice(0, 2).map((x) => x.id); }
+  for (const id of H) {
+    const j = await rvGet(env, "btmdep=" + encodeURIComponent(id) + "&time=" + encodeURIComponent(new Date(i.t0 - 3 * 6e4).toISOString()));
+    const C = ((j && j.deps) || []).filter((d) => Math.abs(Date.parse(d.pt) - i.t0) < 6e4 && rvNorm(d.line) === rvNorm(i.nr) && (!i.dir || !d.dir || rvNorm(d.dir) === rvNorm(i.dir))), d = C.find((x) => !x.x) || C[0];
+    if (!d) continue;
+    if (d.x) return { k: "x", t, sid: id };
+    if (!d.rt) return { k: "nd", t, sid: id }; // wel in de dienstregeling, nog geen live gegevens
+    const m = d.at ? Math.max(0, Math.round((Date.parse(d.at) - Date.parse(d.pt)) / 6e4)) : 0; return { k: m ? "dl" : "ok", d: m, t, sid: id };
+  }
+  return nd;
+}
+/* een reis met de trein: 1 = eerste rechtstreekse trein, anders met overstap; alleen ritten die rijden */
+async function rvTrein(env, a, b, t, direct, niet) {
+  const ca = /^NS:/.test(a.a || "") ? a.a.slice(3) : "", cb = /^NS:/.test(b.b || "") ? b.b.slice(3) : ""; if (!ca || !cb || ca === cb) return null;
+  const j = await rvGet(env, "from=" + encodeURIComponent(ca) + "&to=" + encodeURIComponent(cb) + "&dateTime=" + encodeURIComponent(rvIso(t))); let best = null;
+  for (const T of (j && j.trips) || []) {
+    const G = (T.legs || []).filter((l) => !l.walk && l.p); if (!G.length || T.st === "CANCELLED" || G.some((l) => l.x || String(l.p.nr) === String(niet)) || (direct ? G.length > 1 : G.length < 2)) continue;
+    const I = G.map((l, k) => ({ k: "ns", nr: String(l.p.nr || ""), c: l.p.c || "", op: l.p.op || "", a: k ? (l.o.c ? "NS:" + l.o.c : "") : "NS:" + ca, an: k ? l.o.n : a.an, anf: k ? l.o.n : a.anf || a.an, b: k < G.length - 1 ? (l.d.c ? "NS:" + l.d.c : "") : "NS:" + cb, bn: k < G.length - 1 ? l.d.n : b.bn, bnf: k < G.length - 1 ? l.d.n : b.bnf || b.bn,
+      t0: Date.parse(l.o.pt), t1: Date.parse(l.d.pt), sp: l.o.atr || l.o.ptr || "", sp2: l.d.ptr || "", pg: a.pg ? 1 : 0 }));
+    if (I[0].t0 < t || I.some((x) => !(x.t1 >= x.t0))) continue;
+    if (!best || I[I.length - 1].t1 < best[best.length - 1].t1) best = I;
+  }
+  return best;
+}
+/* volgende bus/tram/metro van dezelfde lijn naar dezelfde halte; geeft ook de halte-codes terug voor een andere route */
+async function rvBus(env, i, t, sid) {
+  if (!sid) return null;
+  const j = await rvGet(env, "btmdep=" + encodeURIComponent(sid) + "&time=" + encodeURIComponent(new Date(t).toISOString()));
+  const C = ((j && j.deps) || []).filter((d) => !d.x && Date.parse(d.pt) >= t && Date.parse(d.pt) !== i.t0 && rvNorm(d.line) === rvNorm(i.nr)).sort((p, q) => Date.parse(p.pt) - Date.parse(q.pt)).slice(0, 3);
+  for (const d of C) { const r = await rvGet(env, "bustrip=" + encodeURIComponent(d.t)), S = (r && r.stops) || [], i0 = S.findIndex((s) => Date.parse(s.pd || s.pt || "") === Date.parse(d.pt)), h = i0 < 0 ? null : S.slice(i0 + 1).find((s) => !s.x && rvNorm(s.n) === rvNorm(i.bn));
+    if (h) return { it: [{ ...i, t0: Date.parse(d.pt), t1: Date.parse(h.pa || h.pt), sp: d.tr || "", sp2: h.ptr || h.tr || "", dir: d.dir || i.dir || "", sid, sid2: h.id || i.sid2 || "" }], b: h.id || "" }; }
+  return null;
+}
+async function rvBusRoute(env, i, t, a, b) {
+  if (!a || !b) return null;
+  const j = await rvGet(env, "ovplan=1&from=" + encodeURIComponent(a) + "&to=" + encodeURIComponent(b) + "&time=" + encodeURIComponent(new Date(t).toISOString())); let best = null;
+  for (const T of (j && j.its) || []) { const G = (T.legs || []).filter((l) => l.m !== "WALK"); if (!G.length || G.some((l) => l.x || (l.o.pt && Date.parse(l.o.pt) === i.t0 && rvNorm(l.line) === rvNorm(i.nr)))) continue;
+    const I = G.map((l) => ({ k: "ns", pg: 1, bt: RV_BT[l.m] || "bus", nr: String(l.line || "").slice(0, 12), c: RV_C[RV_BT[l.m] || "bus"], op: l.op || "", dir: l.dir || "", a: "", an: l.o.n, anf: l.o.n, b: "", bn: l.d.n, bnf: l.d.n, t0: Date.parse(l.o.pd || l.o.pt), t1: Date.parse(l.d.pa || l.d.pt), sp: l.o.ptr || l.o.tr || "", sp2: l.d.ptr || "", sid: l.o.id || "", sid2: l.d.id || "" }));
+    if (I[0].t0 < t || I.some((x) => !(x.t1 >= x.t0) || !x.nr)) continue;
+    if (!best || I[I.length - 1].t1 < best[best.length - 1].t1) best = I; }
+  return best;
+}
+const rvLater = async (env, i, t, sid) => (i.bt ? ((await rvBus(env, i, t, sid || i.sid)) || {}).it : await rvTrein(env, i, i, t, true, i.nr)) || null;
+/* de rest van de dienst na aankomst op t: wat nog past blijft, gemiste echte ritten schuiven door naar de volgende; ok = alles sluit aan */
+async function rvRest(env, R, t) {
+  const o = []; let ok = true;
+  for (let k = 0; k < R.length; k++) { const n = R[k], rit = n.k === "ns" || n.k === "rit" || n.k === "ps";
+    if (n.t0 >= t + (rit ? RV_OV : 0)) return { o: o.concat(R.slice(k)), ok };
+    if (!rit) { if (n.t1 - t >= 5 * 6e4) o.push({ ...n, t0: t }); t = Math.max(t, n.t1); continue; }
+    const w = n.k === "ns" ? await rvLater(env, n, t + RV_OV) : null;
+    if (!w) { ok = false; continue; }
+    o.push(...w); t = w[w.length - 1].t1; }
+  return { o, ok };
+}
+/* de keuzes bij een geschrapte rit: volgende, andere route, reserve, laten vervallen */
+async function rvOpties(env, v, c, sid) {
+  const I = v.items, k = I.findIndex((i) => rvKey(i) === rvKey(c)); if (k < 0) return [];
+  const na = I.slice(k + 1), L0 = I[I.length - 1].t1, O = [], now = Date.now(), t = Math.max(c.t0 + 1, now + RV_OV);
+  const add = (s, it, ok) => { if (!it.length && !I.slice(0, k).length) return; const m = rsItems(I.slice(0, k).concat(it)); if (typeof m === "string") return; O.push({ s, it, ok: !!ok, d: Math.round(((it.length ? it[it.length - 1].t1 : c.t0) - L0) / 6e4) }); };
+  let L = null, hb = "";
+  if (c.bt) { const b = await rvBus(env, c, t, c.sid || sid); if (b) { L = b.it; hb = b.b; } } else L = await rvTrein(env, c, c, t, true, c.nr);
+  if (L) { const r = await rvRest(env, na, L[L.length - 1].t1); add("later", L.concat(r.o), r.ok); }
+  let A = c.bt ? await rvBusRoute(env, c, Math.max(now + RV_OV, c.t0 - 5 * 6e4), c.sid || sid, c.sid2 || hb) : await rvTrein(env, c, c, Math.max(now + RV_OV, c.t0 - 5 * 6e4), false, c.nr), R = na;
+  if (!A && !c.bt && na[0] && na[0].k === "ns" && na[0].b && na[0].b !== c.a) { A = await rvTrein(env, c, na[0], Math.max(now + RV_OV, c.t0 - 5 * 6e4), true, c.nr) || await rvTrein(env, c, na[0], Math.max(now + RV_OV, c.t0 - 5 * 6e4), false, c.nr); R = na.slice(1); }
+  if (A && !(L && A.length === 1 && A[0].t0 === L[0].t0)) { const r = await rvRest(env, R, A[A.length - 1].t1); add("route", A.concat(r.o), r.ok); }
+  const th = na.findIndex((n) => rvPlek(n, c)); // reserve tot er weer een rit van hetzelfde station vertrekt, anders tot het einde
+  add("reserve", [{ k: "res", a: c.a || "", an: c.an, anf: c.anf || c.an, t0: c.t0, t1: th >= 0 ? na[th].t0 : Math.max(L0, c.t1) }].concat(th >= 0 ? na.slice(th) : []), true);
+  add("weg", na, !na.length || rvPlek(na[0], c));
+  return O;
+}
+const RV_TX = { later: "volgende nemen", route: "andere route", reserve: "reserve", weg: "rit laten vervallen" }, RV_KN = { later: "Volgende nemen", route: "Andere route", reserve: "Reserve", weg: "Laten vervallen" };
+function rvNm(i) { return i.bt ? (RV_C[i.bt] || "Bus") + " " + i.nr : ((i.c && !String(i.nr).startsWith(i.c) ? i.c + " " : "") + i.nr).trim(); }
+function rvOptTx(o) { const r = o.it.find((i) => i.k === "ns"); return RV_KN[o.s] + (o.s === "later" || o.s === "route" ? r ? ": " + rvNm(r) + " om " + dcHM(r.t0) : "" : "") + (o.d > 0 ? " (" + o.d + " min later klaar)" : "") + (o.ok ? "" : " (sluit niet aan)"); }
+/* Discord-bericht aan de eigenaar; met knoppen voor de keuzes (type 3 in discord()) */
+async function rvDM(env, q, titel, regels, kleur, knop) {
+  const B = [{ type: 2, style: 5, label: "Openen in Planning", url: "https://mister-yoshi.github.io/hs_diensten.html#planning" }];
+  const K = knop ? q.opties.slice(0, 4).map((o, n) => ({ type: 2, style: n ? 2 : 1, label: RV_KN[o.s], custom_id: "rv|" + q.id + "|" + q.n + "|" + n })) : [];
+  return dcDM(env, { embeds: [{ author: { name: "HS Systeem · Planning" }, title: titel, color: kleur, description: regels.filter(Boolean).join("\n"), footer: { text: "Bron: " + (q.i.bt ? "Transitous" : "NS") }, timestamp: new Date().toISOString() }], components: [{ type: 1, components: K.concat(B) }] }).catch(() => false);
+}
+function rvMag(q) { return q && (q.st === "open" || q.st === "gekozen"); }
+/* keuze verwerken. wie: "col" (de collega zelf) = meteen de nieuwe dienst; "bij" = bijsturing, de collega bevestigt (behalve als het je eigen dienst is) */
+async function rvKies(env, ctx, key, n, wie, by, qn) {
+  const q = ((await kern(env, { op: "get", k: "rsvr" })).v || {})[key], now = Date.now(); if (!q || q.st !== "open") return { ok: false, error: "al" };
+  if (qn != null && +qn !== q.n) return { ok: false, error: "oud" }; // de keuzes zijn intussen ververst
+  const o = q.opties[n]; if (!o) return { ok: false, error: "keus" };
+  const R1 = o.it.find((i) => i.k === "ns"); if ((o.s === "later" || o.s === "route") && R1 && R1.t0 < now - 6e4) return { ok: false, error: "voorbij" };
+  const P = (await kern(env, { op: "get", k: "hspers" })).v || {}, zelf = wie === "col" || !!(P[q.pid] || {}).ik, hk = q.d + "|" + q.pid;
+  for (let p = 0; p < 4; p++) {
+    const c = ((await kern(env, { op: "get", k: "hsrooster" })).v || {})[hk], k = c ? (c.items || []).findIndex((i) => rvKey(i) === rvKey(q.i)) : -1; if (k < 0) return { ok: false, error: "weg" };
+    if (c.pend && c.pend.st === "open") return { ok: false, error: "pend" };
+    if (JSON.stringify(c.items.slice(k + 1).map(rvKey)) !== JSON.stringify(q.na)) return { ok: false, error: "anders" }; // de dienst is intussen aangepast
+    const items = rsItems(c.items.slice(0, k).concat(o.it)); if (typeof items === "string" || !items.length) return { ok: false, error: "keus" };
+    const v = structuredClone(c), L0 = c.items[c.items.length - 1].t1, L1 = items[items.length - 1].t1, end = c.end ? { ...c.end, t: Math.max(L1 > L0 ? c.end.t + L1 - L0 : c.end.t, L1) } : null, x = rvNm(q.i) + " van " + dcHM(q.i.t0) + " rijdt niet: " + RV_TX[o.s];
+    if (zelf) { v.items = items; v.end = end; v.pend = null; v.bev = { t: now }; } else { v.pend = { t: now, st: "open", items, beg: c.beg || null, end, old: c.items, x }; v.bev = null; }
+    v.t = now; rsLog(v, zelf ? "wijz" : "bij", x + (wie === "col" ? " (zelf gekozen)" : ""));
+    const r = await kern(env, { op: "mcas", k: "hsrooster", key: hk, rev: c.rev || 0, val: v }); if (!r.ok) continue;
+    await kern(env, { op: "mmerge", k: "rsvr", val: { [key]: { ...q, st: "gekozen", keus: n, at: now, wie, by: by || "", gezien: wie === "bij" ? 1 : 0 } } });
+    if (!zelf) rsPush(env, ctx, "bij", r.val); kopPush(env, ctx, "bij", r.val);
+    await audit(env, { pid: by || "", a: "rijdtniet." + o.s, wie: q.pid });
+    return { ok: true, dienst: r.val, o, zelf };
+  }
+  return { ok: false, error: "druk" };
+}
+async function rvOp(env, ctx, me, adm, b, X) {
+  const V = (await kern(env, { op: "get", k: "rsvr" })).v || {}, key = Object.keys(V).find((k) => V[k].id === b.id), q = key && V[key]; if (!q) return [{ ok: false, error: "al" }, 404];
+  const pm = adm ? null : await perms(env, me), bij = adm || can(pm, "plbij"), eigen = me.pid ? me.pid === q.pid : adm && !!(((await kern(env, { op: "get", k: "hspers" })).v || {})[q.pid] || {}).ik; // hoofdcode: alleen "Dit ben ik"
+  if (b.op === "rvkies") { const col = !b.bij; if (col ? !eigen : !bij) return [{ ok: false, error: "rol" }, 403];
+    const r = await rvKies(env, ctx, key, Math.floor(+b.n), col ? "col" : "bij", me.pid || "beheer", b.qn); if (!r.ok) return [{ ok: false, error: r.error }, 409];
+    if (col) { const j = rvDM(env, q, (q.nm || q.pid) + " koos: " + RV_TX[r.o.s], [rvNm(q.i) + " van " + dcHM(q.i.t0) + " rijdt niet.", rvOptTx(r.o)], 0x1fd38a, 0); if (ctx && ctx.waitUntil) ctx.waitUntil(j); else await j; }
+    return [{ ok: true, dienst: r.dienst, zelf: r.zelf }]; }
+  if (!bij) return [{ ok: false, error: "rol" }, 403]; // rvgezien: de bijsturing vindt de keuze van de collega prima
+  await kern(env, { op: "mmerge", k: "rsvr", val: { [key]: { ...q, gezien: 1 } } }); return [{ ok: true }];
+}
+/* voor de Planning en HS In dienst: stand per rit en de vragen van die dag (alleen wat nog speelt) */
+async function rvLijst(env, d, pid) {
+  const L = ((await kern(env, { op: "get", k: "rslive" })).v || {})[d] || {}, V = (await kern(env, { op: "get", k: "rsvr" })).v || {}, live = {};
+  for (const k of Object.keys(L)) live[k] = { k: L[k].k, d: L[k].d || 0, sp: L[k].sp || "", t: L[k].t };
+  const A = Object.keys(V).some((k) => V[k].d === d && rvMag(V[k])) ? (await kern(env, { op: "get", k: "hsrooster" })).v || {} : {};
+  return { live, vr: Object.keys(V).map((k) => V[k]).filter((q) => q.d === d && (!pid || q.pid === pid) && rvMag(q) && (q.st === "open" || !q.gezien || (pid && Date.now() - q.at < 30 * 6e4))).sort((a, b) => a.i.t0 - b.i.t0).map((q) => ({ ...q, was: (A[d + "|" + q.pid] || {}).items || [] })) };
+}
+async function rvPush(env, kind, q, naar) {
+  const S = ((await kern(env, { op: "get", k: "rspush" })).v || {})[naar || q.pid] || []; if (!S.length || !env.HS_KV) return 0;
+  const key = await vapidKeys(env.HS_KV), t = dcHM(q.i.t0), nm = kopKort(q.nm) || q.pid; let n = 0;
+  const T = { x: [["Je rit van {t} rijdt niet", "{r} naar {b} is geschrapt. Kies wat je doet."], ["Ton trajet de {t} est supprimé", "{r} vers {b} est supprimé. Choisis ce que tu fais."], ["Deine Fahrt um {t} fällt aus", "{r} nach {b} fällt aus. Wähle, was du machst."]],
+    toch: [["Je rit van {t} rijdt toch", "{r} naar {b} rijdt weer. Je dienst blijft zoals hij was."], ["Ton trajet de {t} circule finalement", "{r} vers {b} circule à nouveau. Ton service reste inchangé."], ["Deine Fahrt um {t} fährt doch", "{r} nach {b} fährt wieder. Dein Dienst bleibt unverändert."]],
+    esc: [["{n} heeft nog niet gekozen", "{r} van {t} rijdt niet. Kies in de Planning."], ["{n} n’a pas encore choisi", "{r} de {t} est supprimé. Choisis dans la planification."], ["{n} hat noch nicht gewählt", "{r} um {t} fällt aus. Wähle in der Planung."]] }[kind];
+  for (const s of S) { const l = s.lang === "fr" ? 1 : s.lang === "de" ? 2 : 0, f = (x) => x.replace("{t}", t).replace("{r}", rvNm(q.i)).replace("{b}", l === 1 ? q.i.bnf || q.i.bn : q.i.bn).replace("{n}", nm);
+    try { const r = await pushOne(key, s, JSON.stringify({ title: ["HS · ", "CFH · ", "HE · "][l] + f(T[l][0]), body: f(T[l][1]), tag: "hs-rv-" + q.id, url: kind === "esc" ? "hs_diensten.html#planning" : "hs_in_dienst.html#keuze" })); if (r >= 200 && r < 300) n++; } catch (e) { /* volgende */ } }
+  return n;
+}
+/* elke minuut: de ritten die aan de beurt zijn nakijken (dicht bij vertrek vaker), vragen maken, doorzetten naar de bijsturing of intrekken */
+async function rvTick(env, A) {
+  const now = Date.now(), td = rsDay(0), D = Object.keys(A).map((k) => A[k]).filter((v) => v && v.d === td && !v.vrij && (v.items || []).length), LA = (await kern(env, { op: "get", k: "rslive" })).v || {}, VR = (await kern(env, { op: "get", k: "rsvr" })).v || {}, L = { ...(LA[td] || {}) }, W = {};
+  for (const k of Object.keys(LA)) if (k < td) W[k] = null;
+  const wacht = (i) => { const l = i.t0 - now; return l < 36e5 ? 2 * 6e4 : l < 4 * 36e5 ? 10 * 6e4 : 30 * 6e4; }, T = {};
+  D.forEach((v) => ((v.pend && v.pend.st === "open" && v.pend.items) || v.items).concat(v.items).forEach((i) => { if (i.k === "ns" && i.t0 > now - 5 * 6e4) T[rvKey(i)] = i; }));
+  const due = Object.keys(T).map((k) => ({ k, i: T[k], te: L[k] ? now - L[k].t - wacht(T[k]) : 1e12 - T[k].t0 + now })).filter((x) => x.te > -5e3).sort((p, q) => q.te - p.te).slice(0, RV_MAX);
+  await Promise.all(due.map(async (x) => { L[x.k] = await rvStand(env, x.i, L[x.k]); }));
+  if (due.length) { for (const k of Object.keys(L)) if (!T[k] && +k.split("|")[2] < now - 3 * 36e5) delete L[k]; W[td] = L; }
+  if (Object.keys(W).length) await kern(env, { op: "mmerge", k: "rslive", val: W });
+  let n = 0, zwaar = 0; const Q = {};
+  for (const k of Object.keys(VR)) { const q = VR[k]; if (q.d < td) { Q[k] = null; continue; } if (q.st !== "open") continue;
+    const v = A[q.d + "|" + q.pid], s = L[rvKey(q.i)], in0 = v && (v.items || []).findIndex((i) => rvKey(i) === rvKey(q.i));
+    if (!v || in0 < 0 || (v.pend && v.pend.st === "open")) { Q[k] = { ...q, st: "weg", at: now }; continue; } // dienst is al aangepast
+    if (q.i.t0 < now - 30 * 6e4) { Q[k] = { ...q, st: "weg", at: now }; continue; }
+    if (s && (s.k === "ok" || s.k === "dl")) { Q[k] = { ...q, st: "toch", at: now }; await rvPush(env, "toch", q); await rvDM(env, q, "Rit rijdt toch: " + q.nm, [rvNm(q.i) + " van " + dcHM(q.i.t0) + " naar " + q.i.bn + " rijdt weer. De dienst blijft zoals hij was."], 0x1fd38a, 0); n++; continue; }
+    let q2 = q; const na = v.items.slice(in0 + 1).map(rvKey), R1 = (q.opties[0].it || []).find((i) => i.k === "ns");
+    if (!zwaar && (JSON.stringify(na) !== JSON.stringify(q.na) || now - q.ot > 10 * 6e4 || (R1 && R1.t0 < now + 6e4))) { zwaar++; const O = await rvOpties(env, v, q.i, s && s.sid); if (O.length) q2 = { ...q, opties: O, na, ot: now, n: JSON.stringify(O) === JSON.stringify(q.opties) ? q.n : q.n + 1 }; }
+    if (!q2.esc && now >= q2.tot) { q2 = { ...q2, esc: now }; await rvDM(env, q2, "Nog geen keuze: " + q.nm, [rvNm(q.i) + " van " + dcHM(q.i.t0) + " naar " + q.i.bn + " rijdt niet. Kies jij?"].concat(q2.opties.map((o) => "• " + rvOptTx(o))), 0xffc917, 1);
+      const P = (await kern(env, { op: "get", k: "hspers" })).v || {}, ik = Object.keys(P).find((p) => P[p].ik); if (ik && ik !== q.pid) await rvPush(env, "esc", q2, ik); n++; }
+    if (q2 !== q) Q[k] = q2; }
+  for (const v of D) { if (zwaar > 1 || (v.pend && v.pend.st === "open")) continue;
+    for (const i of v.items) { const key = td + "|" + v.pid + "|" + rvKey(i); if (i.k !== "ns" || i.t0 < now - 5 * 6e4 || !(L[rvKey(i)] && L[rvKey(i)].k === "x")) continue;
+      if (VR[key] && VR[key].st !== "toch") continue; if (zwaar > 1) break; zwaar++;
+      const k = v.items.indexOf(i), O = await rvOpties(env, v, i, L[rvKey(i)].sid); if (!O.length) continue;
+      const q = { id: "r" + now.toString(36) + Math.random().toString(36).slice(2, 6), n: 0, d: td, pid: v.pid, nm: v.nm || v.pid, fn: v.fn || "", i, na: v.items.slice(k + 1).map(rvKey), t: now, ot: now, tot: Math.max(now, Math.min(now + RV_ESC, i.t0 - 10 * 6e4)), st: "open", opties: O };
+      const gepusht = await rvPush(env, "x", q); if (!gepusht) q.tot = now; if (q.tot <= now) q.esc = now; // niet bereikbaar of te kort: meteen ook naar de bijsturing
+      const g = v.items[k + 1] && O[0].s === "later" && !(O[0].it || []).some((x) => rvKey(x) === rvKey(v.items[k + 1])) && v.items[k + 1].k === "ns" ? "Gevolg: " + rvNm(v.items[k + 1]) + " van " + dcHM(v.items[k + 1].t0) + " wordt gemist." : "";
+      await rvDM(env, q, "Rit rijdt niet: " + q.nm, [rvNm(i) + ", " + dcHM(i.t0) + " " + i.an + " naar " + i.bn, g, q.esc ? "Kies wat er met de dienst gebeurt." : "De collega heeft de vraag ook gekregen, tot " + dcHM(q.tot) + ".", ""].concat(O.map((o) => "• " + rvOptTx(o))), 0xff4136, 1);
+      Q[key] = q; n++; break; } } // per dienst één vraag tegelijk: de rest hangt van die keuze af
+  if (Object.keys(Q).length) { const nu = (await kern(env, { op: "get", k: "rsvr" })).v || {}; // intussen gekozen? dan niet overschrijven
+    for (const k of Object.keys(Q)) if (Q[k] && nu[k] && VR[k] && nu[k].st !== VR[k].st) delete Q[k]; if (Object.keys(Q).length) await kern(env, { op: "mmerge", k: "rsvr", val: Q }); }
+  return n;
+}
 /* minuutklok: bijsturing na 10 min (of 5 min voor de eerste gewijzigde rit) nog niet bevestigd → herinnering; terugval van een aanvraag verlopen → melding.
    Elke melding maar één keer: het merkje staat in KV (verandert de dienst zelf niet, zodat een open editor niet botst). */
 async function rsTick(env) {
@@ -3260,6 +3457,7 @@ async function rsTick(env) {
     }
     if (q && q.st === "open" && now >= q.fb) { const mk = "rsm:fb:" + k + ":" + q.t; if (!(await env.HS_KV.get(mk))) { await env.HS_KV.put(mk, "1", { expirationTtl: 2 * 86400 }); await rsPush(env, null, "fb", v); n++; } }
   }
+  n += await rvTick(env, A).catch((e) => { try { console.error("rvTick", (e && e.stack) || e); } catch (x) { /* log */ } return 0; });
   return n;
 }
 /* Koppelingen per dag in HsKern "rskop": { "YYYY-MM-DD": [{ id, p: [pid…], src: "plan"|"code"|"ploeg", t, by }] }. Een collega zit per dag in ten hoogste één groep.
@@ -3503,7 +3701,7 @@ async function rooster(env, ctx, me, b) {
     const list = D.map((d) => A[d + "|" + pid]).filter(Boolean), nm = (list[0] && list[0].nm) || (await persNm(env, pid)) || "";
     const stand = ((await kern(env, { op: "get", k: "rsstand" })).v || {})[today + "|" + pid] || null; // je laatste stand uit HS In dienst (ook van een ander toestel)
     const haak = ((await kern(env, { op: "get", k: "rshaak" })).v || {})[today + "|" + pid] || null;
-    return [{ ok: true, pid, now, today, nm, list, stand, haak, kop: await kopMine(env, pid, D, A) }];
+    return [{ ok: true, pid, now, today, nm, list, stand, haak, kop: await kopMine(env, pid, D, A), ...(await rvLijst(env, today, pid)) }];
   }
   if (op === "team") { // planning van collega's (Mijn planning → Collega's): alleen lezen, alleen voor wie een dienstfunctie heeft
     const pm = await perms(env, me); if (!can(pm, "dienst")) return [{ ok: false, error: "rol" }, 403];
@@ -3586,6 +3784,7 @@ async function rooster(env, ctx, me, b) {
   }
   /* ---------- collega's koppelen: in de planning (A), zelf met een code (B), ploegen (C) ---------- */
   if (/^(kop|ontkop|kcode|kjoin|plg|plgsave|plgdel|plgplan|plghaak|haak|haakweg|haakok|kv|kvweg|kvok)$/.test(op)) return kopOp(env, ctx, me, adm, b, { all, today, now, okPid });
+  if (op === "rvkies" || op === "rvgezien") return rvOp(env, ctx, me, adm, b);
   const pm = adm ? null : await perms(env, me);
   if (!adm && !(op === "list" && can(pm, "plview")) && !((op === "save" || op === "keep") && can(pm, "plbij"))) return [{ ok: false, error: "rol" }, 403];
   if (op === "list") {
@@ -3594,7 +3793,7 @@ async function rooster(env, ctx, me, b) {
     for (const k of Object.keys(A)) { const v = A[k]; if (v.d === d) list.push(SD[k] ? Object.assign({}, v, { stand: SD[k] }) : v); if (v.d === today && ((v.pend && v.pend.st !== "ok") || (v.req && v.req.st === "open"))) inbox.push(v); }
     const HQ = (await kern(env, { op: "get", k: "rshaak" })).v || {}, haak = Object.keys(HQ).filter((k) => k.slice(0, 10) === today && HQ[k] && HQ[k].st === "open").map((k) => HQ[k]);
     const KQ = (await kern(env, { op: "get", k: "rskv" })).v || {}, kv = Object.keys(KQ).filter((k) => KQ[k] && KQ[k].st === "open" && (adm ? k.slice(0, 10) >= today : k.slice(0, 10) === today)).map((k) => KQ[k]).sort((m, n) => (m.d < n.d ? -1 : m.d > n.d ? 1 : m.t - n.t));
-    return [{ ok: true, d, today, now, list, inbox, haak, kv, kop: await kopDay(env, d) }];
+    return [{ ok: true, d, today, now, list, inbox, haak, kv, kop: await kopDay(env, d), ...(await rvLijst(env, d)), ...(d === today ? {} : { vr: (await rvLijst(env, today)).vr }) }];
   }
   if (op === "vrijreeks") { // vrij of verlof voor een reeks dagen (van–tot, max 31); bestaande diensten alleen met vervang
     if (!adm) return [{ ok: false, error: "rol" }, 403];
@@ -3737,7 +3936,7 @@ function jaarTel(v, y) {
     if (e.a < a1 && z > a0) { if (e.a >= a0) n[e.ty]++; if (e.ty !== "werkzaamheden") ms += Math.max(0, Math.min(z, a1) - Math.max(e.a, a0)); } });
   return { n, u: Math.round(ms / 36e5), m: m && m.n ? { n: m.n, u: +m.u || 0 } : null };
 }
-const KERN_KEYS = { hsjaar: "o", ovban: "o", dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskv: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
+const KERN_KEYS = { hsjaar: "o", ovban: "o", dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskv: "o", rslive: "o", rsvr: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);
@@ -3834,7 +4033,7 @@ async function kern(env, b) {
   return kernRun(async (k) => kernParse(await KV.get(k)), (k, v) => KV.put(k, JSON.stringify(v)), b, X);
 }
 /* geen reservekopie naar KV voor sleutels die vaak veranderen en af te leiden zijn (KV: 1.000 schrijfacties per dag op het gratis plan) */
-const KERN_NOKV = ["rsstand", "kvidx", "gz", "rshaak", "rskv", "dsync", "dwcode"];
+const KERN_NOKV = ["rsstand", "kvidx", "gz", "rshaak", "rskv", "rslive", "rsvr", "dsync", "dwcode"];
 /* meteen naar KV (zelden veranderd, lastig opnieuw te maken); al het andere gaat 's nachts om 03:00 (Amsterdam) in de reservekopie */
 const KERN_NU = ["hspers", "hsauth"];
 export class HsKern {

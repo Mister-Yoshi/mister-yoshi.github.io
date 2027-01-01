@@ -87,7 +87,7 @@
       "#pld .plin{display:flex;flex-direction:column;gap:8px}#pld .plin h4,#pld .plsec h4{margin:0;font-size:13px;color:var(--dm);font-weight:700}" +
       "#pld .plq{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;border-radius:14px;padding:11px 13px;background:#0b1530;border:1px solid var(--ln)}" +
       "#pld .plq .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:900;transform:skewX(-14deg)}#pld .plq .ic span{transform:skewX(14deg)}" +
-      "#pld .plq.r .ic{background:#ff4136;color:#fff}#pld .plq.y .ic{background:#ffb020;color:#1d1203}#pld .plq.b .ic{background:#2b4a85;color:#fff}#pld .plq b{display:block;font-size:14.5px}#pld .plq small{display:block;color:var(--dm);font-size:12.5px}" +
+      "#pld .plq.r .ic{background:#ff4136;color:#fff}#pld .plq.y .ic{background:#ffb020;color:#1d1203}#pld .plq.g .ic{background:#1fd38a;color:#04261a}#pld .plq.b .ic{background:#2b4a85;color:#fff}#pld .plq b{display:block;font-size:14.5px}#pld .plq small{display:block;color:var(--dm);font-size:12.5px}" +
       "#pld .plq .qa{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}" +
       "#pld .plc{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}" +
       "#pld .pc{background:#0b1530;border:1px solid var(--ln);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}#pld .pc.y{border-color:rgba(255,201,23,.55)}#pld .pc.r{border-color:rgba(255,65,54,.6)}" +
@@ -144,8 +144,8 @@
     return api({ op: "list", d: dag }).then(function (j) {
       if (dag !== DAY) return; // intussen een andere dag gekozen: dit antwoord hoort daar niet bij
       if (!j.ok) { MSG = errTx(j); BAD = true; LIST = LIST || []; draw(); return; }
-      LIST = j.list || []; INBOX = j.inbox || []; HAAK = j.haak || []; KV = j.kv || []; KOP = j.kop || []; NOW = j.now || Date.now(); if (VIEW === "ov" || (VIEW === "ed" && ED && !ED.had)) draw();
-      if (window.dzRooster) dzRooster(INBOX.concat(HAAK.concat(KV).map(function (q) { return { pid: q.pid, d: q.d, nm: q.nm, req: { st: "open", t: q.t }, haakq: q.bnm || q.mnm }; })));
+      LIST = j.list || []; INBOX = j.inbox || []; HAAK = j.haak || []; KV = j.kv || []; KOP = j.kop || []; NOW = j.now || Date.now(); if (window.HSRijdt) HSRijdt.set(j.live, j.vr); if (VIEW === "ov" || (VIEW === "ed" && ED && !ED.had)) draw();
+      if (window.dzRooster) dzRooster(INBOX.concat(HAAK.concat(KV).map(function (q) { return { pid: q.pid, d: q.d, nm: q.nm, req: { st: "open", t: q.t }, haakq: q.bnm || q.mnm }; })).concat(window.HSRijdt ? HSRijdt.dz(j.vr) : []));
     }).catch(function () { MSG = W("Geen verbinding met de Worker.", "Pas de connexion avec le Worker."); BAD = true; LIST = LIST || []; draw(); });
   }
   function pers() {
@@ -196,7 +196,7 @@
     var be = function (x, nl, fr) { return x ? '<li class="be' + (x.t < now && DAY === today() ? " dn" : "") + '"><span class="tm">' + hm(x.t) + '</span><span>' + esc(W(nl, fr)) + ' · ' + esc(bName(x)) + nsTag(x) + '</span><span></span></li>' : ""; };
     return '<ol class="pli">' + be(beg, "Aanmelden", "Prise de service") + items.map(function (i, k) {
       var cls = (i.t1 < now && DAY === today() ? "dn " : "") + (other && oth.indexOf(o(i)) < 0 ? "nw " : "") + (i.k === "pz" ? "pz" : i.k === "res" ? "rs" : i.k === "ps" ? "ps" : i.k === "ns" ? "nsr" : "");
-      var tx = isRit(i) ? (i.bt ? '<b>' + esc(W(BTMC[i.bt][0], BTMC[i.bt][1])) + '</b> ' + btmChip(i.nr, i.col) : '<b>' + esc((i.c ? i.c + " " : "") + i.nr) + '</b>') + (i.k === "ps" || i.pg ? '<span class="pltg">' + esc(W("meerijden", "voyage")) + '</span>' : '') + (i.k === "ns" ? opH(i.op, '<span class="plns">' + esc(opTag(i)) + '</span>') : '') + ' ' + esc(iName(i)) + ' → ' + esc(iName(i, true)) + (i.sp ? ' · ' + (i.bt ? W("perron ", "quai ") : W("spoor ", "voie ")) + esc(i.sp) : '') + (i.k === "ns" && i.mat ? ' · ' + esc(i.mat) : '')
+      var tx = isRit(i) ? (i.bt ? '<b>' + esc(W(BTMC[i.bt][0], BTMC[i.bt][1])) + '</b> ' + btmChip(i.nr, i.col) : '<b>' + esc((i.c ? i.c + " " : "") + i.nr) + '</b>') + (i.k === "ps" || i.pg ? '<span class="pltg">' + esc(W("meerijden", "voyage")) + '</span>' : '') + (i.k === "ns" ? opH(i.op, '<span class="plns">' + esc(opTag(i)) + '</span>') : '') + ' ' + esc(iName(i)) + ' → ' + esc(iName(i, true)) + (i.sp ? ' · ' + (i.bt ? W("perron ", "quai ") : W("spoor ", "voie ")) + esc(i.sp) : '') + (i.k === "ns" && i.mat ? ' · ' + esc(i.mat) : '') + (window.HSRijdt && DAY === today() ? HSRijdt.chip(i, items[k + 1]) : '')
         : i.k === "pz" ? W("Pauze", "Pause") + (i.an ? ' · ' + esc(iName(i)) + nsTag(i) : '') + ' · ' + Math.round((i.t1 - i.t0) / 6e4) + ' min'
         : W("Reserve", "Réserve") + ' · ' + esc(iName(i)) + nsTag(i) + ' · ' + W("tot ", "jusqu’à ") + hm(i.t1);
       var del = lock === "ed" ? (ED && ED.bij && i.t0 <= now ? '<span aria-label="vast">🔒</span>' : '<span class="plib"><button type="button" class="x" data-itm="' + k + '" aria-expanded="' + !!(EDI && EDI.i === i) + '" aria-label="' + esc(W("Aanpassen", "Modifier") + ": " + hm(i.t0) + " " + (isRit(i) ? i.nr || "" : "")) + '" title="' + esc(W("Aanpassen", "Modifier")) + '">✎</button><button type="button" class="x" data-del="' + k + '" aria-label="' + esc(W("Weghalen", "Retirer")) + '">✕</button></span>') : '';
@@ -334,6 +334,9 @@
     IN += KV.map(function (q) { var nr = ((q.c && String(q.nr).indexOf(q.c) !== 0 ? q.c + " " : "") + (q.nr || "")).trim(), k = esc(q.d + "|" + q.pid), vd = q.d === today() ? W("vandaag", "aujourd’hui") : dayTx(q.d);
       return '<div class="plq y plkv"><span class="ic"><span>👥</span></span><span><b>' + esc(q.nm) + ' · ' + esc(q.pid) + '</b><small>' + esc(W("Wil gekoppeld worden aan " + q.mnm, "Veut être associé à " + q.mnm) + " · " + vd + (q.kind === "haak" ? W(" · heeft geen dienst, haakt aan vanaf " + nr + " om " + hm(q.t0) + " in " + q.an, " · pas de service, rejoint à partir du " + nr + " à " + hm(q.t0) + " à " + (q.anf || q.an)) : W(" · heeft al dienst", " · a déjà un service"))) + (q.x ? '<br>“' + esc(q.x) + '”' : '') + '</small></span>' +
         '<span class="qa"><button type="button" class="abnew" data-kvok="' + k + '">' + esc(W("Goedkeuren", "Accepter")) + '</button><button type="button" data-kvnee="' + k + '">' + esc(W("Afwijzen", "Refuser")) + '</button></span></div>'; }).join("");
+    IN += (window.HSRijdt ? HSRijdt.vr() : []).map(function (q) { var p = HSRijdt.post(q);
+      return '<div class="plq ' + p.c + ' plrv notr"><span class="ic"><span>' + (p.c === "g" ? "✓" : p.c === "y" ? "?" : "!") + '</span></span><span><b>' + esc(q.nm) + ' · ' + esc(q.pid) + '</b><small>' + esc(p.t) + '</small></span>' +
+        '<span class="qa"><button type="button" class="' + (p.c === "y" ? "" : "abnew") + '" data-rv="' + esc(q.id) + '">' + esc(p.a) + '</button>' + (p.b ? '<button type="button" data-rvb="' + esc(q.id) + '">' + esc(p.b) + '</button>' : '') + '</span></div>'; }).join("");
     if (IN) h += '<section class="plin" aria-label="' + esc(W("Postbak", "À traiter")) + '"><h4>' + esc(KV.some(function (q) { return q.d !== today(); }) ? W("Wacht op jou", "En attente") : W("Wacht op jou (vandaag)", "En attente (aujourd’hui)")) + '</h4>' + IN + '</section>';
     if (LIST === null) return h + '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>';
     var L = LIST.slice().sort(function (a, b) { return (a.vrij ? 1 : 0) - (b.vrij ? 1 : 0) || ((a.items[0] || {}).t0 || 0) - ((b.items[0] || {}).t0 || 0); });
@@ -463,17 +466,17 @@
   function btmDeps() { var s = ADD.bstop; if (!s) return; var t = at(ADD.tm), key = s.id + "|" + t; ADD.bk = key; ADD.bdeps = null; ADD.bpick = null; ADD.bErr = false; draw();
     fetch(TRAIN_API + "?btmdep=" + encodeURIComponent(s.id) + "&time=" + encodeURIComponent(new Date(t).toISOString())).then(function (r) { return r.json(); }).then(function (j) {
       if (ADD.bk !== key) return; if (!j || !Array.isArray(j.deps)) { ADD.bdeps = []; ADD.bErr = true; draw(); return; }
-      ADD.bdeps = j.deps.map(function (d) { return { pt: Date.parse(d.pt), line: d.line, dir: d.dir, op: d.op, col: d.col, t: d.t, tr: d.tr, sn: d.sn || s.n, x: d.x, bt: BTMM[String(d.mode || "BUS").toUpperCase()] || "bus" }; })
+      ADD.bdeps = j.deps.map(function (d) { return { pt: Date.parse(d.pt), line: d.line, dir: d.dir, op: d.op, col: d.col, t: d.t, tr: d.tr, sn: d.sn || s.n, sid: d.sid || "", x: d.x, bt: BTMM[String(d.mode || "BUS").toUpperCase()] || "bus" }; })
         .filter(function (e) { return e.pt >= t - 6e4 && e.line; }).sort(function (a, b) { return a.pt - b.pt; }).slice(0, 16); draw();
     }).catch(function () { if (ADD.bk !== key) return; ADD.bdeps = []; ADD.bErr = true; draw(); }); }
   function btmPick(e) { ADD.bpick = { e: e, stops: null }; draw(); var pk = ADD.bpick;
     fetch(TRAIN_API + "?bustrip=" + encodeURIComponent(e.t)).then(function (r) { return r.json(); }).then(function (j) {
       if (ADD.bpick !== pk) return; var S = (j && j.stops) || [], i0 = -1;
       S.forEach(function (x, i) { var pd = Date.parse(x.pd || x.pt || ""); if (i0 < 0 && (pd === e.pt || x.n === e.sn)) i0 = i; });
-      pk.stops = i0 < 0 ? [] : S.slice(i0 + 1).map(function (x) { return { n: x.n, arr: Date.parse(x.pa || x.pt || ""), tr: x.ptr || x.tr || "", x: x.x }; }).filter(function (x) { return x.arr > 0 && !x.x; }); draw();
+      pk.stops = i0 < 0 ? [] : S.slice(i0 + 1).map(function (x) { return { n: x.n, id: x.id || "", arr: Date.parse(x.pa || x.pt || ""), tr: x.ptr || x.tr || "", x: x.x }; }).filter(function (x) { return x.arr > 0 && !x.x; }); draw();
     }).catch(function () { if (ADD.bpick !== pk) return; pk.stops = []; draw(); }); }
   function addBtm(k) { var p = ADD.bpick, e = p.e, x = p.stops[k]; if (!x) return; var bt = e.bt || "bus";
-    put({ k: "ns", pg: 1, bt: bt, nr: String(e.line).slice(0, 12), c: BTMC[bt][0], op: e.op, dir: e.dir, col: btmCol(e.col), a: "", an: e.sn, anf: e.sn, b: "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr, sp2: x.tr });
+    put({ k: "ns", pg: 1, bt: bt, nr: String(e.line).slice(0, 12), c: BTMC[bt][0], op: e.op, dir: e.dir, col: btmCol(e.col), a: "", an: e.sn, anf: e.sn, b: "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr, sp2: x.tr, sid: e.sid || "", sid2: x.id || "" });
     ED.items.sort(function (p, q) { return p.t0 - q.t0; }); ends(); ADD.bpick = null; ADD.bdeps = null; ADD.bstop = null; ADD.bq = x.n; ADD.tm = hhmm(x.arr); MSG = ""; draw(); btmFind(x.n); }
   function btmH() {
     var h = '<p class="abmsg">' + esc(W("Echte dienstregeling van bus, tram, metro en veer. Je reist altijd mee als passagier.", "Horaires réels des bus, trams, métros et bateaux. Tu voyages toujours comme passager.")) + '</p>' +
@@ -569,13 +572,13 @@
       var A0 = (j && j.stops) || [], H = A0.filter(function (x) { return txEq(x.n, R.a); }).slice(0, 3); if (!H.length) H = A0.filter(function (x) { return txLoose(x.n, R.a); }).slice(0, 2);
       if (!H.length) { R.st = "no"; R.why = W("Halte “" + R.a + "” niet gevonden.", "Arrêt « " + R.a + " » introuvable."); return; }
       return Promise.all(H.map(function (h) { return txJ("?btmdep=" + encodeURIComponent(h.id) + "&time=" + encodeURIComponent(new Date(R.t0 - 3 * 6e4).toISOString()) + (rail ? "&rail=1" : "")).then(function (jd) {
-        return ((jd && jd.deps) || []).map(function (d) { return { pt: Date.parse(d.pt), line: d.line, nr: d.nr || "", dir: d.dir, op: d.op, col: d.col, t: d.t, tr: d.tr, sn: d.sn || h.n, x: d.x, bt: rail ? "" : BTMM[String(d.mode || "BUS").toUpperCase()] || "bus" }; }); }).catch(function () { return []; }); })).then(function (DD) {
+        return ((jd && jd.deps) || []).map(function (d) { return { pt: Date.parse(d.pt), line: d.line, nr: d.nr || "", dir: d.dir, op: d.op, col: d.col, t: d.t, tr: d.tr, sn: d.sn || h.n, sid: d.sid || "", x: d.x, bt: rail ? "" : BTMM[String(d.mode || "BUS").toUpperCase()] || "bus" }; }); }).catch(function () { return []; }); })).then(function (DD) {
         var seen = {}, C = [].concat.apply([], DD).filter(function (e) { var k = e.t + "|" + e.pt; if (seen[k]) return false; seen[k] = 1; return Math.abs(e.pt - R.t0) <= 2 * 6e4 && (rail || !R.code || txNorm(e.line) === txNorm(R.code)); });
         if (rail && R.code) C.sort(function (p, q) { return (txNorm(p.line) === txNorm(R.code) ? 0 : 1) - (txNorm(q.line) === txNorm(R.code) ? 0 : 1); }); C = C.slice(0, 4);
         if (!C.length) { R.st = "no"; R.why = W((R.code ? "Lijn " + R.code + " niet" : "Niets") + " gevonden rond " + hhmm(R.t0) + " in " + H[0].n + ".", (R.code ? "Ligne " + R.code + " introuvable" : "Rien trouvé") + " vers " + hhmm(R.t0) + " à " + H[0].n + "."); return; }
         return Promise.all(C.map(function (e) { return txJ("?bustrip=" + encodeURIComponent(e.t)).then(function (jt) {
           var S = (jt && jt.stops) || [], i0 = -1, hit = null; S.forEach(function (x, i) { var pd = Date.parse(x.pd || x.pt || ""); if (i0 < 0 && (pd === e.pt || x.n === e.sn)) i0 = i; });
-          if (i0 >= 0) for (var i = i0 + 1; i < S.length && !hit; i++) { var x = S[i]; if (!x.x && txEq(x.n, R.b)) hit = { n: x.n, arr: Date.parse(x.pa || x.pt || ""), tr: x.ptr || x.tr || "" }; }
+          if (i0 >= 0) for (var i = i0 + 1; i < S.length && !hit; i++) { var x = S[i]; if (!x.x && txEq(x.n, R.b)) hit = { n: x.n, id: x.id || "", arr: Date.parse(x.pa || x.pt || ""), tr: x.ptr || x.tr || "" }; }
           return hit && hit.arr > 0 ? { e: e, x: hit } : null; }).catch(function () { return null; }); })).then(function (HH) {
           HH = HH.filter(Boolean).filter(function (h) { return Math.abs(h.x.arr - R.t1) <= 6 * 6e4; });
           if (R.tr && HH.length > 1) { var pt = HH.filter(function (h) { return String(h.e.tr || "").toUpperCase() === R.tr.toUpperCase(); }); if (pt.length) HH = pt; }
@@ -585,7 +588,7 @@
             if (R.code && R.opts.length > 1) { var cc = R.opts.filter(function (o) { return txNorm(o.it.c) === txNorm(R.code); }); if (cc.length === 1) R.opts = cc; }
             R.ch = 0; R.st = R.opts.length > 1 ? "kies" : "ok"; delete R.why; return; }
           R.opts = HH.map(function (h) { var e = h.e, x = h.x, bt = e.bt || R.mode || "bus"; return { lab: W(BTMC[bt][0], BTMC[bt][1]) + " " + e.line + (e.op ? " · " + e.op : "") + ((e.tr || R.tr) ? " · " + W("perron ", "quai ") + (e.tr || R.tr) : ""), col: btmCol(e.col),
-            it: { k: "ns", pg: 1, bt: bt, nr: String(e.line).slice(0, 12), c: BTMC[bt][0], op: e.op, dir: e.dir, col: btmCol(e.col), a: "", an: e.sn, anf: e.sn, b: "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr || R.tr, sp2: x.tr }, x: e.x }; });
+            it: { k: "ns", pg: 1, bt: bt, nr: String(e.line).slice(0, 12), c: BTMC[bt][0], op: e.op, dir: e.dir, col: btmCol(e.col), a: "", an: e.sn, anf: e.sn, b: "", bn: x.n, bnf: x.n, t0: e.pt, t1: x.arr, sp: e.tr || R.tr, sp2: x.tr, sid: e.sid || "", sid2: x.id || "" }, x: e.x }; });
           R.ch = 0; R.st = R.opts.length > 1 ? "kies" : "ok";
         }); }); }).catch(function () { R.st = "no"; R.why = W("Geen live data: de dienstregeling kon niet geladen worden.", "Pas de données en direct : horaires indisponibles."); });
   }
@@ -831,11 +834,18 @@
       MSG = errTx(j); BAD = true; if (j.error === "rev" && j.cur) { ED.rev = j.cur.rev; } draw();
     }).catch(function () { MSG = W("Geen verbinding met de Worker.", "Pas de connexion avec le Worker."); BAD = true; draw(); });
   }
+  /* rit rijdt niet (hs-rijdtniet.js): zelf kiezen in het venster, of de keuze van de collega goed vinden / aanpassen */
+  function rvClick(id, aanp, b) {
+    var q = HSRijdt.vr().filter(function (x) { return x.id === id; })[0]; if (!q) return;
+    if (q.st === "gekozen") { b.disabled = true; api({ op: "rvgezien", id: id }).then(function () { load(); }).catch(function () { b.disabled = false; }); if (aanp) edit(q.pid, q.d); return; }
+    HSRijdt.open(q, { bij: 1, kies: function (v, n) { return api({ op: "rvkies", bij: 1, id: v.id, n: n, qn: v.n }); }, na: function () { load(); }, zelf: function () { edit(q.pid, q.d); } });
+  }
   function click(e) {
     var b = e.target.closest("button"); if (!b) return; var ds = b.dataset;
     if (ds.day) { DAY = ds.day === "0" ? today() : addDay(DAY, +ds.day); LIST = null; MSG = ""; draw(); load(); return; }
     if (ds.new) { if (ADM()) { if (TPD && ds.tpd) TPD.pick = tpDay(); edit("", TPD && ds.tpd ? TPD.pick : DAY >= today() ? DAY : today()); if (TPD && ds.tpd) { ADD.k = "tp"; draw(); } } return; }
     if (ds.ed) { edit(ds.ed, ds.d); return; }
+    if (ds.rv || ds.rvb) { rvClick(ds.rv || ds.rvb, !!ds.rvb, b); return; }
     if (ds.log) { OPENLOG[ds.log] = !OPENLOG[ds.log]; draw(); return; }
     if ((ds.hok || ds.hnee || ds.kvok || ds.kvnee) && haakClick(ds, b)) return;
     if (VIEW === "plg" && plgClick(ds, b)) return;

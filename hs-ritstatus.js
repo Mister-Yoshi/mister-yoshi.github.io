@@ -2,7 +2,7 @@
    Bronnen blijven gescheiden:
    - HS-ritten (k "rit"/"ps"): uit HS Net met de storing uit Beheer en geplande werkzaamheden (hs-net.js, pas geladen als je dienst HS-ritten heeft).
    - NS-ritten (k "ns" zonder bt): live per treinnummer via de Worker (?journey=nr&dateTime=…), met de NS-storing als uitleg (?disruptions).
-   - Bus, tram, metro (bt): geen live koppeling per rit → "geen live data". Nooit verzonnen live data.
+   - Bus, tram, metro (bt): de stand die de Worker bij Transitous ophaalt (hs-rijdtniet.js, HSRijdt.stand). Geen stand = "geen live data". Nooit verzonnen live data.
    Alleen ritten van vandaag die nog niet voorbij zijn; NS elke 3 minuten, HS bij elke tekenbeurt.
    Gebruikt uit hs_in_dienst.html: API, lang, esc. hs-rooster.js roept HSRitStatus.lab(i), .why(i) en .alert(nx) aan. */
 (function () {
@@ -93,7 +93,7 @@
   /* ---------- voor hs-rooster.js ---------- */
   function get(i) {
     if (!live(i)) return null;
-    if (i.bt) return { k: "nd", src: "btm" };
+    if (i.bt) { var r = window.HSRijdt && HSRijdt.stand(i); return r && r.k !== "nd" ? { k: r.k, d: r.d || 0, sp: r.sp || "", src: "btm" } : { k: "nd", src: "btm" }; }
     if (i.k === "ns") { nsFetch(i); disLoad(); return ST[key(i)] || null; }
     return hs(i);
   }
@@ -105,7 +105,7 @@
     return h;
   }
   function why(i) {
-    var s = get(i), x = L(); if (!s || s.k === "ok" || s.k === "nd" || s.src === "btm") return "";
+    var s = get(i), x = L(); if (!s || s.k === "ok" || s.k === "nd") return ""; if (s.src === "btm") return "Transitous live";
     if (s.src === "ns") { var w = s.why || disFor(i); return w ? f(x.nsd, { w: w }) : x.ns; } /* de NS-storing kan later binnenkomen dan de rit */
     return s.why ? f(x.hsd, { w: s.why }) : x.hs;
   }

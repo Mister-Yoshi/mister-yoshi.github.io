@@ -80,7 +80,7 @@
     return Promise.all([api("hsrooster", { op: "list" }), api("hsrooster", { op: "list", d: tomorrow() })]).then(function (r) {
       if (!r[0] || !r[0].ok) throw new Error("list");
       var L0 = r[0].list || []; TD = L0.filter(function (v) { return !v.vrij; }); VRIJ = L0.filter(function (v) { return v.vrij; }); INB = r[0].inbox || []; TM = (r[1] && r[1].ok ? r[1].list || [] : []).filter(function (v) { return !v.vrij; }); LOADED = true; ERR = false; draw();
-      if (window.dzRooster) dzRooster(INB.concat((r[0].haak || []).concat(r[0].kv || []).map(function (q) { return { pid: q.pid, d: q.d, nm: q.nm, req: { st: "open", t: q.t }, haakq: q.bnm || q.mnm }; })));
+      if (window.dzRooster) dzRooster(INB.concat((r[0].haak || []).concat(r[0].kv || []).map(function (q) { return { pid: q.pid, d: q.d, nm: q.nm, req: { st: "open", t: q.t }, haakq: q.bnm || q.mnm }; })).concat(window.HSRijdt ? HSRijdt.dz(r[0].vr) : []));
     }).catch(function () { ERR = true; draw(); });
   }
   function tomorrow() { var d = new Date(Date.now() + 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }

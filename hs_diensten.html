@@ -538,12 +538,12 @@ body.pers .admo,body.pers [data-act="ps"],body.pers #dcl,body.pers #ovc,body.per
 <script src="hs-uvb.js?v=20261229a"></script>
 <script src="hs-tegoed.js?v=20261217d"></script><script src="hs-personeel.js?v=20261222b"></script>
 <script src="hs-meldingen.js?v=20261222a"></script>
-<script src="hs-reisdag.js?v=20261227a"></script><script src="hs-planning.js?v=20270101c"></script>
+<script src="hs-reisdag.js?v=20261227a"></script><script src="hs-rijdtniet.js?v=20270101a"></script><script src="hs-planning.js?v=20270101d"></script>
 <script src="hs-storingzien.js?v=20270101a"></script>
 <script src="hs-uitval.js?v=20270101a"></script>
 <script src="hs-mijnplanning.js?v=20270101b"></script><script src="hs-bijsturing.js?v=20270101a"></script>
 <script src="hs-dienstdeel.js?v=20270101a"></script>
-<script src="hs-vandaag.js?v=20270101a"></script>
+<script src="hs-vandaag.js?v=20270101b"></script>
 <script src="hs-status.js?v=20261223a"></script>
 <script src="hs-omloopcode.js?v=20261223a"></script>
 <script src="hs-bord.js?v=20261225b"></script><script src="hs-grensbord.js?v=20261229b"></script><script src="hs-nieuws.js?v=20261229a"></script><script src="hs-ovban.js?v=20261229a"></script><script src="hs-jaaroverzicht.js?v=20261230b"></script>
@@ -656,7 +656,7 @@ var PDOM={sb:function(e){if(can("stset"))return;if(!can("stview"))return 1;e.dat
  uvn:function(){return!(PERM.adm||can("uvbw"))},uvz:function(){return!can("uvbz")},ab:function(){return!PERM.adm},ps:function(){return!PERM.adm},rk:function(){return!PERM.adm},pl:function(){return!can("plview")},sz:function(){return!can("stview")||can("stset")&&!PERM.adm},ut:function(){return!can("stview")},oc:function(){return!PERM.adm},sk:function(){return!PERM.adm},to:function(){return!PERM.adm}};
 var PURL={"hs_qr_ticketing_styled.html":"scan","hs_in_dienst.html":"dienst","HS_DMI.html":"dmi","hs_reisinformatie.html":"borden","hs_lijnkaart.html":"lijn","HS_MentaleBijstand.html":"*","index.html":"*"};
 function permDom(R){if(!R||PERM.adm)return;R.querySelectorAll("[data-act]:not([data-pm]),[data-g]:not([data-pm]),a[href]:not([data-pm])").forEach(function(e){
- if(e.closest("#ab,#uv,#md,#sb,#rkd,#psd,#pld,#szd,#utd,#mpd,#bsd,#std,#ocd,.tl,.t2"))return;var rm=0;
+ if(e.closest("#rvd,#ab,#uv,#md,#sb,#rkd,#psd,#pld,#szd,#utd,#mpd,#bsd,#std,#ocd,.tl,.t2"))return;var rm=0;
  if(e.dataset.act&&PDOM[e.dataset.act])rm=PDOM[e.dataset.act](e);
  else if(e.dataset.g){var g=e.dataset.g;rm=!DV().some(function(x){return tm(x)[0]===g})}
  else if(e.tagName==="A"){var h=(e.getAttribute("href")||"").split(/[?#]/)[0];if(/^(https?:|#|$)/.test(h)&&!/^https?:/.test(h))return;var k=PURL[h];rm=!(k==="*"||k&&can(k));
@@ -715,7 +715,7 @@ function dzWait(){var E=$("wq");if(!E)return;if(ML===null&&UL===null){E.innerHTM
  (UL||[]).filter(function(u){return u.st==="gemeld"}).forEach(function(u){var r=((u.msg||[]).filter(function(x){return x.w==="r"}).pop()||{}).x||"";
   R.push('<button type="button" class="q" data-act="uv"><span class="tgl p">UVB</span><span class="qt"><b>'+esc(u.nr)+' · '+esc(TX("reactie reiziger","réponse du voyageur"))+'</b><small>'+(r?'“'+esc(String(r).slice(0,80))+'”':esc(u.naam||""))+'</small></span><span class="qa">'+esc(TX("Beoordelen","Examiner"))+' →</span></button>')});
  (RL||[]).forEach(function(v){var q=v.req&&v.req.st==="open",w=q?v.req.why:v.pend.why,WT={rit:["haalt volgende rit niet","manque le prochain train"],uitval:["trein valt uit","train supprimé"],mat:["materieel","matériel"],stop:["moet eerder stoppen","doit arrêter plus tôt"],tijd:["over diensttijd","temps de service dépassé"],bevoegd:["niet bevoegd","pas habilité"],anders:["anders","autre"]}[w]||["",""];
-  R.unshift('<button type="button" class="q" data-act="pl"><span class="tgl r">'+esc(q?TX("BIJSTURING","RÉGULATION"):TX("NIET AKKOORD","PAS D’ACCORD"))+'</span><span class="qt"><b>'+esc(v.nm+" · "+v.pid)+'</b><small>'+esc(v.haakq?TX("wil gekoppeld worden aan ","veut être associé à ")+v.haakq:TX(WT[0],WT[1]))+(q&&v.req.wh&&v.req.wh.st?' · '+esc(v.req.wh.st):'')+' · '+esc(ago(q?v.req.t:v.pend.at))+'</small></span><span class="qa">'+esc(TX("Bijsturen","Réguler"))+' →</span></button>')});
+  R.unshift('<button type="button" class="q" data-act="pl"><span class="tgl r">'+esc(q?TX("BIJSTURING","RÉGULATION"):TX("NIET AKKOORD","PAS D’ACCORD"))+'</span><span class="qt"><b>'+esc(v.nm+" · "+v.pid)+'</b><small>'+esc(v.rvq?v.rvq:v.haakq?TX("wil gekoppeld worden aan ","veut être associé à ")+v.haakq:TX(WT[0],WT[1]))+(q&&v.req.wh&&v.req.wh.st?' · '+esc(v.req.wh.st):'')+' · '+esc(ago(q?v.req.t:v.pend.at))+'</small></span><span class="qa">'+esc(TX("Bijsturen","Réguler"))+' →</span></button>')});
  if(window.HSVandaag)R=R.concat(HSVandaag.wait());
  var W=$("wqs");if(W)W.hidden=!R.length;E.innerHTML=R.length?R.slice(0,6).join("")+(R.length>6?'<p class="pcm">+ '+(R.length-6)+T(" meer"," de plus")+'</p>':''):'<div class="pce">'+ic("spark",22)+'<span>'+T("Niets dat op je wacht. Fijne dienst!","Rien en attente. Bon service !")+'</span></div>'}
 var BTY={storing:["#ff4136","alert","STORING","PERTURBATION"],staking:["#ff4136","alert","STAKING","GRÈVE"],stationssluiting:["#ff8a3d","alert","GESLOTEN","FERMÉE","#1a0d00"],werkzaamheden:["#ffc917","alert","WERKZAAMHEDEN","TRAVAUX","#1a1400"],nacht:["#6f97ff","clock","NACHT","NUIT"],informatie:["#6f97ff","spark","INFORMATIE","INFORMATION"]};

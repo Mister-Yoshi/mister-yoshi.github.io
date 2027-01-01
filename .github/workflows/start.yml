@@ -67,6 +67,8 @@ on:
       - "tests/reisdag-dienst.js"
       - "hs-reisdag.js"
       - "tests/kop-ui.js"
+      - "tests/rijdtniet-ui.js"
+      - "hs-rijdtniet.js"
       - "hs-bijsturing.js"
       - "tests/social-melding.js"
       - "tests/reisinfo-dm.js"
@@ -260,6 +262,9 @@ jobs:
       - name: HS In dienst, stand van je ritten (HS Net, NS live, bus)
         if: ${{ !cancelled() }}
         run: node tests/ritstatus.js
+      - name: Rit rijdt niet, keuze van de collega en de bijsturing (echte Worker-code)
+        if: ${{ !cancelled() }}
+        run: node tests/rijdtniet-ui.js
       - name: HS In dienst en een gekoppeld horloge gelijk (echte Worker-code)
         if: ${{ !cancelled() }}
         run: node tests/dsync-web.js

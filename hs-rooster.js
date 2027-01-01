@@ -73,7 +73,12 @@
   const nm = (i, end) => { const fr = lang === "fr"; return end ? (fr ? i.bnf || i.bn : i.bn) || (fr ? i.anf || i.an : i.an) : (fr ? i.anf || i.an : i.an); };
   const pid = () => (S && S.nr ? String(S.nr).toUpperCase() : "") || (typeof ME !== "undefined" && ME && ME.pid) || "";
   function api(o) { const k = psTok(); if (!k) return Promise.reject(new Error("tok")); o.token = k; o.pid = o.pid || pid(); return fetch(API + "?hsrooster=1", { method: "POST", body: JSON.stringify(o), cache: "no-store" }).then((r) => r.json()); }
-  function load() { if (!psTok()) { RS = null; draw(); return; } api({ op: "mine" }).then((j) => { RS = j && j.ok ? j : null; draw(); try { standSync(); } catch (e) {} }).catch(() => {}); }
+  function load() { if (!psTok()) { RS = null; draw(); return; } api({ op: "mine" }).then((j) => { RS = j && j.ok ? j : null; if (window.HSRijdt) HSRijdt.set(RS && RS.live, RS && RS.vr); draw(); rvOpen(); try { standSync(); } catch (e) {} }).catch(() => {}); }
+  /* rit rijdt niet: de vraag uit de Worker (hs-rijdtniet.js). Een tik op de melding opent het venster meteen (#keuze). */
+  let RVH = location.hash === "#keuze";
+  function rvGo(id) { const q = HSRijdt.vr().find((x) => x.st === "open" && (!id || x.id === id)); if (!q) return false; HSRijdt.open(q, { kies: (v, n) => api({ op: "rvkies", id: v.id, n, qn: v.n }), na: () => load() }); return true; }
+  function rvOpen() { if (!RVH || !window.HSRijdt || !RS) return; RVH = false; try { history.replaceState(null, "", "hs_in_dienst.html"); } catch (e) {} rvGo(""); }
+  function rvKaart(v) { if (!window.HSRijdt || !v || v.d !== today()) return ""; const Q = HSRijdt.vr(), q = Q.find((x) => x.st === "open") || Q.filter((x) => x.st === "gekozen" && x.wie === "col").sort((a, b) => b.at - a.at)[0]; return q && !(q.st === "gekozen" && Date.now() - q.at > 10 * 6e4) ? HSRijdt.kaart(q) : ""; }
   function cur() { return RS ? (RS.list || []).find((v) => v.d === today()) || null : null; }
   function later() { return RS ? (RS.list || []).find((v) => v.d > today()) || null : null; }
 
@@ -218,9 +223,9 @@
       else { R.innerHTML = ""; R.classList.add("hid"); }
       return;
     }
-    const nh = note(v); N.innerHTML = nh; N.classList.toggle("hid", !nh);
+    const nh = rvKaart(v) + note(v); N.innerHTML = nh; N.classList.toggle("hid", !nh);
     const I = v.items, nx = nextRit(I), qo = v.req && v.req.st === "open";
-    R.innerHTML = (window.HSRitStatus && !(qo && Date.now() <= v.req.fb) ? HSRitStatus.alert(nx) : "") + "<div class='lh'><h2>" + esc(x.jd) + "</h2><small>" + hm(v.beg ? v.beg.t : I[0].t0) + " – " + hm(v.end ? v.end.t : I[I.length - 1].t1) + " · <span>" + esc(x.by) + "</span></small></div>" + list(v) + acc(v) + kopH(v) +
+    R.innerHTML = (window.HSRitStatus && !(nx && window.HSRijdt && HSRijdt.vraag(nx)) && !(qo && Date.now() <= v.req.fb) ? HSRitStatus.alert(nx) : "") + "<div class='lh'><h2>" + esc(x.jd) + "</h2><small>" + hm(v.beg ? v.beg.t : I[0].t0) + " – " + hm(v.end ? v.end.t : I[I.length - 1].t1) + " · <span>" + esc(x.by) + "</span></small></div>" + list(v) + acc(v) + kopH(v) +
       (qo && Date.now() <= v.req.fb ? "" : "<button type='button' class='pbtn w' data-rk='ask'><span aria-hidden='true'>🔁</span> <span>" + esc(x.ask) + "</span></button>") + bell();
     R.classList.remove("hid");
     // dienst nog niet begonnen: hij staat dan bovenaan, anders onder de dienstkaart
@@ -239,6 +244,7 @@
   function noteClick(e) {
     const b = e.target.closest("[data-rk]"); if (!b || BUSY) return; const k = b.dataset.rk, v = cur();
     if (k === "push") { pushToggle(b); return; }
+    if (k === "rv") { rvGo(b.dataset.rv); return; }
     if (k === "kc") { BUSY = true; b.disabled = true; api({ op: "kcode" }).then((j) => { BUSY = false; b.disabled = false; if (!j.ok) { toast(t().err); return; } KC = j; SHM = "kc"; sheetDraw(); shOpen("rsh"); }).catch(() => { BUSY = false; b.disabled = false; toast(t().err); }); return; }
     if (k === "kh") { SHM = "kh"; shOpen("rsh"); haakLoad(); return; }
     if (k === "hw") { BUSY = true; b.disabled = true; api({ op: "haakweg" }).then((j) => { BUSY = false; toast(j.ok ? t().hkweg : t().err); load(); }).catch(() => { BUSY = false; toast(t().err); draw(); }); return; }
@@ -330,7 +336,7 @@
       .catch((e) => done(false, e === "denied" ? x.publ : x.puerr));
   }
   /* tik op een melding: HS In dienst opent op #dienst → naar de melding of je dienst scrollen */
-  function toHash() { if (location.hash !== "#dienst") return; load(); setTimeout(() => { const n = $("rsn"), r = $("rs"), el = n && !n.classList.contains("hid") ? n : r && !r.classList.contains("hid") ? r : null; if (el) el.scrollIntoView({ block: "start", behavior: RM() ? "auto" : "smooth" }); }, 700); }
+  function toHash() { if (location.hash === "#keuze") { RVH = true; load(); return; } if (location.hash !== "#dienst") return; load(); setTimeout(() => { const n = $("rsn"), r = $("rs"), el = n && !n.classList.contains("hid") ? n : r && !r.classList.contains("hid") ? r : null; if (el) el.scrollIntoView({ block: "start", behavior: RM() ? "auto" : "smooth" }); }, 700); }
   addEventListener("hashchange", toHash);
 
   /* ---------- uit dienst: op het geplande eindstation? ---------- */
