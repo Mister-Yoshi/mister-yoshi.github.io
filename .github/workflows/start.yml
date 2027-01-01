@@ -70,6 +70,7 @@ on:
       - "tests/social-melding.js"
       - "tests/reisinfo-dm.js"
       - "tests/net-series.js"
+      - "tests/netuitval.js"
       - "tests/net-opslaan.js"
       - "tests/dmi.js"
       - "tests/social-promo.js"
@@ -327,6 +328,9 @@ jobs:
       - name: HS Net, treinseries hernummeren (willekeurig en op volgorde)
         if: ${{ !cancelled() }}
         run: node tests/net-series.js
+      - name: HS Net, tabblad Uitval (welke treinen vallen uit, soort en nummer)
+        if: ${{ !cancelled() }}
+        run: node tests/netuitval.js
       - name: HS DMI, snelheidsmeter tot 500 en cabinemodus
         if: ${{ !cancelled() }}
         run: node tests/dmi.js

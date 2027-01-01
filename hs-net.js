@@ -1001,6 +1001,33 @@
     });
     NET.plan = oldP; setDis(old); r.ln = Object.keys(r.ln).length; return r;
   }
+  /* Welke treinen vallen uit op een dag? Eén regel per trein (ritten die die kalenderdag vertrekken), uit de live storing (stat = ?hsstatus, mag null zijn),
+     de planning (NET.plan), nachtonderbrekingen en geannuleerde extra ritten.
+     k = "uit" (hele rit) of "deel"; cx = de stukken die vervallen [{a, b, dep, arr}] (ms); D = oorzaken; nr = treinnummer (tak: 1910B); van/naar/t/arr = volgens plan. */
+  function uitval(day, stat) {
+    var old = STAT, out = [], lo = dayStart(new Date(day)), a0 = lo.getTime(), a1 = addDay(lo, 1).getTime();
+    setDis(stat && !stat.auto ? stat : null);
+    try {
+      [addDay(lo, -1), lo].forEach(function (D0) { lines(D0).forEach(function (l) {
+        if (l.bus) return; var G = {}, O = [], AB = l.sx ? sxAbort(l.sx) : null;
+        if (AB && AB.d0 === dayStart(D0).getTime() && !AB.last) { /* in HS Net geannuleerde extra rit */
+          var tm = sxTimes(l.sx), z = tm.length - 1, q = { day: AB.d0 }, t = ms(q, tm[0].dep); if (t < a0 || t >= a1) return;
+          out.push({ line: l, nr: String(l.sx.nr || ""), k: AB.j === 0 ? "uit" : "deel", t: t, arr: ms(q, tm[z].arr), from: tm[0].s, to: tm[z].s, np: l.sx.np ? 1 : 0, ab: 1, D: [], cx: [{ a: AB.s, b: tm[z].s, dep: ms(q, tm[AB.j].dep), arr: ms(q, tm[z].arr) }] }); return;
+        }
+        trips(l, D0).forEach(function (tr) { if (tr.bus || !tr.stops || tr.stops.length < 2) return; var k = tr.nr + "|" + tr.dir + "|" + tr.t0 + (tr.hslx ? "|" + tr.stops[0].i : ""); if (!G[k]) O.push(G[k] = []); G[k].push(tr); });
+        O.forEach(function (P) { var X = P.filter(function (p) { return p.cx; }); if (!X.length) return;
+          var pd = function (p, x) { return ms(p, x.pd != null ? x.pd : x.dep); }, pa = function (p, x) { return ms(p, x.pa != null ? x.pa : x.arr); }, s0 = null, s1 = null;
+          P.forEach(function (p) { var f = p.stops[0], e = p.stops[p.stops.length - 1]; if (!s0 || pd(p, f) < s0.t) s0 = { t: pd(p, f), s: f.s }; if (!s1 || pa(p, e) > s1.t) s1 = { t: pa(p, e), s: e.s }; });
+          if (s0.t < a0 || s0.t >= a1) return; var D = [], nr = P[0].nr || "";
+          X.forEach(function (p) { if (p.dk && D.indexOf(p.dk) < 0) D.push(p.dk); });
+          var C = X.map(function (p) { var e = p.stops[p.stops.length - 1]; return { a: p.stops[0].s, b: e.s, dep: pd(p, p.stops[0]), arr: pa(p, e) }; }).sort(function (x, y) { return x.dep - y.dep; }), M = [];
+          C.forEach(function (c) { var w = M[M.length - 1]; if (w && w.b === c.a) { w.b = c.b; w.arr = c.arr; } else M.push(c); });
+          out.push({ line: l, nr: nr && l.wing ? nr + "BCDE".charAt(l.vk || 0) : nr, k: X.length === P.length ? "uit" : "deel", t: s0.t, arr: s1.t, from: s0.s, to: s1.s, np: l.sx && l.sx.np ? 1 : 0, D: D, cx: M });
+        });
+      }); });
+    } finally { setDis(old); }
+    return out.sort(function (x, y) { return x.t - y.t || String(x.nr).localeCompare(String(y.nr)); });
+  }
   /* geplande werkzaamheden: die nu lopen, en die binnen 'dagen' beginnen */
   function plans() { return (NET.plan || []).slice().sort(function (a, b) { return a.from - b.from; }); }
   function planNow(t) { t = t || Date.now(); return plans().filter(function (p) { return p.from <= t && t < p.until; }); }
@@ -1131,7 +1158,7 @@
 
   w.HS = w.HS || {};
   w.HS.net = { fix: fixNet, intNr: intNr, wingParts: wingParts, API: API, ats: ats, load: load, use: use, get: function () { return NET; }, st: st, line: line, name: name, lab: lab, catTx: catTx, nrMode: nrMode, autoNrFor: autoNrFor, nrRange: nrRange, serBase: serBase, serNeed: serNeed, labT: labT, km: km, segKey: segKey, bundle: bundle, busNeed: busNeed, tdFind: tdFind, tdLid: tdLid, segMin: segMin,
-    brand: brand, gwInfo: gwInfo, gwLang: gwLang, snowAt: snowAt, GWDEF: GWDEF, ms: ms, nxApply: nxApply, nxNew: nxNew, nxSt: nxSt, withNx: withNx, nxDiff: nxDiff, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, nbNow: nbNow, nbNext: nbNext, nbWins: nbWins, nbList: nbList, nbTx: nbTx, nbHd: nbHd, nbNm: nbNm, nbIc: nbIc, nbWhy: nbWhy, nbKind: nbKind, NBR: NBR, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, RTG: RTG, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
+    brand: brand, gwInfo: gwInfo, gwLang: gwLang, snowAt: snowAt, GWDEF: GWDEF, ms: ms, nxApply: nxApply, nxNew: nxNew, nxSt: nxSt, withNx: withNx, nxDiff: nxDiff, sxTimes: sxTimes, ttSlots: ttSlots, sxAbort: sxAbort, lines: lines, calAt: calAt, ymd: ymd, hslGroups: hslGroups, hslName: hslName, fxText: fxText, whyText: whyText, disPreview: disPreview, uitval: uitval, plans: plans, planNow: planNow, planNext: planNext, planStat: planStat, nightTrim: nightTrim, nbNow: nbNow, nbNext: nbNext, nbWins: nbWins, nbList: nbList, nbTx: nbTx, nbHd: nbHd, nbNm: nbNm, nbIc: nbIc, nbWhy: nbWhy, nbKind: nbKind, NBR: NBR, netNight: netNight, hslCut: hslCut, hslParts: hslParts, route: route, routeFor: function (l, a, b) { useType(tyOf(l)); var r = route(a, b); useType(null); return r; }, useType: useType, autoMin: autoMin, legMin: legMin, legKm: legKm, dwell: dwell, mins: mins, pattern: pattern, offsets: offsets, stopsAt: stops, TYPES: TYPES, RTG: RTG, tyOf: tyOf, trips: trips, nxOn: nxOn, fleetOn: fleetOn, stock: stock, omloop: omloop, stockNext: stockNext, needOf: needOf, departures: departures, plan: plan, tripKm: tripKm,
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },

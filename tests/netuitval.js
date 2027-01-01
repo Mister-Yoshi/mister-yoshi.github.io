@@ -1,0 +1,44 @@
+// HS Net, tabblad Uitval: welke treinen vallen uit (treinsoort + treinnummer) per dag, uit live storing, planning, nachtonderbreking en geannuleerde extra rit.
+const http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright");
+const ROOT = path.join(__dirname, ".."), SHOTS = process.env.SHOTS || "", NJ = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "net.json"), "utf8")), NET = NJ.net || NJ;
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
+const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html"); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
+  if (/hs_net\.html$/.test(p)) { r.writeHead(200, { "content-type": "text/html" }); return r.end(fs.readFileSync(p, "utf8").replace(/\nload\(\);\n\}\)\(\);/, "\nwindow.__t=function(c){return eval(c)};load();\n})();")); }
+  r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r); });
+let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; console.log("✗ " + m); } };
+const T = (s) => Date.parse(s + "+01:00"); let STAT = { type: "operationeel", nl: "", fr: "" }, SERR = false;
+/* IC-serie L0 (Rutledge Centraal – Adlersbrunn): zaterdag 2 januari 08:00–12:00 geen treinen; L11 alleen het stuk Houwardam – Landghuiden */
+NET.plan = [{ id: "pA", type: "werkzaamheden", w: "ln", ln: ["L0"], from: T("2027-01-02T08:00"), until: T("2027-01-02T12:00") }, { id: "pB", type: "werkzaamheden", w: "tr", dis: [{ a: "s171", b: "s275" }], ln: ["L11"], from: T("2027-01-03T08:00"), until: T("2027-01-03T12:00") }, { id: "pC", type: "storing", w: "ln", ln: ["L3"], mode: "vt", dl: 10, from: T("2027-01-02T08:00"), until: T("2027-01-02T12:00") }];
+NET.nb = []; NET.sx = [{ id: "x1", cat: "IC", nr: "99001", d0: "2027-01-01", d1: "2027-01-01", t: "20:00", mt: "icng", stops: [{ s: "s2" }, { s: "s41" }, { s: "s7" }], ab: { d: "2027-01-01", t: T("2027-01-01T13:00") } }];
+(async () => {
+  await new Promise((res) => srv.listen(0, res)); const base = "http://127.0.0.1:" + srv.address().port + "/", b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), errs = [];
+  const open = async (o, lang) => { const c = await b.newContext(Object.assign({ viewport: { width: 1400, height: 950 }, timezoneId: "Europe/Amsterdam", permissions: ["clipboard-read", "clipboard-write"] }, o)); await c.clock.install({ time: new Date("2027-01-01T14:00:00+01:00") });
+    if (lang) await c.addInitScript((l) => { try { localStorage.setItem("hsstart4", JSON.stringify(l === "de" ? { nl: true, fr: false, de: true } : { nl: false, fr: true })); } catch (e) {} }, lang);
+    await c.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url(); if (!/workers\.dev/.test(u)) return r.fulfill({ status: 200, body: "" }); if (/hsstatus/.test(u) && SERR) return r.abort(); return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/hsnet/.test(u) ? { ok: true, net: NET } : { ok: true, status: STAT }) }); });
+    const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await p.goto(base + "hs_net.html"); await p.waitForFunction(() => window.__t && window.__t("NET.ln.length"), null, { timeout: 20000 }); return p; };
+  const shot = async (p, f) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "uv-" + f + ".png") }); }, rows = (p) => p.$$eval("#uvl .uvr", (l) => l.map((e) => e.innerText.replace(/\s+/g, " ").trim()));
+  let p = await open(); await p.evaluate(() => __t("tab")("uv")); await p.waitForTimeout(300); let r = await rows(p);
+  ok(r.length === 1 && /^20:00 IC 99001 Rijdt niet Rutledge Centraal → Adlersbrunn/.test(r[0]) && /Geannuleerd in HS Net/.test(r[0]), "vandaag: alleen de geannuleerde extra rit (" + r.join(" | ") + ")");
+  ok(await p.isVisible('#tabs [data-t="uv"]') && await p.innerText("#uvb") === "1", "tabblad Uitval met het aantal van vandaag");
+  /* vanuit Planning */
+  await p.click('#tabs [data-t="pl"]'); ok(await p.locator("[data-pu]").count() === 2, "knop Welke treinen? bij uitval, niet bij vertraging"); await p.click('[data-pu="pA"]'); r = await rows(p);
+  const E = await p.evaluate(() => { const N = HS.net, l = N.line("L0"), d = new Date(2027, 0, 2), at = Date.UTC(2027, 0, 2, 7), z = at + 4 * 36e5; N.setDis(null); return N.trips(l, d).filter((t) => t.cx).length; });
+  ok(/Morgen/.test(await p.innerText(".uvd")) && r.length > 0 && r.length === E && r.every((x) => /^\d\d:\d\d IC \d+ /.test(x) && /ICNG/.test(x) && /geplande werkzaamheden/.test(x)), "planning: dag van morgen, elke trein met soort, nummer en materieel (" + r.length + " van " + E + ")");
+  ok(r.some((x) => /^08:00 IC \d+ Rijdt niet Rutledge Centraal → Adlersbrunn/.test(x)), "de trein van 08:00 rijdt niet"); ok(new Set(r.map((x) => x.match(/IC (\d+)/)[1])).size === r.length, "elk treinnummer één keer"); await shot(p, "morgen");
+  ok(await p.evaluate(() => !HS.net.dis()), "de editor zelf blijft zonder storing rekenen");
+  await p.click("#uvcp"); await p.waitForTimeout(100); const cb = await p.evaluate(() => navigator.clipboard.readText()); ok(/^Uitval zaterdag 2 januari\nIC \d+ \| \d\d:\d\d Rutledge Centraal - Adlersbrunn \| /.test(cb) && cb.split("\n").length === r.length + 1, "lijst kopiëren");
+  const nr = r[0].match(/IC (\d+)/)[1]; await p.fill("#uvq", nr); ok((await rows(p)).length >= 1 && (await rows(p)).every((x) => x.includes(nr)), "zoeken op treinnummer"); await p.fill("#uvq", "");
+  /* deel van de rit */
+  await p.click('[data-ud="1"]'); r = await rows(p); const dl = r.filter((x) => /Deels/.test(x)); ok(dl.length > 0 && dl.every((x) => /Vervalt tussen (Houwardam \(\d\d:\d\d\) en Landghuiden|Landghuiden \(\d\d:\d\d\) en Houwardam)/.test(x) && /Adlersteen Centraal/.test(x)), "deel van de rit: welk stuk vervalt, met de hele route (" + dl[0] + ")");
+  await p.click('[data-uk="k"][data-uv="uit"]'); ok((await rows(p)).every((x) => /Rijdt niet/.test(x)), "filter Rijdt niet"); await p.click('[data-uk="k"][data-uv=""]');
+  /* live storing: hele net, daarna filter op treinsoort */
+  STAT = { type: "staking", nl: "", fr: "", t: T("2027-01-01T13:00"), from: T("2027-01-01T13:00"), until: T("2027-01-01T18:00"), dis: [], ln: [], hsl: [] }; await p.evaluate(() => { __t("UV").d = __t("uvDay()"); __t("uvLoad")(1); }); await p.waitForTimeout(600); await p.evaluate(() => __t("renderUv")()); r = await rows(p);
+  ok(await p.locator("[data-uo]").count() === 1 && r.length > 20, "al aangekomen treinen ingeklapt"); await p.click("[data-uo]"); const r2 = await rows(p); ok(r2.length > r.length && await p.evaluate(() => __t("UV").R.length) === r2.length, "eerdere treinen tonen (" + r.length + " → " + r2.length + ")"); r = r2;
+  ok(r.length > 20 && r.some((x) => /Live: Door staking/.test(x)) && r.some((x) => /HST \d+/.test(x)) && r.some((x) => / S \d+/.test(x)), "live staking: HST, IC en S (" + r.length + " treinen)"); await shot(p, "live");
+  await p.click('[data-uk="c"][data-uv="HST"]'); r = await rows(p); ok(r.length && r.every((x) => /HST \d+/.test(x)), "filter op treinsoort HST (" + r.length + ")"); await p.selectOption("#uvp", "ab"); ok(/Geen treinen met dit filter/.test(await p.innerText("#uvl")), "leeg filter heeft een tekst");
+  /* telefoon en Frans */
+  SERR = true; p = await open({ viewport: { width: 380, height: 800 }, isMobile: true, hasTouch: true }, "fr"); await p.evaluate(() => { __t("tab")("uv"); }); await p.waitForTimeout(500); const t = await p.innerText("#s-uv");
+  ok(/Supprimé/.test(t) && !/Rijdt niet|Vandaag|treinen/.test(t.replace(/CFH Net/g, "")), "Frans: geen Nederlandse woorden"); ok(/n’a pas pu être chargée/.test(t), "live storing niet bereikbaar: melding"); ok(await p.evaluate(() => { const e = document.getElementById("s-uv"); return e.scrollWidth <= e.clientWidth + 1; }), "past op een telefoon"); await shot(p, "fr");
+  SERR = false; p = await open({}, "de"); await p.evaluate(() => __t("tab")("uv")); await p.waitForTimeout(900); const g = await p.innerText("#s-uv"); ok(/Zugausfälle/.test(g) && /Streik/.test(g) && !/Rijdt niet|Vandaag|treinen|Kopiëren|staking|Geannuleerd|Alles|Deels|Vervalt|uitvallen/.test(g), "Duits: geen Nederlandse woorden"); await shot(p, "de"); if (SHOTS) fs.writeFileSync(path.join(SHOTS, "de.txt"), g);
+  ok(!errs.length, "geen fouten op de pagina" + (errs.length ? ": " + errs.join(" | ") : "")); await b.close(); srv.close(); console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
+})().catch((e) => { console.log("✗ " + e.message); process.exit(1); });
