@@ -33,9 +33,12 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   const ADM = (await post("unlock=1", { code: "482915" })).token; for (const p of ["HS-102", "HS-103"]) await post("hsauth=1", { token: ADM, op: "setpin", pid: p, pin: "740163" });
   const now = Date.now(), N0 = JSON.parse(M.get("hsnet-v1")); N0.plan = [{ id: "a", type: "werkzaamheden", from: now - 36e5, until: now + 864e5, nl: "Geen treinen tussen Diest en Turnhout.\nMeer tekst", fr: "Aucun train entre Diest et Turnhout." }]; M.set("hsnet-v1", JSON.stringify(N0));
   await new Promise((res) => srv.listen(0, res)); const base = "http://127.0.0.1:" + srv.address().port + "/", browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const NSD = [{ id: "1", type: "DISRUPTION", title: "Zwolle - Meppel", sit: "Er rijden minder treinen.", impact: 2, st: ["ZL"] }, { id: "2", type: "DISRUPTION", title: "Breda - Tilburg", sit: "", impact: 4, st: ["BD"] }, { id: "3", type: "DISRUPTION", title: "Assen - Groningen", sit: "Er rijden geen treinen door een seinstoring.", impact: 1, st: ["ASN"] },
+    { id: "4", type: "CALAMITY", title: "Landelijke <b>melding</b>", sit: "", impact: 5, st: [] }, { id: "5", type: "MAINTENANCE", title: "Weesp", st: [] }]; let NSUIT = false;
   let UIT = false, IP = "1.1.1.1"; const errs = [];
   const mk = async (o) => { const c = await browser.newContext(Object.assign({ viewport: { width: 1300, height: 820 }, timezoneId: "Europe/Amsterdam" }, o || {}));
     await c.route(/^(?!http:\/\/127\.0\.0\.1)/, async (r) => { const u = r.request().url(); if (!/workers\.dev/.test(u)) return r.fulfill({ status: 200, contentType: "text/plain", body: "" }); if (UIT) return r.abort();
+      if (/disruptions=1/.test(u)) return r.fulfill({ status: NSUIT ? 502 : 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(NSUIT ? { ok: false, error: "bron" } : { disruptions: NSD }) });
       const q = r.request(), res = await W.fetch(new Request("https://x/" + u.slice(u.indexOf("?")), { method: q.method(), headers: { "cf-connecting-ip": IP }, body: q.method() === "POST" ? q.postData() : undefined }), env, wctx);
       return r.fulfill({ status: res.status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: await res.text() }); });
     const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); return p; };
@@ -45,6 +48,8 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   // 1. gedeelde pc
   const A = await mk(); await ga(A); await shot(A, "num"); const L = await A.innerText(".dzw");
   ok(await st(A) === "num" && /Treindienst operationeel/.test(L) && /Nu werkzaamheden/.test(L) && /tussen Diest en Turnhout\./.test(L) && !/Meer tekst/.test(L), "links: stand van het net en werkzaamheden");
+  { const q = await A.$$eval("#dzns > div > ul li", (l) => l.map((x) => x.firstChild.textContent)); ok(/4 storingen bij NS/.test(L) && q.join("|") === "Landelijke <b>melding</b>|Assen - Groningen|Breda - Tilburg" && /Nog 1 bekijken/.test(L) && /En 1 keer werkzaamheden/.test(L), "NS-storingen in een eigen blok: landelijk, Assen, grootste hinder");
+    await A.click("#dzns summary"); await A.evaluate(() => dzLinks()); await A.waitForTimeout(300); ok(/Zwolle - Meppel/.test(await A.innerText("#dzns details[open]")), "de rest uitklappen blijft open bij verversen"); NSUIT = true; await A.evaluate(() => dzLinks()); await A.waitForTimeout(300); ok(/NS-storingen nu niet bekend/.test(await A.innerText("#dzns")), "NS geeft niets: ‘niet bekend’, nooit ‘geen storingen’"); NSUIT = false; }
   await A.press("#lkn", "Enter"); ok(/Vul je personeelsnummer in/.test(await lke(A)), "leeg nummer: melding");
   await A.fill("#lkn", "hs-102"); await A.press("#lkn", "Enter"); ok(await st(A) === "pin" && await A.innerText("#lkwn") === "HS-102" && await A.evaluate(() => document.activeElement.id === "lkc"), "nummer → pincode, cursor staat klaar");
   ok(await A.getAttribute("#lkdur", "aria-checked") === "false" && /op slot na 30 minuten/.test(await A.innerText("#lkdt")), "eigen apparaat staat uit, met uitleg"); await shot(A, "pin");
@@ -68,7 +73,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await A.fill("#lkn", "HS-102"); await shot(A, "verg"); ok(await A.isVisible("#lkm"), "met een weg terug naar inloggen"); await A.click("#lkb"); await A.waitForFunction(() => /Aanvraag verstuurd/.test(document.querySelector("#lke").innerText)); ok((await post("hspers=1", { token: ADM, op: "list" })).list.find((x) => x.pid === "HS-102").auth.vg > 0, "aanvraag komt bij de beheerder");
 
   // 5. telefoon: eigen toetsen, eigen apparaat, nummer onthouden
-  const P = await mk({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await ga(P); await shot(P, "tel-num"); ok(await past(P), "telefoon: past in de breedte");
+  const P = await mk({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await ga(P); await shot(P, "tel-num"); ok(await past(P) && await P.isVisible("#dzns"), "telefoon: past in de breedte, NS-storingen in beeld");
   await P.fill("#lkn", "HS-103"); await P.tap("#lkb"); await P.waitForTimeout(200); await shot(P, "tel-pin"); ok(await P.isVisible("#lkpad") && await P.evaluate(() => document.querySelector("#lkdur").getBoundingClientRect().bottom <= innerHeight), "telefoon: cijfertoetsen en alles zonder scrollen in beeld");
   await P.tap("#lkdur"); for (const c of "740163") await P.tap('#lkpad [data-n="' + c + '"]'); await P.waitForSelector("#dash:not([hidden])", { timeout: 6000 }); ok(await P.evaluate(() => localStorage.getItem("hs_dz_pid") === "HS-103" && !!localStorage.getItem("hs_tok_keep")), "eigen apparaat: 30 dagen en nummer bewaard");
   await P.evaluate(() => { window.HSIDLE = 1; idleCheck(); }); ok(!(await P.$("#sesx[open]")), "eigen apparaat: vergrendelt niet");
@@ -76,7 +81,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await P.evaluate(() => document.querySelector("#lkx").click()); await P.waitForTimeout(300); ok(await st(P) === "pin" && /Welkom terug/.test(await P.innerText("#lkh")), "uitloggen: ‘Welkom terug’ met je nummer");
 
   // 6. talen
-  for (const [l, v, re, nee] of [["fr", { nl: false, fr: true }, /Connexion[\s\S]*Pour le personnel de la CFH/, /Meld|Treindienst|nummer/], ["de", { nl: true, fr: false, de: true }, /Anmelden[\s\S]*Für Mitarbeitende der HE/, /Meld je|Treindienst|\bnummer\b|Pincode|werkzaam/]]) {
+  for (const [l, v, re, nee] of [["fr", { nl: false, fr: true }, /Connexion[\s\S]*Pour le personnel de la CFH/, /Meld|Treindienst|nummer|storingen bij|werkzaam|bekijken/], ["de", { nl: true, fr: false, de: true }, /Anmelden[\s\S]*Für Mitarbeitende der HE/, /Meld je|Treindienst|\bnummer\b|Pincode|werkzaam|storingen bij|bekijken/]]) {
     const c = await mk(); await c.addInitScript((x) => localStorage.setItem("hsstart4", JSON.stringify(x)), v); await ga(c); const a = await c.innerText("#dz"); await c.fill("#lkn", "HS-102"); await c.click("#lkb"); await c.waitForTimeout(150); const b = await c.innerText("#dz"); await shot(c, l); ok(re.test(a) && !nee.test(a) && !nee.test(b), l + ": één taal (" + ((a + b).match(nee) || ["goed"])[0] + ")"); }
   ok(!errs.length, "geen fouten " + errs.join(" | "));
   await browser.close(); srv.close(); console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
