@@ -319,7 +319,7 @@ Bovenin staan werkplekken als tabs. De beheerder ziet Vandaag, Reizigers, Treind
 
 De **Dienst Spoorwegbeveiliging** (DSB-HS, in het Frans SSF-CFH, in het Duits BSD-HE) is een dienst van HS. Bij echt gevaar bel je 112.
 
-- **Melden** (HS-Diensten → DSB-HS melden, of de knop in HS In dienst): kies wat er is en hoe dringend het is (Kom nu, Volgende halte, Ter info). Trein en volgende halte komen uit je dienst. Uitleg en berichten kunnen daarna; intrekken kan tot de DSB hem oppakt.
+- **Melden** (HS-Diensten → DSB-HS melden, of de rode knop **DSB** onderin HS In dienst zolang je in dienst bent): kies wat er is en hoe dringend het is (Kom nu, Volgende halte, Ter info). De trein waarin je bent ingestapt staat er al, ook zonder planning. Uitleg en berichten kunnen daarna; intrekken kan tot de DSB hem oppakt.
 - **Meldkamer** (functie *Beveiliging (DSB)* in HS-personeel, en de beheerder): zelf gaan of een collega sturen, ter plaatse, afgehandeld, of alleen gezien. De verkeersleiding leest mee en kan berichten sturen.
 - Een melding van een reiziger stuur je door met **Doorsturen naar de DSB-HS** in Meldingen. De reiziger ziet daar niets van.
 - Afgehandelde meldingen verdwijnen na 30 dagen.

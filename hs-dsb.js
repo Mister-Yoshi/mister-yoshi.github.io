@@ -50,14 +50,29 @@
   /* ---------- volgende halte ---------- */
   var NX = {}, NP = null;
   function net() { if (window.HS && HS.net) return HS.net.load(); if (!NP) NP = new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "hs-net.js?v=" + NETV; s.onload = function () { HS.net.load().then(ok, no); }; s.onerror = function () { NP = null; no(); }; document.head.appendChild(s); }); return NP; }
+  function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""); }
   function volgende(i) { /* → Promise {s, t} of null */
     var now = Date.now(); if (!i || !i.nr || i.bt) return Promise.resolve(null);
     var nog = function (S) { return S.filter(function (x) { return x.t > now - 6e4; })[0] || null; }, k = i.nr + "|" + i.t0; if (NX[k]) return Promise.resolve(nog(NX[k]));
     if (i.k === "ns") { var d = new Date(i.t0 - 6e4), o = -d.getTimezoneOffset(), p = function (n) { return String(n).padStart(2, "0"); }, iso = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()) + (o < 0 ? "-" : "+") + p(Math.floor(Math.abs(o) / 60)) + ":" + p(Math.abs(o) % 60), nr = String(i.nr).replace(/\D/g, ""); if (!nr) return Promise.resolve(null);
-      return fetch(API0 + "?journey=" + nr + "&dateTime=" + encodeURIComponent(iso)).then(function (r) { return r.json(); }).then(function (j) { var S = (j.stops || []).filter(function (s) { return !s.x && (s.ad || s.pd); }).map(function (s) { return { s: s.n, t: Date.parse(s.ad || s.pd) }; }); if (!S.length) return null; NX[k] = S; return nog(S); }).catch(function () { return null; }); }
+      return fetch(API0 + "?journey=" + nr + "&dateTime=" + encodeURIComponent(iso)).then(function (r) { return r.json(); }).then(function (j) { var S = (j.stops || []).filter(function (s) { return !s.x && (s.ad || s.pd); }).map(function (s) { return { s: s.n, t: Date.parse(s.ad || s.pd) }; }); if (!S.length) return null; if (i.zk && !S.some(function (s) { return norm(s.s) === norm(i.an); })) return null; NX[k] = S; return nog(S); }).catch(function () { return null; }); }
     return net().then(function () { var e = HS.net.departures(i.a, new Date(i.t0 - 3 * 6e4), 40, { nacht: 1 }).filter(function (x) { return !x.bus && String(x.nr) === String(i.nr) && Math.abs(x.t - i.t0) < 3 * 6e4; })[0]; if (!e) return null;
       var N = HS.net.get().st, S = e.trip.stops.slice(e.j).filter(function (x) { return !x.ps && !x.cx && x.arr != null; }).map(function (x) { var s = N.filter(function (y) { return y.id === x.s; })[0] || {}; return { s: lc() === "fr" ? s.nf || s.n : s.n, t: e.trip.day + x.arr * 6e4 }; }).filter(function (x) { return x.s; }); NX[k] = S; return nog(S); }).catch(function () { return null; });
   }
+
+  /* ---------- actieve dienst (HS In dienst, op dit toestel): de trein waarin je nu echt zit ---------- */
+  function actief() { var S = null; try { var o = window.HSDienst ? HSDienst.read() : JSON.parse(localStorage.getItem("hsdienst") || "null"); S = o && o.S; } catch (e) {} if (!S || !S.on || Date.now() - S.t > 20 * 36e5) return null;
+    var L0 = (S.log || []).filter(function (e) { return e && !e.pz; }), e = L0[L0.length - 1], g = e ? { s: e.s || "", at: e.at || "", off: e.off || "", t: e.t, pr: e.pr } : { s: S.tr || "", at: S.s0 || "", off: S.troff || "", t: S.t };
+    return { leg: g.s && !S.p ? g : null, st: S.p ? g.off || "" : g.s ? "" : S.s0 || "" }; }
+  function cijf(s) { return String(s || "").replace(/\D/g, ""); }
+  /* dienst en planning samen → { w: plek, rit: rit voor de volgende halte }; waar je bent ingestapt gaat voor */
+  function plekNu(j) { var A = actief(), P = j && plek(j), L0 = A && A.leg; if (!A) return { w: P, rit: j && j.rit };
+    if (L0) { var k = L0.s.indexOf("→"), ty = (k < 0 ? L0.s : L0.s.slice(0, k)).trim(), to = k < 0 ? "" : L0.s.slice(k + 1).trim();
+      if (j && j.rit && cijf(j.rit.nr) && cijf(j.rit.nr) === cijf(ty)) return { w: P, rit: j.rit };
+      return { w: { t: "tr", tr: ty.slice(0, 24) || L0.s.slice(0, 24), wg: 0, naar: to, nx: "", nxt: 0 }, rit: cijf(ty) && L0.at ? { k: "ns", nr: cijf(ty), t0: L0.t, an: L0.at, zk: 1 } : null }; }
+    return { w: A.st ? { t: "st", st: A.st, sp: "" } : P, rit: A.st ? null : j && j.rit }; }
+  function neem(j) { var p = plekNu(j), w = M.w; if (p.w && w && w.t === p.w.t && w.tr === p.w.tr) { p.w.wg = w.wg; p.w.nx = p.w.nx || w.nx; p.w.nxt = p.w.nxt || w.nxt; } M.w = p.w || { t: "tr", tr: "" };
+    if (p.rit) volgende(p.rit).then(function (n) { if (n && M && M.w.t === "tr" && !M.zelf) { M.w.nx = n.s; M.w.nxt = n.t; teken(); } }); return !!p.w; }
 
   /* ---------- melden (collega) ---------- */
   var D = null, M = null, TM = 0; /* M = { stap: wat|urg|waar|stand, c, w, rit, list, cur, err, bezig, mld } */
@@ -102,9 +117,8 @@
   }
   function rij(m, sel) { var k = kl(m); return '<button type="button" class="ds-dq" data-q="' + E(m.nr) + '" data-f="q' + E(m.nr) + '"' + (sel != null ? ' aria-pressed="' + sel + '"' : "") + ">" + svg(m.c) + "<span><b>" + E(t().c[m.c]) + "</b><small>" + E(waarT(m.w) + ", " + wn(m.t)) + '</small></span><span class="ds-dla ' + k[0] + '">' + E(k[1]) + "</span></button>"; }
   function plek(j) { var i = j.rit, fr = lc() === "fr"; if (i) { var c = i.c === "HST" && lc() !== "nl" ? "TGV" : i.c || ""; return { t: "tr", tr: ((c && String(i.nr).indexOf(c) !== 0 ? c + " " : "") + i.nr).trim(), wg: 0, naar: (fr ? i.bnf : i.bn) || i.bn || "", nx: "", nxt: 0 }; } return j.st ? { t: "st", st: j.st, sp: "" } : null; }
-  function laad(eerst) { if (!tok()) { teken(); return; } return api({ op: "mine" }).then(function (j) { if (!M) return; if (!j.ok) { if (eerst) { M.err = fout(j); M.w = M.w || { t: "tr", tr: "" }; M.stap = j.error === "net" || j.error === "x" ? "waar" : M.stap; if (M.stap === "laden") M.stap = "waar"; } teken(); return; }
-      M.list = j.list || []; if (eerst) { M.w = plek(j); var A = M.list.filter(open); if (M.mld) M.stap = "urg"; else if (A.length) { M.cur = A[0].nr; M.stap = "stand"; } else M.stap = M.w ? "wat" : "waar"; M.w = M.w || { t: "tr", tr: "" };
-        if (j.rit) volgende(j.rit).then(function (n) { if (n && M && M.w.t === "tr" && !M.zelf) { M.w.nx = n.s; M.w.nxt = n.t; teken(); } }); }
+  function laad(eerst) { if (!tok()) { teken(); return; } return api({ op: "mine" }).then(function (j) { if (!M) return; if (!j.ok) { if (eerst) { if (j.error !== "net") M.err = fout(j); var ok0 = M.zelf || neem(null); if (M.stap === "laden") M.stap = M.mld ? "urg" : ok0 ? "wat" : "waar"; } teken(); return; }
+      M.list = j.list || []; if (eerst) { var ok = M.zelf || neem(j); var A = M.list.filter(open); if (M.mld) M.stap = "urg"; else if (A.length) { M.cur = A[0].nr; M.stap = "stand"; } else if (M.stap === "laden") M.stap = ok ? "wat" : "waar"; }
       teken(); }); }
   function klok() { clearInterval(TM); TM = setInterval(function () { if (document.hidden) return; if (D && D.open && M && M.stap === "stand" && !M.bezig) laad(); if (K && K.open) lijst(); }, 15e3); }
   function klik(e) { var b = e.target.closest("button"); if (!b || !M) return; var d = b.dataset, x = t(); if (d.dx) return; if (!d.i) M.zeker = 0;
@@ -115,7 +129,7 @@
     else if (d.c) { M.c = d.c; M.err = ""; M.stap = "urg"; }
     else if (d.t0) { if (M.mld) { D.close(); return; } M.stap = "wat"; M.err = ""; }
     else if (d.q) { M.cur = d.q; M.stap = "stand"; M.err = ""; }
-    else if (d.n) { M.cur = ""; M.c = ""; M.mld = ""; M.err = ""; M.stap = "laden"; M.nieuw = 1; api({ op: "mine" }).then(function (j) { if (!M) return; if (j.ok) { M.list = j.list; if (!M.zelf) M.w = plek(j) || M.w; if (j.rit && !M.zelf) volgende(j.rit).then(function (n) { if (n && M && M.w.t === "tr") { M.w.nx = n.s; M.w.nxt = n.t; teken(); } }); } M.stap = M.w && (M.w.tr || M.w.st) ? "wat" : "waar"; teken(); }); }
+    else if (d.n) { M.cur = ""; M.c = ""; M.mld = ""; M.err = ""; M.stap = "laden"; M.nieuw = 1; api({ op: "mine" }).then(function (j) { if (!M) return; if (j.ok) { M.list = j.list; if (!M.zelf) neem(j); } M.stap = M.w && (M.w.tr || M.w.st) ? "wat" : "waar"; teken(); }); }
     else if (d.u && !M.bezig) { M.bezig = 1; M.err = ""; teken(); api({ op: "new", c: M.c || "an", u: d.u, w: M.w, mld: M.mld || undefined }).then(function (j) { if (!M) return; M.bezig = 0; if (!j.ok) { M.err = fout(j); teken(); return; } try { if (navigator.vibrate) navigator.vibrate(30); } catch (q) {} M.list = [j.m].concat((M.list || []).filter(function (q) { return q.nr !== j.m.nr; })); M.cur = j.m.nr; M.stap = "stand"; if (M.mld && M.na) M.na(j.m.nr); M.mld = ""; teken(); var s = D.querySelector(".ds-dsc"); if (s) s.scrollTop = 0; }); return; }
     else if (d.b) { var v = document.getElementById("dsbx"), tx = v.value.trim(); if (!tx) { v.focus(); return; } M.bezig = 1; M.err = ""; teken(); api({ op: "msg", nr: M.cur, x: tx, als: "m" }).then(function (j) { if (!M) return; M.bezig = 0; if (j.ok) { var q = document.getElementById("dsbx"); if (q) q.value = ""; M.list = M.list.map(function (z) { return z.nr === j.m.nr ? j.m : z; }); } else M.err = fout(j); teken(); }); return; }
     else if (d.i) { if (!M.zeker) { M.zeker = 1; teken(); return; } M.zeker = 0; api({ op: "weg", nr: M.cur }).then(function (j) { if (!M) return; if (j.ok) { M.list = M.list.filter(function (z) { return z.nr !== M.cur; }); M.cur = ""; M.stap = M.w && (M.w.tr || M.w.st) ? "wat" : "waar"; } else { M.err = fout(j); if (j.m) M.list = M.list.map(function (z) { return z.nr === j.m.nr ? j.m : z; }); } teken(); }); return; }
@@ -158,4 +172,7 @@
   document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest('[data-act="ds"],[data-act="dk"],[data-dsb]'); if (!a || a.closest("#dsbd,#dsbk")) return; e.preventDefault(); if (a.dataset.dsb) kamer(a.dataset.dsb); else if (a.dataset.act === "ds") melden(); else kamer(); });
   window.HSDsb = { open: melden, door: function (nr, na) { melden({ mld: nr, na: na }); }, load: lijst, nu: nuL, geladen: function () { return !!DT; }, opChange: function (c) { CB.push(c); }, rij: function (m) { var k = kl(m); return { ti: t().c[m.c], sub: waarT(m.w) + " · " + m.nm + " · " + wn(m.t), k: k[0], lb: k[1] }; }, tx: function () { return t(); } };
   window.HSMeldkamer = { open: kamer };
+  /* hs_in_dienst.html#dsb (knop in de app): meteen melden */
+  function hash() { if (/hs_in_dienst/.test(location.pathname) && location.hash === "#dsb") { try { history.replaceState(null, "", location.pathname); } catch (e) {} melden(); } }
+  addEventListener("hashchange", hash); setTimeout(hash, 0);
 })();
