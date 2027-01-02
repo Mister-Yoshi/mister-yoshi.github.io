@@ -20,7 +20,7 @@
 <!-- og:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script><script src="hs-net.js?v=20270101b"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js?v=20270102e"></script><script src="hs-net.js?v=20270102a"></script>
 <style>
 :root{--ink:#eef3fc;--dim:#9aaec8;--line:rgba(160,182,235,.16);--card:#0c1530;--card2:#101c3c}
 *{box-sizing:border-box}
@@ -234,8 +234,8 @@ function drawMap(j){var E=$("mp");if(!E||!G)return;var pts=[];j.legs.forEach(fun
  E.innerHTML=h+'</svg>'}
 
 /* ---------- storing ---------- */
-function loadStatus(){if(H.dis())$("bar").title=w("x");fetch(API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var s=j.status,b=$("bar"),up=false;if(!s||!s.type||s.type==="operationeel"){s=null;var pn=H.planNow?H.planNow():[];if(pn.length)s=H.planStat(pn[0]);else{var nx=H.planNext?H.planNext(Date.now(),2):[];if(nx.length){s=H.planStat(nx[0]);up=true}}}if(!s){b.classList.add("hid");return}
- b.className="bar "+(up||s.rec?"werkzaamheden":s.type==="informatie"?"info informatie":s.type);b.innerHTML='<b>'+esc(up?(fr()?"Prévu":"Gepland"):w("st_"+(s.rec?"rec":s.type)))+'</b><span>'+esc(fr()?(s.fr||s.nl||""):HS.deFree(s.rec?"werkzaamheden":s.type,s.nl||"",false,s.de))+'</span>'}).catch(function(){})}
+function loadStatus(){if(H.dis())$("bar").title=w("x");fetch(API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var s=j.status,b=$("bar"),up=false;var NU=HS.mld?HS.mld(s).nu:[];if(!s||!s.type||s.type==="operationeel"){s=null;var pn=H.planNow?H.planNow():[];if(pn.length)s=H.planStat(pn[0]);else{var nx=H.planNext?H.planNext(Date.now(),2):[];if(nx.length){s=H.planStat(nx[0]);up=true}}}if(!s){b.classList.add("hid");return}
+ b.className="bar "+(up||s.rec?"werkzaamheden":s.type==="informatie"?"info informatie":s.type);b.innerHTML='<b>'+esc(up?(fr()?"Prévu":"Gepland"):w("st_"+(s.rec?"rec":s.type)))+'</b><span>'+esc(fr()?(s.fr||s.nl||""):HS.deFree(s.rec?"werkzaamheden":s.type,s.nl||"",false,s.de))+'</span>';if(!up&&NU.length>1){var sp=b.lastElementChild;NU.slice(1).forEach(function(m){if(m.id!==s.id)sp.textContent+="   •   "+HS.mldTx(m)})}}).catch(function(){})}
 
 /* ---------- start ---------- */
 applyLang();setNow();loadStatus();

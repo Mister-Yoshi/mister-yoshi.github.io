@@ -24,7 +24,7 @@
   function why(x) {
     var F = fr(), D = x.D[0]; if (x.ab) return X("Deze rit is geannuleerd", "Ce trajet est annulé"); if (!D) return "";
     if (D.nb) { var b = N().nbList(N().get()).filter(function (y) { return y.id === D.nb; })[0]; return b ? N().nbWhy(b, F ? "fr" : "nl") || N().nbNm({ k: N().nbKind(b) }, F ? "fr" : "nl") : X("Nachtonderbreking", "Interruption de nuit"); }
-    return (D.plan ? "" : X("Live: ", "En direct : ")) + N().whyText(D, F).replace(/ \([^()]*\)$/, "");
+    return (D.plan && !(D.mld && !(+D.from > Date.now() + 6e4)) ? "" : X("Live: ", "En direct : ")) + N().whyText(D, F).replace(/ \([^()]*\)$/, "");
   }
   function part(c) { return X("Vervalt tussen ", "Supprimé entre ") + st(c.a) + " (" + hm(c.dep) + ")" + X(" en ", " et ") + st(c.b); }
   function what(x) { return x.k === "uit" ? X("Rijdt niet", "Supprimé") : x.cx.map(part).join(" · "); }
@@ -100,7 +100,7 @@
 
   /* ---------- venster in HS-Diensten ---------- */
   var U = null, NP = null;
-  function net() { if (NP) return NP; NP = new Promise(function (ok, bad) { if (N()) return ok(); var s = doc.createElement("script"); s.src = "hs-net.js?v=20270101b"; s.onload = ok; s.onerror = bad; doc.head.appendChild(s); }); NP.catch(function () { NP = null; }); return NP; }
+  function net() { if (NP) return NP; NP = new Promise(function (ok, bad) { if (N()) return ok(); var s = doc.createElement("script"); s.src = "hs-net.js?v=20270102a"; s.onload = ok; s.onerror = bad; doc.head.appendChild(s); }); NP.catch(function () { NP = null; }); return NP; }
   function shell() {
     var d = doc.createElement("dialog"); d.id = "utd"; d.className = "abx"; d.setAttribute("aria-labelledby", "uttt");
     d.innerHTML = '<header class="abh"><div class="sblg">' + w.HS.logo(24) + '</div><div class="abhd"><h2 id="uttt">' + w.T("Uitval", "Trains supprimés") + "</h2><p>" + w.T("Welke treinen rijden niet of maar een deel van de rit?", "Quels trains sont supprimés, entièrement ou en partie ?") + '</p></div><button type="button" class="abclose" aria-label="Sluiten / Fermer">✕</button></header><div class="uvsc" style="overflow:auto;padding:6px 22px 26px"><div class="uvroot"></div></div>';

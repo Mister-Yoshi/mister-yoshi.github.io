@@ -38,8 +38,8 @@
   /* alles in één lijst: {s: storing|werk|info|ns|nieuws, k: kop, x: tekst, a: van (ms), z: tot (ms), d: datum} */
   function items(l, opt) {
     opt = opt || {}; var now = Date.now(), out = [], P = [];
-    P.push(fj("hsstatus=1").then(function (j) { var s = j && j.status; if (!s || !s.type || s.type === "operationeel" || s.type === "nacht") return; var t = txt(s, l); if (!t) return; var h = kop(t);
-      out.push({ s: s.type === "werkzaamheden" ? "werk" : s.type === "informatie" ? "info" : "storing", k: h.k, x: h.x, a: +s.t || now, z: +s.until || 0, nu: 1 }); }).catch(function () {}));
+    P.push(fj("hsstatus=1").then(function (j) { var Q = HS.mld ? HS.mld(j && j.status) : { nu: j && j.status ? [j.status] : [], plan: [] }; Q.nu.concat(Q.plan).forEach(function (s) { if (!s.type || s.type === "operationeel" || s.type === "nacht") return; var t = txt(s, l); if (!t) return; var h = kop(t), pl = Q.plan.indexOf(s) >= 0;
+      out.push({ s: s.type === "werkzaamheden" ? "werk" : s.type === "informatie" ? "info" : "storing", k: h.k, x: h.x, a: pl ? +s.from : +s.from || +s.t || now, z: +s.until || 0, nu: pl ? 0 : 1 }); }); }).catch(function () {}));
     if (window.HS && HS.net && HS.net.load) P.push(HS.net.load().then(function (n) { ((n && n.plan) || []).forEach(function (p) { if (!p || !(+p.until > now)) return; if (+p.from > now + (opt.days || 14) * 864e5) return; var t = txt(p, l); if (!t) return; var h = kop(t);
       out.push({ s: p.type === "info" ? "info" : "werk", k: h.k, x: h.x, a: +p.from, z: +p.until, nu: +p.from <= now ? 1 : 0 }); }); }).catch(function () {}));
     if (opt.nws !== false) P.push(fj("hsnieuws=1", 3e5).then(function (j) { ((j && j.list) || []).forEach(function (x) { var v = x[l] && x[l].k ? x[l] : x.nl && x.nl.k ? x.nl : x.fr && x.fr.k ? x.fr : x.de; if (!v || !v.k) return;

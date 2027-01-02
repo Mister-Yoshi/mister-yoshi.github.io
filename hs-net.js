@@ -23,7 +23,13 @@
      Elke storing krijgt een eigen context {D, DSEG, LX}; de ritten worden per context aangepast (elk in zijn eigen tijdvenster).
      DIS/DSEG/LX wijzen naar de context die nu wordt toegepast, of anders naar de hoofdstoring (live status, of een geplande die nu loopt). */
   var CTX = [], PRIM = null, INCTX = false, NEXTB = 0;
+  /* andere meldingen uit Storingsbeheer (status.meer: live en vooruit gepland) in de vorm van een planning, zodat elk scherm ze meeneemt; raw = de melding zelf */
+  function meer() {
+    var now = Date.now(); return ((STAT && STAT.meer) || []).filter(function (m) { return m && m.type && m.type !== "operationeel" && !(m.until && now > m.until && !m.rec) && !(m.rec && now > m.norm); }).map(function (m) {
+      return Object.assign({}, m, { id: "m:" + m.id, type: m.type === "informatie" ? "info" : m.type, w: m.at ? "st" : (m.hsl || []).length ? "hsl" : (m.dis || []).length ? "tr" : "ln", from: +m.from || +m.t || now, until: (m.rec ? +m.norm : +m.until) || now + 90 * 864e5, raw: m }); });
+  }
   function planStat(p) {
+    if (p.raw) return Object.assign({}, p.raw, { type: p.type, plan: p.id, from: p.from, mld: 1 });
     return { type: p.type || "werkzaamheden", nl: p.nl || "", fr: p.fr || "", de: p.de || "", t: +p.from || 0, from: +p.from || 0, until: +p.until || 0, plan: p.id || 1,
       dis: p.w === "tr" ? (p.dis || []) : [], hsl: p.w === "hsl" ? (p.hsl || []) : [], ln: p.ln || [], at: p.w === "st" ? (p.at || "") : "", ats: p.w === "st" && Array.isArray(p.ats) ? p.ats : [], mode: p.mode || "", dl: +p.dl || 0, vr: p.vr ? 1 : 0, r: p.r || "" };
   }
@@ -48,7 +54,7 @@
     if (s && s.type && s.type !== "operationeel" && s.type !== "informatie" && !((s.until && now > s.until && !s.rec) || (s.rec && now > s.norm))) {
       /* meerdere stations (ats): elk station een eigen context met hetzelfde soort, gevolg en tijdvenster; de eerste is de hoofdstoring */
       var AT = ats(s); if (AT.length > 1) AT.forEach(function (id, k) { var c = mkCtx(Object.assign({}, s, { at: id })); if (!k) PRIM = c; CTX.push(c); }); else { PRIM = mkCtx(s); CTX.push(PRIM); } }
-    (NET.plan || []).forEach(function (p) {
+    (NET.plan || []).concat(meer()).forEach(function (p) {
       if (!p || p.type === "info" || !(+p.until > now - 2 * 864e5) || !(+p.from < +p.until)) return; var c = mkCtx(planStat(p)); CTX.push(c); /* informatie: alleen een bericht, geen gevolgen voor treinen */
       if (!PRIM && +p.from <= now && now < +p.until) PRIM = c;
       [+p.from, +p.until].forEach(function (b) { if (b > now && (!NEXTB || b < NEXTB)) NEXTB = b; });
@@ -1037,7 +1043,7 @@
      k = "uit" (hele rit) of "deel"; cx = de stukken die vervallen [{a, b, dep, arr}] (ms); D = oorzaken; nr = treinnummer (tak: 1910B); van/naar/t/arr = volgens plan. */
   function uitval(day, stat) {
     var old = STAT, out = [], lo = dayStart(new Date(day)), a0 = lo.getTime(), a1 = addDay(lo, 1).getTime();
-    setDis(stat && !stat.auto ? stat : null);
+    setDis(stat && stat.auto ? (stat.meer ? { type: "operationeel", meer: stat.meer } : null) : stat || null);
     try {
       [addDay(lo, -1), lo].forEach(function (D0) { lines(D0).forEach(function (l) {
         if (l.bus) return; var G = {}, O = [], AB = l.sx ? sxAbort(l.sx) : null;
@@ -1060,7 +1066,7 @@
     return out.sort(function (x, y) { return x.t - y.t || String(x.nr).localeCompare(String(y.nr)); });
   }
   /* geplande werkzaamheden: die nu lopen, en die binnen 'dagen' beginnen */
-  function plans() { return (NET.plan || []).slice().sort(function (a, b) { return a.from - b.from; }); }
+  function plans() { return (NET.plan || []).concat(meer()).sort(function (a, b) { return a.from - b.from; }); }
   function planNow(t) { t = t || Date.now(); return plans().filter(function (p) { return p.from <= t && t < p.until; }); }
   function planNext(t, days) { t = t || Date.now(); var hi = t + (days || 7) * 864e5; return plans().filter(function (p) { return p.from > t && p.from <= hi; }); }
   /* nachtonderbreking van het hele net, volgens de lijntijden: van het einde van de laatste rit tot het begin van de eerste rit erna.
@@ -1193,5 +1199,10 @@
     /* locaties (POI's) */ POI: { air: "✈", port: "⚓", std: "🏟", hos: "🏥", uni: "🎓", fun: "🎡", gov: "🏛", x: "📍" },
     poiAt: function (id) { var s = st(id), o = (NET.poi || []).filter(function (q) { return q.s === id; }); if (s && s.pt) o.unshift({ id: "st:" + s.id, t: s.pt, n: s.n, nf: s.nf, s: s.id, self: 1 }); return o; },
     poiName: function (q, fr) { return (fr ? (q.nf || q.n) : (q.n || q.nf)) || ""; },
-    loadDis: loadDis, setDis: setDis, dis: disOn, closed: closed, pbFor: pbFor, legHit: legHit, busTrips: busTrips, BUS: BUS, disSegs: function () { disOn(); return DSEG; } };
+    loadDis: loadDis, setDis: setDis, dis: disOn, closed: closed, pbFor: pbFor, legHit: legHit, busTrips: busTrips, BUS: BUS, disSegs: function () { disOn(); return DSEG; },
+    /* alle storingen die nu lopen (elk één keer, ook met meer stations): [{D, met(fn)}]; binnen met() rekenen dis(), legHit() en disSegs() met die ene */
+    actief: function () { disOn(); var now = Date.now(), seen = {}, out = []; CTX.forEach(function (c) { var D = c.D, k = D.plan || "live"; if (seen[k] || D.nb || (+D.from || 0) > now + 6e4 || (D.until && !D.rec && now > D.until)) return; seen[k] = 1;
+      out.push({ D: D, segs: c.DSEG, met: function (fn) { var was = INCTX; INCTX = true; ctxUse(c); try { return fn(D); } finally { INCTX = was; ctxUse(null); } } }); }); return out; },
+    stat: function () { return STAT; },
+    segsVan: function (s) { return mkCtx(s).DSEG; } };
 })(window);

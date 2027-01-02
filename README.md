@@ -824,7 +824,16 @@ Vijfde keuze in de storingsdialoog: alleen een bericht voor reizigers (drukte, e
 
 `index.html` (was 331 KB) bevat nu alleen de opbouw van de pagina (22 KB). De stijl staat in `start/start.css`, de code in negen bestanden `start/1-kern.js` t/m `start/9-start.js` (volgorde is belangrijk), het logo in `images/hs-logo.png`. Uitleg per bestand: [`start/README.md`](start/README.md). Gecontroleerd met een vergelijking van alle tabbladen vóór en na (geen verschil in tekst of globale namen), de rooktest (18/18) en de rekenmotortests.
 
-## Storingsbeheer verhuisd naar HS-Diensten
+### Storingsbeheer, stap voor stap (januari 2027)
+- **Vier stappen**: Wat, Waar, Gevolg, Tot wanneer. Per stap één vraag met grote knoppen; een stap verder kan pas als de vorige klopt. Rechts groeit mee wat reizigers lezen (NL, FR of DE), hoeveel ritten er anders lopen en de kaart van het net. In de stap Waar kun je de stations op de kaart aantikken.
+- **Meer meldingen tegelijk** (hoogstens 12): een storing naast werkzaamheden of een bericht. Elk scherm laat ze allemaal zien en de dienstregeling rekent met allemaal. De belangrijkste staat voorop: storing, staking, stationssluiting, werkzaamheden, afbouw, nacht, informatie.
+- **Alles vooruit plannen**: elke soort kan later beginnen, door de beheerder en de verkeersleiding. Begin en einde gaan vanzelf; de pushmelding gaat weg als het begint.
+- **Snel verlengen**: + 30 min of + 1 uur met één tik. De automatische tekst krijgt de nieuwe tijd, in een eigen tekst verandert alleen de eindtijd. Zonder pushmelding.
+- **Opnieuw gebruiken**: eerdere meldingen staan bij stap 1 klaar als begin van een nieuwe.
+- **Push aan of uit** bij elke melding. Standaard aan bij een nieuwe, uit bij een wijziging. Borden en Discord veranderen altijd mee.
+- **Logboek**: wie wat wanneer heeft gedaan, ook wat vanzelf ging.
+
+## Storingsbeheer verhuisd naar HS-Diensten (indeling vervangen in januari 2027, zie hierboven)
 
 Het storingsvenster staat niet meer op de startpagina maar in **HS-Diensten** (tegel *HS Storingen*), in een eigen bestand `hs-storing.js`. Je bent daar al ingelogd, dus het opent meteen. Oude links (`index.html#beheer`) sturen je door naar `hs_diensten.html?na=beheer`; zonder inlog kom je eerst op het inlogscherm.
 

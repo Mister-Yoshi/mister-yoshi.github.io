@@ -19,7 +19,7 @@
 <meta property="og:locale" content="nl_NL"><meta property="og:locale:alternate" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <!-- og:end -->
-<link rel="stylesheet" href="hs.css"><script src="hs.js"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js?v=20270102e"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -448,7 +448,7 @@ function drawTk0(){
 }
 
 /* ---------- reisinformatie: HS-status en vertrektijden van je stations (HS-net, los van NS) ---------- */
-function net(){if(NETP)return NETP;NETP=new Promise(function(ok,bad){var s=document.createElement("script");s.src="hs-net.js?v=20270101b";s.onload=ok;s.onerror=bad;document.head.appendChild(s)}).then(function(){return HS.net.load(true)}).then(function(){STAT=HS.net.dis&&HS.net.dis();
+function net(){if(NETP)return NETP;NETP=new Promise(function(ok,bad){var s=document.createElement("script");s.src="hs-net.js?v=20270102a";s.onload=ok;s.onerror=bad;document.head.appendChild(s)}).then(function(){return HS.net.load(true)}).then(function(){STAT=HS.net.dis&&HS.net.dis();
   var N=HS.net,fr=F();$("stl").innerHTML=N.get().st.map(function(s){return '<option value="'+esc(N.name(s,fr)+(s.c?" · "+s.c:""))+'"></option>'}).join("")});NETP.catch(function(){NETP=null});return NETP}
 function stFind(v){var N=HS.net;v=String(v||"").trim().toLowerCase();if(!v)return"";var S=N.get().st,lb=function(s){return(N.name(s,F())+(s.c?" · "+s.c:"")).toLowerCase()};
  var m=S.filter(function(s){return lb(s)===v||(s.c&&s.c.toLowerCase()===v)||[s.n,s.nf].some(function(x){return x&&x.toLowerCase()===v})});if(m.length)return m[0].id;
@@ -457,11 +457,12 @@ function drawRi(){
  var M=$("main");M.innerHTML='<p class="note">'+T("Reisinformatie laden…","Chargement des informations…")+'</p>';
  net().then(riNow).catch(function(){M.innerHTML='<div class="msg bad"><h2>'+T("Geen verbinding","Pas de connexion")+'</h2><p>'+T("De reisinformatie van HS kon niet worden geladen.","Les informations CFH n’ont pas pu être chargées.")+'</p></div>'})}
 function riNow(){
- if(TAB!=="ri")return;var M=$("main"),N=HS.net,fr=F(),s=STAT||{},ty=s.type||"operationeel",now=Date.now();
+ if(TAB!=="ri")return;var M=$("main"),N=HS.net,fr=F(),Q0=HS.mld(N.stat()),MM={nu:N.actief().map(function(c){return c.D}).concat(Q0.nu.filter(function(m){return m.type==="informatie"})),plan:Q0.plan},s=MM.nu[0]||{},ty=s.type||"operationeel",now=Date.now();
  var act=ty!=="operationeel"&&!(s.until&&now>s.until&&!s.rec),cls=!act?"ok":ty==="informatie"?"info":"warn";
  var lab=(act&&s.ond&&["Treindienst onderbroken","Service interrompu"])||(act&&{storing:["Storing","Perturbation"],werkzaamheden:["Werkzaamheden","Travaux"],staking:["Staking","Grève"],stationssluiting:["Stationssluiting","Fermeture de gare"],informatie:["Informatie","Information"],nacht:["Nachtonderbreking","Interruption de nuit"]}[ty])||["Alles rijdt volgens dienstregeling","Tout circule selon l’horaire"];
  var txt=act?(fr?s.fr||s.nl:HS.deFree(ty,s.nl||s.fr,false,s.de)):"";$("ric").hidden=!(act&&ty!=="informatie");
  var h='<div class="st '+cls+'" role="status"><span class="d"></span><div><b>'+T(lab[0],lab[1])+'</b>'+(txt?'<p>'+esc(txt)+'</p>':'')+(act&&s.until?'<p>'+T("Verwacht tot ","Prévu jusqu’à ")+hm(s.until)+'</p>':'')+'</div></div>';
+ MM.nu.slice(1).concat(MM.plan.filter(function(m){return +m.from<now+2*864e5})).forEach(function(m){var pl=MM.plan.indexOf(m)>=0;h+='<div class="st '+(m.type==="informatie"||pl?"info":"warn")+'"><span class="d"></span><div><b>'+(pl?T("Binnenkort","Bientôt"):T("Ook nu","Aussi en cours"))+'</b><p>'+esc(HS.mldTx(m))+'</p></div></div>'});
  h+='<h2 class="sec">'+T("Mijn stations","Mes gares")+'</h2>';
  h+=FAV.map(function(id){var st=N.st(id);if(!st)return"";var D=[];try{D=N.nightTrim?N.nightTrim(N.departures(id,new Date(now-3e4),6),now-3e4,id).list:N.departures(id,new Date(now-3e4),6)}catch(e){}D=(D||[]).slice(0,5);
   return '<section class="dep"><div class="deph"><b>'+esc(N.name(st,fr))+'</b><button type="button" data-rm="'+esc(id)+'" aria-label="'+W("Station weghalen","Retirer la gare")+'">✕</button></div>'+

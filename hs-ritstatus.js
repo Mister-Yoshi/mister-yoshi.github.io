@@ -32,7 +32,7 @@
     NETP = new Promise(function (res) {
       function go() { HS.net.load().then(function (n) { if (!n || !n.st || !n.st.length) { NETP = null; NETFAIL = Date.now(); res(false); return; } NETOK = true; res(true); chg(); }, function () { NETP = null; NETFAIL = Date.now(); res(false); }); }
       if (window.HS && HS.net) return go();
-      var s = document.createElement("script"); s.src = "hs-net.js?v=20270101b"; s.onload = go; s.onerror = function () { NETP = null; res(false); }; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = "hs-net.js?v=20270102a"; s.onload = go; s.onerror = function () { NETP = null; res(false); }; document.head.appendChild(s);
     });
     return NETP;
   }

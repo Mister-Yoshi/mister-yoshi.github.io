@@ -32,7 +32,7 @@
     draw(); return w;
   }
   function setLang(c) { ls("hsstart4", c === "de" ? { nl: true, fr: false, de: true } : c === "fr" ? { nl: false, fr: true } : { nl: true, fr: false }); location.reload(); }
-  if (DE && !document.documentElement.hasAttribute("data-hsnotr")) { try { document.write('<script src="hs-de.js?v=20270102g"><\/script>'); } catch (e) {} }
+  if (DE && !document.documentElement.hasAttribute("data-hsnotr")) { try { document.write('<script src="hs-de.js?v=20270102h"><\/script>'); } catch (e) {} }
   /* ---- Duits: tekst en attributen vertalen, ook alles wat later verschijnt ---- */
   function deOne(v) {
     var D = w.HSDE; if (!D || v == null) return v; var k = String(v).trim(); if (!k) return v;
@@ -106,7 +106,14 @@
     return /^(a|arr|arriva)\b/i.test(s) ? "Arriva" : /^(k|keolis|syntus)\b/i.test(s) ? "Keolis" : /^(q|qb|qbuzz)\b/i.test(s) ? "Qbuzz" : /^(ns int|ice$|ecd?$|eurocity)/i.test(s) ? "NS International" : /^(ns\b|nederlandse spoorwegen)/i.test(s) ? "NS"
       : /^(eurostar|eur$|thalys)/i.test(s) ? "Eurostar" : /^(db\b|deutsche bahn)/i.test(s) ? "DB" : /^(nmbs|sncb)/i.test(s) ? "NMBS" : /^vias\b/i.test(s) ? "VIAS" : /^eurobahn/i.test(s) ? "Eurobahn" : /^(bea$|bentheimer)/i.test(s) ? "Bentheimer Eisenbahn" : s.slice(0, 26);
   }
-  w.HS = { T: T, esc: esc, ls: ls, lang: lang, logo: logo, langCode: langCode, setLang: setLang, nfLang: nfLang, nfSeg: nfSeg, de: deOne, deNode: deNode, deFree: deFree, isDE: function () { return DE; }, opNaam: opNaam };
+  /* alle HS-meldingen uit ?hsstatus: de belangrijkste plus status.meer. Geeft {nu: [...], plan: [...]}; wat voorbij is valt weg */
+  function mld(st, now) {
+    now = now || Date.now(); var A = st ? [st].concat(st.meer || []) : [];
+    A = A.filter(function (m) { return m && m.type && m.type !== "operationeel" && !(m.until && now > m.until && !m.rec) && !(m.rec && m.norm && now > m.norm); });
+    var P = function (m) { return +m.from > now + 6e4 && m.type !== "nacht"; }; return { nu: A.filter(function (m) { return !P(m); }), plan: A.filter(P).sort(function (a, b) { return a.from - b.from; }) };
+  }
+  function mldTx(m) { return lang().fr ? m.fr || m.nl || "" : deFree(m.type, m.nl || m.fr || "", false, m.de); } /* tekst van een melding in de taal van de pagina */
+  w.HS = { mld: mld, mldTx: mldTx, T: T, esc: esc, ls: ls, lang: lang, logo: logo, langCode: langCode, setLang: setLang, nfLang: nfLang, nfSeg: nfSeg, de: deOne, deNode: deNode, deFree: deFree, isDE: function () { return DE; }, opNaam: opNaam };
   if (!w.T) w.T = T;
   if (!w.esc) w.esc = esc;
   if (!w.ls) w.ls = ls;

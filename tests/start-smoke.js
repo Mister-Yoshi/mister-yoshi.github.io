@@ -43,7 +43,7 @@ const ABP = { nr: "HS-AB-0001", naam: "Test P.", prod: ["pers", "vrij"], kl: 1, 
 function worker(u) {
   const q = new URL(u).searchParams;
   if (q.has("hsnet")) return { ok: true, net: NET };
-  if (q.has("hsstatus")) return { ok: true, status: HSSTAT };
+  if (q.has("hsstatus")) return { ok: true, status: HSSTAT, act: [], plan: [], log: [], oud: [] };
   if (q.has("hsabs")) return { ok: true, pass: ABP };
   if (q.has("ovupd")) return { ok: true, run: { s: "completed", c: "success", t: iso(-300), ev: "schedule" }, meta: { v: "2026-12-09", t: iso(-300), n: 3796, k: 64 }, last: 0, next: 0, left: 4, token: true };
   if (q.has("ov")) { const cs = q.get("ov").split(","); const st = {}; cs.forEach((c) => { if (OVS[c]) st[c] = OVS[c]; }); return { ok: true, st }; }
@@ -230,11 +230,11 @@ const server = http.createServer((req, res) => {
     await check("Diensten: tegel HS Storingen opent het storingsbeheer op deze pagina", async () => {
       await pg.click("#tb-td"); await pg.click('#g-diensten a[data-act="sb"]'); await pg.waitForTimeout(1500);
       ok(await pg.evaluate(() => document.getElementById("sb") && document.getElementById("sb").open), "storingsbeheer niet open");
-      ok((await pg.$$("#sbt button")).length === 6, "aantal soorten (met stationssluiting): " + (await pg.$$("#sbt button")).length);
+      ok((await pg.$$("#sbt button")).length === 5, "aantal soorten (niets live, dus zonder Alles normaal): " + (await pg.$$("#sbt button")).length);
       ok(/hs_diensten\.html/.test(pg.url()), "pagina verlaten: " + pg.url());
     });
     await check("Storingsbeheer: storing tussen twee stations maakt de tekst en telt ritten", async () => {
-      await pg.click("#sbt button[data-k=storing]"); await pg.waitForTimeout(300);
+      await pg.click("#sbt button[data-k=storing]"); await pg.click("#sbnx"); await pg.waitForTimeout(300);
       const ins = await pg.$$(".sbpair .sbin"); ok(ins.length === 2, "geen stationsvelden");
       const nm = await pg.evaluate(() => { const s = HS.net.get().st; return [s[0].n, s[1].n]; });
       await ins[0].fill(nm[0]); await ins[0].press("Enter"); await ins[1].fill(nm[1]); await ins[1].press("Enter"); await pg.waitForTimeout(400);
@@ -242,10 +242,10 @@ const server = http.createServer((req, res) => {
       ok((await pg.inputValue("#sbmf")).length > 10, "geen Franse tekst");
     });
     await check("Storingsbeheer: Informatie toont alleen bericht en eindtijd, leeg bericht wordt geweigerd", async () => {
-      await pg.click("#sbt button[data-k=informatie]"); await pg.waitForTimeout(300);
+      await pg.click("#sbst [data-s=\"0\"]"); await pg.click("#sbt button[data-k=informatie]"); await pg.click("#sbnx"); await pg.waitForTimeout(300);
       const t = await pg.textContent("#sbw");
-      ok(/Tot wanneer|Jusqu/.test(t) && !/Waar\?/.test(t), "verkeerde inhoud: " + t.slice(0, 120));
-      await pg.click("#sbok"); await pg.waitForTimeout(200);
+      ok(/Wat moeten reizigers weten/.test(t) && await pg.isDisabled("#sbst [data-s=\"1\"]"), "verkeerde inhoud: " + t.slice(0, 120));
+      await pg.click("#sbnx"); await pg.click("#sbok"); await pg.waitForTimeout(200);
       ok(/Schrijf eerst/.test(await pg.textContent("#sbe")), "leeg bericht niet geweigerd");
       ok(!errs.length, errs.join(" | "));
     });

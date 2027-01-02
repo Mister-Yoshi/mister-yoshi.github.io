@@ -23,9 +23,9 @@ ok(!r.status.dis && !r.status.ln && !r.status.dl, "geen trajecten, lijnen of ver
 ok(JSON.stringify(r.status.pb) === '{"ADL":"TRN"}', "pendelstations opgeschoond (zelfde station en rommel weg)");
 ok(!r.status.from, "meteen: geen begintijd");
 r = await call(ADM, "hsstatus=1", { type: "stationssluiting", nl: "x", fr: "x", ats: ["ADL"], from: now + 864e5, until: now + 2 * 864e5, nopb: 1 });
-ok(r.ok && r.status.from > now && r.status.until > r.status.from && r.status.nopb === 1, "vooruit gepland, zonder pendelbus");
+ok(r.ok && r.item.from > now && r.item.until > r.item.from && r.item.nopb === 1 && r.status.meer.some((x) => x.id === r.id), "vooruit gepland, zonder pendelbus");
 r = await call(ADM, "hsstatus=1", { type: "stationssluiting", nl: "x", fr: "x", ats: ["ADL"], from: now + 3 * 864e5, until: now + 2 * 864e5 });
-ok(r.ok && !r.status.from, "begintijd na de eindtijd wordt genegeerd");
+ok(r._s === 400 && r.error === "einde", "begintijd na de eindtijd: geweigerd");
 r = await call(ADM, "hsstatus=1", { type: "operationeel" });
 ok(r.ok && r.status.type === "operationeel" && !r.status.rec, "opgelost: meteen weer open, geen afbouw");
 

@@ -33,7 +33,7 @@ export default {
     env = kvWrap(env);
     const d = new Date((ev && ev.scheduledTime) || Date.now());
     if (!ev || ev.cron !== "* * * * *" || ((d.getUTCHours() === 22 || d.getUTCHours() === 23) && d.getUTCMinutes() === 1)) ctx.waitUntil(hsNxWissel(env).catch(() => {}));
-    if (ev && ev.cron === "* * * * *") ctx.waitUntil(rsTick(env).catch(() => {}).then(() => gzFlush(env, "tick")).then(() => kernBackup(env)).catch(() => {}));
+    if (ev && ev.cron === "* * * * *") ctx.waitUntil(rsTick(env).catch(() => {}).then(() => mlTick(env)).catch(() => {}).then(() => gzFlush(env, "tick")).then(() => kernBackup(env)).catch(() => {}));
   },
 };
 
@@ -725,61 +725,15 @@ async function handle(req, env, ctx) {
     }
     if (q.has("hsstatus")) {
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
-      const TYPES = ["operationeel", "storing", "werkzaamheden", "staking", "nacht", "informatie", "stationssluiting"]; // stationssluiting = hele station(s) dicht, treinen rijden door, pendelbus // informatie = alleen een bericht, treinen rijden gewoon // nacht = nachtonderbreking (geen uitval, geen afbouw)
       if (req.method === "POST") {
-        const code = env.DIENSTEN_CODE;
-        if (!code) return out({ ok: false, error: "nocode" }, 500);
+        if (!env.DIENSTEN_CODE) return out({ ok: false, error: "nocode" }, 500);
         let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
-        { const _m = await staffSes(env, b.token); if (!_m) return out({ ok: false, error: "token" }, 401); if (!can(await perms(env, _m), "stset")) return out({ ok: false, error: "rol" }, 403); } // storingen zetten: beheerder en verkeersleiding
-        if (!TYPES.includes(b.type)) return out({ ok: false, error: "type" }, 400);
-        const clean = (v) => String(v || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 600); // was 160: lange (gegenereerde) storingsteksten werden midden in een woord afgekapt
-        const st = { type: b.type, nl: clean(b.nl), fr: clean(b.fr), t: Date.now() };
-        if (clean(b.de)) st.de = clean(b.de); // Duits (Hoch-Hoggynesisch), optioneel
-        // HS-net: getroffen trajecten (station-ids), lijnen en einde. Oude meldingen zonder deze velden blijven werken.
-        const id = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v);
-        if (b.type === "informatie") { const u = +b.until; if (u && u > Date.now() && u < Date.now() + 90 * 864e5) st.until = Math.round(u); }
-        else if (b.type !== "operationeel") {
-          if (Array.isArray(b.dis)) st.dis = b.dis.filter((d) => d && id(d.a) && id(d.b) && d.a !== d.b).slice(0, 12).map((d) => ({ a: d.a, b: d.b }));
-          if (Array.isArray(b.ln)) st.ln = b.ln.filter(id).slice(0, 40);
-          if (Array.isArray(b.hsl)) st.hsl = b.hsl.filter((h) => typeof h === "string" && /^[A-Za-z0-9 _-]{1,10}$/.test(h)).slice(0, 12); // afgesloten HSL/LGV-lijnen
-          const u = +b.until; if (u && u > Date.now() && u < Date.now() + 90 * 864e5) st.until = Math.round(u);
-          if (typeof b.r === "string" && /^[a-z]{1,10}$/.test(b.r)) st.r = b.r; // gekozen reden
-          if (b.type === "stationssluiting") { // altijd op station(s): treinen rijden door zonder te stoppen; meteen of vooruit gepland (from); pendelbus naar een open station
-            const f = +b.from; if (f && f > Date.now() && f < Date.now() + 90 * 864e5 && (!st.until || f < st.until)) st.from = Math.round(f);
-            if (b.pb && typeof b.pb === "object") { const P = {}; Object.keys(b.pb).slice(0, 12).forEach((k) => { if (id(k) && id(b.pb[k]) && k !== b.pb[k]) P[k] = b.pb[k]; }); if (Object.keys(P).length) st.pb = P; }
-            if (b.nopb) st.nopb = 1;
-          }
-          if (b.type === "nacht") { const f = +b.from; if (f && f > Date.now() - 864e5 && f < (st.until || Date.now() + 2 * 864e5)) st.from = Math.round(f); } // begin van de nachtonderbreking
-          if (id(b.at)) st.at = b.at; // storing / werkzaamheden / staking op één station
-          if (Array.isArray(b.ats)) { const A = [...new Set(b.ats.filter(id))].slice(0, 12); if (A.length) { st.ats = A; st.at = A[0]; } } // of op meerdere stations (at = de eerste, voor oudere pagina's)
-          if (b.type === "stationssluiting") { if (!st.at) return out({ ok: false, error: "station" }, 400); st.mode = "ds"; delete st.dis; delete st.hsl; delete st.ln; }
-          else if ((b.mode === "ds" || b.mode === "ux") && st.at) st.mode = b.mode; // station(s): treinen rijden door zonder te stoppen / geen treinen
-          if (b.mode === "vt" && b.type !== "staking" && b.type !== "stationssluiting") { st.mode = "vt"; st.dl = Math.max(1, Math.min(180, Math.round(+b.dl || 10))); if (b.vr) st.vr = 1; } // vertraging i.p.v. uitval
-        }
-        let prev = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "" };
-        /* iemand anders heeft de melding intussen veranderd: niet ongezien overschrijven (bv = de versie die het venster had geladen) */
-        if (b.bv != null && !b.force && +b.bv !== (+prev.t || 0)) return out({ ok: false, error: "anders", status: prev, bv: +prev.t || 0 }, 409);
-        if (prev.until && Date.now() > prev.until && !prev.rec) prev = prev.type === "nacht" || prev.type === "informatie" ? { type: "operationeel", nl: "", fr: "" } : hsRecover(prev, prev.until);
-        /* opgelost: niet meteen normaal, maar afbouwen (vertraging neemt af), tenzij "meteen normaal" gekozen is */
-        if (b.type === "operationeel" && !b.now && prev.type !== "operationeel" && prev.type !== "nacht" && prev.type !== "informatie" && !(prev.rec && Date.now() > prev.norm)) {
-          const rs = prev.rec ? prev : hsRecover(prev, Date.now());
-          await env.HS_KV.put("hs-status", JSON.stringify(rs)); await jaarLive(env, prev, rs);
-          const sent = prev.rec ? null : await pushAll(env.HS_KV, rs, env);
-          if (!prev.rec) await dcHsStatus(env, rs).catch(() => {});
-          return out({ ok: true, status: rs, sent, bv: +rs.t || 0 });
-        }
-        await env.HS_KV.put("hs-status", JSON.stringify(st)); await jaarLive(env, prev, st);
-        let sent = null;
-        if (prev.type !== st.type || prev.nl !== st.nl || prev.fr !== st.fr || (prev.de || "") !== (st.de || "") || JSON.stringify(prev.dis || []) !== JSON.stringify(st.dis || [])) { sent = await pushAll(env.HS_KV, st, env); /* met env: de aanmeldingen staan in HsKern, niet in de reservekopie van vannacht */ await dcHsStatus(env, st, prev).catch(() => {}); }
-        return out({ ok: true, status: st, sent, bv: st.t });
+        const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
+        if (!can(await perms(env, me), "stset")) return out({ ok: false, error: "rol" }, 403); // storingen zetten en plannen: beheerder en verkeersleiding
+        const r = await mlApi(env, b, me); return out(r, r.ok ? 200 : r.error === "anders" || r.error === "weg" || r.error === "vol" ? 409 : 400);
       }
-      let st = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "", t: 0 };
-      const bv = +st.t || 0; // versie: gaat bij publiceren mee terug
-      if ((st.type === "nacht" || st.type === "informatie") && st.until && Date.now() > st.until) st = { type: "operationeel", nl: "", fr: "", t: st.until, ended: st.type }; // nachtonderbreking of informatie voorbij: meteen normaal
-      if (st.until && Date.now() > st.until && !st.rec) st = hsRecover(st, st.until); // einde bereikt: eerst afbouwen
-      if (st.rec && Date.now() > st.norm) st = { type: "operationeel", nl: "", fr: "", t: st.norm, ended: st.type }; // daarna vanzelf weer normaal
-      if (st.type === "operationeel" || st.type === "nacht") { const ns = await nbStatus(env).catch(() => null); if (ns && (st.type === "operationeel" || ns.ond)) st = ns; } // een onderbreking met reden gaat ook voor een met de hand gezette nacht; // nachtonderbreking uit HS Net loopt nu: de status gaat vanzelf mee
-      return out({ ok: true, status: st, bv }, 200, 15);
+      const M = await mlStatus(env, true);
+      return out({ ok: true, status: M.status, bv: M.bv }, 200, 15);
     }
 
     // Pushmeldingen bij HS-storingen (?push=key|sub|unsub|test). Abonnementen staan in KV.
@@ -1524,7 +1478,7 @@ async function auditWrap(req, env, ctx) {
   const q = new URL(req.url).searchParams, k = [...q.keys()][0] || "";
   if (!AUDIT_SKIP.includes(k)) { try { const j = JSON.parse(await req.clone().text()); if (j && typeof j === "object") { tok = typeof j.token === "string" ? j.token : ""; op = String(j.op || j.act || j.action || "").slice(0, 20); id = String(j.nr || j.id || j.pid || "").slice(0, 30); } } catch (e) { /* geen JSON */ } }
   const res = await handle(req, env, ctx);
-  if (tok && res.status === 200 && (op ? !/^(list|mine|team|get|find|comps|recent|names|zoek|search|status|log)$/.test(op) : ["ovupd", "tkrev", "hsnet", "hsstatus", "hsdclang"].includes(k))) {
+  if (tok && res.status === 200 && (op ? !/^(lijst|list|mine|team|get|find|comps|recent|names|zoek|search|status|log)$/.test(op) : ["ovupd", "tkrev", "hsnet", "hsstatus", "hsdclang"].includes(k))) {
     ctx.waitUntil((async () => { try { const j = await res.clone().json(); if (!j || j.ok === false) return; const me = await staffSes(env, tok); if (me) await audit(env, { pid: me.pid || "", a: k + (op ? "." + op : ""), id }); } catch (e) { /* niets */ } })());
   }
   return res;
@@ -1874,7 +1828,7 @@ async function pushAll(KV, st, env) {
   let ok = 0;
   await Promise.all(subs.slice(0, 500).map(async (s) => {
     try {
-      const r = await pushOne(v, s, JSON.stringify({ ...pushText(st, s.lang), tag: "hs-status" }));
+      const r = await pushOne(v, s, JSON.stringify({ ...pushText(st, s.lang), tag: "hs-status" + (st.id ? "-" + st.id : "") }));
       if (r === 404 || r === 410) gone.push(s.endpoint); else if (r >= 200 && r < 300) ok++;
     } catch (e) { /* volgende */ }
   }));
@@ -1925,6 +1879,119 @@ async function pushOne(v, s, payload) {
 const ORG_DEF = { nm: "HS N.V.", nmf: "CFH S.A.", nmd: "HE AG", str: "Republieksplein 10", pc: "", pl: "Adlersteen", mail: "privacy@hs.hg", web: "hs.hg/privacy", wd: "2019-05-14", tel: "+999 12 345 67 89", site: "hs.hg", sitef: "cfh.hg",
   toe: "Ministerie van Transport der HSR", toef: "Ministère des Transports de la RSH", toed: "Ministerium für Verkehr der HSR", toee: "Ministry of Transport of the HSR" };
 function orgPub(v) { const o = Object.assign({}, ORG_DEF); if (v && typeof v === "object") for (const k of Object.keys(ORG_DEF)) if (typeof v[k] === "string" && (v[k] || k === "pc" || k === "mail" || k === "web")) o[k] = v[k]; if (v && v.t) o.t = v.t; return o; }
+/* ================= Meldingen (Storingsbeheer): meer tegelijk, ook vooruit gepland =================
+   HsKern "stml" = { id: melding } is de waarheid; KV "hs-meld" is de kopie die iedereen leest (één lijst), KV "hs-status" de belangrijkste melding (voor oude pagina's).
+   Een melding = { id, type, nl, fr, de, dis, ln, hsl, at, ats, mode, dl, vr, r, pb, nopb, from, until, t, rec/end/norm, psh }. t = versie.
+   ?hsstatus geeft de belangrijkste live melding, met alle andere (live en gepland) in meer: [...]. De rekenmotor (hs-net.js) rekent met allemaal. */
+const ML_TY = ["operationeel", "storing", "werkzaamheden", "staking", "nacht", "informatie", "stationssluiting"], ML_MAX = 12; // informatie = alleen een bericht, treinen rijden gewoon; stationssluiting = station dicht, treinen rijden door, pendelbus; nacht = nachtonderbreking
+const ML_RANG = { storing: 0, staking: 1, stationssluiting: 2, werkzaamheden: 3, nacht: 5, informatie: 6 };
+const mlAf = (st) => !["nacht", "informatie", "stationssluiting", "operationeel"].includes(st.type); // bouwt af na het einde
+function mlClean(b) {
+  if (!ML_TY.includes(b.type)) return { error: "type" };
+  const now = Date.now(), ver = now + 90 * 864e5, clean = (v) => String(v || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 600), id = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v);
+  const st = { type: b.type, nl: clean(b.nl), fr: clean(b.fr), t: now }; if (clean(b.de)) st.de = clean(b.de); // Duits (Hoch-Hoggynesisch), optioneel
+  if (b.au) st.au = 1; // tekst is automatisch gemaakt: schrijft weer mee bij een wijziging
+  if (b.type === "operationeel") return { st };
+  const u = +b.until, f = +b.from; if (u && u > now && u < ver) st.until = Math.round(u);
+  if (b.type === "nacht") { if (f && f > now - 864e5 && f < (st.until || now + 2 * 864e5)) st.from = Math.round(f); }
+  else if (f && f > now && f < ver) { if (st.until && f >= st.until) return { error: "einde" }; if (!st.until && b.type !== "stationssluiting") return { error: "einde" }; st.from = Math.round(f); } // vooruit plannen: elke soort, altijd met een eindtijd
+  if (b.type === "informatie") return { st };
+  // HS-net: getroffen trajecten (station-ids), lijnen en einde
+  if (Array.isArray(b.dis)) st.dis = b.dis.filter((d) => d && id(d.a) && id(d.b) && d.a !== d.b).slice(0, 12).map((d) => ({ a: d.a, b: d.b }));
+  if (Array.isArray(b.ln)) st.ln = b.ln.filter(id).slice(0, 40);
+  if (Array.isArray(b.hsl)) st.hsl = b.hsl.filter((h) => typeof h === "string" && /^[A-Za-z0-9 _-]{1,10}$/.test(h)).slice(0, 12); // afgesloten HSL/LGV-lijnen
+  if (typeof b.r === "string" && /^[a-z]{1,10}$/.test(b.r)) st.r = b.r; // gekozen reden
+  if (id(b.at)) st.at = b.at; // op één station
+  if (Array.isArray(b.ats)) { const A = [...new Set(b.ats.filter(id))].slice(0, 12); if (A.length) { st.ats = A; st.at = A[0]; } } // of op meerdere (at = de eerste, voor oudere pagina's)
+  if (b.type === "stationssluiting") { // altijd op station(s): treinen rijden door zonder te stoppen; pendelbus naar een open station
+    if (b.pb && typeof b.pb === "object") { const P = {}; Object.keys(b.pb).slice(0, 12).forEach((k) => { if (id(k) && id(b.pb[k]) && k !== b.pb[k]) P[k] = b.pb[k]; }); if (Object.keys(P).length) st.pb = P; }
+    if (b.nopb) st.nopb = 1;
+    if (!st.at) return { error: "station" }; st.mode = "ds"; delete st.dis; delete st.hsl; delete st.ln;
+  } else if ((b.mode === "ds" || b.mode === "ux") && st.at) st.mode = b.mode; // treinen rijden door zonder te stoppen / geen treinen
+  else if (b.mode === "vt" && b.type !== "staking") { st.mode = "vt"; st.dl = Math.max(1, Math.min(180, Math.round(+b.dl || 10))); if (b.vr) st.vr = 1; } // vertraging i.p.v. uitval
+  return { st };
+}
+/* stand van de meldingen op dit moment: wat voorbij is eruit, wat net klaar is bouwt af */
+function mlNu(L, now) {
+  const act = [], plan = [], weg = [];
+  for (let st of L) {
+    if (st.until && now > st.until && !st.rec) { if (!mlAf(st)) { weg.push(st); continue; } st = hsRecover(st, st.until); }
+    if (st.rec && now > st.norm) { weg.push(st); continue; }
+    (st.from && st.from > now ? plan : act).push(st);
+  }
+  const rang = (x) => (x.rec ? 4 : ML_RANG[x.type] ?? 4); act.sort((a, b) => rang(a) - rang(b) || (b.t || 0) - (a.t || 0)); plan.sort((a, b) => a.from - b.from);
+  return { act, plan, weg };
+}
+const mlOud = (st) => (st && st.type && st.type !== "operationeel" ? [Object.assign({ id: "m0" }, st)] : []); // stand van vóór de lijst
+async function mlKV(env) { const a = JSON.parse((await env.HS_KV.get("hs-meld")) || "null"); return a && Array.isArray(a.l) ? a.l : mlOud(JSON.parse((await env.HS_KV.get("hs-status")) || "null")); }
+async function mlStatus(env, nacht) {
+  const now = Date.now(), N = mlNu(await mlKV(env), now), act = N.act.slice();
+  const ns = nacht ? await nbStatus(env).catch(() => null) : null; // onderbreking uit HS Net: een echte storing gaat voor; een onderbreking met reden gaat ook voor een met de hand gezette nacht
+  if (ns) { const i = act.findIndex((x) => x.type === "nacht"); if (i < 0) { const k = act.findIndex((x) => x.type === "informatie"); act.splice(k < 0 ? act.length : k, 0, ns); } else if (ns.ond) act[i] = ns; }
+  const pub = (x) => { const o = Object.assign({}, x); delete o.psh; delete o.beg; return o; };
+  const status = act.length ? pub(act[0]) : { type: "operationeel", nl: "", fr: "", t: N.weg.reduce((m, x) => Math.max(m, x.norm || x.until || 0), 0) }, meer = act.slice(1).concat(N.plan).map(pub);
+  if (meer.length) status.meer = meer;
+  const e = N.act[0]; return { status, bv: e ? +e.t || 0 : 0 };
+}
+async function mlLees(env) {
+  const v = (await kern(env, { op: "get", k: "stml" })).v || {}; if (v._) return Object.keys(v).filter((k) => k !== "_").map((k) => v[k]);
+  /* eerste keer: de melding die nu live staat overnemen, met dezelfde telling in het jaaroverzicht */
+  const L = mlOud(JSON.parse((await env.HS_KV.get("hs-status")) || "null")), J = (await kern(env, { op: "get", k: "hsjaar" })).v || {}, open = Object.keys(J).filter((k) => J[k] && J[k].o && k[0] === "s").pop();
+  const val = { _: 1 }; L.forEach((x) => { if (open) x.id = open.slice(1); val[x.id] = x; }); await kern(env, { op: "mmerge", k: "stml", val }); return L;
+}
+/* opslaan: val = { id: melding of null }; daarna de kopieën in KV en de tellingen */
+async function mlZet(env, val) {
+  await kern(env, { op: "mmerge", k: "stml", val: Object.assign({ _: 1 }, val) }); const L = await mlLees(env), N = mlNu(L, Date.now());
+  await env.HS_KV.put("hs-meld", JSON.stringify({ l: L })); await env.HS_KV.put("hs-status", JSON.stringify(N.act[0] || { type: "operationeel", nl: "", fr: "", t: Date.now() })); await jaarLive(env, L); return L;
+}
+const mlLog = (env, x, st) => kern(env, { op: "push", k: "stlog", max: 200, item: Object.assign({ t: Date.now() }, x, st && st.nl ? { s: String(st.nl).slice(0, 90) } : {}) }).catch(() => {});
+const mlOudBij = (env, st) => (st.type === "nacht" || st.rec ? null : kern(env, { op: "push", k: "stoud", uniq: "id", max: 30, item: Object.assign({}, st, { oud: Date.now() }) }).catch(() => {})); // "Opnieuw gebruiken"
+async function mlMeld(env, st, push) { const sent = push ? await pushAll(env.HS_KV, st, env).catch(() => null) : null; await dcHsStatus(env, st, { type: st.type === "operationeel" ? "storing" : "" }).catch(() => {}); return sent; }
+async function mlApi(env, b, me) {
+  const now = Date.now(), L = await mlLees(env), N = mlNu(L, now), wie = me.pid || "", nm = me.pid ? await persNm(env, me.pid) : "", push = b.push !== 0 && b.push !== false && !b.stil;
+  const klaar = async (st, sent) => { const M = await mlStatus(env, true); return { ok: true, status: M.status, bv: M.bv, id: st && st.id, item: st || null, sent }; };
+  const vind = () => N.act.concat(N.plan).find((x) => x.id === b.id), fout = (e, x) => ({ ok: false, error: e, status: x || null, bv: x ? +x.t || 0 : 0 });
+  if (b.op === "lijst") {
+    const log = (await kern(env, { op: "get", k: "stlog" })).v || [], oud = (await kern(env, { op: "get", k: "stoud" })).v || [];
+    return { ok: true, nu: now, act: N.act, plan: N.plan, log: log.slice(0, 80), oud: oud.slice(0, 20), nb: await nbStatus(env).catch(() => null) };
+  }
+  if (b.op === "los" || b.op === "start") {
+    const x = vind(); if (!x) return fout("weg"); if (b.bv != null && !b.force && +b.bv !== (+x.t || 0)) return fout("anders", x);
+    if (b.op === "start") { if (!(x.from > now)) return fout("loopt", x); const y = Object.assign({}, x, { t: now, beg: 1 }); delete y.from; await mlZet(env, { [x.id]: y }); await mlLog(env, { id: x.id, w: "start", pid: wie, nm }, x); return klaar(y, await mlMeld(env, y, push)); }
+    const gepland = x.from > now; await mlLog(env, { id: x.id, w: gepland ? "weg" : "los", now: b.now ? 1 : 0, pid: wie, nm, ty: x.type }, x); await mlOudBij(env, x);
+    if (!gepland && !b.now && mlAf(x) && !x.rec) { const y = hsRecover(x, now); await mlZet(env, { [x.id]: y }); return klaar(y, await mlMeld(env, y, push)); }
+    await mlZet(env, { [x.id]: null }); return klaar(null, gepland ? null : await mlMeld(env, { type: "operationeel", nl: "", fr: "", id: x.id }, push && !["nacht", "informatie"].includes(x.type)));
+  }
+  const c = mlClean(b); if (c.error) return fout(c.error); const st = c.st;
+  /* oude aanroep zonder op (pagina van vóór de lijst): gaat over de belangrijkste melding */
+  const kop = N.act[0] || null, zet = b.op === "zet";
+  if (!zet && b.bv != null && !b.force && +b.bv !== (kop ? +kop.t || 0 : 0)) return fout("anders", kop);
+  if (st.type === "operationeel") {
+    if (!N.act.length) return klaar(null, null); const val = {}; let af = null;
+    for (const x of N.act) { await mlLog(env, { id: x.id, w: "los", now: b.now ? 1 : 0, pid: wie, nm, ty: x.type }, x); await mlOudBij(env, x); if (!b.now && mlAf(x)) { val[x.id] = x.rec ? x : hsRecover(x, now); if (!x.rec) af = af || val[x.id]; } else val[x.id] = null; }
+    await mlZet(env, val); return klaar(null, await mlMeld(env, af || Object.assign(st, { id: kop.id }), push && !!(af || !kop.rec)));
+  }
+  let x = null; if (zet ? b.id : kop && kop.type !== "nacht" && kop.type !== "informatie" || kop && kop.type === st.type) { x = zet ? vind() : kop; if (!x) return fout("weg"); if (zet && b.bv != null && !b.force && +b.bv !== (+x.t || 0)) return fout("anders", x); }
+  if (!x && N.act.length + N.plan.length >= ML_MAX) return fout("vol");
+  st.id = x ? x.id : "m" + now.toString(36) + Math.floor(Math.random() * 46656).toString(36); const gepland = st.from > now;
+  if (x && !gepland && !(x.from > now) && x.type === st.type && !x.rec && st.type !== "nacht") st.from = x.from || x.t; // al begonnen: het begin blijft staan
+  if (gepland) st.psh = push ? 1 : 0; else st.beg = 1;
+  await mlZet(env, { [st.id]: st });
+  const w = []; if (x) { if ((x.until || 0) !== (st.until || 0)) w.push("einde"); if ((x.from > now ? x.from : 0) !== (gepland ? st.from : 0)) w.push("begin"); if (x.type !== st.type) w.push("soort"); if (x.r !== st.r) w.push("reden"); if (JSON.stringify([x.dis, x.ats, x.at, x.hsl, x.ln]) !== JSON.stringify([st.dis, st.ats, st.at, st.hsl, st.ln])) w.push("plek"); if (x.mode !== st.mode || x.dl !== st.dl) w.push("gevolg"); if (!w.length || (x.nl !== st.nl && !w.length)) w.push("tekst"); }
+  await mlLog(env, { id: st.id, w: x ? "wijzig" : gepland ? "plan" : "nieuw", pid: wie, nm, ty: st.type, v: w, z: st.until || 0, z0: x ? x.until || 0 : 0, stil: push ? 0 : 1 }, st);
+  /* gepland: reizigers krijgen de melding als hij begint (mlTick). Zonder verschil geen nieuwe push */
+  const anders = !x || x.type !== st.type || x.nl !== st.nl || x.fr !== st.fr || (x.de || "") !== (st.de || "") || JSON.stringify(x.dis || []) !== JSON.stringify(st.dis || []);
+  return klaar(st, anders ? await mlMeld(env, st, push && !gepland) : null);
+}
+/* elke minuut: geplande meldingen die beginnen (push, logboek) en meldingen die voorbij zijn (opruimen, bewaren voor Opnieuw gebruiken) */
+async function mlTick(env) {
+  if (!env.HS_KV) return; const a = JSON.parse((await env.HS_KV.get("hs-meld")) || "null"); if (!a || !a.l || !a.l.length) return; const now = Date.now();
+  if (!a.l.some((x) => (x.from && x.from <= now && !x.beg) || (x.until && now > x.until && !x.rec) || (x.rec && now > x.norm))) return;
+  const L = await mlLees(env), N = mlNu(L, now), val = {}, P = [];
+  for (const x of N.weg) { val[x.id] = null; await mlLog(env, { id: x.id, w: "voorbij", ty: x.type }, x); if (!x.rec) await mlOudBij(env, x); }
+  for (const x of N.act) { const o = L.find((y) => y.id === x.id); if (x.rec && !o.rec) { val[x.id] = x; await mlLog(env, { id: x.id, w: "herstel", ty: x.type }, x); await mlOudBij(env, o); } else if (x.from && !x.beg && x.type !== "nacht") { const y = Object.assign({}, x, { beg: 1 }); val[x.id] = y; P.push(y); await mlLog(env, { id: x.id, w: "begon", ty: x.type }, x); } }
+  if (Object.keys(val).length) await mlZet(env, val); for (const y of P) await mlMeld(env, y, !!y.psh);
+}
 function hsRecover(st, end) {
   if (st && st.type === "stationssluiting") return { type: "operationeel", nl: "", fr: "" }; // station weer open: geen afbouw, treinen stoppen meteen weer
   const base = { storing: 30, werkzaamheden: 20, staking: 60 }[st.type] || 30;
@@ -2358,11 +2425,12 @@ async function dcHsStatus(env, st, prev) {
   const desc = lg === "fr" ? (st.fr || st.nl || "") : lg === "de" ? (st.de || (st.type === "operationeel" ? "" : DC_DEF[st.type] || "")) : (st.nl || "");
   const msg = { allowed_mentions: { parse: [] }, embeds: [{ title, color, description: desc.slice(0, 3000) || (st.type === "operationeel" ? X.ok : ""), fields: f, footer: { text: X.net + " · " + dcHM(Date.now()) }, timestamp: new Date().toISOString() }] };
   // opgelost / weer normaal: als antwoord op het bericht van de storing, zodat je de draad ziet
-  const last = await env.HS_KV.get("dc:hsmsg");
+  let MS = {}; try { MS = JSON.parse((await env.HS_KV.get("dc:hsmsg")) || "{}"); if (!MS || typeof MS !== "object") MS = { oud: String(MS) }; } catch (e) { MS = {}; } // per melding het bericht in Discord
+  const mid = st.id || "oud", last = MS[mid] || "";
   if (last && (st.rec || st.type === "operationeel")) msg.message_reference = { message_id: last, fail_if_not_exists: false };
   const r = await xf(DC_API + "/channels/" + ch + "/messages", { method: "POST", headers: dcBot(env), body: JSON.stringify(msg) });
-  if (r.ok && !st.rec && st.type !== "operationeel" && st.type !== "informatie") await env.HS_KV.put("dc:hsmsg", (await r.json()).id, { expirationTtl: 30 * 864e2 });
-  if (st.type === "operationeel") await env.HS_KV.delete("dc:hsmsg");
+  if (r.ok && !st.rec && st.type !== "operationeel" && st.type !== "informatie") { MS[mid] = (await r.json()).id; await env.HS_KV.put("dc:hsmsg", JSON.stringify(MS), { expirationTtl: 30 * 864e2 }); }
+  if (st.type === "operationeel" && MS[mid]) { delete MS[mid]; await env.HS_KV.put("dc:hsmsg", JSON.stringify(MS), { expirationTtl: 30 * 864e2 }); }
 }
 
 // Concept-sporen/stations toepassen (zelfde regel als nxApply in hs-net.js)
@@ -2609,10 +2677,10 @@ function amsOff(t) { const s = new Date(t).toLocaleString("sv-SE", { timeZone: "
 async function hsMotor(env) {
   const H = globalThis.HS && globalThis.HS.net; if (!H || !env.HS_KV) return null;
   const net = JSON.parse((await env.HS_KV.get("hsnet-v1")) || "null"); if (!net) return null;
-  let stat = null; try { stat = JSON.parse((await env.HS_KV.get("hs-status")) || "null"); } catch (e) {}
+  let stat = null; try { stat = (await mlStatus(env)).status; } catch (e) {}
   return { H, net, stat };
 }
-function hsAms(M, fn) { const real = Date.now, off = amsOff(real()); Date.now = () => real() + off; try { M.H.setDis(M.stat && M.stat.type && M.stat.type !== "operationeel" ? M.stat : null); M.H.use(M.net); return fn(off); } finally { Date.now = real; } }
+function hsAms(M, fn) { const real = Date.now, off = amsOff(real()); Date.now = () => real() + off; try { M.H.setDis(M.stat && M.stat.type && (M.stat.type !== "operationeel" || M.stat.meer) ? M.stat : null); M.H.use(M.net); return fn(off); } finally { Date.now = real; } }
 const hhmm = (t) => { const d = new Date(t); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
 const HS_LOGO = "https://mister-yoshi.github.io/images/icon-192.png";
 async function hsVertrekEmbed(env, sid) {
@@ -2649,7 +2717,7 @@ async function hsVandaagEmbed(env) {
   let ritten = 0, lijnen = 0, first = null, last = null, off = 0;
   try { hsAms(M, (o) => { off = o; const d = new Date(Date.now()); M.H.lines().forEach((l) => { if (l.sx || l.bus) return; const T = M.H.trips(l, d); if (!T.length) return; ritten += T.length; lijnen++;
     T.forEach((t) => { const a = M.H.ms(t, t.stops[0].dep); if (first === null || a < first) first = a; if (last === null || a > last) last = a; }); }); }); } catch (e) {}
-  f.push({ name: "🚦 Status", value: sOk ? "Alle treinen rijden volgens de dienstregeling." : "**" + L[0] + "**" + (S.nl ? "\n" + String(S.nl).slice(0, 300) : "") + (S.until ? "\nTot " + tm(S.until) : ""), inline: false });
+  f.push({ name: "🚦 Status", value: sOk ? "Alle treinen rijden volgens de dienstregeling." : "**" + L[0] + "**" + (S.nl ? "\n" + String(S.nl).slice(0, 300) : "") + (S.until ? "\nTot " + tm(S.until) : "") + ((S && S.meer) || []).filter((m) => !(m.from > now)).slice(0, 4).map((m) => "\n**" + (DC_HS[m.type] || L)[0] + "**" + (m.nl ? "\n" + String(m.nl).slice(0, 200) : "")).join(""), inline: false });
   f.push({ name: "🚆 Treinen vandaag", value: "**" + ritten + "** ritten op **" + lijnen + "** lijnen" + (first !== null ? "\nEerste trein " + tm(first - off) + " · laatste " + tm(last - off) : ""), inline: true });
   f.push({ name: "🗓️ Dienstregeling", value: "**" + (cfg.drn || "Huidige dienstregeling") + "**" + (cfg.drf ? "\nsinds " + hsDayTx(cfg.drf) : ""), inline: true });
   const end = Date.parse(today + "T23:59:59+01:00"), P = (net.plan || []).filter((p) => p && p.from < end && p.until > now).slice(0, 6);
@@ -4052,14 +4120,15 @@ function ontwerpClean(d) {
    s<tijd> = live storing uit Beheer (?hsstatus), p<id> = gepland in HS Net (NET.plan). Waarde {ty, a: begin, z: einde (0 = nog open), o: 1 = live en nog open}.
    Een live storing telt één keer, ook als hij wordt aangepast; pas bij een andere soort of na operationeel telt een nieuwe. Ouder dan 3 jaar valt weg. */
 const JAAR_TY = ["storing", "werkzaamheden", "staking", "stationssluiting"];
-async function jaarLive(env, prev, st) {
+/* live meldingen: elke melding telt één keer, zolang hij van dezelfde soort blijft (sleutel "s<id>"); L = alle meldingen die er nu zijn */
+async function jaarLive(env, L) {
   try {
-    const now = Date.now(), was = prev && !prev.rec && JAAR_TY.includes(prev.type) && !(prev.until && now > prev.until), is = JAAR_TY.includes(st.type) && !st.rec;
-    if (!was && !is) return; const v = (await kern(env, { op: "get", k: "hsjaar" })).v || {}, open = Object.keys(v).filter((k) => v[k] && v[k].o);
-    const close = async () => { for (const k of open) { const e = v[k]; await kern(env, { op: "mset", k: "hsjaar", key: k, val: { ty: e.ty, a: e.a, z: Math.max(e.a, e.z && e.z < now ? e.z : now) } }); } };
-    if (is && was && prev.type === st.type && open.length) { const k = open[open.length - 1]; await kern(env, { op: "mset", k: "hsjaar", key: k, val: { ty: st.type, a: v[k].a, z: st.until || 0, o: 1 } }); return; }
-    await close();
-    if (is) await kern(env, { op: "mset", k: "hsjaar", key: "s" + now.toString(36), val: { ty: st.type, a: st.from || now, z: st.until || 0, o: 1 } });
+    const now = Date.now(), v = (await kern(env, { op: "get", k: "hsjaar" })).v || {}, W = {}, set = (k, val) => { const e = v[k]; if (!e || e.a !== val.a || e.z !== val.z || e.ty !== val.ty || !!e.o !== !!val.o) W[k] = val; };
+    const dicht = (e) => ({ ty: e.ty, a: e.a, z: Math.max(e.a, e.z && e.z < now ? e.z : now) }), nu = {};
+    for (const st of L) { if (!JAAR_TY.includes(st.type) || st.rec || (st.from || 0) > now || (st.until && st.until <= now)) continue; const k = "s" + st.id, e = v[k]; nu[k] = 1;
+      if (e && e.ty !== st.type) { set(k + "x" + now.toString(36), dicht(e)); set(k, { ty: st.type, a: now, z: st.until || 0, o: 1 }); } else set(k, { ty: st.type, a: e ? e.a : st.from || st.t || now, z: st.until || 0, o: 1 }); }
+    for (const k of Object.keys(v)) if (v[k] && v[k].o && !nu[k]) set(k, dicht(v[k]));
+    if (Object.keys(W).length) await kern(env, { op: "mmerge", k: "hsjaar", val: W });
   } catch (e) { /* tellen mag een storing nooit tegenhouden */ }
 }
 async function jaarPlan(env, plan) {
@@ -4077,7 +4146,7 @@ function jaarTel(v, y) {
     if (e.a < a1 && z > a0) { if (e.a >= a0) n[e.ty]++; if (e.ty !== "werkzaamheden") ms += Math.max(0, Math.min(z, a1) - Math.max(e.a, a0)); } });
   return { n, u: Math.round(ms / 36e5), m: m && m.n ? { n: m.n, u: +m.u || 0 } : null };
 }
-const KERN_KEYS = { dsb: "o", "dsb-seq": "n", hsjaar: "o", ovban: "o", dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskv: "o", rslive: "o", rsvr: "o", hsdev: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
+const KERN_KEYS = { stml: "o", stlog: "a", stoud: "a", dsb: "o", "dsb-seq": "n", hsjaar: "o", ovban: "o", dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskv: "o", rslive: "o", rsvr: "o", hsdev: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);

@@ -649,6 +649,18 @@ test("push-pull: loc + rijtuigen, snelheid van de loc, spanning en beveiliging v
   eq(Object.keys(N.RTG).sort(), ["ddar", "icrm", "m6", "m7", "viaggio"]);
 });
 
+test("meer meldingen tegelijk (status.meer): elk met eigen gevolg en eigen tijd, ook vooruit gepland en bij een bericht als hoofdmelding", () => {
+  const H = 36e5, cx = (id) => N.trips(N.line(id), new Date(NOW)).filter((t) => t.cx || t.cut).length, dl = (id) => N.trips(N.line(id), new Date(NOW)).filter((t) => t.dl && !t.cx).length;
+  setup(); const nu = NOW, een = { type: "storing", id: "m1", dis: [{ a: "C", b: "E" }], until: nu + 3 * H }, twee = { type: "werkzaamheden", id: "m2", ln: ["SPR"], dis: [{ a: "A", b: "B" }], mode: "vt", dl: 12, t: nu - H, until: nu + 3 * H };
+  setup({ dis: een }); ok(cx("ST") > 0 && dl("SPR") === 0, "alleen de eerste");
+  setup({ dis: Object.assign({ meer: [twee] }, een) }); ok(cx("ST") > 0 && dl("SPR") > 0, "allebei tegelijk"); eq(N.actief().length, 2, "twee lopende"); eq(N.actief()[1].met((D) => [D.dl, N.dis().dl, N.legHit(N.line("SPR"), "A", "B")]), [12, 12, true], "binnen met() geldt die ene"); eq(N.dis().type, "storing", "de eerste blijft de hoofdmelding");
+  ok(Object.keys(N.actief()[0].segs).join() !== Object.keys(N.actief()[1].segs).join(), "elk eigen sporen");
+  setup({ dis: { type: "informatie", nl: "Druk", meer: [een] } }); ok(cx("ST") > 0, "bericht voorop, storing telt toch");
+  setup({ dis: { type: "operationeel", meer: [Object.assign({}, een, { from: nu + 2 * H, until: nu + 6 * H })] } }); const T = N.trips(N.line("ST"), new Date(NOW)), d0 = at(2026, 12, 9), d = (t) => d0 + t.stops[0].dep * 6e4; ok(T.some((t) => t.cx || t.cut) && T.filter((t) => t.cx || t.cut).every((t) => d(t) > nu + H && d(t) < nu + 6 * H), "gepland: pas vanaf het begin"); eq([N.dis() && N.dis().id, N.planNext(NOW, 2).length, N.actief().length], [null, 1, 0], "nog niet live, wel bij de planning");
+  setup({ dis: { type: "operationeel", meer: [Object.assign({}, een, { rec: 1, t: nu - H, end: nu - 6e4, norm: nu + H, until: 0 })] } }); ok(N.trips(N.line("ST"), new Date(NOW)).some((t) => t.dl || t.cx || t.cut), "afbouw van een tweede melding werkt");
+  const P = N.disPreview({ type: "storing", dis: [{ a: "C", b: "E" }] }); ok(P.ritten > 0 && !P.err, "voorbeeld staat los van de rest");
+});
+
 /* ---------- draaien ---------- */
 let fail = 0;
 for (const t of tests) {
