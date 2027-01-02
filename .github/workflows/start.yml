@@ -20,6 +20,7 @@ on:
       - "tests/dienstdeel.js"
       - "tests/overstap-auto.js"
       - "tests/sluiting-ui.js"
+      - "tests/storing-ui.js"
       - "hs-rooster.js"
       - "hs_in_dienst.html"
       - "hs-dienstdeel.js"
@@ -188,6 +189,9 @@ jobs:
       - name: HS TV (menu, kanalen, indeling, reizigersinfo, nieuws, zijbalk, band, nachtstand)
         if: ${{ !cancelled() }}
         run: node tests/tvapp.js
+      - name: Storingsbeheer (versie, staking, tekst, gepland, herstel)
+        if: ${{ !cancelled() }}
+        run: node tests/storing-ui.js
       - name: Stationssluiting (Storingsbeheer, borden, reisplanner)
         if: ${{ !cancelled() }}
         run: node tests/sluiting-ui.js

@@ -757,6 +757,8 @@ async function handle(req, env, ctx) {
           if (b.mode === "vt" && b.type !== "staking" && b.type !== "stationssluiting") { st.mode = "vt"; st.dl = Math.max(1, Math.min(180, Math.round(+b.dl || 10))); if (b.vr) st.vr = 1; } // vertraging i.p.v. uitval
         }
         let prev = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "" };
+        /* iemand anders heeft de melding intussen veranderd: niet ongezien overschrijven (bv = de versie die het venster had geladen) */
+        if (b.bv != null && !b.force && +b.bv !== (+prev.t || 0)) return out({ ok: false, error: "anders", status: prev, bv: +prev.t || 0 }, 409);
         if (prev.until && Date.now() > prev.until && !prev.rec) prev = prev.type === "nacht" || prev.type === "informatie" ? { type: "operationeel", nl: "", fr: "" } : hsRecover(prev, prev.until);
         /* opgelost: niet meteen normaal, maar afbouwen (vertraging neemt af), tenzij "meteen normaal" gekozen is */
         if (b.type === "operationeel" && !b.now && prev.type !== "operationeel" && prev.type !== "nacht" && prev.type !== "informatie" && !(prev.rec && Date.now() > prev.norm)) {
@@ -764,19 +766,20 @@ async function handle(req, env, ctx) {
           await env.HS_KV.put("hs-status", JSON.stringify(rs)); await jaarLive(env, prev, rs);
           const sent = prev.rec ? null : await pushAll(env.HS_KV, rs, env);
           if (!prev.rec) await dcHsStatus(env, rs).catch(() => {});
-          return out({ ok: true, status: rs, sent });
+          return out({ ok: true, status: rs, sent, bv: +rs.t || 0 });
         }
         await env.HS_KV.put("hs-status", JSON.stringify(st)); await jaarLive(env, prev, st);
         let sent = null;
-        if (prev.type !== st.type || prev.nl !== st.nl || prev.fr !== st.fr || (prev.de || "") !== (st.de || "") || JSON.stringify(prev.dis || []) !== JSON.stringify(st.dis || [])) { sent = await pushAll(env.HS_KV, st); await dcHsStatus(env, st, prev).catch(() => {}); }
-        return out({ ok: true, status: st, sent });
+        if (prev.type !== st.type || prev.nl !== st.nl || prev.fr !== st.fr || (prev.de || "") !== (st.de || "") || JSON.stringify(prev.dis || []) !== JSON.stringify(st.dis || [])) { sent = await pushAll(env.HS_KV, st, env); /* met env: de aanmeldingen staan in HsKern, niet in de reservekopie van vannacht */ await dcHsStatus(env, st, prev).catch(() => {}); }
+        return out({ ok: true, status: st, sent, bv: st.t });
       }
       let st = JSON.parse((await env.HS_KV.get("hs-status")) || "null") || { type: "operationeel", nl: "", fr: "", t: 0 };
+      const bv = +st.t || 0; // versie: gaat bij publiceren mee terug
       if ((st.type === "nacht" || st.type === "informatie") && st.until && Date.now() > st.until) st = { type: "operationeel", nl: "", fr: "", t: st.until, ended: st.type }; // nachtonderbreking of informatie voorbij: meteen normaal
       if (st.until && Date.now() > st.until && !st.rec) st = hsRecover(st, st.until); // einde bereikt: eerst afbouwen
       if (st.rec && Date.now() > st.norm) st = { type: "operationeel", nl: "", fr: "", t: st.norm, ended: st.type }; // daarna vanzelf weer normaal
       if (st.type === "operationeel" || st.type === "nacht") { const ns = await nbStatus(env).catch(() => null); if (ns && (st.type === "operationeel" || ns.ond)) st = ns; } // een onderbreking met reden gaat ook voor een met de hand gezette nacht; // nachtonderbreking uit HS Net loopt nu: de status gaat vanzelf mee
-      return out({ ok: true, status: st }, 200, 15);
+      return out({ ok: true, status: st, bv }, 200, 15);
     }
 
     // Pushmeldingen bij HS-storingen (?push=key|sub|unsub|test). Abonnementen staan in KV.

@@ -469,7 +469,7 @@ body.pers .admo,body.pers [data-act="ps"],body.pers #dcl,body.pers #ovc,body.per
  <footer class="bft"><a id="sdhome" href="index.html"></a><a href="HS_MentaleBijstand.html"><span class="nl">HS Bijstand</span><span class="fr">Assistance CFH</span></a><div class="lng"><button type="button" id="bnl2">NL</button><button type="button" id="bfr2">FR</button></div></footer>
  <nav class="mb" id="mb" aria-label="Menu"></nav>
 </main>
-<script src="hs-storing.js?v=20270101a"></script>
+<script src="hs-storing.js?v=20270102a"></script>
 <script src="hs-abo.js?v=20261214b"></script>
 <script src="hs-abonnementen.js?v=20261215a"></script>
 <script src="hs-qr.js?v=20261215a"></script>
@@ -477,7 +477,7 @@ body.pers .admo,body.pers [data-act="ps"],body.pers #dcl,body.pers #ovc,body.per
 <script src="hs-tegoed.js?v=20261217d"></script><script src="hs-personeel.js?v=20270102b"></script>
 <script src="hs-meldingen.js?v=20270102a"></script>
 <script src="hs-reisdag.js?v=20261227a"></script><script src="hs-rijdtniet.js?v=20270102a"></script><script src="hs-planning.js?v=20270102b"></script>
-<script src="hs-storingzien.js?v=20270101a"></script>
+<script src="hs-storingzien.js?v=20270102a"></script>
 <script src="hs-uitval.js?v=20270101a"></script>
 <script src="hs-mijnplanning.js?v=20270102b"></script><script src="hs-bijsturing.js?v=20270102a"></script>
 <script src="hs-dienstdeel.js?v=20270101a"></script>
@@ -691,7 +691,7 @@ function dzToday(){var B=$("ban");if(!B)return;var s=HST,t=s&&s.type||"operation
  var pas='<button type="button" class="bbt" data-act="sb">'+esc(t==="operationeel"?TX("Storing melden","Signaler"):TX("Wijzigen","Modifier"))+'</button>',soc='<a class="bbt" href="hs_social.html?c=st">'+esc(TX("Social-plaatje","Image sociale"))+'</a>',h;
  if(!s)h=bRow("#5c6c94",TX("Status laden…","Chargement du statut…"));
  else if(t==="operationeel")h=bRow("#1fd38a",stTx(s),s.t?TX("bijgewerkt ","mis à jour ")+ago(s.t):"","",pas);
- else{var c=s.rec?["#1fd38a"]:s.ond?["#6f97ff"]:BTY[t]||BTY.informatie,sub=[];if(s.rec&&s.norm)sub.push(TX("weer normaal rond ","normal vers ")+hm2(s.norm));else if(s.t)sub.push(TX("sinds ","depuis ")+wh(s.t));if(s.until)sub.push(TX("tot ","jusqu’à ")+wh(s.until));h=bRow(c[0],s.rec?TX("Herstel","Reprise"):stTx(s),sub.join(" · "),msg,pas+soc)}
+ else{var c=s.rec?["#1fd38a"]:s.ond?["#6f97ff"]:BTY[t]||BTY.informatie,sub=[];if(s.rec&&s.norm)sub.push(TX("weer normaal rond ","normal vers ")+hm2(s.norm));else if(+s.from>now&&t!=="nacht")sub.push(TX("gepland vanaf ","prévu dès ")+wh(s.from));else if(s.t)sub.push(TX("sinds ","depuis ")+wh(s.t));if(s.until)sub.push(TX("tot ","jusqu’à ")+wh(s.until));h=bRow(c[0],s.rec?TX("Herstel","Reprise"):stTx(s),sub.join(" · "),msg,pas+soc)}
  zet(B,h);
  var P=NETP?NETP.plan.filter(function(p){return p&&p.type!=="info"&&+p.until>now&&+p.from<now+3*864e5&&(p.nl||p.fr)}).sort(function(a,b){return a.from-b.from}):[],x=P.slice(0,2).map(function(p){var q=String((de?p.de||(HS.deFree?HS.deFree("werkzaamheden",p.nl):p.nl):fr?p.fr||p.nl:p.nl||p.fr)||"").split("\n")[0];return bRow("#ffc917",+p.from<=now?TX("Nu werkzaamheden","Travaux en cours"):TX("Binnenkort werkzaamheden","Travaux à venir"),(+p.from<=now?TX("tot ","jusqu’à ")+wh(+p.until):TX("vanaf ","dès ")+wh(+p.from)),q.length>160?q.slice(0,q.lastIndexOf(" ",157))+"…":q)}).join("");
  if(P.length>2)x+='<p class="pcm">'+esc(TX("en nog "+(P.length-2)+" in HS Net","et "+(P.length-2)+" autres dans le réseau CFH"))+'</p>';
@@ -969,7 +969,7 @@ function dzTick(){var d=new Date();$("dzk").textContent=d.toLocaleTimeString("nl
 function dzRw(id,c,t,sub,eigen){var E=$(id);E.hidden=false;E.style.setProperty("--c",c);E.innerHTML='<i aria-hidden="true"></i><div><b>'+t+'</b>'+(sub?'<small'+(eigen?' class="notr"':'')+'>'+sub+'</small>':'')+'</div>'}
 function dzKort(t){t=String(t||"").split("\n")[0].trim();return esc(t.length>130?t.slice(0,t.lastIndexOf(" ",127))+"…":t)}
 function dzTaal(o){return (DZLC==="de"?o.de:DZLC==="fr"?o.fr||o.nl:o.nl)||""}
-function dzStatus(s){s=s||{};var k=s.type||"operationeel",M={operationeel:["#1fd38a","Treindienst operationeel","Service normal"],informatie:["#1fd38a","Treindienst operationeel","Service normal"],storing:["#ff4136","Storing","Perturbation"],werkzaamheden:["#ffc917","Werkzaamheden","Travaux"],staking:["#b980ff","Staking","Grève"],stationssluiting:["#ff4136","Station gesloten","Gare fermée"],nacht:["#5b7cff","Nachtonderbreking","Interruption de nuit"]},m=s.ond?["#ff4136","Treindienst onderbroken","Service interrompu"]:M[k]||M.storing,
+function dzStatus(s){s=s||{};var k=s.type||"operationeel",M={operationeel:["#1fd38a","Treindienst operationeel","Service normal"],informatie:["#1fd38a","Treindienst operationeel","Service normal"],storing:["#ff4136","Storing","Perturbation"],werkzaamheden:["#ffc917","Werkzaamheden","Travaux"],staking:["#b980ff","Staking","Grève"],stationssluiting:["#ff4136","Station gesloten","Gare fermée"],nacht:["#5b7cff","Nachtonderbreking","Interruption de nuit"]},m=+s.from>Date.now()&&k!=="nacht"?["#ffc917","Binnenkort: station gesloten","Bientôt : gare fermée"]:s.ond?["#ff4136","Treindienst onderbroken","Service interrompu"]:M[k]||M.storing,
  x=dzTaal(s)||(DZLC==="de"&&s.nl&&HS.deFree?HS.deFree(k,s.nl):"");dzRw("dzs",m[0],T(m[1],m[2]),dzKort(x)||(k==="operationeel"?T("Er zijn geen storingen gemeld.","Aucune perturbation signalée."):""),!!x)}
 function dzNet(j){netP(j);var N=(j&&j.net)||{},now=Date.now(),P=(N.plan||[]).filter(function(p){return p&&p.type!=="info"&&+p.until>now&&+p.from<now+3*864e5&&(p.nl||p.fr)}).sort(function(a,b){return a.from-b.from})[0];
  if(P){var d=new Date(+P.from);dzRw("dzp","#ffc917",+P.from<=now?T("Nu werkzaamheden","Travaux en cours"):T("Werkzaamheden vanaf ","Travaux dès ")+'<span class="notr">'+d.toLocaleDateString(DZLO,{weekday:"short",day:"numeric",month:"short"})+" "+hm(d)+'</span>',dzKort(dzTaal(P)||(DZLC==="de"&&HS.deFree?HS.deFree("werkzaamheden",P.nl):"")),1)}else $("dzp").hidden=true;

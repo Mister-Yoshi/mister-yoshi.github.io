@@ -279,7 +279,7 @@ x: {
   "Er is 30 minuten niets gedaan op deze computer. Log opnieuw in.": "An diesem Computer ist seit 30 Minuten nichts passiert. Melde dich erneut an.",
   "Iemand anders inloggen": "Jemand anderen anmelden",
   "HS-Diensten is even niet bereikbaar. Probeer het opnieuw.": "HE-Dienste ist gerade nicht erreichbar. Versuch es noch einmal.",
-  "Treindienst operationeel": "Zugverkehr normal", "Geen storingen bij NS": "Keine Störungen bei NS", "1 storing bij NS": "1 Störung bei NS", "NS-storingen nu niet bekend": "NS-Störungen zurzeit nicht bekannt",
+  "Treindienst operationeel": "Zugverkehr normal", "Binnenkort: station gesloten": "Demnächst: Bahnhof geschlossen", "Geen storingen bij NS": "Keine Störungen bei NS", "1 storing bij NS": "1 Störung bei NS", "NS-storingen nu niet bekend": "NS-Störungen zurzeit nicht bekannt",
   "Er zijn geen storingen gemeld.": "Es sind keine Störungen gemeldet.",
   "Stand van het net niet bekend": "Stand des Netzes nicht bekannt",
   "Nu werkzaamheden": "Aktuelle Bauarbeiten",

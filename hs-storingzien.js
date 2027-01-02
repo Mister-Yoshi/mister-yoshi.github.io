@@ -37,7 +37,7 @@
   function draw() {
     var E = $("szm"); if (!E) return; if (!CUR) { E.innerHTML = '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>' + RO(); return; }
     var s = CUR, k = s.rec ? "operationeel" : ST[s.type] ? s.type : "informatie", c = s.ond ? ["#5b7cff", "⛔", "Treindienst onderbroken", "Service interrompu"] : ST[k], msg = F() ? s.fr || s.nl : de() ? s.de || s.nl : s.nl;
-    var sub = []; if (s.rec && s.norm) sub.push(W("weer normaal rond ", "retour à la normale vers ") + when(s.norm)); else if (s.t && k !== "operationeel") sub.push(W("sinds ", "depuis ") + when(s.t)); if (s.until && !s.rec) sub.push(W("tot ", "jusqu’à ") + when(s.until));
+    var sub = []; if (+s.from > Date.now() && k !== "nacht") sub.push(W("gepland vanaf ", "prévu dès ") + when(s.from)); else if (s.rec && s.norm) sub.push(W("weer normaal rond ", "retour à la normale vers ") + when(s.norm)); else if (s.t && k !== "operationeel") sub.push(W("sinds ", "depuis ") + when(s.t)); if (s.until && !s.rec) sub.push(W("tot ", "jusqu’à ") + when(s.until));
     var h = '<div class="szb" style="--c:' + c[0] + '"><span class="i">' + c[1] + '</span><span><b>' + esc(s.rec ? W("Bijna weer normaal", "Bientôt la normale") : W(c[2], c[3])) + '</b>' + (sub.length ? '<small>' + esc(sub.join(" · ")) + '</small>' : '') + '</span></div>';
     if (msg) h += '<div class="szt">' + esc(msg) + '</div>';
     var seg = (s.dis || []).map(function (x) { return nm(x.a) + " – " + nm(x.b); }), sts = (s.ats || (s.at ? [s.at] : [])).map(nm), ln = (s.ln || []).map(function (id) { var l = window.HS && HS.net && HS.net.get() && HS.net.line(id); return l ? HS.net.lab(l, F()) : id; });
