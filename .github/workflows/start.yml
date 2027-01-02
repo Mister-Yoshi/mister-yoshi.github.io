@@ -72,6 +72,7 @@ on:
       - "tests/rijdtniet-ui.js"
       - "hs-rijdtniet.js"
       - "hs-bijsturing.js"
+      - "tests/social-materieel.js"
       - "tests/social-melding.js"
       - "tests/reisinfo-dm.js"
       - "tests/net-series.js"
@@ -87,6 +88,7 @@ on:
       - "hs_reisinformatie.html"
       - "hs-dotmatrix.js"
       - "hs_social.html"
+      - "hs-treinfoto.js"
       - "hs-meldkaart.js"
       - "hs-uitvalkaart.js"
       - "hs-impact.js"
@@ -339,6 +341,9 @@ jobs:
       - name: HS Social, uitval (treinen per lijn met de reden)
         if: ${{ !cancelled() }}
         run: node tests/social-uitval.js
+      - name: HS Social, materieel zonder WebGL (de 3D-foto zelf wordt alleen lokaal getest)
+        if: ${{ !cancelled() }}
+        run: node tests/social-materieel.js
       - name: HS Social, promotie (nieuwe functies, HS-net, acties)
         if: ${{ !cancelled() }}
         run: node tests/social-promo.js

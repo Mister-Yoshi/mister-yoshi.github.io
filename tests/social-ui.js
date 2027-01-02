@@ -12,7 +12,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
 const route = (ctx) => ctx.route(/^(?!http:\/\/127\.0\.0\.1)/, (r) => { const u = r.request().url();
   if (/workers\.dev/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/hsnet/.test(u) ? { ok: true, net: NET } : /hsstatus/.test(u) ? { ok: true, status: { type: "storing", at: "s25", mode: "ux", from: Date.now() - 36e5, nl: "Storing in Turnhout.", fr: "Dérangement." } } : { ok: true }) });
   return r.fulfill({ status: 200, contentType: "text/plain", body: "" }); });
-const init = () => { sessionStorage.setItem("hs_tok", "t"); if (!localStorage.getItem("hs_social1")) localStorage.setItem("hs_social1", JSON.stringify({ c: "stn", f: "pt", tl: "nl", o: {} })); };
+const init = () => { sessionStorage.setItem("hs_tok", "t"); if (!localStorage.getItem("hs_social1")) localStorage.setItem("hs_social1", JSON.stringify({ c: "stn", f: "pt", tl: "nl", o: { mat: { b: "tek" } } })); }; /* Materieel als tekening: de 3D-foto heeft een eigen test */
 (async () => {
   await new Promise((res) => srv.listen(0, res)); const base = "http://127.0.0.1:" + srv.address().port + "/";
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), errs = [];

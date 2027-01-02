@@ -104,7 +104,7 @@ h3{margin:0 0 10px;font-size:12.5px;color:var(--dm);font-weight:700;letter-spaci
 <nav class="mtab" id="mtab" aria-label="HS Social"><button type="button" data-m="cat"></button><button type="button" data-m="edit"></button><button type="button" data-m="share"></button></nav>
 <div class="rec" id="rec" hidden></div>
 <div class="lock" id="lock" hidden><span class="hsk" style="justify-content:center" aria-hidden="true"><i></i><i></i><i></i></span><h1>HS Social</h1><p id="lockp"></p><a class="btn" href="hs_diensten.html" id="lockb"></a></div>
-<script src="hs-de.js?v=20270101h"></script>
+<script src="hs-de.js?v=20270102e"></script>
 <script src="hs-net.js?v=20270101b"></script><script src="hs-impact.js?v=20261231a"></script><script src="hs-meldkaart.js?v=20261225a"></script><script src="hs-uitvalkaart.js?v=20270101b"></script>
 <script>
 /* HS Social: beeldstudio voor sociale media (HS-dienst, achter de personeelslogin van HS Diensten).
@@ -281,12 +281,41 @@ TPL.lin={opts:function(){var A=NET.ln.slice().sort(function(a,b){return catOrd(a
   var cw=wide?150*K:Math.min(220*K,(W-180*K)/3),ch=110*K,cx0=wide?70*K:W-70*K-3*cw-2*14*K,cy=wide?lim-ch-10*K:lim-ch;if(tall){cx0=70*K;cw=(W-140*K-28*K)/3}
   C.forEach(function(c,j){var x=cx0+j*(cw+14*K);if(wide){x=70*K;cy=430*K+j*(ch+14*K);cw=420*K}card(x,cy,cw,ch,20);font("800",c[0].length>6?30:40,1);X.fillStyle="#fff";X.fillText(fit(c[0],cw-40*K),x+22*K,cy+56*K);font("500",20);X.fillStyle="#9fb0d6";X.fillText(fit(c[1],cw-40*K),x+22*K,cy+88*K)})}};
 /* 5. materieel */
-TPL.mat={opts:function(){var T=HS.net.TYPES,R=HS.net.RTG||{};var o=sel("t",TX("Trein","Train"),Object.keys(T).map(function(k){return[k,T[k].n+(T[k].loc?" · "+TX("loc","loco"):"")]}),O("t","icng"));
+/* 3D-foto's voor Materieel (hs-treinfoto.js, pas geladen als het nodig is): de laatste 8 blijven in het geheugen */
+var M3D=["icng","icng8","tgvr","tgvd","nimbus","icmm","mr08","mr80","slt","sng","flirt","gtw26","gtw28","wink"],STRIP=false,FT={c:{},n:[],p:{},err:""};
+function ftKey(q){return[q.k,q.w,q.h,q.hoek,q.deur?1:0].join("|")}
+function ftMaak(q){var k=ftKey(q);if(FT.c[k])return Promise.resolve(FT.c[k]);if(FT.p[k])return FT.p[k];
+ return FT.p[k]=new Promise(function(r){setTimeout(r,60)}).then(function(){return import("./hs-treinfoto.js?v=20270102a")}).then(function(m){return m.maakFoto(q.k,q)}).then(function(f){delete FT.p[k];FT.c[k]=f;FT.n.push(k);if(FT.n.length>8)delete FT.c[FT.n.shift()];return f},function(e){delete FT.p[k];FT.err=String(e&&e.message||e);console.warn("3D-foto: "+FT.err);throw e})}
+function ftToon(){if(S.c!=="mat"||!READY)return;clearTimeout(ftToon.t);ftToon.t=setTimeout(function(){if(FT.err)drawOpts();draw()},30)}
+/* downloaden en delen pas als de foto van dit formaat er is */
+function ftSlot(){var w=S.c==="mat"&&TPL.mat.foto()&&(function(f){return!FT.c[ftKey(TPL.mat.vraag(f[0],f[1]))]})(FMT[S.f]);["dl","dla","shr"].forEach(function(i){if($(i).dataset.ft||w){$(i).disabled=!!w;if(w)$(i).dataset.ft=1;else delete $(i).dataset.ft}})}
+TPL.mat={k3:function(){var k=O("t","icng");return M3D.indexOf(k)>=0?k:""},
+ opts:function(){var T=HS.net.TYPES,R=HS.net.RTG||{};var o=sel("t",TX("Trein","Train"),Object.keys(T).map(function(k){return[k,T[k].n+(T[k].loc?" · "+TX("loc","loco"):"")]}),O("t","icng"));
+  if(!TPL.mat.k3())o+='<small class="h">'+esc(TX("Van deze trein is er nog geen 3D-model. Je krijgt de tekening.","Pas encore de modèle 3D pour ce train. Vous obtenez le dessin."))+'</small>';
   if(T[O("t","icng")]&&T[O("t","icng")].loc)o+=sel("r",TX("Rijtuigen","Voitures"),Object.keys(R).map(function(k){return[k,R[k].n]}),O("r","m7"))+inp("n",TX("Aantal rijtuigen","Nombre de voitures"),O("n","6"),"6","");
-  return o+inp("kk",TX("Kopje (NL)","Surtitre (NL)"),O("kk",""),"Ons materieel","nl")+inp("kkf",TX("Kopje (FR)","Surtitre (FR)"),O("kkf",""),"Notre matériel","fr")},
+  var ft=TPL.mat.foto();
+  if(TPL.mat.k3())o+=sel("b",TX("Beeld","Image"),[["foto",TX("3D-foto","Photo 3D")],["tek",TX("Tekening","Dessin")]],O("b","foto"))+(ft?sel("h",TX("Hoek","Angle"),[["voor",TX("Schuin van voren","De trois quarts")],["zij",TX("Van opzij","De côté")],["neus",TX("De neus","Le nez")]],O("h","voor"))+sel("dr",TX("Deuren","Portes"),[["0",TX("Dicht","Fermées")],["1",TX("Open","Ouvertes")]],O("dr","0")):FT.err?'<small class="h">'+esc(TX("Een 3D-foto maken lukt op dit apparaat niet. Je krijgt de tekening.","Impossible de créer une photo 3D sur cet appareil. Vous obtenez le dessin."))+'</small>':"");
+  return o+inp("kk",TX("Kopje (NL)","Surtitre (NL)"),O("kk",""),ft?TX("Leeg = geen kopje",""):"Ons materieel","nl")+inp("kkf",TX("Kopje (FR)","Surtitre (FR)"),O("kkf",""),ft?"Vide = sans surtitre":"Notre matériel","fr")},
+ /* 3D-foto (ontwerp B "Onderweg"), anders de tekening */
+ foto:function(){return!!TPL.mat.k3()&&O("b","foto")!=="tek"&&!FT.err},
+ vraag:function(w,h){return{k:TPL.mat.k3(),w:w,h:h,hoek:O("h","voor"),deur:O("dr","0")==="1"}},
+ klaar:function(fk){if(!TPL.mat.foto())return Promise.resolve();var f=FMT[fk];return ftMaak(TPL.mat.vraag(f[0],f[1])).catch(function(){})},
+ drawFoto:function(){var t=TPL.mat.ty(),tall=H>W*1.4,wide=W>H*1.4,m=70*K,q=TPL.mat.vraag(W,H),p=FT.c[ftKey(q)];
+  if(!p&&STRIP){q=TPL.mat.vraag(Math.round(W/4),Math.round(H/4));p=FT.c[ftKey(q)]}
+  if(p)X.drawImage(p.cv,0,0,W,H);else{var g0=X.createLinearGradient(0,0,0,H);g0.addColorStop(0,"#1b2f68");g0.addColorStop(.5,"#b9838c");g0.addColorStop(.62,"#eeb083");g0.addColorStop(1,"#0a1020");X.fillStyle=g0;X.fillRect(0,0,W,H);ftMaak(q).then(ftToon,ftToon)}
+  var g=X.createLinearGradient(0,H*.6,0,H*.9);g.addColorStop(0,"rgba(5,10,26,0)");g.addColorStop(1,"rgba(5,10,26,.9)");X.fillStyle=g;X.fillRect(0,H*.6,W,H*.4);
+  var kk=S.tl==="fr"?O("kkf",""):O("kk",""),y=(tall?290:wide?170:215)*K,nm=/^(.+?) \((.+)\)$/.exec(t.n)||[0,t.n,""];if(kk){kicker(kk,m,(tall?150:70)*K);if(!tall)y+=10*K}
+  X.save();X.shadowColor="rgba(10,20,60,.45)";X.shadowBlur=30*K;title(nm[1],m,y,wide?W*.6:W-2*m,tall?200:wide?160:190,1);if(nm[2].length>3){font("600",tall?46:38);X.fillStyle="#fff";X.fillText(fit(nm[2],wide?W*.6:W-2*m),m+4*K,y+(tall?78:64)*K)}X.restore();
+  if(!p){font("600",34);X.fillStyle="#fff";X.textAlign="center";X.fillText(prT(["De foto wordt gemaakt…","La photo se prépare…","Das Foto wird gemacht…"]),W/2,H*.55);X.textAlign="left"}
+  /* voet: merk links, gegevens erboven (breed beeld: naast elkaar) */
+  var fy=H-(tall?130:wide?64:70)*K;prMark(m,fy-24*K,48*K);font("800",40);X.fillStyle="#fff";X.fillText(prT(["HS","CFH","HE"]),m+86*K,fy+14*K);
+  var e=(t.e||[]).filter(function(x){return x!=="0"}),vo=e.length?e.join(" "+prT(["en","et","und"])+" ")+" kV":"Diesel",tgv=/^tgv|^nimbus/.test(q.k);
+  var D=[[t.v+" "+prT(["km/u","km/h","km/h"]),prT(["topsnelheid","vitesse maximale","Höchsttempo"])],p?[p.bak+" "+(tgv?prT(["rijtuigen","voitures","Wagen"]):prT(["bakken","caisses","Wagen"])),p.stoel?p.stoel+" "+prT(["zitplaatsen","places assises","Sitzplätze"]):""]:["",""],[vo,(t.e||[]).indexOf("0")>=0&&e.length?prT(["of op diesel","ou au diesel","oder mit Diesel"]):prT(["spanning","tension","Spannung"])]];
+  var x0=wide?m+270*K:m,cw=(W-m-x0)/3,dy=wide?fy-6*K:fy-118*K,px=tall?60:54;D.forEach(function(d){do{font("800",px);if(X.measureText(d[0]).width<=cw-26*K)break;px-=2}while(px>24)});
+  D.forEach(function(d,i){font("800",px);X.fillStyle="#fff";X.fillText(d[0],x0+i*cw,dy);font("500",tall?30:28);X.fillStyle="#c9d5ee";X.fillText(fit(d[1],cw-16*K),x0+i*cw,dy+40*K)})},
  ty:function(){var k=O("t","icng"),T=HS.net.TYPES[k]||HS.net.TYPES.icng;return T.loc?HS.net.tyOf({mt:k,rtt:O("r","m7"),rtn:+O("n","6")||6}):T},
  cap:function(){var t=TPL.mat.ty();return P(t.n+": "+t.v+" km/u","Le "+t.n+" : "+t.v+" km/h")+" 🚄 #HS"},
- draw:function(){var t=TPL.mat.ty(),tall=H>W*1.4,wide=W>H*1.4,lim=base(t.mk||"");kicker(P(O("kk","")||"Ons materieel",O("kkf","")||"Notre matériel"),70*K,110*K);var y=240*K;y+=title(t.n,70*K,y,W-420*K,tall?118:104,2);
+ draw:function(){if(TPL.mat.foto())return TPL.mat.drawFoto();var t=TPL.mat.ty(),tall=H>W*1.4,wide=W>H*1.4,lim=base(t.mk||"");kicker(P(O("kk","")||"Ons materieel",O("kkf","")||"Notre matériel"),70*K,110*K);var y=240*K;y+=title(t.n,70*K,y,W-420*K,tall?118:104,2);
   if(t.real){font("500",28);X.fillStyle="#c3d0ee";y+=10*K+lines(t.real,70*K,y+10*K,W-160*K,36*K,2)}
   /* tekening */
   var ty=Math.max(y+60*K,tall?720*K:wide?420*K:440*K),th=200*K,cars=t.loc?(t.rt||6):(t.rt||4),avail=W-120*K,locW=t.loc?210*K:0,cw=Math.min(180*K,(avail-locW)/cars-6*K),x=60*K;
@@ -562,17 +591,17 @@ function uiText(){$("sub").textContent=TX("beeldstudio voor sociale media","stud
  $("lockp").textContent=TX("HS Social is een dienst voor HS-personeel. Ontgrendel eerst HS Diensten.","CFH Social est réservé au personnel CFH. Déverrouillez d’abord les services CFH.");$("lockb").textContent=TX("Naar HS Diensten","Vers les services CFH")}
 var CAPED=false;
 /* één formaat tekenen op een eigen canvas (voor de strip en "alle formaten") */
-function drawInto(c,fk){var sv=[X,W,H,K],f=FMT[fk];W=f[0];H=f[1];K=Math.min(W,H)/1080;c.width=W;c.height=H;X=c.getContext("2d");X.setTransform(1,0,0,1,0,0);X.clearRect(0,0,W,H);
- try{TPL[S.c].draw()}catch(e){console.error(e)}X=sv[0];W=sv[1];H=sv[2];K=sv[3];return c}
+function drawInto(c,fk,klein){var sv=[X,W,H,K],f=FMT[fk];W=f[0];H=f[1];K=Math.min(W,H)/1080;c.width=W;c.height=H;X=c.getContext("2d");X.setTransform(1,0,0,1,0,0);X.clearRect(0,0,W,H);
+ STRIP=!!klein;try{TPL[S.c].draw()}catch(e){console.error(e)}STRIP=false;X=sv[0];W=sv[1];H=sv[2];K=sv[3];return c}
 function draw(){var f=FMT[S.f];W=f[0];H=f[1];K=Math.min(W,H)/1080;cv.width=W;cv.height=H;X.setTransform(1,0,0,1,0,0);X.clearRect(0,0,W,H);
  try{TPL[S.c].draw()}catch(e){console.error(e);X.fillStyle="#ff8a80";font("600",30);X.fillText(TX("Dit plaatje lukte niet: ","Échec : ")+e.message,70,H/2)}
- if(!CAPED){var cp=TPL[S.c].cap();$("cap").value=S.tl==="de"&&!TPL[S.c].eigenDe&&window.HSDE&&HS.de?HS.de(cp):cp}drawTags();stripLater();remember()}
+ if(!CAPED){var cp=TPL[S.c].cap();$("cap").value=S.tl==="de"&&!TPL[S.c].eigenDe&&window.HSDE&&HS.de?HS.de(cp):cp}drawTags();stripLater();remember();ftSlot()}
 /* formaten-strip: de andere formaten klein, even na de laatste wijziging */
 var STT0=0,OFF=document.createElement("canvas");
 function stripLater(){clearTimeout(STT0);STT0=setTimeout(drawStrip,350)}
 function drawStrip(){var el=$("strip");if(!el||!READY)return;if(getComputedStyle(el).display==="none")return;
  el.innerHTML=Object.keys(FMT).map(function(k){var f=FMT[k];return '<button type="button" data-sf="'+k+'" class="'+(S.f===k?"on":"")+'" aria-pressed="'+(S.f===k)+'" aria-label="'+esc(TX(f[2],f[3]||f[2]))+'"><canvas width="'+Math.round(68*f[0]/f[1]*2)+'" height="136"></canvas>'+esc(f[2].replace(/^(Post|Story|Breed|Large) /,""))+'</button>'}).join("");
- Object.keys(FMT).forEach(function(k){var t=el.querySelector('[data-sf="'+k+'"] canvas');if(k===S.f){t.getContext("2d").drawImage(cv,0,0,t.width,t.height);return}drawInto(OFF,k);t.getContext("2d").drawImage(OFF,0,0,t.width,t.height)})}
+ Object.keys(FMT).forEach(function(k){var t=el.querySelector('[data-sf="'+k+'"] canvas');if(k===S.f){t.getContext("2d").drawImage(cv,0,0,t.width,t.height);return}drawInto(OFF,k,1);t.getContext("2d").drawImage(OFF,0,0,t.width,t.height)})}
 /* hashtags: tik om toe te voegen of weg te halen */
 function tagSet(){return S.tl==="fr"?["#CFH","#Hoggynésie","#train","#voyage"]:S.tl==="de"?["#HE","#Hoggynesien","#Bahn","#Reisen"]:["#HS","#Hoggynesië","#trein","#reizen"]}
 function drawTags(){var c=$("cap").value;$("tags").innerHTML=tagSet().map(function(t){var on=new RegExp("(^|\\s)"+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?=\\s|$)").test(c);return '<button type="button" data-tag="'+esc(t)+'" class="'+(on?"on":"")+'" aria-pressed="'+on+'">'+esc(t)+'</button>'}).join("")}
@@ -611,7 +640,7 @@ function fname(fk){return "hs-social-"+S.c+"-"+fk+(TPL[S.c].sfx?TPL[S.c].sfx(fk)
 function saveBlob(bl,nm){var a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=nm;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
 function blobOf(c){return new Promise(function(res){c.toBlob(function(b){res(b)},"image/png")})}
 $("dl").onclick=function(){var b=this,nm=fname(S.f);b.disabled=true;blobOf(cv).then(function(bl){b.disabled=false;if(!bl){$("msg").textContent=TX("Opslaan lukte niet.","Échec de l’enregistrement.");return}saveBlob(bl,nm);recAdd();$("msg").textContent="✓ "+nm})};
-$("dla").onclick=function(){var b=this;b.disabled=true;var ks=Object.keys(FMT),i=0,done=[];(function nx(){if(i>=ks.length){b.disabled=false;recAdd();$("msg").textContent="✓ "+done.length+" "+TX("plaatjes opgeslagen","images enregistrées");return}var k=ks[i++],c=drawInto(document.createElement("canvas"),k);blobOf(c).then(function(bl){if(bl){saveBlob(bl,fname(k));done.push(k)}setTimeout(nx,350)})})()};
+$("dla").onclick=function(){var b=this;b.disabled=true;var ks=Object.keys(FMT),i=0,done=[];(function nx(){if(i>=ks.length){b.disabled=false;recAdd();$("msg").textContent="✓ "+done.length+" "+TX("plaatjes opgeslagen","images enregistrées");return}var k=ks[i++];(TPL[S.c].klaar?TPL[S.c].klaar(k):Promise.resolve()).then(function(){return blobOf(drawInto(document.createElement("canvas"),k))}).then(function(bl){if(bl){saveBlob(bl,fname(k));done.push(k)}setTimeout(nx,350)})})()};
 /* delen via het telefoonmenu (Instagram, WhatsApp…); het bijschrift gaat ook naar het klembord, Instagram neemt de tekst niet over */
 if(navigator.share&&navigator.canShare){$("shr").hidden=false}
 $("shr").onclick=function(){var b=this,t=$("cap").value;b.disabled=true;try{navigator.clipboard&&navigator.clipboard.writeText(t).catch(function(){})}catch(e){}

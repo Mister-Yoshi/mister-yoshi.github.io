@@ -606,6 +606,7 @@ Onderwerpen: Storingen en reisinformatie (zie hieronder), Nieuw op het net, Prom
 - **Rechts** drie stappen: 1 Inhoud (keuzes en de taal op het plaatje), 2 Teksten (alle invulvelden; "automatisch" = leeg laten geeft de tekst uit HS-net), 3 Delen (bijschrift met hashtags om aan/uit te tikken, ⬇ PNG, ⬇ Alle formaten, ↗ Delen via het deelmenu van de telefoon, bijschrift kopiëren). Het sjabloon bepaalt de velden; de pagina zet keuzes bij stap 1 en tekstvelden bij stap 2.
 - Bovenaan ↶/↷ (ongedaan maken en opnieuw, ook Ctrl+Z) en **Recent**: de laatste 8 plaatjes die je downloadde of deelde, met een klein voorbeeld (alleen op dit apparaat); tik om terug te zetten.
 - **Telefoon**: onderaan drie tabbladen (Onderwerp, Bewerken, Delen). Delen kopieert ook het bijschrift, want Instagram neemt de tekst uit het deelmenu niet over.
+- **Materieel met 3D-foto** (`hs-treinfoto.js`): de gekozen trein uit HS Materieel op dubbelspoor in de avondzon. Kies de hoek (schuin van voren, van opzij, de neus) en of de deuren open staan; *Beeld → Tekening* geeft de oude tekening. Werkt voor alle 14 treinen met een 3D-model en in alle formaten. De foto wordt op het apparaat zelf gemaakt (een paar seconden). Locs met rijtuigen en apparaten zonder WebGL krijgen de tekening. Test: `FOTO=1 node tests/social-materieel.js`.
 - Test: `tests/social-ui.js`.
 
 ### Promotie (ontwerp B, kaart met beeld)
