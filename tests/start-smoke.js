@@ -215,8 +215,8 @@ const server = http.createServer((req, res) => {
     const { pg, errs, ctx } = await page({ page: "hs_diensten.html", hash: "" });
     await check("Diensten: inlogscherm zichtbaar, dashboard verborgen", async () => ok(await pg.isVisible("#lk") && !(await pg.isVisible("#dash")), "inlogscherm niet zichtbaar"));
     await check("Diensten: verkeerde pincode geeft een melding", async () => {
-      await pg.fill("#lkn", "HS-7"); await pg.fill("#lkc", "111111"); await pg.press("#lkc", "Enter"); await pg.waitForTimeout(800);
-      ok(/Onjuist personeelsnummer of pincode/.test(await pg.textContent("#lke")), "geen foutmelding: " + (await pg.textContent("#lke")));
+      await pg.fill("#lkn", "HS-7"); await pg.press("#lkn", "Enter"); await pg.fill("#lkc", "111111"); await pg.waitForTimeout(900);
+      ok(/Nummer of pincode klopt niet/.test(await pg.textContent("#lke")), "geen foutmelding: " + (await pg.textContent("#lke")));
     });
     await check("Diensten: foute code geeft een melding", async () => {
       await pg.click("#lkm"); await pg.focus("#lkc"); await pg.keyboard.type("99"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(800);
@@ -260,7 +260,7 @@ const server = http.createServer((req, res) => {
   {
     const { pg, errs, ctx } = await page({ page: "hs_diensten.html", hash: "" });
     await check("Diensten: inloggen met personeelsnummer + pincode → personeel ziet geen beheer", async () => {
-      await pg.fill("#lkn", "HS-7"); await pg.fill("#lkc", "246810"); await pg.press("#lkc", "Enter"); await pg.waitForTimeout(2600);
+      await pg.fill("#lkn", "HS-7"); await pg.press("#lkn", "Enter"); await pg.fill("#lkc", "246810"); await pg.waitForTimeout(2600);
       ok(await pg.isVisible("#dash"), "dashboard niet zichtbaar");
       ok(await pg.evaluate(() => document.body.classList.contains("pers")), "body.pers ontbreekt");
       ok(!(await pg.isVisible('#g-diensten [data-act="ps"]')), "HS-personeel-tegel zichtbaar voor personeel");

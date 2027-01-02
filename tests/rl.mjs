@@ -19,10 +19,12 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
 const tel = (R, f) => R.filter(f).length;
 
 // 1. pincode: twintig foute pogingen tegelijk op één account → hooguit vijf worden echt gecontroleerd
-let R = await Promise.all(Array.from({ length: 20 }, (_, i) => call("unlock=1", { pid: "HS-999", pin: "000000" }, "10.0.0." + i)));
+let R = await Promise.all(Array.from({ length: 20 }, (_, i) => call("unlock=1", { pid: "HS-999", pin: "000000" }, "10.0.0.1")));
 // de vijfde foute pincode zegt zelf al "wacht 15 minuten" (zoals altijd): 4 × 401 + 16 × 429
 ok(tel(R, (r) => r._s === 401) === 4 && tel(R, (r) => r._s === 429 && r.error === "wait") === 16, "pincode: 20 tegelijk → 5 gecontroleerd, de rest moet wachten (" + (tel(R, (r) => r._s === 401) + 1) + " gecontroleerd)");
 ok(R.filter((r) => r._s === 429).every((r) => r.wait > 800 && r.wait <= 900), "pincode: wachttijd is (bijna) 15 minuten");
+const R9 = await Promise.all(Array.from({ length: 45 }, (_, i) => call("unlock=1", { pid: "HS-997", pin: "000000" }, "10.9.0." + i)));
+ok(tel(R9, (r) => r._s === 401) === 30 && R9.filter((r) => r._s === 429).every((r) => r.soort === "account"), "pincode: 45 tegelijk vanaf 45 adressen → 30 gecontroleerd");
 R = await Promise.all(Array.from({ length: 3 }, () => call("unlock=1", { pid: "HS-998", pin: "000000" })));
 ok(R.every((r) => r._s === 401) && R.map((r) => r.left).sort().join() === "2,3,4", "ander account telt apart, 'nog x pogingen' klopt");
 

@@ -162,22 +162,26 @@ async function handle(req, env, ctx) {
         const r = await staffSes(env, t); return out(r ? { ok: true, perm: await perms(env, r), exp: r.exp, dur: r.dur, id: r.id, role: r.role, pid: r.pid, nm: await persNm(env, r.pid) } : { ok: false });
       }
       if (req.method !== "POST") return out({ ok: false }, 405);
-      // slot voor iedereen: te veel foute codes in korte tijd (ook vanaf verschillende adressen); passkeys werken dan nog wel
-      const LK = await kern(env, { op: "lkGet" });
-      if (LK.until > Date.now()) return out({ ok: false, error: "slot", wait: Math.ceil((LK.until - Date.now()) / 1000) }, 429);
-      // te veel foute pogingen vanaf hetzelfde adres: even wachten (5 fout = 1 min, daarna telkens langer, max. 15 min)
-      const ip = req.headers.get("CF-Connecting-IP") || "?";
+      // eigen login: personeelsnummer + pincode (6 cijfers), met eigen tellers; staat los van het slot op de hoofdcode
       const raw = (await req.text()).trim(); let given = raw, dur = "d";
       let J = null; try { const j = JSON.parse(raw); if (j && typeof j === "object") { J = j; given = String(j.code || ""); dur = j.dur === "m" ? "m" : "d"; } } catch (e) { /* alleen de code */ }
-      // eigen login: personeelsnummer + pincode (6 cijfers); slot per account (5 fout → 15 minuten)
-      if (J && J.pid) return pinLogin(env, req, J, dur, out);
+      if (J && J.pid) return pinLogin(env, ctx, req, J, dur, out);
+      // slot op de hoofdcode: te veel foute codes in korte tijd (ook vanaf verschillende adressen); een apparaat waarop hij eerder werkte mag nog wel
+      const LK = await kern(env, { op: "lkGet" });
+      if (LK.until > Date.now() && !(await devKnown(env, "*", J && J.dev))) return out({ ok: false, error: "slot", wait: Math.ceil((LK.until - Date.now()) / 1000) }, 429);
+      // te veel foute pogingen vanaf hetzelfde adres: even wachten (5 fout = 1 min, daarna telkens langer, max. 15 min)
+      const ip = req.headers.get("CF-Connecting-IP") || "?";
       // de poging telt al vóór de controle (HsKern, één stap): twintig pogingen tegelijk zijn twintig pogingen
       const fk = "lkfail:" + (await rlIp(req)), f = await rlTake(env, fk, { max: 5, ttl: 36e5, w: 6e4, wx: 15 * 6e4 });
       if (!f.go) return out({ ok: false, error: "wait", wait: Math.ceil(f.wait / 1000) }, 429);
       if (given.length === String(code).length && await sesEq(given, String(code))) {
         await kern(env, { op: "rlDel", k: fk });
         const s = await kern(env, { op: "sesNew", via: "code", dur, ua: sesUA(req), role: "adm" });
-        return out({ ok: true, token: s.token, exp: s.exp, dur, id: s.id, role: "adm", pid: "" });
+        const D = await devKeep(env, "*", J && J.dev, sesUA(req));
+        await audit(env, { pid: "", a: "auth.login", via: "code" });
+        achter(ctx, dcDM(env, { embeds: [{ author: { name: "HS Systeem · Beveiliging" }, title: "Ingelogd met de hoofdcode", color: D.nieuw ? 0xff4136 : 0x4d7cff,
+          description: sesUA(req) + (D.nieuw ? ", een **nieuw apparaat**" : "") + ".\nWas jij dit niet? Stop alle sessies in HS-Diensten → Instellingen en kies een nieuwe hoofdcode in Cloudflare.", timestamp: new Date().toISOString() }] }));
+        return out({ ok: true, token: s.token, exp: s.exp, dur, id: s.id, role: "adm", pid: "", dev: D.dev, nieuw: D.nieuw });
       }
       await new Promise((r) => setTimeout(r, 1200)); // remt het raden van codes af
       const g = await kern(env, { op: "lkFail", ip: await sesHash(ip) });
@@ -257,20 +261,38 @@ async function handle(req, env, ctx) {
         const k = "hsinv:" + (await sesHash(c)), v = JSON.parse((await KV.get(k)) || "null");
         if (!v || v.exp < Date.now()) return out({ ok: false, error: "inv" }, 404);
         if (!okPin(b.pin)) return out({ ok: false, error: "pin" }, 400);
+        if (pinZwak(b.pin)) return out({ ok: false, error: "zwak" }, 400);
         const P = (await kern(env, { op: "get", k: "hspers" })).v || {}; if (!P[v.pid]) return out({ ok: false, error: "inv" }, 404);
-        const A = await AU(), cur = A[v.pid] || {}, rec = Object.assign({}, cur, await pinRec(b.pin), { off: false, inv: 0 });
+        const A = await AU(), cur = A[v.pid] || {}, rec = Object.assign({}, cur, await pinRec(b.pin), { off: false, inv: 0, vg: 0 });
+        await kern(env, { op: "sesDelPid", pid: v.pid }); await kern(env, { op: "mset", k: "hsdev", key: v.pid, val: null }); // nieuwe pincode: oude sessies en bekende apparaten weg
         await kern(env, { op: "mset", k: "hsauth", key: v.pid, val: rec }); await KV.delete(k);
         const dur = b.dur === "m" ? "m" : "d", sn = await kern(env, { op: "sesNew", via: "pin", dur, ua: sesUA(req), pid: v.pid, role: rec.adm ? "adm" : "pers" });
-        await audit(env, { pid: v.pid, a: "auth.redeem" });
-        return out({ ok: true, token: sn.token, exp: sn.exp, id: sn.id, dur, role: rec.adm ? "adm" : "pers", pid: v.pid, nm: P[v.pid].nm });
+        const D = await devKeep(env, v.pid, b.dev, sesUA(req)); await audit(env, { pid: v.pid, a: "auth.redeem" });
+        return out({ ok: true, dev: D.dev, token: sn.token, exp: sn.exp, id: sn.id, dur, role: rec.adm ? "adm" : "pers", pid: v.pid, nm: P[v.pid].nm });
+      }
+      // pincode vergeten (zonder login): de beheerder krijgt een bericht. Het antwoord is altijd hetzelfde, zodat je niet kunt zien welke nummers bestaan.
+      if (b.op === "vergeten") {
+        const pid = okPid(b.pid); if (!pid) return out({ ok: false, error: "pid" }, 400);
+        const rl = await rlTake(env, "pinvg:" + (await rlIp(req)), { max: 3, ttl: 36e5 }); if (!rl.go) return out({ ok: false, error: "veel" }, 429);
+        achter(ctx, (async () => {
+          const r = (await AU())[pid], P = (await kern(env, { op: "get", k: "hspers" })).v || {}; if (!r || r.off || !P[pid]) return;
+          if (!(await rlTake(env, "pinvgp:" + pid, { max: 1, ttl: 12 * 36e5 })).go) return;
+          await kern(env, { op: "mset", k: "hsauth", key: pid, val: Object.assign({}, r, { vg: Date.now() }) });
+          await dcDM(env, { embeds: [{ author: { name: "HS Systeem · Personeel" }, title: "Pincode vergeten: " + P[pid].nm, color: 0xffc917, description: pid + " vraagt een nieuwe pincode. Controleer bij de collega zelf of de aanvraag klopt en maak dan een nieuwe uitnodiging.",
+            url: "https://mister-yoshi.github.io/hs_diensten.html#personeel", timestamp: new Date().toISOString() }] });
+        })());
+        return out({ ok: true });
       }
       const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
       if (b.op === "mypin") {
         if (!me.pid) return out({ ok: false, error: "rol" }, 403);
         const A = await AU(), r = A[me.pid]; if (!r || !okPin(b.pin)) return out({ ok: false, error: "pin" }, 400);
+        if (pinZwak(b.pin)) return out({ ok: false, error: "zwak" }, 400);
+        const mk = "mypin:" + me.pid, mf = await rlTake(env, mk, { max: 5, ttl: 15 * 6e4, w: 15 * 6e4 }); if (!mf.go) return out({ ok: false, error: "wait", wait: Math.ceil(mf.wait / 1000) }, 429);
         if (!(await pinOk(String(b.old || ""), r))) return out({ ok: false, error: "oud" }, 401);
-        await kern(env, { op: "mset", k: "hsauth", key: me.pid, val: Object.assign({}, r, await pinRec(b.pin)) });
-        return out({ ok: true });
+        await kern(env, { op: "mset", k: "hsauth", key: me.pid, val: Object.assign({}, r, await pinRec(b.pin), { vg: 0 }) }); await kern(env, { op: "rlDel", k: mk });
+        const weg = await kern(env, { op: "sesDelPid", pid: me.pid, keep: me.id }); // alle andere apparaten uitloggen
+        return out({ ok: true, n: weg.n });
       }
       if (me.role === "pers") return out({ ok: false, error: "rol" }, 403);
       if (b.op === "log") return out({ ok: true, list: ((await kern(env, { op: "get", k: "audit" })).v || []).slice(-300).reverse(), names: await persNames(env) });
@@ -282,10 +304,11 @@ async function handle(req, env, ctx) {
       if (b.op === "inv") {
         const code = b64u(crypto.getRandomValues(new Uint8Array(24))).replace(/[^A-Za-z0-9]/g, "").slice(0, 24).padEnd(24, "x"), exp = Date.now() + 48 * 36e5;
         await KV.put("hsinv:" + (await sesHash(code)), JSON.stringify({ pid, exp }), { expirationTtl: 48 * 3600 });
-        await kern(env, { op: "mset", k: "hsauth", key: pid, val: Object.assign({}, cur, { inv: exp }) });
+        await kern(env, { op: "mset", k: "hsauth", key: pid, val: Object.assign({}, cur, { inv: exp, vg: 0 }) });
         return out({ ok: true, code, exp, auth: authPub(Object.assign({}, cur, { inv: exp })) });
       }
-      if (b.op === "setpin") { if (!okPin(b.pin)) return out({ ok: false, error: "pin" }, 400); return save(Object.assign({}, cur, await pinRec(b.pin), { off: false })); }
+      if (b.op === "setpin") { if (!okPin(b.pin)) return out({ ok: false, error: "pin" }, 400); if (pinZwak(b.pin)) return out({ ok: false, error: "zwak" }, 400);
+        await kern(env, { op: "sesDelPid", pid, keep: me.pid === pid ? me.id : "" }); await kern(env, { op: "mset", k: "hsdev", key: pid, val: null }); return save(Object.assign({}, cur, await pinRec(b.pin), { off: false, vg: 0 })); }
       if (b.op === "off") { await kern(env, { op: "sesDelPid", pid }); return save(Object.assign({}, cur, { off: true })); }
       if (b.op === "on") return save(Object.assign({}, cur, { off: false }));
       if (b.op === "adm") { const v = Object.assign({}, cur, { adm: !!b.adm }); await kern(env, { op: "sesDelPid", pid }); return save(v); }
@@ -443,7 +466,7 @@ async function handle(req, env, ctx) {
       const code = env.DIENSTEN_CODE;
       if (!code) return out({ ok: false, error: "nocode" }, 500);
       if (!env.HS_KV) return out({ ok: false, error: "nokv" }, 500);
-      return passkey(q.get("pk"), req, env, code, okOrigin, out);
+      return passkey(q.get("pk"), req, env, code, okOrigin, out, ctx);
     }
 
     // Mijn HS: pushmeldingen voor UvB's, meldingen en kaartjes aan- of afmelden (?hsdevp)
@@ -1432,26 +1455,55 @@ async function pinHash(pin, salt) { const k = await crypto.subtle.importKey("raw
   return b64u(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: ub64u(salt), iterations: 100000, hash: "SHA-256" }, k, 256)); }
 async function pinRec(pin) { const s = b64u(crypto.getRandomValues(new Uint8Array(16))); return { h: await pinHash(pin, s), s, t: Date.now() }; }
 async function pinOk(pin, r) { if (!r || !r.h || !r.s || !/^\d{6}$/.test(pin)) return false; const h = await pinHash(pin, r.s); let d = h.length ^ r.h.length; for (let i = 0; i < h.length; i++) d |= h.charCodeAt(i) ^ (r.h.charCodeAt(i) || 0); return d === 0; }
-function authPub(r) { r = r || {}; return { st: r.off ? "uit" : r.h ? "actief" : r.inv > Date.now() ? "uitgenodigd" : "geen", adm: !!r.adm, inv: r.inv > Date.now() ? r.inv : 0, last: r.last || 0 }; }
+function authPub(r) { r = r || {}; return { st: r.off ? "uit" : r.h ? "actief" : r.inv > Date.now() ? "uitgenodigd" : "geen", adm: !!r.adm, inv: r.inv > Date.now() ? r.inv : 0, last: r.last || 0, vg: r.vg || 0 }; }
 async function persNames(env) { const P = (await kern(env, { op: "get", k: "hspers" })).v || {}, o = {}; for (const k in P) o[k] = P[k].nm; return o; }
 async function persNm(env, pid) { return pid ? (await persNames(env))[pid] || "" : ""; }
 async function audit(env, e) { try { await kern(env, { op: "push", k: "audit", max: 400, item: Object.assign({ t: Date.now() }, e) }); } catch (x) { /* logboek is bijzaak */ } }
-async function pinLogin(env, req, J, dur, out) {
-  const pid = String(J.pid || "").trim().toUpperCase(), pin = String(J.pin || "");
+/* makkelijk te raden: 111111, 123456, 987654, 121212, 123123, 112233 */
+function pinZwak(p) { p = String(p); return /^(\d)\1{5}$/.test(p) || "01234567890".includes(p) || "09876543210".includes(p) || /^(\d\d)\1\1$/.test(p) || /^(\d{3})\1$/.test(p) || (/^(\d)\1(\d)\2(\d)\3$/.test(p) && Math.abs(p[0] - p[2]) === 1 && p[2] - p[0] === p[4] - p[2]); }
+/* werk dat na het antwoord mag (meldingen) */
+function achter(ctx, p) { const q = Promise.resolve(p).catch(() => {}); if (ctx && ctx.waitUntil) ctx.waitUntil(q); return q; }
+/* Bekende apparaten in HsKern "hsdev" = { <pid of "*" voor de beheerder>: [{ h, t, l, ua }] }. Na een goede login krijgt het apparaat een eigen willekeurig kenmerk
+   (localStorage hs_dev, via hs.js mee bij elke login); hier staat alleen de hash. Het kenmerk geeft geen toegang, het maakt alleen het apparaat herkenbaar. */
+async function devKnown(env, key, dev) { if (!/^[A-Za-z0-9_-]{32,64}$/.test(String(dev || ""))) return ""; const h = (await sesHash(String(dev))).slice(0, 24), L = ((await kern(env, { op: "get", k: "hsdev" })).v || {})[key] || []; return L.some((x) => x.h === h) ? h : ""; }
+async function devKeep(env, key, dev, ua) {
+  const now = Date.now(), ok = /^[A-Za-z0-9_-]{32,64}$/.test(String(dev || "")), tok = ok ? String(dev) : b64u(crypto.getRandomValues(new Uint8Array(32))), h = (await sesHash(tok)).slice(0, 24);
+  const L = ((await kern(env, { op: "get", k: "hsdev" })).v || {})[key] || [], x = L.find((y) => y.h === h);
+  if (x && now - x.l < 36e5) return { dev: tok, nieuw: false };
+  await kern(env, { op: "mset", k: "hsdev", key, val: [{ h, t: x ? x.t : now, l: now, ua }].concat(L.filter((y) => y.h !== h)).slice(0, 12) });
+  return { dev: tok, nieuw: !x && L.length > 0 }; // het allereerste apparaat is geen nieuws
+}
+/* inlog op een nieuw apparaat: HS-melding naar de collega zelf; bij beheerrechten ook een Discord-bericht */
+async function loginNieuw(env, pid, nm, role, ua) {
+  const S = pid ? ((await kern(env, { op: "get", k: "rspush" })).v || {})[pid] || [] : [];
+  if (S.length && env.HS_KV) { const key = await vapidKeys(env.HS_KV), T = { nl: ["HS · Ingelogd op een nieuw apparaat", ua + ". Was jij dit niet? Tik en log dat apparaat uit."], fr: ["CFH · Connexion sur un nouvel appareil", ua.replace(" op ", " sur ") + ". Ce n’était pas toi ? Touche ici et déconnecte cet appareil."], de: ["HE · Anmeldung auf einem neuen Gerät", ua.replace(" op ", " auf ") + ". Warst du das nicht? Tippe hier und melde das Gerät ab."] };
+    await Promise.all(S.map((s) => pushOne(key, s, JSON.stringify({ title: (T[s.lang] || T.nl)[0], body: (T[s.lang] || T.nl)[1], tag: "hs-login", url: "hs_diensten.html#sessies" })).catch(() => 0))); }
+  if (role === "adm") await dcDM(env, { embeds: [{ author: { name: "HS Systeem · Beveiliging" }, title: "Nieuw apparaat bij beheer", color: 0xff4136, description: (pid ? nm + " (" + pid + ")" : "Beheer, met een passkey") + " logde in op " + ua + ".\nKlopt dit niet? Stop de sessie in HS-Diensten → Instellingen.", timestamp: new Date().toISOString() }] });
+}
+/* Personeelsnummer + pincode. Tellers, allemaal vóór de controle:
+   - per adres 20 foute pogingen per 15 min, over alle nummers samen (één pincode bij veel nummers proberen)
+   - per account vanaf onbekende apparaten 30 per uur; een bekend apparaat merkt daar niets van
+   - per account én apparaat (of adres) 5 per 15 min: wie jouw nummer kent, kan jou dus niet buitensluiten */
+async function pinLogin(env, ctx, req, J, dur, out) {
+  const pid = String(J.pid || "").trim().toUpperCase(), pin = String(J.pin || ""), Q = 15 * 6e4;
   if (!/^[A-Z0-9-]{1,12}$/.test(pid)) return out({ ok: false, error: "pid" }, 400);
-  // 5 pogingen per 15 minuten per account, geteld vóór de controle (HsKern, één stap)
-  const fk = "pinfail:" + pid, f = await rlTake(env, fk, { max: 5, ttl: 15 * 6e4, w: 15 * 6e4 });
-  if (!f.go) return out({ ok: false, error: "wait", wait: Math.ceil(f.wait / 1000) }, 429);
+  const ip = await rlIp(req), dh = await devKnown(env, pid, J.dev), kI = "pinip:" + ip, kA = "pinacc:" + pid, kD = "pinfail:" + pid + ":" + (dh ? "d" + dh : ip);
+  const wacht = (f, soort) => out({ ok: false, error: "wait", soort, wait: Math.ceil(f.wait / 1000) }, 429);
+  const fI = await rlTake(env, kI, { max: 20, ttl: Q, w: Q }); if (!fI.go) return wacht(fI, "adres");
+  const f = await rlTake(env, kD, { max: 5, ttl: Q, w: Q }); if (!f.go) return wacht(f, "apparaat");
+  if (!dh) { const fA = await rlTake(env, kA, { max: 30, ttl: 36e5, w: 36e5 }); if (!fA.go) return wacht(fA, "account");
+    if (fA.n === 30) achter(ctx, dcDM(env, { embeds: [{ author: { name: "HS Systeem · Beveiliging" }, title: "Veel foute pincodes bij " + pid, color: 0xff4136, description: "30 pogingen in een uur vanaf onbekende apparaten. Die moeten nu een uur wachten; apparaten waarop de collega eerder inlogde en passkeys werken gewoon.", timestamp: new Date().toISOString() }] })); }
   const A = (await kern(env, { op: "get", k: "hsauth" })).v || {}, r = A[pid], P = (await kern(env, { op: "get", k: "hspers" })).v || {};
-  if (r && !r.off && P[pid] && (await pinOk(pin, r))) {
-    await kern(env, { op: "rlDel", k: fk });
-    const role = r.adm ? "adm" : "pers", s = await kern(env, { op: "sesNew", via: "pin", dur, ua: sesUA(req), pid, role });
-    await kern(env, { op: "mset", k: "hsauth", key: pid, val: Object.assign({}, r, { last: Date.now() }) });
-    await audit(env, { pid, a: "auth.login", via: "pin" });
-    return out({ ok: true, token: s.token, exp: s.exp, id: s.id, dur, role, pid, nm: P[pid].nm });
+  const goed = r && r.h ? await pinOk(pin, r) : (await pinHash(pin, "AAAAAAAAAAAAAAAAAAAAAA"), false); // onbekend nummer kost evenveel tijd
+  if (goed && !r.off && P[pid]) {
+    await kern(env, { op: "rlDel", k: kD }); await kern(env, { op: "rlBack", k: kI, ttl: Q }); if (!dh) await kern(env, { op: "rlBack", k: kA });
+    const role = r.adm ? "adm" : "pers", ua = sesUA(req), s = await kern(env, { op: "sesNew", via: "pin", dur, ua, pid, role }), D = await devKeep(env, pid, J.dev, ua);
+    await kern(env, { op: "mset", k: "hsauth", key: pid, val: Object.assign({}, r, { last: Date.now(), vg: 0 }) });
+    await audit(env, { pid, a: "auth.login", via: "pin" }); if (D.nieuw) achter(ctx, loginNieuw(env, pid, P[pid].nm, role, ua));
+    return out({ ok: true, token: s.token, exp: s.exp, id: s.id, dur, role, pid, nm: P[pid].nm, dev: D.dev, nieuw: D.nieuw });
   }
   await new Promise((x) => setTimeout(x, 1000));
-  if (f.n >= 5) return out({ ok: false, error: "wait", wait: 900 }, 429);
+  if (f.n >= 5) return out({ ok: false, error: "wait", soort: "apparaat", wait: 900 }, 429);
   return out({ ok: false, left: 5 - f.n }, 401);
 }
 /* logboek: na elke geslaagde POST van een ingelogde collega één regel (route + op), behalve inloggen en alleen lezen */
@@ -1492,7 +1544,7 @@ function derToRaw(d) {
   const fix = (x) => { while (x.length > 32 && x[0] === 0) x = x.slice(1); const o = new Uint8Array(32); o.set(x, 32 - x.length); return o; };
   const o = new Uint8Array(64); o.set(fix(r), 0); o.set(fix(s), 32); return o;
 }
-async function passkey(act, req, env, code, origin, out) {
+async function passkey(act, req, env, code, origin, out, ctx) {
   const KV = env.HS_KV, rpId = new URL(origin).hostname;
   const nope = (e, s = 400) => out({ ok: false, error: e }, s);
 
@@ -1560,8 +1612,9 @@ async function passkey(act, req, env, code, origin, out) {
     if (!r || r.off || !P[rec.pid]) return nope("off", 401); role = r.adm ? "adm" : "pers"; nm = P[rec.pid].nm;
     await kern(env, { op: "mset", k: "hsauth", key: rec.pid, val: Object.assign({}, r, { last: Date.now() }) }); }
   const dur = b.dur === "m" ? "m" : "d", sn = await kern(env, { op: "sesNew", via: "passkey", dur, ua: sesUA(req), pid: rec.pid || "", role });
+  const D = await devKeep(env, rec.pid || "*", b.dev, sesUA(req)); if (D.nieuw) achter(ctx, loginNieuw(env, rec.pid || "", nm, role, sesUA(req)));
   await audit(env, { pid: rec.pid || "", a: "auth.login", via: "passkey" });
-  return out({ ok: true, token: sn.token, exp: sn.exp, id: sn.id, dur, role, pid: rec.pid || "", nm });
+  return out({ ok: true, dev: D.dev, nieuw: D.nieuw, token: sn.token, exp: sn.exp, id: sn.id, dur, role, pid: rec.pid || "", nm });
 }
 
 /* ---------- HS Ticketing: sleutelpaar (ECDSA P-256), privé-sleutel blijft in KV ---------- */
@@ -3936,7 +3989,7 @@ function jaarTel(v, y) {
     if (e.a < a1 && z > a0) { if (e.a >= a0) n[e.ty]++; if (e.ty !== "werkzaamheden") ms += Math.max(0, Math.min(z, a1) - Math.max(e.a, a0)); } });
   return { n, u: Math.round(ms / 36e5), m: m && m.n ? { n: m.n, u: +m.u || 0 } : null };
 }
-const KERN_KEYS = { hsjaar: "o", ovban: "o", dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskv: "o", rslive: "o", rsvr: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
+const KERN_KEYS = { hsjaar: "o", ovban: "o", dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskv: "o", rslive: "o", rsvr: "o", hsdev: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);
@@ -3991,14 +4044,15 @@ async function sesRun(X, b) {
   if (b.op === "sesList") { const L = [];
     for (const [k, v] of await X.list("ses:")) { if (!(v.exp > now)) { await X.del(k); continue; } if (v.via !== "discord") L.push(pub(k, v)); }
     return { ok: true, list: L.sort((a, c) => c.last - a.last) }; }
-  if (b.op === "sesDelPid") { let n = 0; for (const [k, v] of await X.list("ses:")) if (v.pid && v.pid === b.pid) { await X.del(k); n++; } return { ok: true, n }; }
+  if (b.op === "sesDelPid") { let n = 0; for (const [k, v] of await X.list("ses:")) if (v.pid && v.pid === b.pid && !(b.keep && v.id === b.keep)) { await X.del(k); n++; } return { ok: true, n }; }
   if (b.op === "sesDel") { for (const [k, v] of await X.list("ses:")) if (v.id === b.id) await X.del(k); return { ok: true }; }
   if (b.op === "sesAll") { const A = await X.list("ses:"); for (const [k] of A) await X.del(k); return { ok: true, n: A.length }; }
   /* rate limits (rlTake/rlDel): "mag het nog? zo ja, tel er één bij" in één stap, zodat gelijktijdige pogingen niet langs de teller glippen.
      b = { k, max, ttl, w, wx }: na ttl ms zonder poging begint de teller opnieuw; bij n >= max wacht je w ms na de laatste poging,
      met wx (max. wachttijd) verdubbelt w bij elke extra poging boven max. Antwoord: { ok, go, n, wait (ms) }. */
-  if (b.op === "rlTake" || b.op === "rlDel") {
+  if (b.op === "rlTake" || b.op === "rlDel" || b.op === "rlBack") {
     const k = "rl:" + String(b.k || "").slice(0, 120);
+    if (b.op === "rlBack") { const v = await X.get(k); if (v && v.n > 0) { v.n -= 1; await X.put(k, v, Math.max(6e4, +b.ttl || 36e5)); } return { ok: true }; } // een goede poging telt niet mee
     if (b.op === "rlDel") { await X.del(k); return { ok: true }; }
     const max = Math.max(1, +b.max || 5), ttl = Math.max(6e4, +b.ttl || 36e5), w = Math.max(0, +b.w || ttl);
     let v = await X.get(k); if (!v || !(now - v.t < ttl)) v = { n: 0, t: 0 };

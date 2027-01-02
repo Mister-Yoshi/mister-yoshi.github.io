@@ -32,7 +32,7 @@
     draw(); return w;
   }
   function setLang(c) { ls("hsstart4", c === "de" ? { nl: true, fr: false, de: true } : c === "fr" ? { nl: false, fr: true } : { nl: true, fr: false }); location.reload(); }
-  if (DE && !document.documentElement.hasAttribute("data-hsnotr")) { try { document.write('<script src="hs-de.js?v=20270101h"><\/script>'); } catch (e) {} }
+  if (DE && !document.documentElement.hasAttribute("data-hsnotr")) { try { document.write('<script src="hs-de.js?v=20270102a"><\/script>'); } catch (e) {} }
   /* ---- Duits: tekst en attributen vertalen, ook alles wat later verschijnt ---- */
   function deOne(v) {
     var D = w.HSDE; if (!D || v == null) return v; var k = String(v).trim(); if (!k) return v;
@@ -87,6 +87,13 @@
      Zulke opties krijgen gewoon de tekst in de taal van de site. */
   function optFlat() { try { [].forEach.call(document.querySelectorAll("option"), function (o) { if (!o.firstElementChild) return; var n = o.querySelector(".nl"), f = o.querySelector(".fr"); if (!n && !f) return;
     var l = {}; try { l = HS.lang(); } catch (e) {} o.textContent = ((l.fr && !l.nl ? f || n : n || f) || o).textContent; }); } catch (e) {} }
+  /* Inloggen bij de Worker (elke HS-pagina): stuur het kenmerk van dit apparaat mee en bewaar wat de Worker teruggeeft. Het geeft geen toegang:
+     de Worker herkent er alleen een apparaat aan waarop je eerder inlogde (melding bij een nieuw apparaat, eigen teller voor foute pogingen). */
+  (function () { var of = w.fetch; if (!of) return; w.fetch = function (u, o) {
+    var login = false; try { if (o && typeof o.body === "string" && /workers\.dev\/\?(unlock|pk=auth|hsauth)\b/.test(String(u))) { var b = JSON.parse(o.body); if (b && typeof b === "object" && (!/hsauth/.test(String(u)) || b.op === "redeem")) { login = true; var d = localStorage.getItem("hs_dev"); if (d && !b.dev) { b.dev = d; o = Object.assign({}, o, { body: JSON.stringify(b) }); } } } } catch (e) {}
+    var p = of.call(this, u, o); if (login) p.then(function (r) { r.clone().json().then(function (j) { if (j && j.ok && j.dev) localStorage.setItem("hs_dev", j.dev); }).catch(function () {}); }).catch(function () {}); return p; }; })();
+  /* laatste activiteit op een HS-pagina in deze browser: HS-Diensten vergrendelt op een gedeelde pc na 30 minuten zonder gebruik */
+  (function () { var t0 = 0; function act() { var n = Date.now(); if (n - t0 < 15e3) return; t0 = n; try { localStorage.setItem("hs_act", n); } catch (e) {} } ["pointerdown", "keydown", "wheel"].forEach(function (k) { document.addEventListener(k, act, { passive: true, capture: true }); }); })();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready); else setTimeout(ready, 0);
   // Het HS-logo: drie schuine blokken in rood, blauw en grijs
   function logo(h) {

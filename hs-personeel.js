@@ -126,6 +126,7 @@
     if (INV && INV.pid === p.pid) h += '<div class="psinv"><b>' + T("Uitnodiging gemaakt", "Invitation créée") + '</b><code class="mono notr" id="psinvu">' + esc(INV.url) + '</code><span class="abnote" style="margin:0;padding:0">' +
       T("Werkt één keer, tot", "Fonctionne une fois, jusqu’au") + ' <span class="notr">' + esc(dtx(INV.exp)) + '</span>' + '. ' + T("Stuur hem zelf naar de collega.", "Envoie-la toi-même au collègue.") + '</span><div class="psact" style="margin:0"><button type="button" class="psb" id="psinvc">' +
       T("Kopiëren", "Copier") + '</button><button type="button" class="psb" id="psinvs">' + T("Delen…", "Partager…") + '</button></div></div>';
+    if (a.vg) h += '<p style="margin:0 0 10px;padding:9px 12px;border-radius:10px;background:rgba(255,201,23,.12);border:1px solid rgba(255,201,23,.5)">' + T("Vraagt een nieuwe pincode. Controleer bij de collega zelf of dit klopt en maak dan een nieuwe uitnodiging.", "Demande un nouveau code PIN. Vérifie auprès du collègue lui-même, puis crée une nouvelle invitation.") + '</p>';
     h += '<div class="psact" style="margin:0 0 8px"><button type="button" class="psb" id="psinv">' + (a.st === "geen" ? T("Uitnodigen", "Inviter") : T("Nieuwe uitnodiging", "Nouvelle invitation")) + '</button>' +
       '<button type="button" class="psb" id="pspin">' + T("Pincode instellen", "Définir le code PIN") + '</button>' +
       (a.st === "uit" ? '<button type="button" class="psb" id="pson">' + T("Login aanzetten", "Réactiver la connexion") + '</button>' : a.st !== "geen" ? '<button type="button" class="psb del" id="psoff">' + T("Login uitzetten", "Désactiver la connexion") + '</button>' : '') + '</div>' +
@@ -135,7 +136,7 @@
     return h;
   }
   function authDone(p, j, msg) {
-    if (!j || !j.ok) { MSG = j && j.error === "pin" ? W("Een pincode heeft precies 6 cijfers.", "Un code PIN a exactement 6 chiffres.") : errTx(j || {}); BAD = true; edit(); return; }
+    if (!j || !j.ok) { MSG = j && j.error === "zwak" ? W("Deze pincode is te makkelijk te raden. Kies een andere.", "Ce code est trop facile à deviner. Choisis-en un autre.") : j && j.error === "pin" ? W("Een pincode heeft precies 6 cijfers.", "Un code PIN a exactement 6 chiffres.") : errTx(j || {}); BAD = true; edit(); return; }
     p.auth = j.auth; (LIST || []).forEach(function (x) { if (x.pid === p.pid) x.auth = j.auth; }); CUR = p; MSG = msg; BAD = false; list(); edit();
   }
   function wireLogin(p) {

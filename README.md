@@ -1032,3 +1032,9 @@ Naast de Nimbus staan de andere 13 treinen in 3D in [HS Materieel](hs_materieel.
 - **Storingen en werkzaamheden** telt de Worker sinds 30 december 2026 (`?hsjaar`, HsKern `hsjaar`): een storing uit Beheer telt één keer, ook als je hem aanpast (een andere soort of na operationeel telt opnieuw); geplande werkzaamheden uit HS Net tellen per stuk; uren hinder = duur van storingen, stakingen en stationssluitingen. Wat er eerder in het jaar gebeurde, vult de beheerder aan in het venster ("Storingen aanvullen").
 - Formaat 4:5 (bericht) of 9:16 (verhaal), taal NL, FR of DE, opslaan als PNG. Link: `hs_diensten.html#jaaroverzicht`.
 
+## Inlogscherm van HS-Diensten (2-1-2027)
+- Links de klok en wat er speelt op het net (alleen wat reizigers ook zien), rechts inloggen in stappen: nummer, dan pincode of passkey. Het zesde cijfer logt vanzelf in.
+- **Mijn eigen apparaat** aan: 30 dagen ingelogd, nummer bewaard, nooit automatisch op slot. Uit (gedeelde pc): 12 uur, nummer niet bewaard en na 30 minuten zonder gebruik op slot. Telefoons gaan niet automatisch op slot, die hebben hun eigen schermslot.
+- Foute pincodes tellen per account én apparaat, dus een ander kan jou niet buitensluiten. Extra remmen per adres en per account voor onbekende apparaten.
+- Inlog op een nieuw apparaat: HS-melding naar de collega. Inlog met de hoofdcode: Discord-bericht aan de eigenaar.
+- Pincode vergeten: de eigenaar krijgt een Discord-bericht en ziet de aanvraag bij HS-personeel. Altijd eerst bij de collega zelf controleren.

@@ -16,7 +16,7 @@ ok((await call("hsmldn=1", { cat: "overlast", x: "Harde muziek in de trein", waa
 let r = await call("hsmldn=1", { cat: "agressie", x: "Iemand scheldt reizigers uit in rijtuig 3", waar: { t: "tr", tr: "IC 2014", wg: "3", st: "Gendtricht" } });
 ok(r.ok && r.sec && r.mld.nr === "HS-MLD-0001" && r.mld.st === "open", "melding aangemaakt met sleutel voor de melder");
 const nr = r.mld.nr, sec = r.sec;
-const chan = DC.filter((d) => d.u.includes("/channels/111/")), dmOpen = DC.filter((d) => d.u.endsWith("/users/@me/channels")), dm = DC.filter((d) => d.u.includes("/channels/dm42/"));
+const chan = DC.filter((d) => d.u.includes("/channels/111/")), dmOpen = DC.filter((d) => d.u.endsWith("/users/@me/channels")), dm = DC.filter((d) => d.u.includes("/channels/dm42/") && !/hoofdcode/.test(JSON.stringify(d.b))); // los van het bericht over de login met de hoofdcode
 ok(chan.length === 1 && chan[0].b.embeds[0].title.includes("HS-MLD-0001"), "bericht in het Discord-systeemkanaal");
 ok(dmOpen.length === 1 && dmOpen[0].b.recipient_id === "999" && dm.length === 1 && dm[0].b.content.startsWith("🚨"), "privébericht aan de eigenaar (met 🚨 bij agressie)");
 ok(!JSON.stringify(DC).includes("1.2.3.4"), "geen IP-adres naar Discord");
