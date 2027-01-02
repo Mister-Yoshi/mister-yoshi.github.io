@@ -27,7 +27,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   for (const vp of [{ width: 1400, height: 900 }, { width: 400, height: 850 }]) {
     const tag = vp.width < 600 ? "telefoon" : "computer"; LIST = []; POSTS = [];
     const p = await mk(vp); await p.goto(base + "hs_diensten.html"); await p.waitForTimeout(1500);
-    ok(await p.locator('.t2[data-act="to"], .tl[data-act="to"]').count() > 0 && await p.locator('#sdn [data-act="to"]').count() === 1, tag + ": tegel én eigen tab Treinontwerp voor de beheerder");
+    ok(await p.locator('[data-p="net"] .t2[data-act="to"]').count() === 1, tag + ": Treinontwerp bij de werkplek Net voor de beheerder");
     await p.evaluate(() => HSOntwerp.open()); await p.waitForTimeout(500);
     ok(await p.isVisible("#tod"), tag + ": venster open");
     ok(await p.evaluate(() => { const c = getComputedStyle(document.getElementById("tod"), "::backdrop"); return !c.backdropFilter || c.backdropFilter === "none"; }), tag + ": achtergrond zonder backdrop-filter (anders tekent Chrome de pagina erachter soms leeg)");

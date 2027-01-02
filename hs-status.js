@@ -35,7 +35,7 @@
   }
   function load(full) {
     if (!adm() || BUSY) return Promise.resolve(); BUSY = true; var t0 = Date.now();
-    return api("hsgezond", { full: !!full }).then(function (j) { BUSY = false; MS = Date.now() - t0; if (!j || !j.ok) throw 0; G = j; FAIL = false; bar(); if ($("std") && $("std").open) win(); })
+    return api("hsgezond", { full: !!full }).then(function (j) { BUSY = false; MS = Date.now() - t0; if (!j || !j.ok) throw 0; G = j; FAIL = false; bar(); if (window.dzToday) dzToday(); if ($("std") && $("std").open) win(); })
       .catch(function () { BUSY = false; FAIL = true; bar(); if ($("std") && $("std").open) win(); });
   }
   /* ---------- B: venster ---------- */
@@ -85,6 +85,6 @@
     M.innerHTML = h;
   }
   function open() { if (!adm()) return; shell(); var d = $("std"); if (!d.open) d.showModal(); win(); load(true); }
-  document.addEventListener("click", function (e) { var b = e.target.closest('#wkb [data-act="std"]'); if (b) { e.preventDefault(); e.stopPropagation(); open(); } }, true);
-  window.HSStatus = { open: open, load: load, bar: bar };
+  document.addEventListener("click", function (e) { var b = e.target.closest('#dash [data-act="std"]'); if (b) { e.preventDefault(); e.stopPropagation(); open(); } }, true);
+  window.HSStatus = { warn: function () { var s = state(); return s[0] === "w" || s[0] === "r" ? s : null; }, open: open, load: load, bar: bar };
 })();

@@ -228,7 +228,7 @@ const server = http.createServer((req, res) => {
       ok(!errs.length, errs.join(" | "));
     });
     await check("Diensten: tegel HS Storingen opent het storingsbeheer op deze pagina", async () => {
-      await pg.click('#g-diensten a[data-act="sb"]'); await pg.waitForTimeout(1500);
+      await pg.click("#tb-td"); await pg.click('#g-diensten a[data-act="sb"]'); await pg.waitForTimeout(1500);
       ok(await pg.evaluate(() => document.getElementById("sb") && document.getElementById("sb").open), "storingsbeheer niet open");
       ok((await pg.$$("#sbt button")).length === 6, "aantal soorten (met stationssluiting): " + (await pg.$$("#sbt button")).length);
       ok(/hs_diensten\.html/.test(pg.url()), "pagina verlaten: " + pg.url());

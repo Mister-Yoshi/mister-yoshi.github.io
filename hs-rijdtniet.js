@@ -116,5 +116,5 @@
     "#rvd .tm{font:600 14px 'IBM Plex Mono',ui-monospace,monospace;color:#ffc917}#rvd li small{display:block;color:#9fb0cf;font-size:13px}#rvd li i{font-style:normal;font-size:12px;font-weight:700;color:#b3c0da}#rvd li .rvl{margin:0}.rvt{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;position:sticky;bottom:0;background:#0c1630;padding:8px 0 2px}.rvo{margin-top:12px;border-radius:12px;padding:12px 14px;background:#0e3328;color:#7ff0bf;font-weight:600}#rvd .rve{margin:12px 0 0;color:#ff9c95;font-weight:600}" +
     ".rvk{border-radius:18px;padding:14px;margin:0 0 12px;background:#3a1420;border:1px solid #ff4136;color:#fff;display:grid;gap:4px}.rvk b{font-size:17px}.rvk small{font-size:13.5px;color:#ffd0d6}.rvk button{margin:8px 0 4px;width:100%}.rvk.g{background:#0e3328;border-color:#1fd38a}.rvk.g small{color:#a9f0d2}";
   document.head.appendChild(st);
-  window.HSRijdt = { set: set, stand: stand, chip: chip, kaart: kaart, post: post, dz: dz, open: open, dicht: dicht, key: key, vraag: open1, vr: function () { return VR; } };
+  window.HSRijdt = { naam: rit, set: set, stand: stand, chip: chip, kaart: kaart, post: post, dz: dz, open: open, dicht: dicht, key: key, vraag: open1, vr: function () { return VR; } };
 })();

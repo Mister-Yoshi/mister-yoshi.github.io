@@ -43,7 +43,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (c) console.log("✓ " + m)
   const D = await cA.newPage(); D.on("pageerror", (e) => errs.push("diensten: " + e.message));
   await D.goto(base + "hs_diensten.html"); await D.waitForTimeout(1500);
   ok(await D.locator('[data-act="ov"]').count() > 0, "HS-Diensten: tegel OV-verbod voor de beheerder");
-  await D.click('[data-act="ov"] >> nth=0'); await D.waitForSelector("#ovd[open] [data-new]");
+  await D.click("#tb-rz"); await D.click('[data-act="ov"] >> nth=0'); await D.waitForSelector("#ovd[open] [data-new]");
   await D.click("#ovd [data-new]"); await D.fill("#ovnm", "jan  DE vries"); await D.click("#ovd [data-nrgo]"); await D.waitForFunction(() => document.getElementById("ovnr") && document.getElementById("ovnr").value === "OVB-0001");
   ok(true, "HS geeft een nummer: OVB-0001");
   await D.fill("#ovx", "Drie keer zonder kaartje."); await D.click('#ovd [data-dur="30"]'); await D.click("#ovd [data-save]"); await D.waitForSelector("#ovd .ovr");

@@ -60,10 +60,17 @@
     if (VRIJ.length) h += '<p class="pcm wiwv">🌿 <span>' + esc(TX("Vrij of verlof vandaag", "En repos ou congé aujourd’hui")) + '</span>: ' + esc(VRIJ.map(function (v) { return (v.nm || v.pid) + " (" + (v.vrij === "verlof" ? TX("verlof", "congé") : TX("vrij", "repos")) + ")"; }).join(", ")) + '</p>';
     return h + '<p class="pcm wiwn">' + esc(TX("Waar iemand is komt uit HS In dienst (aangemeld, overstap, pauze, uit dienst), niet van een telefoonlocatie.", "La position vient de CFH En service (prise de service, correspondance, pause, fin), jamais du téléphone.")) + '</p>';
   }
+  /* kort lijstje voor de tab Vandaag: wie nu aandacht vraagt of rijdt, hoogstens vijf */
+  function kort() {
+    var K = $("wiek"); if (!K) return; if (!can("plview")) { K.hidden = true; return; } K.hidden = false; var now = Date.now();
+    var h = '<div class="bk"><h2>' + esc(TX("Wie is waar", "Qui est où")) + '</h2><button type="button" class="blk" data-t="td">' + esc(TX("Alles bekijken", "Tout voir")) + '</button></div>';
+    if (!LOADED) h += '<p class="pcm">' + esc(ERR ? TX("Geen live data.", "Pas de données en direct.") : TX("Laden…", "Chargement…")) + '</p>';
+    else { var A = (TD || []).map(function (v) { return [v, stat(v, now)]; }).sort(function (a, b) { return rank(a[1], a[0]) - rank(b[1], b[0]) || begT(a[0]) - begT(b[0]); });
+      h += A.length ? A.slice(0, 5).map(function (x) { var v = x[0], s = x[1], q = open(v); return '<div class="pr"><b>' + esc(v.nm || v.pid) + '</b><small>' + esc(s[3]) + '</small><span class="wst ' + (q ? "nog" : s[1]) + '">' + esc(q ? TX("wacht op jou", "attend ta réponse") : s[2]) + '</span></div>'; }).join("") : '<p class="pcm">' + esc(TX("Vandaag staat er niemand gepland.", "Personne n’est prévu aujourd’hui.")) + '</p>'; }
+    if (K._h !== h) { K.innerHTML = h; K._h = h; }
+  }
   function draw() {
-    var E = $("vdg"); if (!E) return;
-    if (!can("plview")) { E.hidden = true; return; }
-    E.hidden = false; var now = Date.now();
+    kort(); var E = $("vdg"); if (!E || !can("plview")) return; var now = Date.now();
     if (!LOADED) { $("vdk").innerHTML = '<p class="pcm">' + esc(ERR ? TX("Geen live data.", "Pas de données en direct.") : TX("Laden…", "Chargement…")) + '</p>'; $("wiw").innerHTML = ""; return; }
     $("vdk").innerHTML = kpis(now); $("wiw").innerHTML = list(now);
   }

@@ -88,7 +88,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
     await p.keyboard.press("Escape"); await p.waitForTimeout(400);
     s = await state(); ok(s.dash && !s.open.length, vp.n + ": daarna weer netjes dicht");
     // Omloopcode: tegel met label "Niet van HS-net", code maken, plaatje getekend, geschiedenis op dit apparaat
-    ok(await p.evaluate(() => { const t = [...document.querySelectorAll('[data-act="oc"]')].find((e) => e.offsetParent); return !!t && /Niet van HS-net/i.test(t.textContent); }), vp.n + ": tegel Omloopcode met label Niet van HS-net");
+    await p.evaluate(() => dzView("com")); ok(await p.evaluate(() => { const t = [...document.querySelectorAll('[data-act="oc"]')].find((e) => e.offsetParent); return !!t && /Niet van HS-net/i.test(t.textContent); }), vp.n + ": tegel Omloopcode met label Niet van HS-net");
     await p.evaluate(() => HSOmloopCode.open()); await p.waitForTimeout(300);
     ok(await p.evaluate(() => /Niet van HS-net/i.test(document.querySelector("#ocd .abh").textContent) && /niet uit HS-net/i.test(document.querySelector("#ocd .ocban").textContent)), vp.n + ": venster Omloopcode zegt dat het niet bij HS-net hoort");
     await p.click('#ocd [data-m="SO"]'); await p.click('#ocd [data-n="6"]'); await p.click('#ocd [data-oc="gen"]'); await p.waitForTimeout(200);
@@ -98,7 +98,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
     ok(await p.evaluate(() => document.getElementById("occv").height === 1920), vp.n + ": TikTok-formaat 1080×1920");
     await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     // Stationsbord: naam uit HS-net of zelf getypt, vier stijlen, letter naar keuze, PNG/SVG met de letter erin
-    ok(await p.evaluate(() => { const t = [...document.querySelectorAll('[data-act="bd"]')].find((e) => e.offsetParent); return !!t && !/Niet van HS-net/i.test(t.textContent); }), vp.n + ": tegel Stationsbord (beheerder), zonder label Niet van HS-net");
+    await p.evaluate(() => dzView("sta")); ok(await p.evaluate(() => { const t = [...document.querySelectorAll('[data-act="bd"]')].find((e) => e.offsetParent); return !!t && !/Niet van HS-net/i.test(t.textContent); }), vp.n + ": tegel Stationsbord (beheerder), zonder label Niet van HS-net");
     await p.evaluate(() => HSBord.open()); await p.waitForSelector("#bdd #bdst");
     await p.fill("#bdst", "Schaarbeek"); await p.waitForFunction(() => { const i = document.getElementById("bdpv"); return i && i.complete && i.naturalWidth === 1920 && /Schaarbeek/.test(i.alt); }, null, { timeout: 8000 });
     const bd = await p.evaluate(async () => { const r = {}; for (const st of ["A", "B", "C", "D"]) { document.querySelector('#bdd [data-sty="' + st + '"]').click(); await new Promise((z) => setTimeout(z, 150)); r[st] = HSBord._svg(true).s; }

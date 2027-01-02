@@ -33,7 +33,7 @@ const Y = new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date(
 
   const p = await mk("adm"); await p.goto(base + "hs_diensten.html"); await p.waitForTimeout(1500);
   ok(await p.locator('[data-act="jy"]').count() > 0, "beheerder: tegel Jaaroverzicht");
-  const p0 = p.posts(); await p.locator('[data-act="jy"]').first().click(); await p.waitForTimeout(300);
+  const p0 = p.posts(); await p.click("#tb-com"); await p.locator('[data-act="jy"]').first().click(); await p.waitForTimeout(300);
   ok(await p.isVisible("#joyd"), "venster open via de tegel");
   await p.waitForFunction(() => !document.getElementById("joydl").disabled, null, { timeout: 60000 });
   const R = await p.evaluate((y) => HSJaar._compute(y), Y);
