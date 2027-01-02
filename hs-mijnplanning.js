@@ -38,7 +38,7 @@
       "#mpd ol li.be{border-color:rgba(31,211,138,.45)}#mpd ol li.be::before{background:#1fd38a;border-color:#1fd38a}#mpd ol li.pz::before,#mpd ol li.res::before{border-color:#a5a8ab}" +
       "#mpd ol li.ps{border-color:rgba(155,107,255,.5);background:linear-gradient(160deg,rgba(155,107,255,.14),#0f1a34 70%)}#mpd ol li.ps::before{border-color:#9b6bff}" +
       "#mpd ol li.ns{border-color:rgba(255,201,23,.5);background:linear-gradient(160deg,rgba(255,201,23,.1),#0f1a34 70%)}#mpd ol li.ns::before{border-color:#ffc917}#mpd ol li.ns .pt{background:#ffc917;color:#1a1400}" +
-      "#mpd ol li.dn{opacity:.55}#mpd ol li b{font-size:14.5px}#mpd ol li small{grid-column:1/-1;color:var(--dm);font-size:12.5px}#mpd ol .tm{font:700 14px 'IBM Plex Mono',monospace;color:#ffc917}" +
+      "#mpd ol li.dn{opacity:.55}#mpd ol li b{font-size:14.5px}#mpd ol li .tm{grid-row:span 2}#mpd ol .tm u{display:block;text-decoration:none;color:#8fa1c6;margin-top:3px}#mpd ol li small{grid-column:1;color:var(--dm);font-size:12.5px}#mpd ol .tm{font:700 14px 'IBM Plex Mono',monospace;color:#ffc917}" +
       "#mpd .pt{display:inline-block;margin-left:6px;background:rgba(155,107,255,.25);color:#d9c9ff;font:800 11px Outfit,sans-serif;border-radius:6px;padding:1px 6px;vertical-align:1px}" +
       "#mpd .mpn{border:1px solid rgba(255,176,32,.45);background:rgba(255,176,32,.08);border-radius:14px;padding:10px 12px;font-size:13.5px}#mpd .mpn b{display:block;color:#ffd27a}" +
       "#mpd .mpa{display:flex;gap:8px;flex-wrap:wrap}#mpd .mpa>*{flex:1 1 160px;min-height:46px;border-radius:12px;font-weight:800;display:grid;place-items:center;text-align:center;text-decoration:none}" +
@@ -66,7 +66,7 @@
   }
 
   function row(i, cls, ti, tag, sub, t, done) {
-    return '<li class="' + cls + (done ? " dn" : "") + '"><b>' + esc(ti) + (tag ? '<span class="pt">' + esc(tag) + '</span>' : '') + '</b><span class="tm">' + hm(t) + '</span><small>' + esc(sub) + '</small></li>';
+    return '<li class="' + cls + (done ? " dn" : "") + '"><b>' + esc(ti) + (tag ? '<span class="pt">' + esc(tag) + '</span>' : '') + '</b><span class="tm">' + hm(t) + (i && cls !== "pz" && cls !== "res" ? '<u title="' + esc(W("Uitstappen", "Descente")) + '">' + hm(i.t1) + '</u>' : '') + '</span><small>' + esc(sub) + '</small></li>';
   }
   function list(v) {
     var P = pend(v), I = P ? P.items : v.items || [], B = P && "beg" in P ? P.beg : v.beg, E = P && "end" in P ? P.end : v.end, now = Date.now(), h = "<ol>";

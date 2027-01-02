@@ -86,7 +86,7 @@
       if (allx || (A && A.x) || (B && B.x)) { ST[k] = { k: "x", src: "ns", why: w }; chg(); return; }
       var dl = A.ad && A.pd ? Math.max(0, Math.round((Date.parse(A.ad) - Date.parse(A.pd)) / 6e4)) : 0;
       var sp = A.atr && A.ptr && A.atr !== A.ptr ? A.atr : (A.atr && i.sp && A.atr !== String(i.sp) ? A.atr : "");
-      ST[k] = { k: dl > 0 ? "dl" : "ok", d: dl, sp: sp, src: "ns", why: dl > 0 || sp ? w : "" }; chg();
+      ST[k] = { k: dl > 0 ? "dl" : "ok", d: dl, sp: sp, src: "ns", why: dl > 0 || sp ? w : "", a: B && B.aa && B.pa ? Math.max(0, Math.round((Date.parse(B.aa) - Date.parse(B.pa)) / 6e4)) : 0 }; chg();
     }, function () { delete BUSY[k]; ST[k] = { k: "nd", src: "ns" }; chg(); });
   }
 
@@ -109,6 +109,8 @@
     if (s.src === "ns") { var w = s.why || disFor(i); return w ? f(x.nsd, { w: w }) : x.ns; } /* de NS-storing kan later binnenkomen dan de rit */
     return s.why ? f(x.hsd, { w: s.why }) : x.hs;
   }
+  /* minuten later bij het uitstappen: NS live, HS de vertraging van de rit; 0 = op tijd of niet bekend */
+  function late(i) { var s = get(i); return !s || s.k === "x" || s.k === "nd" ? 0 : s.src === "ns" ? s.a || 0 : s.d || 0; }
   function alert(nx) {
     var s = nx && get(nx), x = L(); if (!s || s.k !== "x") return "";
     var to = lang === "fr" ? nx.bnf || nx.bn : nx.bn, nm = nx.bt ? nx.nr : ((nx.c && nx.c !== "HST" ? nx.c + " " : nx.c === "HST" ? (lang === "fr" ? "TGV " : "HST ") : "") + (nx.nr || ""));
@@ -130,5 +132,5 @@
     ".rsad{font-size:13px;margin-top:5px;color:#ffd0d6}.rsad .tm{font-family:var(--mono,monospace);font-weight:700}.rsab{font-size:12.5px;margin-top:6px;color:#ffb3bd}.rsal .pbtn{margin-top:10px}";
   document.head.appendChild(st);
   setInterval(function () { if (!document.hidden) chg(); }, 60e3);
-  window.HSRitStatus = { lab: lab, why: why, alert: alert, brief: brief, get: get, _st: ST };
+  window.HSRitStatus = { lab: lab, why: why, alert: alert, brief: brief, late: late, get: get, _st: ST };
 })();

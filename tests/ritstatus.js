@@ -40,6 +40,9 @@ let JQ = 0;
   let R = await rows(); const hsRow = R.find((t) => t.includes(String(dep.nr)) && t.includes("Turnhout")), nsRow = R.find((t) => /527/.test(t)), busRow = R.find((t) => /300/.test(t));
   ok(hsRow && /rijdt niet/.test(hsRow) && /HS Net · storing/.test(hsRow), "HS-rit: ‘rijdt niet’, bron HS Net · storing (" + (hsRow || "").slice(0, 90) + ")");
   ok(nsRow && /\+7/.test(nsRow) && /spoor 3b/.test(nsRow) && /NS live · Seinstoring Zwolle/.test(nsRow), "NS-rit: +7, spoor 3b, NS live · Seinstoring Zwolle");
+  const tijd = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+  ok(hsRow.includes(tijd(ITEMS[0].t1)) && nsRow.includes("+7 " + tijd(ITEMS[1].t1)) && busRow.includes(tijd(ITEMS[2].t1)), "uitstaptijd bij elke rit, NS 7 min later aangegeven");
+  ok((await p.textContent("#rsb")).includes("uitstappen " + tijd(ITEMS[0].t1)), "volgende rit met de uitstaptijd");
   ok(busRow && /geen live data/.test(busRow), "bus: ‘geen live data’ (nooit verzonnen)");
   ok(await p.locator("#rs .rsal").count() === 1 && /Je volgende trein rijdt niet/.test(await p.textContent("#rs .rsal")), "rode balk: ‘Je volgende trein rijdt niet’");
   ok(/Vervangende bus \d\d:\d\d/.test(await p.textContent("#rs .rsal")), "met de vervangende bus");
@@ -58,6 +61,9 @@ let JQ = 0;
   /* Frans */
   await p.click("#bf"); await p.waitForTimeout(400); R = await rows();
   ok(R.some((t) => /pas de données en direct/.test(t)) && R.some((t) => /voie 3b/.test(t)), "Frans: ‘pas de données en direct’, ‘voie 3b’");
+  /* in de trein: waar en hoe laat uitstappen */
+  await p.click("#bn"); await p.waitForTimeout(1500); await p.evaluate((i) => { S.p = 0; }, ITEMS[1]); await ctx.clock.setFixedTime(ITEMS[1].t0 + 10 * M); await p.evaluate(() => render()); await p.waitForTimeout(500);
+  const bd = (await p.innerText("#rsb")).replace(/\s+/g, " "); ok(/^Uitstappen/i.test(bd) && bd.includes("+7 " + tijd(ITEMS[1].t1)) && /Groningen/.test(bd) && /Bus 300/.test(bd), "in de trein: " + bd.slice(0, 120));
   if (process.env.SHOTS) await p.screenshot({ path: "/tmp/ritstatus.png", fullPage: true });
   ok(!errs.length, "geen fouten" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close(); srv.close(); console.log("\n" + (n - fails) + " van " + n + " controles geslaagd"); process.exit(fails ? 1 : 0);
