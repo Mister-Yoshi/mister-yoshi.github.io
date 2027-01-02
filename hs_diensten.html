@@ -19,7 +19,7 @@
 <meta property="og:locale" content="nl_NL"><meta property="og:locale:alternate" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <!-- og:end -->
-<link rel="stylesheet" href="hs.css"><script src="hs.js?v=20270102b"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js?v=20270102c"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="start/start.css?v=20261228a">
@@ -333,7 +333,7 @@ body:not(.only-nl):not(.only-fr) :is(#ab,#uv,#md,#rkd,#psd,#pld,#szd,#utd,#mpd,#
 /* het net nu, mijn dienst, wie is waar */
 .br{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--ln)}.br>i{flex:none;width:12px;height:12px;border-radius:4px;transform:skewX(-18deg);margin-top:6px;background:var(--c)}.br>div{min-width:0;flex:1}.br b{display:block;font-size:16px;line-height:1.35}.br p{margin:2px 0 0;font-size:15px;line-height:1.45;color:#dbe4f7;white-space:pre-line;overflow-wrap:anywhere}.br small{display:block;color:var(--dm);font-size:14px;line-height:1.4}
 .bacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.bacts:empty{display:none}
-.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:10px 0;border-top:1px solid var(--ln);align-items:center;color:inherit;text-decoration:none}.pr b{font-size:15.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.pr small{color:var(--dm);font-size:14px;line-height:1.35;grid-column:1}.pr .wst{grid-row:1/3;grid-column:2}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:10px 0;border-top:1px solid var(--ln);align-items:center;color:inherit;text-decoration:none}.pr b{font-size:15.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.pr small{color:var(--dm);font-size:14px;line-height:1.35;grid-column:1}button.pr{width:100%;background:none;border:0;border-top:1px solid var(--ln);font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:56px}button.pr:hover b{text-decoration:underline}.pr .wst{grid-row:1/3;grid-column:2}
 .wst{font-weight:600;font-size:13.5px;border-radius:999px;padding:3px 11px;white-space:nowrap}.wst.rit{background:#22408f;color:#dbe6ff}.wst.pz{background:#22304f;color:#c3cfe8}.wst.st2{background:#123d31;color:#7ff0bf}.wst.lt2{background:#d92d23;color:#fff}.wst.nog{background:#43330c;color:#ffd27a}
 .wkb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border-radius:14px;padding:12px 16px;background:var(--p)}.wkb .dot{width:12px;height:12px;border-radius:4px;transform:skewX(-18deg);background:#5c6c94}.wkb b{display:block;font-size:15.5px}.wkb small{display:block;color:var(--dm);font-size:14px;line-height:1.4}
 .wkb button{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:7px 14px;border-radius:11px;border:1px solid #33477f;background:rgba(255,255,255,.06);color:var(--tx);cursor:pointer}.wkb.ok .dot{background:#1fd38a}.wkb.w .dot{background:#ffb020}.wkb.r{background:#3a1420}.wkb.r .dot{background:#ff4136}
@@ -458,7 +458,7 @@ body.pers .admo,body.pers [data-act="ps"],body.pers #dcl,body.pers #ovc,body.per
    </div>
    <div class="bb" id="p-gr" role="tabpanel" hidden>
     <div id="g-diensten"></div>
-    <div class="bzij" id="zij"><section id="mijn2" class="mijn" data-z="md td"></section><section id="zmd" data-z="rz"></section><section class="vdg" id="vdg" data-z="td" hidden><div class="bk"><h2><span class="nl">Wie is waar</span><span class="fr">Qui est où</span></h2></div><div class="vk4" id="vdk"></div><div id="wiw"></div></section><section data-z="bh" id="zst"><div class="bk"><h2><span class="nl">Systeemstatus</span><span class="fr">État du système</span></h2></div><div id="wkb" hidden></div></section><section id="rec" hidden></section></div>
+    <div class="bzij" id="zij"><section id="mijn2" class="mijn" data-z="md td"></section><section id="zmd" data-z="rz"></section><section id="zds" data-z="bv"></section><section class="vdg" id="vdg" data-z="td" hidden><div class="bk"><h2><span class="nl">Wie is waar</span><span class="fr">Qui est où</span></h2></div><div class="vk4" id="vdk"></div><div id="wiw"></div></section><section data-z="bh" id="zst"><div class="bk"><h2><span class="nl">Systeemstatus</span><span class="fr">État du système</span></h2></div><div id="wkb" hidden></div></section><section id="rec" hidden></section></div>
    </div>
   </section>
   <section id="v-set" hidden>
@@ -474,12 +474,12 @@ body.pers .admo,body.pers [data-act="ps"],body.pers #dcl,body.pers #ovc,body.per
 <script src="hs-abonnementen.js?v=20261215a"></script>
 <script src="hs-qr.js?v=20261215a"></script>
 <script src="hs-uvb.js?v=20261229a"></script>
-<script src="hs-tegoed.js?v=20261217d"></script><script src="hs-personeel.js?v=20270102a"></script>
-<script src="hs-meldingen.js?v=20261222a"></script>
-<script src="hs-reisdag.js?v=20261227a"></script><script src="hs-rijdtniet.js?v=20270102a"></script><script src="hs-planning.js?v=20270101d"></script>
+<script src="hs-tegoed.js?v=20261217d"></script><script src="hs-personeel.js?v=20270102b"></script>
+<script src="hs-meldingen.js?v=20270102a"></script>
+<script src="hs-reisdag.js?v=20261227a"></script><script src="hs-rijdtniet.js?v=20270102a"></script><script src="hs-planning.js?v=20270102a"></script>
 <script src="hs-storingzien.js?v=20270101a"></script>
 <script src="hs-uitval.js?v=20270101a"></script>
-<script src="hs-mijnplanning.js?v=20270101b"></script><script src="hs-bijsturing.js?v=20270101a"></script>
+<script src="hs-mijnplanning.js?v=20270102a"></script><script src="hs-bijsturing.js?v=20270102a"></script>
 <script src="hs-dienstdeel.js?v=20270101a"></script>
 <script src="hs-vandaag.js?v=20270102a"></script>
 <script src="hs-status.js?v=20270102a"></script>
@@ -487,7 +487,8 @@ body.pers .admo,body.pers [data-act="ps"],body.pers #dcl,body.pers #ovc,body.per
 <script src="hs-bord.js?v=20261225b"></script><script src="hs-grensbord.js?v=20261229b"></script><script src="hs-nieuws.js?v=20261229a"></script><script src="hs-ovban.js?v=20261229a"></script><script src="hs-jaaroverzicht.js?v=20261230b"></script>
 <script src="hs-sticker.js?v=20261229b"></script>
 <script src="hs-ontwerp.js?v=20261228d"></script><script src="hs-achtergrond.js?v=20261228c"></script>
-<script src="hs-popup.js?v=20270101b"></script>
+<script src="hs-dsb.js?v=20270102a"></script>
+<script src="hs-popup.js?v=20270102a"></script>
 <script>
 /* HS-Diensten: inlogscherm (dienstcode of passkey), tegels, passkeys beheren en haltegegevens vernieuwen.
    Code en passkeys worden gecontroleerd in de Worker (zelfde als vroeger op de startpagina; passkeys horen bij het domein, dus blijven werken). */
@@ -528,6 +529,8 @@ var DIENST=[
 {n:"Gemini",ic:"✨",u:"https://gemini.google.com",c:"#a5a8ab",nl:"Google AI-assistent",fr:"Assistant IA de Google"},
 {n:"GitHub",ic:"💻",u:"https://github.com",c:"#4d7cff",nl:"Code en repository’s",fr:"Code et dépôts"},
 {p:"dienst",mine:1,n:"Mijn planning",nf:"Mon planning",ic:"🗓️",u:"#mijnplanning",act:"mp",c:"#4d7cff",nw:"2026-12-22",nl:"Je diensten van vandaag en de komende dagen",fr:"Tes services d’aujourd’hui et des prochains jours"},
+{p:"dienst",n:"DSB-HS melden",nf:"Signaler à la SSF-CFH",ic:"🛡️",u:"#dsb",act:"ds",c:"#ff9a4d",nw:"2027-01-02",nl:"Hulp van de Dienst Spoorwegbeveiliging, in twee tikken",fr:"L’aide du Service de Sûreté Ferroviaire, en deux gestes"},
+{p:"dsbz",n:"Meldkamer DSB-HS",nf:"Centrale SSF-CFH",ic:"🚨",u:"#meldkamer",act:"dk",c:"#ff9a4d",nw:"2027-01-02",nl:"Meldingen van collega’s aan de spoorwegbeveiliging",fr:"Signalements des collègues à la sûreté ferroviaire"},
 {p:"dienst",mine:1,n:"Bijsturing",nf:"Régulation",ic:"👥",u:"#bijsturing",act:"bs",c:"#9b6bff",nw:"2027-01-01",nl:"Vraag de bijsturing om je aan een collega te koppelen",fr:"Demande à la régulation de t’associer à un collègue"},
 {p:"stview",hide:"stset",n:"Storingen",nf:"Perturbations",ic:"⚠️",u:"#storingen",act:"sz",c:"#ff4136",nl:"Wat er nu speelt op het HS-net",fr:"Ce qui se passe sur le réseau CFH",lim:["alleen bekijken","consultation seulement"]},
 {p:"stview",all:1,n:"Uitval",nf:"Trains supprimés",ic:"❌",u:"#uitval",act:"ut",c:"#ff4136",nw:"2027-01-01",nl:"Welke treinen niet rijden, met treinnummer",fr:"Les trains supprimés, avec leur numéro"},
@@ -573,19 +576,19 @@ home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>'};
 var ic=(n,s=22)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 
 /* ---------- portaal (ontwerp B, Werkplekken): Vandaag + één tab per werkplek. TAB = nu | sleutel uit GRP | al (alles, telefoon) | set ---------- */
-IC.ban='<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>';IC.uit='<rect x="6" y="3" width="12" height="13" rx="3"/><path d="M4 20 20 4"/>';IC.gauge='<path d="M4 18a9 9 0 1 1 16 0zM12 14l4-5"/>';IC.news='<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 13h7"/>';
+IC.shield='<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4"/>';IC.siren='<path d="M6 18v-6a6 6 0 0 1 12 0v6M4 21h16v-3H4zM12 3V2M4.5 6.5l-1-1M19.5 6.5l1-1"/>';IC.ban='<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>';IC.uit='<rect x="6" y="3" width="12" height="13" rx="3"/><path d="M4 20 20 4"/>';IC.gauge='<path d="M4 18a9 9 0 1 1 16 0zM12 14l4-5"/>';IC.news='<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 13h7"/>';
 IC.grid='<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>';
 IC.sign='<path d="M4 5h16v8H4zM7 13v7M17 13v7M8 9h8"/>';IC.ruit='<path d="M12 3l8 7-8 7-8-7zM12 17v4"/>';IC.sticker='<path d="M4 4h16v10l-6 6H4zM14 20v-6h6"/>';IC.link='<circle cx="7" cy="12" r="3.5"/><circle cx="17" cy="12" r="3.5"/><path d="M10.5 12h3"/>';IC.pen='<path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/>';IC.dice='<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.500v.1M15.5 15.500v.1M12 12v.1"/>';IC.week='<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l3 3 5-5"/>';IC.brush='<path d="M14 4h6v6l-8 7-5-5zM7 12c-4 1-2 6-4 8 4 0 8 0 8-4"/>';IC.radar='<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><circle cx="12" cy="11" r="2.5"/>';IC.gear='<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.1 2.100M16.3 16.300l2.1 2.100M5.6 18.400l2.1-2.100M16.3 7.700l2.1-2.1"/>';IC.film='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>';
-var GRP={md:["Mijn dienst","Mon service","#ffc917"],rz:["Reizigers","Voyageurs","#ff4136"],td:["Treindienst","Circulation","#6f97ff"],net:["Net","Réseau","#c5cad6"],sta:["Borden en schermen","Panneaux et écrans","#ffc917"],com:["Communicatie","Communication","#b08cff"],bh:["Beheer","Gestion","#1fd38a"],ov:["Overig","Autres","#b08cff"]};
+var GRP={md:["Mijn dienst","Mon service","#ffc917"],rz:["Reizigers","Voyageurs","#ff4136"],td:["Treindienst","Circulation","#6f97ff"],net:["Net","Réseau","#c5cad6"],sta:["Borden en schermen","Panneaux et écrans","#ffc917"],com:["Communicatie","Communication","#b08cff"],bv:["Beveiliging","Sûreté","#ff9a4d"],bh:["Beheer","Gestion","#1fd38a"],ov:["Overig","Autres","#b08cff"]};
 /* link of actie → [werkplek van de beheerder, pictogram, werkplek van het personeel (als die anders is)] */
 var TMAP={"hs_qr_ticketing_styled.html":["rz","ticket"],"hs_qr_ticketing_styled.html#controle":["rz","ticket"],"#abonnementen":["rz","card"],"#uvb":["rz","receipt"],"#tegoed":["rz","wallet"],"#meldingen":["rz","bell"],"#ovverbod":["rz","ban"],
  "#planning":["td","cal"],"#beheer":["td","alert"],"#storingen":["td","alert"],"#uitval":["td","uit"],"hs_lijnkaart.html":["td","map"],"hs_lijnkaart.html?live=1":["td","radar"],"hs_in_dienst.html":["td","clock","md"],"#mijnplanning":["td","week","md"],"#bijsturing":["td","link","md"],
- "hs_net.html":["net","net"],"hs_spoorboekje.html":["net","book"],"hs_vertrekstaat.html":["net","poster"],"#treinontwerp":["net","brush"],
+ "#meldkamer":["bv","siren"],"#dsb":["bv","shield","md"],"hs_net.html":["net","net"],"hs_spoorboekje.html":["net","book"],"hs_vertrekstaat.html":["net","poster"],"#treinontwerp":["net","brush"],
  "hs_reisinformatie.html":["sta","board"],"hs_obis.html":["sta","screen"],"hs_obis_bus.html":["sta","bus"],"HS_DMI.html":["sta","cab","md"],"#stationsbord":["sta","sign"],"#grensborden":["sta","ruit"],"#treinstickers":["sta","sticker"],
  "#nieuws":["com","pen"],"hs_nieuws.html":["com","news","ov"],"hs_social.html":["com","camera"],"hs_insta.html":["com","film"],"#jaaroverzicht":["com","chart"],"hs_treinstats.html":["com","train"],"#achtergronden":["com","image","ov"],"#omloopcode":["com","dice"],
  "#personeel":["bh","people"],"#status":["bh","gauge"],"#instellingen":["bh","gear","ov"],"HS_MentaleBijstand.html":["bh","heart","ov"],"https://github.com":["bh","code"],"https://gemini.google.com":["bh","spark"]};
 function tm(x){var m=TMAP[x.u]||["bh","grid","ov"];return[PERM.adm?m[0]:m[2]||m[0],m[1]]}
-function tabs(){var D=DV(),O=PERM.adm?["rz","td","net","sta","com","bh"]:PERM.fn==="vl"?["td","md","rz","sta","ov"]:["md","rz","td","sta","ov"];return O.filter(function(k){return D.some(function(x){return tm(x)[0]===k})})}
+function tabs(){var D=DV(),O=PERM.adm?["rz","td","bv","net","sta","com","bh"]:PERM.fn==="vl"?["td","bv","md","rz","sta","ov"]:PERM.fn==="bv"?["bv","md","rz","td","sta","ov"]:["md","rz","td","sta","ov"];return O.filter(function(k){return D.some(function(x){return tm(x)[0]===k})})}
 var TAB="nu",ML=null,UL=null,AL=null,HST=null,RL=null;
 /* rechten per functie (van de Worker bij ?check): beheerder alles, personeel alleen wat zijn functie nodig heeft. De Worker weigert de rest ook. */
 var PERM=(function(){try{var p=JSON.parse(sessionStorage.getItem("hs_perm")||"null");if(p&&Array.isArray(p.can))return p}catch(e){}return{adm:true,fn:"adm",can:["*"]}})();
@@ -627,7 +630,7 @@ function drawTiles(){var K=tabs(),leeg=!PERM.adm&&!DV().some(function(x){return 
   (leeg?'<p class="pcm" id="geen">'+esc(TX("Voor jouw functie staan hier geen tools. Mis je iets? Vraag het de beheerder.","Aucun outil pour ta fonction. Il te manque quelque chose ? Demande au gestionnaire."))+'</p>':''));
  drawVast();dzTab();dzNav();dzStatic()}
 /* vastgezet: eigen keuze per medewerker op dit apparaat, anders een standaard per functie */
-var VSTD={adm:["pl","sb","hs_qr_ticketing_styled.html","md","uv","hs_net.html","nw","ps"],co:["hs_qr_ticketing_styled.html#controle","hs_in_dienst.html","uvn","mp"],mc:["hs_in_dienst.html","HS_DMI.html","mp","ut"],st:["hs_reisinformatie.html","hs_qr_ticketing_styled.html#controle","md","hs_in_dienst.html"],vl:["sb","pl","ut","hs_lijnkaart.html?live=1"]},VED=0;
+var VSTD={adm:["pl","sb","hs_qr_ticketing_styled.html","md","uv","hs_net.html","nw","ps"],co:["hs_qr_ticketing_styled.html#controle","hs_in_dienst.html","uvn","mp"],mc:["hs_in_dienst.html","HS_DMI.html","mp","ut"],st:["hs_reisinformatie.html","hs_qr_ticketing_styled.html#controle","md","hs_in_dienst.html"],vl:["sb","pl","ut","hs_lijnkaart.html?live=1"],bv:["dk","hs_in_dienst.html","mp","ds"]},VED=0;
 function vKey(){return PERM.adm?"adm":PERM.pid||PERM.fn||"x"}
 function vAll(){try{return JSON.parse(localStorage.getItem("hs_dz_vast")||"{}")||{}}catch(e){return{}}}
 function vGet(){var v=vAll()[vKey()],S=Array.isArray(v)?v:PERM.adm?VSTD.adm:VSTD[PERM.fn]||[];var D=DV();if(!S.length&&!Array.isArray(v))S=D.slice(0,4).map(KX);return S.filter(function(k){return D.some(function(x){return KX(x)===k})})}
@@ -640,7 +643,7 @@ function cnt(){var o=function(L1,st){return L1?L1.filter(function(m){return m.st
 /* welke werkplek is open: paneel links, en rechts alleen het werk dat erbij hoort */
 function dzTab(){var gr=TAB!=="nu"&&TAB!=="set";$("v-home").hidden=TAB==="set";$("v-set").hidden=TAB!=="set";$("p-nu").hidden=gr;$("p-gr").hidden=!gr;
  if(gr){$("g-diensten").className=TAB==="al"?"al":"";$("p-gr").setAttribute("aria-labelledby","tb-"+TAB);$("g-diensten").querySelectorAll("[data-p]").forEach(function(p){p.hidden=TAB!=="al"&&p.dataset.p!==TAB});dzZij()}}
-function dzZij(){if($("p-gr").hidden)return;drawMijn();drawMld();drawRec();var n=0;$("zij").querySelectorAll("[data-z]").forEach(function(z){var mag=z.id==="vdg"||z.id==="wiw"?can("plview"):z.id==="zst"?PERM.adm:z.id==="zmd"?can("mld")||PERM.adm:mijnMag();if(z.id==="mijn2"&&TAB==="td"&&(can("plview")||tabs().indexOf("md")>=0))mag=false;z.hidden=!mag||z.dataset.z.split(" ").indexOf(TAB)<0;if(!z.hidden)n++});
+function dzZij(){if($("p-gr").hidden)return;drawDsb();drawMijn();drawMld();drawRec();var n=0;$("zij").querySelectorAll("[data-z]").forEach(function(z){var mag=z.id==="vdg"||z.id==="wiw"?can("plview"):z.id==="zst"?PERM.adm:z.id==="zds"?can("dsbz"):z.id==="zmd"?can("mld")||PERM.adm:mijnMag();if(z.id==="mijn2"&&TAB==="td"&&(can("plview")||tabs().indexOf("md")>=0))mag=false;z.hidden=!mag||z.dataset.z.split(" ").indexOf(TAB)<0;if(!z.hidden)n++});
  if(!$("rec").hidden)n++;$("zij").hidden=!n;$("p-gr").classList.toggle("een",!n)}
 function dzNav(){var b=function(n){return n?'<i class="cn notr">'+n+'</i>':''},K=tabs(),A=[["nu",TX("Vandaag","Aujourd’hui"),"#1fd38a"]].concat(K.map(function(k){return[k,TX(GRP[k][0],GRP[k][1]),GRP[k][2]]})),sel=TAB==="set"?K[K.length-1]:TAB;
  zet($("sdn"),A.map(function(x){var on=x[0]===sel;return '<button type="button" class="nv" role="tab" id="tb-'+x[0]+'" data-t="'+x[0]+'" aria-selected="'+on+'" aria-controls="'+(x[0]==="nu"?"p-nu":"p-gr")+'" tabindex="'+(on||sel==="al"&&x[0]==="nu"?0:-1)+'" style="--c:'+x[2]+'"><span>'+esc(x[1])+'</span>'+(x[0]==="nu"?b(WN):"")+'</button>'}).join(""));
@@ -676,6 +679,7 @@ var WALL=0;function dzWait(){var E=$("wq");if(!E)return;if(ML===null&&UL===null)
  (ML||[]).filter(function(m){return m.st==="open"}).sort(function(a,b){return(a.cat==="agressie"?0:1)-(b.cat==="agressie"?0:1)||b.t-a.t}).forEach(function(m){var ag=m.cat==="agressie",c=MCAT[m.cat]||MCAT.anders,h=wRow(ag?"r":"y",ag?TX("AGRESSIE","AGRESSION"):TX("MELDING","SIGNAL."),esc(TX(c[0],c[1])+" · "+wTx(m.waar)),esc(m.nr)+(m.x?' · '+esc(String(m.x).slice(0,90)):'')+' · '+esc(ago(m.t)),TX("Oppakken","Prendre"),'data-md="'+esc(m.nr)+'"');if(ag)R.unshift(h);else R.push(h)});
  (UL||[]).filter(function(u){return u.st==="gemeld"}).forEach(function(u){var r=((u.msg||[]).filter(function(x){return x.w==="r"}).pop()||{}).x||"";
   R.push(wRow("p","UVB",esc(u.nr)+' · '+esc(TX("reactie reiziger","réponse du voyageur")),r?'“'+esc(String(r).slice(0,80))+'”':esc(u.naam||""),TX("Beoordelen","Examiner"),'data-act="uv"'))});
+ if(can("dsb"))dsbNu().filter(function(m){return m.s==="open"||PERM.pid&&m.wie===PERM.pid}).forEach(function(m){var r=HSDsb.rij(m),h=wRow(m.u==="r"?"r":"b",TX("DSB-HS","SSF-CFH"),'<span class="notr">'+esc(r.ti)+'</span>','<span class="notr">'+esc(r.sub)+'</span>',TX("Openen","Ouvrir"),'data-dsb="'+esc(m.nr)+'"');if(m.u==="r"&&m.s==="open")R.unshift(h);else R.push(h)});
  PL.forEach(function(p){R.push(wRow("b",TX("PINCODE","CODE PIN"),esc((p.nm||p.pid)+" · "+p.pid),esc(TX("Vraagt een nieuwe pincode. Controleer het eerst bij de collega zelf.","Demande un nouveau code PIN. Vérifie d’abord auprès du collègue.")),TX("Bekijken","Voir"),'data-act="ps"'))});
  WN=R.length;$("wqn").textContent=WN||"";zet(E,WN?(WALL?R:R.slice(0,5)).join("")+(WN>5&&!WALL?'<button type="button" class="bbt" data-wall="1">'+esc(TX("Alle "+WN+" tonen","Afficher les "+WN))+'</button>':''):'<div class="pce"><b>'+esc(TX("Niets te doen","Rien à faire"))+'</b>'+esc(TX("Nieuwe aanvragen en meldingen komen hier vanzelf.","Les nouvelles demandes arrivent ici automatiquement."))+'</div>');dzNav()}
 var BTY={storing:["#ff4136","alert","STORING","PERTURBATION"],staking:["#ff4136","alert","STAKING","GRÈVE"],stationssluiting:["#ff8a3d","alert","GESLOTEN","FERMÉE","#1a0d00"],werkzaamheden:["#ffc917","alert","WERKZAAMHEDEN","TRAVAUX","#1a1400"],nacht:["#6f97ff","clock","NACHT","NUIT"],informatie:["#6f97ff","spark","INFORMATIE","INFORMATION"]};
@@ -706,6 +710,10 @@ function drawMijn(){var ok=mijnMag(),now=Date.now(),on=dOn(),v=ok&&MINE?(MINE.li
    return '<div class="pr"><b>'+(r?esc(ritNm(i)+(bn?TX(" naar "," vers ")+bn:"")):esc(i.k==="pz"?TX("Pauze","Pause"):TX("Reserve","Réserve"))+(an?" · "+esc(an):""))+'</b><small>'+esc(hm(i.t0)+(r?(an?TX(" vanaf "," de ")+an:"")+(i.sp?TX(", spoor ",", voie ")+i.sp:""):"–"+hm(i.t1)))+'</small><span class="wst '+(x?"lt2":nu?"st2":"pz")+'">'+esc(x?TX("rijdt niet","supprimé"):nu?TX("nu","en cours"):TX("straks","plus tard"))+'</span></div>'}).join("");
   if(!I.length)h+='<p class="pcm">'+esc(TX("Je dienst van vandaag zit erop.","Ton service d’aujourd’hui est terminé."))+'</p>';else if(I.length>4)h+='<p class="pcm">'+esc(TX("en nog "+(I.length-4)+" onderdelen","et encore "+(I.length-4)+" éléments"))+'</p>'}
  zet($("mijn1"),h);zet($("mijn2"),h)}
+/* werkplek Beveiliging: open meldingen bij de DSB-HS (hs-dsb.js) */
+function dsbNu(){return window.HSDsb&&can("dsbz")?HSDsb.nu():[]}
+function drawDsb(){if(!window.HSDsb||!can("dsbz"))return;var A=dsbNu(),x=HSDsb.tx();zet($("zds"),'<div class="bk"><h2>'+esc(TX("Open bij de DSB-HS","En cours à la SSF-CFH"))+'</h2><button type="button" class="blk" data-act="dk">'+esc(TX("Meldkamer","Centrale"))+'</button></div>'+(!HSDsb.geladen()?'<p class="pcm">'+esc(TX("Laden…","Chargement…"))+'</p>':A.length?A.slice(0,8).map(function(m){var r=HSDsb.rij(m);return '<button type="button" class="pr prb notr" data-dsb="'+esc(m.nr)+'"><b>'+esc(r.ti)+'</b><small>'+esc(r.sub)+'</small><span class="wst '+({r:"lt2",y:"nog",b:"rit",g:"st2"}[r.k]||"pz")+'">'+esc(r.lb)+'</span></button>'}).join(""):'<div class="pce"><b>'+esc(TX("Niets te doen","Rien à faire"))+'</b>'+esc(TX("Er staat niets open bij de DSB-HS.","Rien en cours à la SSF-CFH."))+'</div>'))}
+if(window.HSDsb)HSDsb.opChange(function(){if(unl){dzWait();dzZij()}});
 /* werkplek Reizigers: wat er openstaat */
 function drawMld(){var c=(ML||[]).filter(function(m){return m.st==="open"}),h='<div class="bk"><h2>'+esc(TX("Open meldingen","Signalements ouverts"))+'</h2>'+(can("mld")?'<button type="button" class="blk" data-act="md">'+esc(TX("Alle meldingen","Tous les signalements"))+'</button>':'')+'</div>';
  h+=ML===null?'<p class="pcm">'+esc(TX("Laden…","Chargement…"))+'</p>':c.length?'<div style="display:grid;gap:8px">'+c.slice(0,6).map(function(m){var k=MCAT[m.cat]||MCAT.anders;return wRow(m.cat==="agressie"?"r":"y",m.cat==="agressie"?TX("AGRESSIE","AGRESSION"):TX("MELDING","SIGNAL."),esc(TX(k[0],k[1])+" · "+wTx(m.waar)),esc(m.nr+" · "+ago(m.t)),TX("Oppakken","Prendre"),'data-md="'+esc(m.nr)+'"')}).join("")+'</div>':'<div class="pce"><b>'+esc(TX("Geen open meldingen","Aucun signalement ouvert"))+'</b>'+esc(TX("Alles is afgehandeld.","Tout est traité."))+'</div>';zet($("zmd"),h)}
@@ -724,7 +732,7 @@ var DZT=0,DZL=0;function dzLoad(){if(!unl)return;var lst=ML===null||Date.now()-D
  if(!lst){}else if(PERM.adm)api("hsuvb",{op:"list"}).then(function(j){if(j.ok){UL=j.list||[];dzNav();dzWait();dzToday()}}).catch(function(){});else UL=[];
  if(!lst){}else if(PERM.adm)api("hspers",{op:"list"}).then(function(j){if(j.ok){PL=(j.list||[]).filter(function(p){return p.auth&&p.auth.vg});dzNav();dzWait()}}).catch(function(){});
  if(lst&&!(NETP&&Date.now()-NETP.at<18e5))fetch(TRAIN_API+"?hsnet=1").then(function(r){return r.json()}).then(netP).catch(function(){});
- if(plAdm()&&window.HSVandaag)HSVandaag.load();mineLoad();if(PERM.adm&&window.HSStatus)HSStatus.load();
+ if(plAdm()&&window.HSVandaag)HSVandaag.load();mineLoad();if(can("dsbz")&&window.HSDsb)HSDsb.load();if(PERM.adm&&window.HSStatus)HSStatus.load();
  fetch(TRAIN_API+"?hsstatus=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){HST=j&&j.status?j.status:j;dzStatic()}).catch(function(){});
  clearTimeout(DZT);DZT=setTimeout(function(){if(!document.hidden)dzLoad();else DZT=setTimeout(dzLoad,6e4)},6e4)}
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&unl)dzLoad()});
@@ -754,7 +762,7 @@ var QI=0;function qItems(q){q=q.toLowerCase().trim();if(!q)return[];var R=[],has
  return R.slice(0,9)}
 function qDraw(){var R=qItems($("q").value),E=$("qr");QI=Math.min(QI,Math.max(0,R.length-1));if(!$("q").value.trim()){E.hidden=true;return}
  E.hidden=false;E.innerHTML=R.length?R.map(function(r,i){return '<button type="button" class="qrr'+(i===QI?" on":"")+'" data-i="'+i+'">'+r.h+'</button>'}).join(""):'<p class="pcm">'+T("Niets gevonden.","Rien trouvé.")+'</p>';E._r=R}
-function qGo(r){if(!r)return;$("q").value="";$("qr").hidden=true;if(r.k==="t"){var x=r.x;if(x.v)dzView(x.v);else if(x.act){if(x.act==="uvn")HSUvb.open({});else({ab:HSAbo,uv:HSUvb,md:HSMeld,sb:HSStoring,rk:HSTegoed,ps:HSPersoneel,pl:HSPlanning,sz:HSStoringZien,ut:HSUitval,mp:HSMijnPlanning,oc:HSOmloopCode,bd:HSBord,gb:HSGrens,sk:HSSticker,to:HSOntwerp,ag:HSAchtergrond,nw:HSNieuwsEd,ov:HSOvBan,jy:HSJaar,uvz:HSUvb,bs:HSBijsturing,std:HSStatus})[x.act].open()}else if(/^http/.test(x.u))window.open(x.u,"_blank","noopener");else location.href=x.u}else if(r.k==="md")HSMeld.open(r.nr);else if(r.k==="uv")HSUvb.open();else if(r.k==="ab")HSAbo.open()}
+function qGo(r){if(!r)return;$("q").value="";$("qr").hidden=true;if(r.k==="t"){var x=r.x;if(x.v)dzView(x.v);else if(x.act){if(x.act==="uvn")HSUvb.open({});else({ab:HSAbo,uv:HSUvb,md:HSMeld,sb:HSStoring,rk:HSTegoed,ps:HSPersoneel,pl:HSPlanning,sz:HSStoringZien,ut:HSUitval,mp:HSMijnPlanning,oc:HSOmloopCode,bd:HSBord,gb:HSGrens,sk:HSSticker,to:HSOntwerp,ag:HSAchtergrond,nw:HSNieuwsEd,ov:HSOvBan,jy:HSJaar,uvz:HSUvb,bs:HSBijsturing,std:HSStatus,ds:HSDsb,dk:HSMeldkamer})[x.act].open()}else if(/^http/.test(x.u))window.open(x.u,"_blank","noopener");else location.href=x.u}else if(r.k==="md")HSMeld.open(r.nr);else if(r.k==="uv")HSUvb.open();else if(r.k==="ab")HSAbo.open()}
 $("q").addEventListener("input",function(){QI=0;qDraw()});
 $("q").addEventListener("focus",function(){if(AL===null){AL=[];api("hsab",{op:"list"}).then(function(j){if(j.ok){AL=j.list||[];qDraw()}}).catch(function(){})}});
 $("q").addEventListener("keydown",function(e){var R=$("qr")._r||[];if(e.key==="ArrowDown"){QI=Math.min(R.length-1,QI+1);qDraw();e.preventDefault()}else if(e.key==="ArrowUp"){QI=Math.max(0,QI-1);qDraw();e.preventDefault()}else if(e.key==="Enter"){qGo(R[QI]);e.preventDefault()}else if(e.key==="Escape"){this.value="";qDraw();this.blur()}});
@@ -779,6 +787,8 @@ function showDash(anim){permWatch();setTimeout(function(){permDom($("dash"))},0)
  if(NA==="achtergronden"||location.hash==="#achtergronden"){NA="";try{history.replaceState(null,"","hs_diensten.html")}catch(e){}if(window.HSAchtergrond)setTimeout(function(){HSAchtergrond.open()},anim?250:0)}
  if(NA==="treinstickers"||location.hash==="#treinstickers"){NA="";try{history.replaceState(null,"","hs_diensten.html")}catch(e){}if(PERM.adm&&window.HSSticker)setTimeout(function(){HSSticker.open()},anim?250:0)}
  if(location.hash==="#sessies"){try{history.replaceState(null,"","hs_diensten.html")}catch(e){}setTimeout(function(){dzView("set");sesList();$("sesc").scrollIntoView({block:"start"})},anim?300:0)}
+ if(location.hash==="#dsb"){try{history.replaceState(null,"","hs_diensten.html")}catch(e){}if(can("dienst"))setTimeout(function(){HSDsb.open()},anim?250:0)}
+ if(location.hash==="#meldkamer"){try{history.replaceState(null,"","hs_diensten.html")}catch(e){}if(can("dsbz"))setTimeout(function(){HSMeldkamer.open()},anim?250:0)}
  if(location.hash==="#instellingen"){try{history.replaceState(null,"","hs_diensten.html")}catch(e){}setTimeout(function(){dzView("set")},0)}
  if(location.hash==="#uitval"){try{history.replaceState(null,"","hs_diensten.html")}catch(e){}if(can("stview"))setTimeout(function(){HSUitval.open()},anim?250:0)}
  if(NA==="bijsturing"||location.hash==="#bijsturing"){NA="";try{history.replaceState(null,"","hs_diensten.html")}catch(e){}if(PERM.pid&&can("dienst"))setTimeout(function(){HSBijsturing.open()},anim?250:0)}

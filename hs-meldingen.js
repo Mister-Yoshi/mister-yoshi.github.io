@@ -57,6 +57,7 @@
     var h = '<div class="abeh"><h3>' + esc(cat(m.cat)) + '</h3><span class="mono abnr">' + esc(m.nr) + '</span><span class="abst ' + s[2] + '">' + esc(fr ? s[1] : s[0]) + '</span></div>';
     h += '<dl class="uvdl"><div><dt>' + T("Waar", "Où") + '</dt><dd>' + esc(waar(m.waar)) + '</dd></div><div><dt>' + T("Gemeld", "Signalé") + '</dt><dd>' + esc(when(m.t)) + '</dd></div><div><dt>' + T("Opgepakt door", "Pris en charge par") + '</dt><dd class="mono">' + esc(m.pid || "–") + '</dd></div></dl>';
     h += '<div class="mdx">' + esc(m.x) + '</div>';
+    if (window.HSDsb) h += m.dsb ? '<p class="abnote" style="padding-left:0">' + T("Doorgestuurd naar de DSB-HS", "Transmis à la SSF-CFH") + ' · <span class="mono">' + esc(m.dsb) + '</span></p>' : m.st !== "opgelost" && m.cat !== "info" ? '<div><button type="button" id="mddsb">' + T("Doorsturen naar de DSB-HS", "Transmettre à la SSF-CFH") + '</button></div>' : "";
     h += '<div class="uvth"><b>' + T("Berichten", "Messages") + '</b>' + ((m.msg || []).length ? m.msg.map(function (x) {
       var t = x.w === "r" ? W("Melder", "Voyageur") : (fr ? "Personnel" : "Personeel") + (x.pid ? " " + x.pid : "") + (x.a ? " · " + (STX[x.a] ? STX[x.a][fr ? 1 : 0] : x.a).toLowerCase() : "");
       return '<div class="uvm ' + (x.w === "r" ? "r" : "p") + '"><span>' + esc(t) + ' · ' + esc(when(x.t)) + '</span>' + (x.x ? '<p>' + esc(x.x) + '</p>' : '') + '</div>';
@@ -74,6 +75,7 @@
     var tx = function () { return ($("mdtx") && $("mdtx").value.trim()) || ""; }, pid = function () { return me() || ($("mdpid") && $("mdpid").value.trim().toUpperCase()) || ""; };
     var done = function (j, t) { busy(false); if (!j.ok) return edit(errTx(j), 1); CUR = j.mld; LIST = LIST.map(function (x) { return x.nr === CUR.nr ? CUR : x; }); list(); edit(t); };
     var go = function (o, t) { o.nr = m.nr; o.pid = pid(); o.x = tx(); busy(true); api(o).then(function (j) { done(j, t); }).catch(function () { busy(false); }); };
+    if ($("mddsb")) $("mddsb").onclick = function () { HSDsb.door(m.nr, function (nr) { m.dsb = nr; if (CUR === m) edit(W("Doorgestuurd naar de DSB-HS.", "Transmis à la SSF-CFH.")); }); };
     if ($("mdp")) $("mdp").onclick = function () { if (!pid()) { edit(errTx({ error: "pid" }), 1); return; } go({ op: "pak" }, W("Opgepakt. De melder ziet dat iemand ermee bezig is.", "Pris en charge. Le voyageur voit que quelqu’un s’en occupe.")); };
     if ($("mdl")) $("mdl").onclick = function () { go({ op: "st", st: "opgelost" }, W("Opgelost.", "Résolu.")); };
     if ($("mdo")) $("mdo").onclick = function () { go({ op: "st", st: m.pid ? "opgepakt" : "open" }, W("Weer open.", "Rouvert.")); };

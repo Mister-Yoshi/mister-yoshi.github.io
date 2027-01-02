@@ -179,7 +179,7 @@
   }
   /* planning accepteren (zelfde als Mijn planning in HS-Diensten; de beheerder krijgt een Discord-bericht) */
   /* ---------- gekoppelde collega's (planning, code, ploeg) en zelf koppelen met een code ---------- */
-  const FNK = { mc: ["Machinist", "Conducteur"], co: ["Conducteur", "Accompagnateur"], st: ["Station", "Gare"], vl: ["Verkeersleiding", "Régulation"] };
+  const FNK = { mc: ["Machinist", "Conducteur"], co: ["Conducteur", "Accompagnateur"], st: ["Station", "Gare"], vl: ["Verkeersleiding", "Régulation"], bv: ["Beveiliging (DSB)", "Sûreté (SSF)"] };
   function kopH(v) {
     if (!v || v.d !== today() || v.vrij) return "";
     const x = t(), K = RS && RS.kop && RS.kop[v.d], fr = lang === "fr";

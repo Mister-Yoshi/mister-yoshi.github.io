@@ -7,7 +7,7 @@
   "use strict";
   var HAAK = [], KV = [], KOP = [], KPICK = "", PLG = null, PLGE = null, PLGP = null, PLH = { bron: "", van: -1 };
   var DAY = "", LIST = null, INBOX = [], NOW = 0, PERS = null, VIEW = "ov", ED = null, ADD = null, MSG = "", BAD = false, ARM = 0, OPENLOG = {}, NETP = null, POLL = 0;
-  var FN = { mc: ["Machinist", "Conducteur de train"], co: ["Conducteur", "Chef de train"], st: ["Stationsmedewerker", "Employé de gare"], vl: ["Verkeersleiding", "Régulation"], kt: ["Kantoor", "Bureau"], ov: ["Overig", "Autre"] };
+  var FN = { mc: ["Machinist", "Conducteur de train"], co: ["Conducteur", "Chef de train"], st: ["Stationsmedewerker", "Employé de gare"], vl: ["Verkeersleiding", "Régulation"], bv: ["Beveiliging (DSB)", "Sûreté (SSF)"], kt: ["Kantoor", "Bureau"], ov: ["Overig", "Autre"] };
   var WHY = { pauze: ["vraagt een (langere) pauze", "demande une pause (plus longue)"], rit: ["haalt de volgende rit niet", "ne peut pas assurer le prochain train"], uitval: ["voertuig valt uit of rijdt niet verder", "véhicule supprimé ou limité"], mat: ["probleem met het materieel", "problème de matériel"], stop: ["moet eerder stoppen", "doit arrêter plus tôt"], tijd: ["al over de diensttijd", "dépasse déjà son temps de service"], bevoegd: ["niet bevoegd voor dit materieel of deze lijn", "pas habilité pour ce matériel ou cette ligne"], anders: ["anders", "autre"] };
   function F() { return !!(L.fr && !L.nl); }
   function ADM() { return !window.PERM || PERM.adm; } // verkeersleiding: bekijken en bijsturen, niet plannen of verwijderen
@@ -267,7 +267,7 @@
   function ploegen() {
     var h = '<div class="pldb"><button type="button" data-plgback="1">‹ ' + esc(W("Planning", "Planning")) + '</button><h3>👥 ' + esc(W("Ploegen", "Équipes")) + '</h3><button type="button" class="abnew" data-plgnew="1">+ ' + esc(W("Nieuwe ploeg", "Nouvelle équipe")) + '</button></div>' + msgH();
     if (PLG === null) return h + '<p class="abnote">' + T("Laden…", "Chargement…") + '</p>';
-    if (PLGE) { var D = (PERS || []).filter(function (p) { return ["mc", "co", "st", "vl"].indexOf(p.fn) >= 0; });
+    if (PLGE) { var D = (PERS || []).filter(function (p) { return ["mc", "co", "st", "vl", "bv"].indexOf(p.fn) >= 0; });
       return h + '<div class="pc"><label class="abf"><span>' + esc(W("Naam van de ploeg", "Nom de l’équipe")) + '</span><input id="plgnm" maxlength="40" value="' + esc(PLGE.nm) + '"></label><div class="plgl">' +
         D.map(function (p) { return '<label class="plgc"><input type="checkbox" data-plgm="' + esc(p.pid) + '"' + (PLGE.leden.indexOf(p.pid) >= 0 ? " checked" : "") + '><span>' + esc(kort(p.nm)) + '<small>' + esc(p.pid + " · " + fnTx(p.fn)) + '</small></span></label>'; }).join("") +
         '</div><div class="pa"><button type="button" class="abnew" data-plgsave="1">' + esc(W("Opslaan", "Enregistrer")) + '</button><button type="button" data-plgcancel="1">' + esc(W("Annuleren", "Annuler")) + '</button>' + (PLGE.id ? '<button type="button" data-plgdel="' + esc(PLGE.id) + '">' + esc(W("Verwijderen", "Supprimer")) + '</button>' : '') + '</div></div>'; }

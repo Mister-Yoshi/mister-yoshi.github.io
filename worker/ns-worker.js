@@ -118,7 +118,9 @@ async function kernBackup(env, nu) {
   if (!env || !env.KERN) return null;
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
   if (!nu && +p.hour < 3) return null;
-  return kern(env, { op: "backup", dag: p.year + "-" + p.month + "-" + p.day, nu: !!nu });
+  const r = await kern(env, { op: "backup", dag: p.year + "-" + p.month + "-" + p.day, nu: !!nu });
+  if (r && !r.al) await dsbAll(env, Date.now()).catch(() => {}); // één keer per nacht: oude DSB-meldingen echt weg
+  return r;
 }
 function gzDay(t) { return new Date(t || Date.now()).toISOString().slice(0, 10); } // Cloudflare telt per UTC-dag
 async function gzFlush(env, force) {
@@ -335,6 +337,12 @@ async function handle(req, env, ctx) {
       const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
       const [o, st] = await rooster(env, ctx, me, b);
       return out(o, st || 200);
+    }
+    if (q.has("hsdsb")) {
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "json" }, 400); }
+      const me = await staffSes(env, b.token); if (!me) return out({ ok: false, error: "token" }, 401);
+      const [o, st] = await dsb(env, ctx, me, b); return out(o, st || 200);
     }
     if (q.has("hspers")) {
       if (req.method !== "POST") return out({ ok: false }, 405);
@@ -1433,7 +1441,7 @@ function sesUA(req) { const u = req.headers.get("User-Agent") || "";
    Beheerder (hoofdcode, of een account met beheerrechten): alles. Personeel: alleen wat zijn functie uit het register nodig heeft.
    dienst = HS In dienst en jouw dienst · scan = kaartjes controleren · uvbw = UvB schrijven (en eigen UvB's zien) · uvbz = alle UvB's bekijken (alleen lezen) · mld = meldingen in je eigen trein/station
    stview = storingen bekijken · stset = storingen zetten · plview/plbij = planning bekijken/bijsturen · dmi · borden · lijn = lijnkaart live */
-const FN_CAN = { mc: ["dienst", "dmi", "stview"], co: ["dienst", "scan", "uvbw", "uvbz", "mld", "stview"], st: ["dienst", "scan", "borden", "mld", "stview"], vl: ["dienst", "stview", "stset", "plview", "plbij", "lijn", "uvbz"], kt: [], ov: [] };
+const FN_CAN = { mc: ["dienst", "dmi", "stview"], co: ["dienst", "scan", "uvbw", "uvbz", "mld", "stview"], st: ["dienst", "scan", "borden", "mld", "stview"], vl: ["dienst", "stview", "stset", "plview", "plbij", "lijn", "uvbz", "dsbz"], bv: ["dienst", "stview", "uvbz", "dsb", "dsbz"], kt: [], ov: [] }; // bv = Beveiliging (DSB-HS)
 async function perms(env, me) {
   if (!me) return null;
   if (me.role !== "pers") return { adm: true, fn: "adm", can: ["*"], pid: me.pid || "" };
@@ -1513,7 +1521,7 @@ async function auditWrap(req, env, ctx) {
   const q = new URL(req.url).searchParams, k = [...q.keys()][0] || "";
   if (!AUDIT_SKIP.includes(k)) { try { const j = JSON.parse(await req.clone().text()); if (j && typeof j === "object") { tok = typeof j.token === "string" ? j.token : ""; op = String(j.op || j.act || j.action || "").slice(0, 20); id = String(j.nr || j.id || j.pid || "").slice(0, 30); } } catch (e) { /* geen JSON */ } }
   const res = await handle(req, env, ctx);
-  if (tok && res.status === 200 && (op ? !/^(list|get|find|comps|recent|names|zoek|search|status|log)$/.test(op) : ["ovupd", "tkrev", "hsnet", "hsstatus", "hsdclang"].includes(k))) {
+  if (tok && res.status === 200 && (op ? !/^(list|mine|team|get|find|comps|recent|names|zoek|search|status|log)$/.test(op) : ["ovupd", "tkrev", "hsnet", "hsstatus", "hsdclang"].includes(k))) {
     ctx.waitUntil((async () => { try { const j = await res.clone().json(); if (!j || j.ok === false) return; const me = await staffSes(env, tok); if (me) await audit(env, { pid: me.pid || "", a: k + (op ? "." + op : ""), id }); } catch (e) { /* niets */ } })());
   }
   return res;
@@ -2656,7 +2664,7 @@ async function hsVandaagEmbed(env) {
        hsabk:<code> = nr (koppellink, 7 dagen, eenmalig)              hsab-seq = volgnummer
    Code in de Aztec: HSAB1.<nr>.<stap>.<mac>  (stap = 30 s, mac = HMAC-SHA256(sec, "HSAB1.<nr>.<stap>") eerste 12 bytes, base64url)
    Alleen een naam (of bijnaam): geen geboortedatum, foto of e-mail. */
-const PERS_FN = ["mc", "co", "st", "vl", "kt", "ov"];
+const PERS_FN = ["mc", "co", "st", "vl", "bv", "kt", "ov"];
 const ABPROD = ["pers", "vrij", "dalvrij", "wkvrij", "dal40", "wk40"];
 const abB64 = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const abRand = (n) => abB64(crypto.getRandomValues(new Uint8Array(n)));
@@ -2948,7 +2956,84 @@ async function hsUvb(req, env, q, out) {
    st: open | opgepakt (door een Personeel ID) | opgelost. Geen naam, telefoon of e-mail: de melder volgt zijn melding met de sleutel op zijn toestel.
    Nieuwe melding: bericht in het Discord-systeemkanaal en een privébericht van de bot aan de eigenaar (DISCORD_OWNER_ID). */
 const MLDCAT = { overlast: "Overlast", agressie: "Agressie of onveilige situatie", vies: "Vies of kapot in de trein", station: "Probleem op het station", info: "Reisinformatie klopt niet", anders: "Anders" };
+/* ---------- DSB-HS: Dienst Spoorwegbeveiliging (FR SSF-CFH, DE BSD-HE) ----------
+   Personeel met een dienst meldt (?hsdsb op new), ziet alleen zijn eigen meldingen (mine), stuurt berichten (msg) en trekt een nog niet opgepakte melding in (weg).
+   De DSB (functie bv) en de beheerder handelen af (list, st); de verkeersleiding leest alles mee en mag berichten sturen, geen stand zetten.
+   HsKern "dsb" = { nr: melding }, niet naar KV (KERN_NOKV): na 30 dagen afgehandeld (of 90 dagen oud) is hij echt weg. Kom nu = ook een privébericht op Discord; nooit in het kanaal. */
+const DSB_CAT = { ag: ["Agressie of bedreiging", "Agression ou menace", "Aggression oder Bedrohung"], ka: ["Weigert te betalen of uit te stappen", "Refuse de payer ou de descendre", "Weigert sich zu zahlen oder auszusteigen"], ov: ["Iemand met een OV-verbod", "Personne interdite de transport", "Person mit Fahrverbot"], va: ["Vernieling of graffiti", "Vandalisme ou graffiti", "Vandalismus oder Graffiti"],
+  sp: ["Mensen langs het spoor", "Personnes le long des voies", "Personen am Gleis"], ba: ["Onbeheerde bagage", "Bagage abandonné", "Herrenloses Gepäck"], di: ["Diefstal", "Vol", "Diebstahl"], an: ["Iets anders", "Autre chose", "Etwas anderes"] };
+const DSB_U = { r: ["Kom nu", "Venez tout de suite", "Sofort kommen"], y: ["Volgende halte", "Prochain arrêt", "Nächster Halt"], g: ["Ter info", "Pour info", "Zur Info"] };
+const DSB_NM = ["DSB-HS", "SSF-CFH", "BSD-HE"];
+function dsbWaar(w, l) { const S = [["Station ", ", spoor ", ", rijtuig "], ["Gare ", ", voie ", ", voiture "], ["Bahnhof ", ", Gleis ", ", Wagen "]][l || 0]; return w.t === "st" ? S[0] + w.st + (w.sp ? S[1] + w.sp : "") : w.tr + (w.wg ? S[2] + w.wg : ""); }
+async function dsbPush(env, pids, F, tag, url) {
+  const A = (await kern(env, { op: "get", k: "rspush" })).v || {}, key = env.HS_KV && pids.some((p) => (A[p] || []).length) ? await vapidKeys(env.HS_KV) : null; if (!key) return 0; let n = 0;
+  await Promise.all([...new Set(pids)].map(async (p) => { const L = A[p] || [], gone = [];
+    await Promise.all(L.map(async (s) => { const l = s.lang === "fr" ? 1 : s.lang === "de" ? 2 : 0, [t, x] = F(l); try { const r = await pushOne(key, s, JSON.stringify({ title: DSB_NM[l] + " · " + t, body: x, tag, url })); if (r === 404 || r === 410) gone.push(s.endpoint); else if (r >= 200 && r < 300) n++; } catch (e) { /* volgende */ } }));
+    if (gone.length) { const R = L.filter((x) => !gone.includes(x.endpoint)); await kern(env, { op: "mset", k: "rspush", key: p, val: R.length ? R : null }); } }));
+  return n;
+}
+/* alle meldingen; wat te oud is, gaat meteen echt weg (ook elke nacht, zie kernBackup) */
+async function dsbAll(env, now) {
+  const ALL = (await kern(env, { op: "get", k: "dsb" })).v || {}, weg = {};
+  for (const k of Object.keys(ALL)) { const m = ALL[k]; if (!m || (m.e && now - m.e > 30 * 864e5) || now - m.t > 90 * 864e5) { weg[k] = null; delete ALL[k]; } }
+  if (Object.keys(weg).length) await kern(env, { op: "mmerge", k: "dsb", val: weg }); return ALL;
+}
+async function dsb(env, ctx, me, b) {
+  const pm = await perms(env, me), now = Date.now(), adm = pm.adm, bv = can(pm, "dsb"), lees = bv || can(pm, "dsbz"), self = pm.pid || "";
+  if (!adm && !can(pm, "dienst")) return [{ ok: false, error: "rol" }, 403];
+  const tx = (x, n) => String(x || "").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").trim().slice(0, n);
+  const P = (await kern(env, { op: "get", k: "hspers" })).v || {}, ALL = await dsbAll(env, now);
+  const team = Object.keys(P).filter((p) => P[p].fn === "bv"), nm = (p) => kopKort((P[p] || {}).nm) || p || "Beheer", put = (m) => kern(env, { op: "mset", k: "dsb", key: m.nr, val: m });
+  const pub = (m) => ({ ...m, mij: !!self && m.pid === self ? 1 : 0 }), log = (m, w, a, x) => { m.l = (m.l || []).concat([{ t: now, w, a, n: nm(self), ...(x ? { x } : {}) }]).slice(-60); };
+  const open = (m) => m.s === "open" || m.s === "weg" || m.s === "er";
+  if (b.op === "list") { if (!lees) return [{ ok: false, error: "rol" }, 403];
+    const SD = (await kern(env, { op: "get", k: "rsstand" })).v || {}, R = (await kern(env, { op: "get", k: "hsrooster" })).v || {}, td = rsDay(0);
+    return [{ ok: true, now, mag: bv ? 1 : 0, list: Object.keys(ALL).map((k) => pub(ALL[k])).sort((p, q) => q.t - p.t).slice(0, 200), team: team.map((p) => { const s = SD[td + "|" + p], v = R[td + "|" + p]; return { pid: p, nm: nm(p), in: s && !(v && v.uit) ? 1 : 0, st: (s && (s.tr || s.st)) || "" }; }) }]; }
+  if (b.op === "mine") { const R = (await kern(env, { op: "get", k: "hsrooster" })).v || {}, v = self && R[rsDay(0) + "|" + self], I = ((v && !v.uit && v.items) || []), i = I.find((x) => x.k !== "pz" && x.nr && x.t0 - 10 * 6e4 <= now && now < x.t1 + 5 * 6e4) || null, s = self && ((await kern(env, { op: "get", k: "rsstand" })).v || {})[rsDay(0) + "|" + self];
+    return [{ ok: true, now, rit: i, st: s && s.k !== "rit" ? s.st || "" : !i && v && v.beg ? v.beg.an : "", list: Object.keys(ALL).map((k) => ALL[k]).filter((m) => self ? m.pid === self : adm && m.pid === "").filter((m) => open(m) || now - (m.e || m.t) < 864e5).sort((p, q) => q.t - p.t).slice(0, 10).map(pub) }]; }
+  if (b.op === "new") {
+    let c = DSB_CAT[b.c] ? b.c : ""; const u = DSB_U[b.u] ? b.u : "", w = b.w || {}; if (!c || !u) return [{ ok: false, error: "cat" }, 400];
+    let waar = w.t === "st" ? { t: "st", st: tx(w.st, 60), sp: tx(w.sp, 6) } : { t: "tr", tr: tx(w.tr, 24), wg: tx(w.wg, 4), naar: tx(w.naar, 60), nx: tx(w.nx, 60), nxt: +w.nxt > now - 36e5 && +w.nxt < now + 864e5 ? Math.round(+w.nxt) : 0 }, x = tx(b.x, 600), mld = "";
+    if (b.mld) { // melding van een reiziger doorsturen: alleen als je die zelf mag zien
+      const M = /^HS-MLD-\d{4,6}$/.test(b.mld) && env.HS_KV ? JSON.parse((await env.HS_KV.get("hsmld:" + b.mld)) || "null") : null; if (!M) return [{ ok: false, error: "weg" }, 404];
+      if (!adm && !(can(pm, "mld") && (await mldScope(env, pm, b.hint || {}))(M))) return [{ ok: false, error: "rol" }, 403];
+      const al = Object.keys(ALL).find((k) => ALL[k].mld === M.nr); if (al) return [{ ok: true, al: 1, m: pub(ALL[al]) }];
+      c = { agressie: "ag", vies: "va" }[M.cat] || "an"; mld = M.nr; x = tx(M.x, 600); waar = M.waar.t === "tr" ? { t: "tr", tr: tx(M.waar.tr, 24), wg: tx(M.waar.wg, 4), naar: "", nx: tx(M.waar.st, 60), nxt: 0 } : { t: "st", st: tx(M.waar.st, 60), sp: "" };
+    }
+    if (waar.t === "st" ? !waar.st : !waar.tr) return [{ ok: false, error: "waar" }, 400];
+    const rl = await rlTake(env, "dsb:" + (self || "adm"), { max: 10, ttl: 36e5 }); if (!rl.go) return [{ ok: false, error: "veel", wait: rl.wait || 0 }, 429];
+    const n = (await kern(env, { op: "seq", k: "dsb-seq" })).v, m = { nr: "DSB-" + String(n).padStart(4, "0"), t: now, c, u, w: waar, x, pid: self, nm: nm(self), fn: (P[self] || {}).fn || "", s: "open", l: [], ...(mld ? { mld } : {}) };
+    log(m, "m", "new"); await put(m);
+    if (mld) { const M = JSON.parse((await env.HS_KV.get("hsmld:" + mld)) || "null"); if (M) { M.dsb = m.nr; await env.HS_KV.put("hsmld:" + mld, JSON.stringify(M)); } }
+    const R = (await kern(env, { op: "get", k: "rsstand" })).v || {}, vl = u === "r" ? Object.keys(P).filter((p) => P[p].fn === "vl" && R[rsDay(0) + "|" + p]) : [];
+    await achter(ctx, dsbPush(env, team.concat(vl).filter((p) => p !== self), (l) => [DSB_U[u][l] + ": " + DSB_CAT[c][l].toLowerCase(), dsbWaar(waar, l) + (waar.nx ? " · " + waar.nx + (waar.nxt ? " " + dcHM(waar.nxt) : "") : "") + " · " + m.nm], "hs-dsb-" + m.nr, "hs_diensten.html#meldkamer"));
+    if (u === "r" || !team.length) { const url = "https://mister-yoshi.github.io/hs_diensten.html#meldkamer";
+      await achter(ctx, dcDM(env, { content: (u === "r" ? "🚨 " : "🛡️ ") + "DSB-HS: " + DSB_U[u][0].toLowerCase() + " · " + m.nr, embeds: [{ author: { name: "DSB-HS · Dienst Spoorwegbeveiliging" }, title: DSB_CAT[c][0], url, color: u === "r" ? 0xff4136 : u === "y" ? 0xffc917 : 0x4d7cff, description: x ? ">>> " + x.slice(0, 600) : undefined,
+        fields: [{ name: "Waar", value: dsbWaar(waar), inline: true }, { name: "Dringend", value: DSB_U[u][0], inline: true }, { name: "Gemeld door", value: m.nm, inline: true }], footer: { text: "HS-Diensten → Meldkamer DSB-HS" }, timestamp: new Date(now).toISOString() }], components: [{ type: 1, components: [{ type: 2, style: 5, label: "Meldkamer openen", url }] }] })); }
+    return [{ ok: true, m: pub(m) }];
+  }
+  const m = ALL[String(b.nr || "")]; if (!m) return [{ ok: false, error: "weg" }, 404]; const eigen = self ? m.pid === self : adm && !m.pid;
+  if (!lees && !eigen) return [{ ok: false, error: "rol" }, 403];
+  const naarMelder = (F) => m.pid && m.pid !== self ? achter(ctx, dsbPush(env, [m.pid], F, "hs-dsb-" + m.nr, "hs_diensten.html#dsb")) : null, naarDsb = (F) => achter(ctx, dsbPush(env, (m.wie && team.includes(m.wie) ? [m.wie] : team).filter((p) => p !== self), F, "hs-dsb-" + m.nr, "hs_diensten.html#meldkamer"));
+  if (b.op === "msg") { const x = tx(b.x, 600); if (!x) return [{ ok: false, error: "x" }, 400]; if (!open(m)) return [{ ok: false, error: "dicht" }, 409];
+    const w = b.als === "m" && eigen ? "m" : bv ? "d" : lees && !eigen ? "v" : "m"; log(m, w, "msg", x); await put(m); const F = (l) => [m.nr + " · " + (w === "d" ? ["bericht van de DSB", "message de la SSF", "Nachricht vom BSD"][l] : nm(self)), x.slice(0, 160)];
+    if (w !== "m") await naarMelder(F); if (w !== "d") await naarDsb(F); return [{ ok: true, m: pub(m) }]; }
+  if (b.op === "weg") { if (!eigen) return [{ ok: false, error: "rol" }, 403]; if (m.s !== "open") return [{ ok: false, error: "al", m: pub(m) }, 409]; await kern(env, { op: "mset", k: "dsb", key: m.nr, val: null });
+    await naarDsb((l) => [["Melding ingetrokken", "Signalement retiré", "Meldung zurückgezogen"][l], m.nr + " · " + DSB_CAT[m.c][l]]); return [{ ok: true }]; }
+  if (!bv) return [{ ok: false, error: "rol" }, 403]; // stand zetten: alleen de DSB en de beheerder
+  if (b.op === "st") { const s = ["open", "weg", "er", "ok", "gez"].includes(b.s) ? b.s : ""; if (!s) return [{ ok: false, error: "st" }, 400];
+    if (b.was && b.was !== m.s) return [{ ok: false, error: "al", m: pub(m) }, 409]; // een collega was net eerder
+    if (s === "weg") { const w = String(b.wie || self); if (b.wie && !team.includes(w)) return [{ ok: false, error: "pers" }, 400]; m.wie = w; m.wn = nm(w); } if (s === "open") { delete m.wie; delete m.wn; }
+    m.s = s; if (s === "ok" || s === "gez") m.e = now; else delete m.e; log(m, "d", s, s === "weg" ? m.wn : ""); await put(m);
+    const T = { weg: [["DSB is onderweg", m.wn + " komt naar je toe."], ["La SSF est en route", m.wn + " vient vers toi."], ["Der BSD ist unterwegs", m.wn + " kommt zu dir."]], er: [["DSB is ter plaatse", "Je krijgt hulp."], ["La SSF est sur place", "Tu reçois de l’aide."], ["Der BSD ist vor Ort", "Du bekommst Hilfe."]],
+      ok: [["Afgehandeld", "Bedankt voor je melding."], ["Traité", "Merci pour ton signalement."], ["Erledigt", "Danke für deine Meldung."]], gez: [["Gezien door de DSB", "Er komt niemand. Meld opnieuw als het erger wordt."], ["Vu par la SSF", "Personne ne vient. Signale à nouveau si cela empire."], ["Vom BSD gesehen", "Es kommt niemand. Melde dich erneut, wenn es schlimmer wird."]], open: [["Je melding staat weer open", "De DSB kijkt er opnieuw naar."], ["Ton signalement est rouvert", "La SSF l’examine à nouveau."], ["Deine Meldung ist wieder offen", "Der BSD sieht sie sich erneut an."]] }[s];
+    await naarMelder((l) => [T[l][0], m.nr + " · " + T[l][1]]); if (s === "weg" && m.wie && m.wie !== self) await achter(ctx, dsbPush(env, [m.wie], (l) => [["Jij gaat erheen", "Tu y vas", "Du fährst hin"][l], DSB_CAT[m.c][l] + " · " + dsbWaar(m.w, l)], "hs-dsb-" + m.nr, "hs_diensten.html#meldkamer"));
+    return [{ ok: true, m: pub(m) }]; }
+  if (b.op === "del") { if (!adm) return [{ ok: false, error: "rol" }, 403]; await kern(env, { op: "mset", k: "dsb", key: m.nr, val: null }); return [{ ok: true }]; }
+  return [{ ok: false, error: "op" }, 400];
+}
 const mldPub = (m) => ({ nr: m.nr, t: m.t, cat: m.cat, waar: m.waar, x: m.x, st: m.st, pid: m.pid || "", msg: m.msg || [] });
+const mldPubP = (m) => (m.dsb ? { ...mldPub(m), dsb: m.dsb } : mldPub(m)); // voor personeel: ook het nummer bij de DSB; de reiziger ziet dat niet
 async function dcDM(env, msg) {
   if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_OWNER_ID) return false;
   try {
@@ -3019,7 +3104,7 @@ async function hsMld(req, env, q, out) {
   // personeel: alleen meldingen in zijn eigen trein of op zijn station; verwijderen alleen de beheerder
   if (!pm.adm && (!can(pm, "mld") || b.op === "del")) return out({ ok: false, error: "rol" }, 403);
   const inScope = pm.adm ? () => true : await mldScope(env, pm, b);
-  if (b.op === "list") { const r = await KV.list({ prefix: "hsmld:" }), A = []; for (const k of r.keys) { const m = JSON.parse((await KV.get(k.name)) || "null"); if (m && inScope(m)) A.push(mldPub(m)); } A.sort((a, c) => c.t - a.t); return out({ ok: true, list: A }); }
+  if (b.op === "list") { const r = await KV.list({ prefix: "hsmld:" }), A = []; for (const k of r.keys) { const m = JSON.parse((await KV.get(k.name)) || "null"); if (m && inScope(m)) A.push(mldPubP(m)); } A.sort((a, c) => c.t - a.t); return out({ ok: true, list: A }); }
   const m = await get(b.nr); if (!m) return out({ ok: false, error: "weg" }, 404);
   if (!inScope(m)) return out({ ok: false, error: "rol" }, 403);
   const pid = pm.adm ? txt(b.pid, 12).toUpperCase() : pm.pid;
@@ -3030,10 +3115,10 @@ async function hsMld(req, env, q, out) {
     const y = x ? ": " + rzKort(x, 140) : ".";
     if (await rzPush(env, m, { nl: [T[0], m.nr + y], fr: [T[1], m.nr + (x ? " : " + rzKort(x, 140) : ".")], de: [T[2], m.nr + y] }, "hsmld-" + m.nr, "hs_melden.html")) await put(m);
   };
-  if (b.op === "pak") { if (!pid) return out({ ok: false, error: "pid" }, 400); m.pid = pid; if (m.st === "open") m.st = "opgepakt"; m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", a: "opgepakt", pid, x: txt(b.x, 1000) }]).slice(-40); await put(m); await mldPush(m, "pak", txt(b.x, 1000)); return out({ ok: true, mld: mldPub(m) }); }
+  if (b.op === "pak") { if (!pid) return out({ ok: false, error: "pid" }, 400); m.pid = pid; if (m.st === "open") m.st = "opgepakt"; m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", a: "opgepakt", pid, x: txt(b.x, 1000) }]).slice(-40); await put(m); await mldPush(m, "pak", txt(b.x, 1000)); return out({ ok: true, mld: mldPubP(m) }); }
   if (b.op === "st") { const st = ["open", "opgepakt", "opgelost"].includes(b.st) ? b.st : ""; if (!st) return out({ ok: false, error: "st" }, 400);
-    const was = m.st; m.st = st; if (st === "open") delete m.pid; m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", a: st, pid, x: txt(b.x, 1000) }]).slice(-40); await put(m); if (was !== st || txt(b.x, 1000)) await mldPush(m, st, txt(b.x, 1000)); return out({ ok: true, mld: mldPub(m) }); }
-  if (b.op === "msg") { const x = txt(b.x, 1000); if (!x) return out({ ok: false, error: "x" }, 400); m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", pid, x }]).slice(-40); await put(m); await mldPush(m, "msg", x); return out({ ok: true, mld: mldPub(m) }); }
+    const was = m.st; m.st = st; if (st === "open") delete m.pid; m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", a: st, pid, x: txt(b.x, 1000) }]).slice(-40); await put(m); if (was !== st || txt(b.x, 1000)) await mldPush(m, st, txt(b.x, 1000)); return out({ ok: true, mld: mldPubP(m) }); }
+  if (b.op === "msg") { const x = txt(b.x, 1000); if (!x) return out({ ok: false, error: "x" }, 400); m.msg = (m.msg || []).concat([{ t: Date.now(), w: "p", pid, x }]).slice(-40); await put(m); await mldPush(m, "msg", x); return out({ ok: true, mld: mldPubP(m) }); }
   if (b.op === "del") { await KV.delete("hsmld:" + m.nr); return out({ ok: true }); }
   return out({ ok: false, error: "op" }, 400);
 }
@@ -3567,7 +3652,7 @@ function haakDienst(src, van, pid, pp, by, d, today, now) {
 function haakRitten(src, d, today, now) { return (src.items || []).map((i, k) => ({ i, k })).filter((o) => (o.i.k === "rit" || o.i.k === "ns" || o.i.k === "ps") && (d !== today || o.i.t0 >= now - 2 * 6e4)); }
 async function kopOp(env, ctx, me, adm, b, X) {
   const { all, today, now, okPid } = X, op = b.op, pm = adm ? null : await perms(env, me);
-  const P = (await kern(env, { op: "get", k: "hspers" })).v || {}, dienstFn = (x) => P[x] && ["mc", "co", "st", "vl"].includes(P[x].fn);
+  const P = (await kern(env, { op: "get", k: "hspers" })).v || {}, dienstFn = (x) => P[x] && ["mc", "co", "st", "vl", "bv"].includes(P[x].fn);
   /* eigen nummer: personeel zelf, of de beheerder met "Dit ben ik" */
   const self = me.pid || (adm ? Object.keys(P).find((x) => P[x].ik) || "" : "");
   if (op === "kop") { // A: koppelen in de planning (beheerder; verkeersleiding alleen vandaag)
@@ -3763,7 +3848,7 @@ async function rooster(env, ctx, me, b) {
     const st = (x) => x ? { an: rsTxt(x.an, 60), anf: rsTxt(x.anf || x.an, 60), t: +x.t || 0 } : null;
     const it = (i) => { const o = { k: i.k, an: i.an || "", anf: i.anf || i.an || "", t0: i.t0, t1: i.t1 };
       ["c", "nr", "op", "bn", "bnf", "sp", "sp2"].forEach((f) => { if (i[f]) o[f] = i[f]; }); if (i.pg) o.pg = 1; if (/^NS:/.test(i.a || "")) o.a = i.a; return o; };
-    const ppl = Object.keys(P).filter((pid) => pid !== (me.pid || "") && ["mc", "co", "st", "vl"].includes(P[pid].fn)).map((pid) => ({ pid, nm: kort(P[pid].nm) || pid, fn: P[pid].fn }));
+    const ppl = Object.keys(P).filter((pid) => pid !== (me.pid || "") && ["mc", "co", "st", "vl", "bv"].includes(P[pid].fn)).map((pid) => ({ pid, nm: kort(P[pid].nm) || pid, fn: P[pid].fn }));
     const days = {}; D.forEach((d) => { days[d] = {}; ppl.forEach((x) => { const v = A[d + "|" + x.pid]; if (!v || v.vrij || !(v.items || []).length) return; // vrij en verlof = geen dienst (zonder reden)
       days[d][x.pid] = { beg: st(v.beg), end: st(v.end), items: v.items.map(it) }; }); }); // alleen de geldende dienst: geen akkoord, aanvragen, open bijsturing of logboek
     return [{ ok: true, today, now, ppl, days }];
@@ -3989,7 +4074,7 @@ function jaarTel(v, y) {
     if (e.a < a1 && z > a0) { if (e.a >= a0) n[e.ty]++; if (e.ty !== "werkzaamheden") ms += Math.max(0, Math.min(z, a1) - Math.max(e.a, a0)); } });
   return { n, u: Math.round(ms / 36e5), m: m && m.n ? { n: m.n, u: +m.u || 0 } : null };
 }
-const KERN_KEYS = { hsjaar: "o", ovban: "o", dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskv: "o", rslive: "o", rsvr: "o", hsdev: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
+const KERN_KEYS = { dsb: "o", "dsb-seq": "n", hsjaar: "o", ovban: "o", dsync: "o", dwcode: "o", hsontwerp: "o", hsnieuws: "o", rshaak: "o", rskv: "o", rslive: "o", rsvr: "o", hsdev: "o", rskop: "o", rskcode: "o", hsploeg: "o", hsorg: "o", autolog: "a", "hsab-seq": "n", "hsmld-seq": "n", "hsuvb-seq": "n", "rk-seq": "n", tkrev: "o", rkidx: "o", rkcomp: "a", rkrecent: "a", "push-subs": "a", hspers: "o", hsauth: "o", rsstand: "o", kvidx: "o", gz: "o", audit: "a", hsrooster: "o", rspush: "o" };
 function kernParse(t) { if (t == null) return null; try { return JSON.parse(t); } catch (e) { return null; } }
 async function kernRun(get, put, b, X) {
   if (/^(ses|lk|rl)/.test(b.op || "")) return sesRun(X, b);
@@ -4087,7 +4172,7 @@ async function kern(env, b) {
   return kernRun(async (k) => kernParse(await KV.get(k)), (k, v) => KV.put(k, JSON.stringify(v)), b, X);
 }
 /* geen reservekopie naar KV voor sleutels die vaak veranderen en af te leiden zijn (KV: 1.000 schrijfacties per dag op het gratis plan) */
-const KERN_NOKV = ["rsstand", "kvidx", "gz", "rshaak", "rskv", "rslive", "rsvr", "dsync", "dwcode"];
+const KERN_NOKV = ["rsstand", "kvidx", "gz", "rshaak", "rskv", "rslive", "rsvr", "dsync", "dwcode", "dsb"];
 /* meteen naar KV (zelden veranderd, lastig opnieuw te maken); al het andere gaat 's nachts om 03:00 (Amsterdam) in de reservekopie */
 const KERN_NU = ["hspers", "hsauth"];
 export class HsKern {

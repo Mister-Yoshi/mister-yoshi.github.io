@@ -58,11 +58,11 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   // beheerder: alles
   let p = await page("adm", "hs_diensten.html"), s = await seen(p);
   ok(has(s.tiles, /HS Abonnementen/) && has(s.tiles, /HS-personeel/) && has(s.tiles, /^Planning/) && has(s.tiles, /HS Storingen/) && has(s.tiles, /^Uitval/) && !has(s.tiles, /^Storingen$/), "beheerder: alle tegels, en HS Storingen (niet de alleen-bekijken-variant)");
-  ok(s.nav.join("|") === "Vandaag|Reizigers|Treindienst|Net|Borden en schermen|Communicatie|Beheer", "beheerder: zeven werkplekken (" + s.nav.join(", ") + ")");
+  ok(s.nav.join("|") === "Vandaag|Reizigers|Treindienst|Beveiliging|Net|Borden en schermen|Communicatie|Beheer", "beheerder: acht werkplekken (" + s.nav.join(", ") + ")");
   ok(has(s.vast, /^Planning/) && has(s.vast, /HS Ticketing/) && s.vast.length === 8, "beheerder: acht vastgezette hulpmiddelen");
   ok(await p.evaluate(() => { const g = (k) => [...document.querySelectorAll('[data-p="' + k + '"] .t2 b')].map((e) => e.textContent); return g("rz").includes("OV-verbod") && g("bh").includes("HS-personeel") && g("bh").includes("Systeemstatus") && g("bh").includes("Instellingen") && !g("bh").includes("OV-verbod"); }), "OV-verbod bij Reizigers, HS-personeel bij Beheer");
   ok(await p.evaluate(() => { const I = {}; document.querySelectorAll("#g-diensten .t2").forEach((e) => { const k = e.querySelector("svg").innerHTML; (I[k] = I[k] || []).push(e.querySelector("b").textContent); }); return Object.values(I).filter((x) => x.length > 1).map(String).join(" / ") || "ok"; }) === "ok", "elk hulpmiddel een eigen pictogram");
-  for (const k of ["rz", "td", "net", "sta", "com", "bh", "nu"]) { await p.click("#tb-" + k); if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "adm-" + k + ".png") }); }
+  for (const k of ["rz", "td", "bv", "net", "sta", "com", "bh", "nu"]) { await p.click("#tb-" + k); if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "adm-" + k + ".png") }); }
   ok(await p.evaluate(() => { const r = document.getElementById("lkx").getBoundingClientRect(); return r.top >= 0 && r.bottom < 120 && r.width > 40; }), "Vergrendel staat bovenaan in beeld");
   await p.focus("#tb-nu"); await p.keyboard.press("ArrowRight"); ok(await p.evaluate(() => document.activeElement.id === "tb-rz" && TAB === "rz" && document.getElementById("p-nu").hidden), "werkplekken met de pijltjestoetsen"); await p.keyboard.press("Home");
   // vastzetten: losmaken, toevoegen, bewaard na herladen, standaard terug
@@ -72,7 +72,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   // instellingen: hoofdcode heeft geen eigen pincode
   await p.click("#tb-bh"); await p.click('#g-diensten [data-v="set"]'); await p.waitForTimeout(400); ok(await p.isVisible("#sesc") && !(await p.isVisible("#mypc")), "Instellingen met de hoofdcode: geen blok Mijn pincode wijzigen"); if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "adm-set.png"), fullPage: true });
   p = await page("adm", "hs_diensten.html", { width: 380, height: 800 }); ok(await p.evaluate(() => document.documentElement.scrollWidth <= 380 && document.documentElement.scrollHeight < 2600), "beheerder op de telefoon: niets buiten beeld en hoogstens ruim drie schermen (" + await p.evaluate(() => document.documentElement.scrollHeight) + " px)");
-  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "tel-adm.png"), fullPage: true }); await p.click('#mb [data-t="al"]'); ok(await p.locator("#g-diensten .pn:not([hidden])").count() === 6, "telefoon: Alles toont alle werkplekken onder elkaar"); if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "tel-al.png") });
+  if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "tel-adm.png"), fullPage: true }); await p.click('#mb [data-t="al"]'); ok(await p.locator("#g-diensten .pn:not([hidden])").count() === 7, "telefoon: Alles toont alle werkplekken onder elkaar"); if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "tel-al.png") });
   for (const k of ["rz", "sta", "bh"]) { await p.click("#tb-" + k); ok(await p.evaluate(() => document.documentElement.scrollWidth <= 380), "telefoon: werkplek " + k + " past"); if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, "tel-" + k + ".png") }); }
 
   // conducteur
@@ -142,7 +142,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
 
   // machinist, stationsmedewerker, verkeersleiding, kantoor
   p = await page("mc", "hs_diensten.html"); s = await seen(p);
-  ok(has(s.tiles, /HS DMI/) && has(s.tiles, /HS In dienst/) && has(s.tiles, /^Storingen/) && s.tiles.filter((x) => !/HS Bijstand|Achtergronden|HS Nieuws|Instellingen/.test(x)).length === 6 && has(s.tiles, /^Bijsturing/) && has(s.tiles, /^Uitval/) && has(s.tiles, /Mijn planning/) && has(s.tiles, /Achtergronden/), "machinist: DMI, HS In dienst, Mijn planning, Bijsturing, storingen en Achtergronden (" + s.tiles.join(", ") + ")");
+  ok(has(s.tiles, /HS DMI/) && has(s.tiles, /HS In dienst/) && has(s.tiles, /^Storingen/) && s.tiles.filter((x) => !/HS Bijstand|Achtergronden|HS Nieuws|Instellingen/.test(x)).length === 7 && has(s.tiles, /DSB-HS melden/) && has(s.tiles, /^Bijsturing/) && has(s.tiles, /^Uitval/) && has(s.tiles, /Mijn planning/) && has(s.tiles, /Achtergronden/), "machinist: DMI, HS In dienst, Mijn planning, Bijsturing, storingen en Achtergronden (" + s.tiles.join(", ") + ")");
   p = await page("st", "hs_diensten.html"); s = await seen(p);
   ok(has(s.tiles, /HS Reisinformatie/) && has(s.tiles, /Kaartje scannen/) && has(s.tiles, /Meldingen op mijn station/) && !has(s.tiles, /UvB|DMI/), "stationsmedewerker: borden, kaartje scannen, meldingen op mijn station (" + s.tiles.join(", ") + ")");
   p = await page("vl", "hs_diensten.html"); s = await seen(p);
@@ -177,7 +177,7 @@ const ok = (c, m) => { n++; if (c) console.log("✓ " + m); else { fails++; cons
   await p.click('#vdg [data-vf="nog"]'); ok(await p.locator("#wiw .wr").count() === 1 && /HS-202/.test(await p.locator("#wiw").innerText()), "filter Nog niet: alleen HS-202");
   if (process.env.SHOTS) { await p.click('#vdg [data-vf=""]'); await p.locator("#vdg").screenshot({ path: path.join(process.env.SHOTS, "vandaag.png") }); }
   // Frans en Duits: één taal, alles past, geen Nederlandse resten in de kop, tabs en vaste koppen
-  for (const [l, tb] of [["fr", "Aujourd’hui|Voyageurs|Circulation|Réseau|Panneaux et écrans|Communication|Gestion"], ["de", "Heute|Reisende|Zugbetrieb|Netz|Anzeigen und Bildschirme|Kommunikation|Verwaltung"]]) {
+  for (const [l, tb] of [["fr", "Aujourd’hui|Voyageurs|Circulation|Sûreté|Réseau|Panneaux et écrans|Communication|Gestion"], ["de", "Heute|Reisende|Zugbetrieb|Sicherheit|Netz|Anzeigen und Bildschirme|Kommunikation|Verwaltung"]]) {
     p = await page("adm", "hs_diensten.html"); await Promise.all([p.waitForNavigation({ timeout: 3000 }).catch(() => {}), p.evaluate((x) => HS.setLang(x), l)]); await p.waitForTimeout(2200); s = await seen(p);
     ok(s.nav.join("|") === tb && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), l + ": werkplekken vertaald en passend (" + s.nav.join(", ") + ")");
     const tx = await p.evaluate(() => [...document.querySelectorAll("#dash .bk h2, #dash .blk, #dash .bbt, #dash .qa, #dash .wst")].filter((e) => e.offsetParent).map((e) => e.innerText.trim()).join(" | ")); ok(!/Wacht|Vastgezet|Aanpassen|bekijken|Storing|Vergrendel|straks|Het net/i.test(tx), l + ": geen Nederlandse resten (" + tx.slice(0, 260) + ")");

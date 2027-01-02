@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var DT = null, ERR = "", MSG = "", BAD = false, SEL = "", MET = "", VAN = -1, Q = "", X = "", BUSY = false;
-  var FNL = { mc: ["Machinist", "Conducteur"], co: ["Conducteur", "Accompagnateur"], st: ["Station", "Gare"], vl: ["Verkeersleiding", "Régulation"] }, FNC = { mc: "#4d7cff", co: "#ff4136", st: "#1fd38a", vl: "#9b6bff" };
+  var FNL = { mc: ["Machinist", "Conducteur"], co: ["Conducteur", "Accompagnateur"], st: ["Station", "Gare"], vl: ["Verkeersleiding", "Régulation"], bv: ["Beveiliging (DSB)", "Sûreté (SSF)"] }, FNC = { mc: "#4d7cff", co: "#ff4136", st: "#1fd38a", vl: "#9b6bff", bv: "#c2590a" };
   function F() { return !!(L.fr && !L.nl); }
   function de() { return window.HS && HS.isDE && HS.isDE(); }
   function W(nl, fr) { return F() ? fr : de() ? HS.de(nl) : nl; }

@@ -67,6 +67,8 @@ on:
       - "tests/reisdag-dienst.js"
       - "hs-reisdag.js"
       - "tests/kop-ui.js"
+      - "hs-dsb.js"
+      - "tests/dsb-ui.js"
       - "tests/rijdtniet-ui.js"
       - "hs-rijdtniet.js"
       - "hs-bijsturing.js"
@@ -225,6 +227,9 @@ jobs:
       - name: "Collega's koppelen (planning, code, ploeg)"
         if: ${{ !cancelled() }}
         run: node tests/kop-ui.js
+      - name: DSB-HS melden en meldkamer
+        if: ${{ !cancelled() }}
+        run: node tests/dsb-ui.js
       - name: Rechten per functie (HS-Diensten en Ticketing, met de echte Worker-code)
         if: ${{ !cancelled() }}
         run: node tests/rechten.js

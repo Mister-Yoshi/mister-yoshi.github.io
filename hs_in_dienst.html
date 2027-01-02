@@ -17,7 +17,7 @@
 <meta property="og:locale" content="nl_NL"><meta property="og:locale:alternate" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <!-- og:end -->
-<link rel="stylesheet" href="hs.css"><script src="hs.js?v=20270102b"></script><script src="hs-dienst.js?v=20261228b"></script><script src="hs-kaart.js?v=20261220a"></script><script src="hs-reisdag.js?v=20261227a"></script>
+<link rel="stylesheet" href="hs.css"><script src="hs.js?v=20270102c"></script><script src="hs-dienst.js?v=20261228b"></script><script src="hs-kaart.js?v=20261220a"></script><script src="hs-reisdag.js?v=20261227a"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -325,6 +325,7 @@ html.bg *,html.bg *::before,html.bg *::after{animation-play-state:paused!importa
 </div>
 <div class="lh"><h2 id="lgh"></h2><small id="lgt"></small></div>
 <ul class="log" id="lg"></ul>
+<button type="button" class="pbtn notr" id="dsbb" data-act="ds"></button>
 <button type="button" class="pbtn shb" id="shc"></button>
 <button type="button" class="hold" id="bout"><i></i><span id="boutt"></span></button>
 </section>
@@ -470,7 +471,7 @@ var LC=HS.langCode?HS.langCode():lang;$("bn").classList.toggle("on",LC==="nl");$
 $("l3v").textContent=t.l3;$("spzl").textContent=t.pzt;$("strl").textContent=t.strl;$("tmh").textContent=t.wtl;$("pbh").textContent=t.pbh;
 const d0=new Date();$("h0d").textContent=(x=>x.charAt(0).toUpperCase()+x.slice(1))(d0.toLocaleDateString(LOC(),{weekday:"long",day:"numeric",month:"long"}));$("h0t").textContent=t.ready;
 $("bint").textContent=t.lev;$("bin").setAttribute("aria-label",t.bin);$("bt0").textContent=t.bt0;$("os0").textContent=t.later;p0Draw();
-$("shc").textContent="📤 "+t.shr;$("shl").textContent="📤 "+t.hshare;$("knew").textContent=t.knew;$("offx").placeholder=lang==="fr"?"Autre gare…":"Andere halte…";$("offs").textContent=t.later;$("lgt").textContent=S.log.length?t.tap:"";
+$("shc").textContent="📤 "+t.shr;$("dsbb").textContent="🛡️ "+(lang==="fr"?"Aide de la SSF-CFH":HS.isDE&&HS.isDE()?"Hilfe vom BSD-HE":"Hulp van de DSB-HS");$("shl").textContent="📤 "+t.hshare;$("knew").textContent=t.knew;$("offx").placeholder=lang==="fr"?"Autre gare…":"Andere halte…";$("offs").textContent=t.later;$("lgt").textContent=S.log.length?t.tap:"";
 $("esv").textContent=t.sv;$("ecn").textContent=t.cancel;$("el1").textContent=t.et;$("el2").textContent=t.etr;$("el3").textContent=t.eoff;$("el4").textContent=t.edur;if(!edDel)$("edel").textContent=t.del;
 $("bnb").textContent=t.bnb;$("bnb").disabled=!!S.p;$("hmb").setAttribute("aria-label",t.home);$("bov").textContent=t.bov;
 $("dk1").innerHTML=ico("plus")+"<span>"+esc(t.dk1)+"</span>";$("bpz").innerHTML=ico(S.p?"play":"pause")+"<span>"+esc(S.p?t.dk2b:t.dk2)+"</span>";$("bpz").setAttribute("aria-label",S.p?t.bpe:t.bpz);$("dk3").innerHTML=ico("pin")+"<span>"+esc(t.dk3)+"</span>";
@@ -760,7 +761,8 @@ if(window.HSDienst)HSDienst.onChange(()=>{loadD();render()});
 </script>
 <script src="hs-rijdtniet.js?v=20270102a"></script>
 <script src="hs-ritstatus.js?v=20270101a"></script>
-<script src="hs-rooster.js?v=20270101b"></script>
+<script src="hs-rooster.js?v=20270102a"></script>
+<script src="hs-dsb.js?v=20270102a"></script>
 <script src="hs-dsync.js?v=20261228c"></script>
 </body>
 </html>

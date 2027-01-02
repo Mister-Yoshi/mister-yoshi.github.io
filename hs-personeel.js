@@ -4,8 +4,8 @@
 (function () {
   "use strict";
   var LIST = null, CUR = null, NEW = false, Q = "", MSG = "", BAD = false, ARM = 0;
-  var FN = { mc: ["Machinist", "Conducteur de train"], co: ["Conducteur", "Chef de train"], st: ["Stationsmedewerker", "Employé de gare"], vl: ["Verkeersleiding", "Régulation"], kt: ["Kantoor", "Bureau"], ov: ["Overig", "Autre"] };
-  var ORD = ["mc", "co", "st", "vl", "kt", "ov"];
+  var FN = { mc: ["Machinist", "Conducteur de train"], co: ["Conducteur", "Chef de train"], st: ["Stationsmedewerker", "Employé de gare"], vl: ["Verkeersleiding", "Régulation"], bv: ["Beveiliging (DSB)", "Sûreté (SSF)"], kt: ["Kantoor", "Bureau"], ov: ["Overig", "Autre"] };
+  var ORD = ["mc", "co", "st", "vl", "bv", "kt", "ov"];
   function F() { return !!(L.fr && !L.nl); }
   function W(nl, fr) { return F() ? fr : (window.HS && HS.isDE && HS.isDE() ? HS.de(nl) : nl); }
   /* stationsnamen voor de standplaats (uit het HS-net, als dat al geladen is; anders gewoon vrij invullen) */
@@ -162,6 +162,7 @@
   var LOGT = { "auth.login": ["logde in", "s’est connecté"], "auth.redeem": ["koos een pincode via de uitnodiging", "a choisi son code PIN via l’invitation"],
     "hsab.save": ["bewaarde een abonnement", "a enregistré un abonnement"], "hsab.del": ["verwijderde een abonnement", "a supprimé un abonnement"], "hsab.intrek": ["trok een abonnement in", "a retiré un abonnement"], "hsab.link": ["maakte een koppellink", "a créé un lien"],
     "hsuvb": ["wijzigde een UvB", "a modifié un report"], "hsuvb.add": ["maakte een UvB", "a créé un report"], "hsuvb.del": ["verwijderde een UvB", "a supprimé un report"],
+    "hsdsb.new": ["meldde iets bij de DSB-HS", "a signalé à la SSF-CFH"], "hsdsb.st": ["handelde een DSB-melding af", "a traité un signalement SSF"], "hsdsb.msg": ["schreef bij een DSB-melding", "a écrit dans un signalement SSF"], "hsdsb.weg": ["trok een DSB-melding in", "a retiré un signalement SSF"], "hsdsb.del": ["verwijderde een DSB-melding", "a supprimé un signalement SSF"],
     "hsmld": ["werkte aan een melding", "a traité un signalement"], "hsmld.msg": ["reageerde op een melding", "a répondu à un signalement"], "hsmld.del": ["verwijderde een melding", "a supprimé un signalement"],
     "rk": ["wijzigde een rekening", "a modifié un compte"], "rk.compok": ["keurde compensatie goed", "a accepté une compensation"], "rk.compno": ["wees compensatie af", "a refusé une compensation"],
     "hspers": ["wijzigde het personeelsregister", "a modifié le registre"], "hspers.del": ["haalde iemand uit het register", "a retiré quelqu’un du registre"], "hspers.import": ["nam nummers over uit abonnementen", "a repris des matricules"],
